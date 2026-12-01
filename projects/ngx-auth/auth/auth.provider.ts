@@ -5,7 +5,7 @@ import { provideAuthConfig } from './auth-config.provider';
 import { AuthService } from './auth.service';
 
 /**
- * Sets up logging in at zibri: the AuthService of the app, which extends AuthService with its own roles and
+ * Sets up logging in at the api: the AuthService of the app, which extends AuthService with its own roles and
  * permissions, and where and how to log in. Provide it in the application config, and register the authInterceptor
  * with provideHttpClient.
  * @param service - The AuthService of the app.

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="de" datatype="plaintext" original="ng2.template">
+    <body>
+      <trans-unit id="ngx-ecommerce.input-extras.decrease" datatype="html">
+        <source>Remove one</source>
+        <target state="translated">Eins weniger</target>
+      </trans-unit>
+      <trans-unit id="ngx-ecommerce.input-extras.increase" datatype="html">
+        <source>Add one</source>
+        <target state="translated">Eins mehr</target>
+      </trans-unit>
+      <trans-unit id="ngx-ecommerce.input-extras.total" datatype="html">
+        <source>Extras</source>
+        <target state="translated">Extras</target>
+      </trans-unit>
+      <trans-unit id="ngx-ecommerce.input-extras.units.once" datatype="html">
+        <source>once</source>
+        <target state="translated">einmalig</target>
+      </trans-unit>
+      <trans-unit id="ngx-ecommerce.input-extras.units.perDay" datatype="html">
+        <source>per day</source>
+        <target state="translated">pro Tag</target>
+      </trans-unit>
+      <trans-unit id="ngx-ecommerce.input-extras.units.perItem" datatype="html">
+        <source>each</source>
+        <target state="translated">pro Stück</target>
+      </trans-unit>
+      <trans-unit id="ngx-ecommerce.order-summary.amount" datatype="html">
+        <source>Amount</source>
+        <target state="translated">Betrag</target>
+      </trans-unit>
+      <trans-unit id="ngx-ecommerce.order-summary.caption" datatype="html">
+        <source>Order summary</source>
+        <target state="translated">Bestellübersicht</target>
+      </trans-unit>
+      <trans-unit id="ngx-ecommerce.order-summary.includedTax" datatype="html">
+        <source>Includes VAT</source>
+        <target state="translated">Enthaltene MwSt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-ecommerce.order-summary.item" datatype="html">
+        <source>Item</source>
+        <target state="translated">Artikel</target>
+      </trans-unit>
+      <trans-unit id="ngx-ecommerce.order-summary.netTotal" datatype="html">
+        <source>Net total</source>
+        <target state="translated">Nettosumme</target>
+      </trans-unit>
+      <trans-unit id="ngx-ecommerce.order-summary.quantity" datatype="html">
+        <source>Quantity</source>
+        <target state="translated">Menge</target>
+      </trans-unit>
+      <trans-unit id="ngx-ecommerce.order-summary.subtotal" datatype="html">
+        <source>Subtotal</source>
+        <target state="translated">Zwischensumme</target>
+      </trans-unit>
+      <trans-unit id="ngx-ecommerce.order-summary.tax" datatype="html">
+        <source>VAT</source>
+        <target state="translated">MwSt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-ecommerce.order-summary.total" datatype="html">
+        <source>Total</source>
+        <target state="translated">Gesamt</target>
+      </trans-unit>
+      <trans-unit id="ngx-ecommerce.order-summary.unitPrice" datatype="html">
+        <source>Unit price</source>
+        <target state="translated">Einzelpreis</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

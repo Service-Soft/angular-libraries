@@ -88,7 +88,7 @@ export const navbarComponents: Partial<NavElementComponents> = {
 <ngx-footer [rows]="footerRows" [components]="footerComponents" />
 ```
 
-The navbar is a `<header>` with a `<nav>` inside, labelled "Navigation". Each row has its elements at the `start`, in the `center` and at the `end`, the start by default; on a narrow screen the three wrap below each other. Your pages are no longer inside the navbar, so lay out the page around it as you like, like making it sticky with `class="sticky top-0 z-10"` on `<ngx-navbar>`.
+The navbar is a `<header>` with a `<nav>` inside, labelled "Navigation". Each row has its elements at the `start`, in the `center` and at the `end`, the start by default; on a narrow screen the three wrap below each other. In the footer they go below each other on a phone, centered, where a group without elements takes no line, instead of three ragged lines that keep their sides. Your pages are no longer inside the navbar, so lay out the page around it as you like, like making it sticky with `class="sticky top-0 z-10"` on `<ngx-navbar>`.
 
 ## Elements
 | Type | What it is | Its own fields | Component |
@@ -121,6 +121,8 @@ export class AppNavLinkComponent implements NavElementRenderer<NavLink> {
 
 const navbarComponents: Partial<NavElementComponents> = { link: AppNavLinkComponent, title: NavTitleComponent };
 ```
+
+Each row of the navbar and the footer is a `<ngx-nav-row>` of `@service-soft/ngx-navigation/nav-element`, which also builds a row of your own: `<ngx-nav-row [groups]="groups" [components]="components" />`, with its elements by `start`, `center` and `end`. What you put inside comes last at the end, like the button of the navbar that opens the drawer. Its input `width` is the `rowWidth` of the [configuration](#configuration) by default, and `stacked` puts the start, the center and the end below each other on a phone, centered, like the footer does, instead of keeping them at their side.
 
 ## Moving into the drawer
 `collapse` says up to which width an element is in the drawer instead of the navbar:
@@ -364,12 +366,14 @@ Every part reads its defaults and texts from a config, which `provideXConfig` ch
 
 | Provider | Option | Default |
 |---|---|---|
-| `provideNavbarConfig` | `color` | `'surface'` — or `'primary'` / `'secondary'`, a [colored surface](../ui/README.md#colored-surfaces) of ui, like the brand color behind a white wordmark. Also the input `color` of `ngx-navbar`. A colored navbar looks the same in both modes and takes the shadow of dark mode, which also shows on a section of its color below it, like a hero. The drawer keeps the colors of the page |
+| `provideNavbarConfig` | `color` | `'surface'` — or `'primary'` / `'secondary'`, a [colored surface](https://www.npmjs.com/package/@service-soft/ui#colored-surfaces) of ui, like the brand color behind a white wordmark. Also the input `color` of `ngx-navbar`. A colored navbar looks the same in both modes and takes the shadow of dark mode, which also shows on a section of its color below it, like a hero. The drawer keeps the colors of the page |
 | | `collapse` | `'sm'` — for the elements without a collapse of their own |
 | | `menuIcon` | `faBars` — the icon of the button that opens the drawer |
-| | `labels` | `navigation: 'Navigation'`, `openNavigation: 'Open the navigation'` |
+| | `content` | `'main'` — the selector of the content of the page. The first stop of the keyboard in the navbar is a button, shown only while it has the focus, that moves the focus past the navigation to this element, so a keyboard user doesn't tab through every link on every page (WCAG 2.4.1). It gets a `tabindex` of -1 if it has none, focusable by script, not by tab |
+| | `labels` | `navigation: 'Navigation'`, `openNavigation: 'Open the navigation'`, `skipToContent: 'Skip to content'` |
 | `provideNavigationConfig` | `labels` | `home: 'Home'` — the first step of the breadcrumbs, `anchors: 'On this page'` — what screen readers call the links to the sections |
 | | `routeCondition` | every link shows — see [conditions and actions](#conditions-and-actions) |
+| | `rowWidth` | `'full'` — the content of the rows of the navbar and the footer spans the window, like an admin wants it. `'content'` gives it the width and the padding of a [section](https://www.npmjs.com/package/@service-soft/ui#section) of ui, so on a website the title stands above the start of the sections. The background spans the window either way |
 | `provideSeoConfig` | `origin`, `defaultImage`, `locales` | required, none, `[]` — see [SEO](#seo) |
 | `provideNotFoundConfig` | `title`, `message`, `homeLabel`, `homeRoute`, `icon` | `'Page not found'`, a sentence, `'Back to the start page'`, `'/'`, `faSignsPost` |
 | `provideLanguageSwitcherConfig` | `appearance`, `label`, `icon`, `href` | `'menu'`, `'Language'`, `faLanguage`, `(url, code, subPath) => '/' + subPath + url` |
@@ -380,6 +384,8 @@ The navbar and the anchors also take their label as an input: `<ngx-navbar [rows
 
 ## Translating
 The default texts are `$localize` with an id of their own, like `@@ngx-navigation.not-found.title`, so `ng extract-i18n` puts them into the messages of your app, and you translate them like its own texts. The library needs `@angular/localize` for that, `ng add @angular/localize`, also in an app of one language. A build with `localize` fills the texts in, so no part of `@angular/localize` reaches the browser. The defaults are made once a config is injected, so translations an app loads at runtime with `loadTranslations` apply as well. A text of `provideXConfig` replaces the default in every language. So translate a default in your messages, and change it in the config only to say something else: a default the config replaces stays in your messages, though nothing shows it.
+
+German ships with the library: `locale/messages.de.xlf` of the package is an XLIFF 1.2 file with a German target for each of its texts, and its `package.json` names it in `"translations": { "de": "./locale/messages.de.xlf" }`. A merge of the translations of an app's dependencies reads that field and fills these targets into the German messages of the app, so German needs no translation of your own. Only the texts your app uses end up there, since its `ng extract-i18n` decides which units its messages have. Other languages you translate in your messages.
 
 # Moving from ngx-material-navigation
 The package was ngx-material-navigation, built on Angular Material. It is built on `@service-soft/ui` now, without Material and the cdk:

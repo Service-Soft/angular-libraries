@@ -1,6 +1,6 @@
 import { afterNextRender, Component, inject } from '@angular/core';
 import { provideRouter, Router, Routes, withHashLocation } from '@angular/router';
-import { faBox } from '@fortawesome/free-solid-svg-icons';
+import { faBox } from '@fortawesome/free-solid-svg-icons/faBox';
 import { NavRouteData } from '@service-soft/ngx-navigation/navigation';
 import { applicationConfig, Meta, StoryObj } from '@storybook/angular';
 

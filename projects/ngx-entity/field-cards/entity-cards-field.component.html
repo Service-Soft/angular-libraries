@@ -1,0 +1,13 @@
+<ui-input-cards
+    [label]="label()"
+    [name]="name()"
+    [hint]="hint()"
+    [required]="required()"
+    [readonly]="readonly()"
+    [appearance]="appearance()"
+    [options]="options()"
+    [customValidation]="problemValidation()"
+    [value]="value()"
+    [(showValidationError)]="showError"
+    (valueChange)="value.set($event)"
+/>

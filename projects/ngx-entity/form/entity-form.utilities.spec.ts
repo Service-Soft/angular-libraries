@@ -27,6 +27,18 @@ class Customer {
     company?: string;
 }
 
+class Order {
+    // declared first, shown last
+    @Property.string({ displayName: 'History', position: { tab: 'last' } })
+    history!: string;
+
+    @Property.string({ displayName: 'Number' })
+    number!: string;
+
+    @Property.string({ displayName: 'Note', position: { tab: 3, tabName: 'Notes' }, display: order => order.number !== 'draft' })
+    note!: string;
+}
+
 function resolveLayout(mode: 'create' | 'update', values: Partial<Customer> = {}): EntityFormTab<Customer>[] {
     return EntityFormUtilities.resolveTabs(EntityUtilities.resolveProperties(Customer), mode, values, tab => `Part ${tab}`);
 }
@@ -45,6 +57,16 @@ describe('EntityFormUtilities', () => {
             [['street']],
             [['invoiceEmail']]
         ]);
+    });
+
+    test('puts the tab "last" after every numbered one, with the number after the highest of the class', () => {
+        const resolveOrderTabs: (values: Partial<Order>) => EntityFormTab<Order>[] = values => {
+            return EntityFormUtilities.resolveTabs(EntityUtilities.resolveProperties(Order), 'create', values, tab => `Part ${tab}`);
+        };
+
+        expect(resolveOrderTabs({}).map(tab => [tab.tab, tab.label])).toEqual([[1, 'Part 1'], [3, 'Notes'], [4, 'Part 4']]);
+        // keeps its number, which is its value in the tabs, while the tab before it is hidden
+        expect(resolveOrderTabs({ number: 'draft' }).map(tab => tab.tab)).toEqual([1, 4]);
     });
 
     test('leaves out what the form doesn\'t display, or leaves out when creating or editing', () => {

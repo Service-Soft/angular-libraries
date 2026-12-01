@@ -13,7 +13,7 @@ export type FilterTileOption<T> = {
      */
     label: string,
     /**
-     * An icon above the label, like faTooth from '@fortawesome/free-solid-svg-icons'. Decorative, the label says the
+     * An icon above the label, like faTooth from '@fortawesome/free-solid-svg-icons/faTooth'. Decorative, the label says the
      * same.
      */
     icon?: IconDefinition,

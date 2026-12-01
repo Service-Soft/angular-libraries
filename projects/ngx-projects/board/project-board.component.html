@@ -1,0 +1,134 @@
+<div class="grid min-h-24 gap-6" [uiLoading]="boardService.loading() && !board()" [loadingLabel]="commonLabels.loading">
+    @if (boardService.failed()) {
+        <p class="text-body text-error" role="alert">{{ commonLabels.loadingFailed }}</p>
+    }
+    @if (boardService.deleted()) {
+        <ui-empty-state variant="error" [title]="labels.deleted" [headingLevel]="headingLevel" />
+    } @else if (board(); as board) {
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <ui-heading class="font-heading text-headline wrap-break-word" [level]="headingLevel">{{ board.project.name }}</ui-heading>
+            @if (board.project.archivedAt) {
+                <ui-badge variant="tinted">{{ commonLabels.archived }}</ui-badge>
+            }
+        </div>
+        @if (board.project.archivedAt) {
+            <ui-callout tone="info"><p class="text-body">{{ labels.archivedHint }}</p></ui-callout>
+        }
+        @if (error(); as message) {
+            <div role="alert">
+                <!-- the paragraphs of the message, one per line -->
+                <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+            </div>
+        }
+        @if (columns().length) {
+            <ui-board
+                [label]="boardLabel()"
+                [columns]="columns()"
+                [card]="card"
+                [columnHeader]="header"
+                [columnFooter]="editable() ? footer : undefined"
+                [itemKey]="getCardKey"
+                [itemLabel]="getCardTitle"
+                [movable]="editable()"
+                [headingLevel]="sectionLevel"
+                (move)="move($event)"
+            />
+        } @else {
+            <p class="text-body text-on-surface-variant">{{ labels.noColumns }}</p>
+        }
+        @if (editable()) {
+            <section class="grid gap-3">
+                <ui-heading class="font-heading text-title" [level]="sectionLevel">{{ labels.addColumn }}</ui-heading>
+                <ui-form class="grid max-w-xl gap-2" (submit)="addColumn()">
+                    <ui-input-string name="columnName" [label]="labels.columnName" [maxLength]="limits.NAME_MAX_LENGTH" [(value)]="newColumnName" />
+                    <ui-input-boolean name="columnIsDone" [label]="labels.columnIsDone" [(value)]="newColumnIsDone" />
+                    <button ui-button type="submit" class="justify-self-start">{{ labels.addColumn }}</button>
+                </ui-form>
+            </section>
+        }
+    }
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <p class="sr-only" role="status">{{ announcement() }}</p>
+</div>
+
+<ng-template #card let-task>
+    <div class="grid gap-1">
+        <a ui-link class="justify-self-start text-body wrap-break-word" [routerLink]="task.link">{{ task.title }}</a>
+        @if (task.partOf) {
+            <span class="text-body-sm wrap-break-word text-on-surface-variant">{{ task.partOf }}</span>
+        }
+        @if (task.due) {
+            <span class="flex flex-wrap items-center gap-1 text-body-sm text-on-surface-variant">
+                <time [attr.datetime]="task.dueOn">{{ task.due }}</time>
+                @if (task.overdue) {
+                    <ui-badge size="sm" variant="tinted" color="error">{{ labels.overdue }}</ui-badge>
+                }
+            </span>
+        }
+        @if (task.assignees) {
+            <span class="text-body-sm wrap-break-word text-on-surface-variant">{{ task.assignees }}</span>
+        }
+        @if (task.labels.length) {
+            <ul class="flex flex-wrap gap-1">
+                @for (label of task.labels; track label.id) {
+                    <li><ui-badge size="sm" variant="tinted" [color]="label.color">{{ label.name }}</ui-badge></li>
+                }
+            </ul>
+        }
+    </div>
+</ng-template>
+
+<ng-template #header let-column let-index="index" let-count="count">
+    @if (columnsById().get(column.key); as model) {
+        @if (model.isDone) {
+            <ui-badge size="sm" variant="tinted" color="success">{{ labels.done }}</ui-badge>
+        }
+        @if (editable()) {
+            <button
+                ui-button
+                type="button"
+                variant="text"
+                size="sm"
+                iconOnly
+                [uiMenuTrigger]="columnMenu"
+                [attr.aria-label]="commonLabels.actionsOf(column.label)"
+            >
+                <ui-icon [icon]="menuIcon" />
+            </button>
+            <ui-menu #columnMenu>
+                <ui-menu-item (click)="openRename(model)">{{ labels.renameColumn }}</ui-menu-item>
+                <ui-menu-item (click)="toggleDone(model)">{{ model.isDone ? labels.markNotDone : labels.markDone }}</ui-menu-item>
+                <ui-menu-item [disabled]="index === 0" (click)="moveColumn(index, -1)">{{ labels.moveColumnBack }}</ui-menu-item>
+                <ui-menu-item [disabled]="index === count - 1" (click)="moveColumn(index, 1)">{{ labels.moveColumnForward }}</ui-menu-item>
+                @if (!column.items.length) {
+                    <ui-menu-item (click)="deleteColumn(model)">{{ labels.deleteColumn }}</ui-menu-item>
+                }
+            </ui-menu>
+        }
+    }
+</ng-template>
+
+<ng-template #footer let-column>
+    <ui-form class="grid gap-2" (submit)="addTask(column.key)">
+        <ui-input-string
+            name="taskTitle"
+            size="sm"
+            [label]="labels.taskTitle"
+            [maxLength]="limits.TITLE_MAX_LENGTH"
+            [value]="newTaskTitles()[column.key] ?? ''"
+            (valueChange)="setNewTaskTitle(column.key, $event)"
+        />
+        <button ui-button type="submit" variant="outlined" size="sm" class="justify-self-start">{{ labels.addTask }}</button>
+    </ui-form>
+</ng-template>
+
+<ui-dialog #renameDialog>
+    <h2 class="font-heading text-title">{{ labels.renameColumn }}</h2>
+    <ui-form class="mt-4 grid gap-4" (submit)="rename()">
+        <ui-input-string name="renameColumn" autofocus [label]="labels.columnName" [maxLength]="limits.NAME_MAX_LENGTH" [(value)]="renameValue" />
+        <div class="flex flex-wrap justify-end gap-2">
+            <button ui-button type="button" variant="outlined" (click)="closeRename()">{{ commonLabels.cancel }}</button>
+            <button ui-button type="submit">{{ commonLabels.save }}</button>
+        </div>
+    </ui-form>
+</ui-dialog>

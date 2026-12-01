@@ -11,8 +11,8 @@ export type EntitySelectValue = string | number | object;
 
 /**
  * The field of a string or number property with an enum, or of an object property with its display style 'dropdown': a
- * select of the values of the enum or of the objects. A string enum shows its values, a number enum the names of its
- * members, an object the label of its option.
+ * select of the values of the enum or of the objects. A member of an enum shows its label, else a string enum its value
+ * and a number enum the name of the member, an object the label of its option.
  */
 @Component({
     selector: 'ngx-entity-select-field',
@@ -27,7 +27,7 @@ export class EntitySelectFieldComponent<T extends object> extends BaseEntityFiel
     protected readonly options: Signal<InputOption<EntitySelectValue>[]> = computed(() => {
         const metadata: PropertyMetadata<T> = this.property().metadata;
         if (metadata.type === 'string' || metadata.type === 'number') {
-            return EntityUtilities.resolveEnumMembers(metadata.enum ?? {});
+            return EntityUtilities.resolveEnumMembers(metadata.enum ?? {}, metadata.enumLabels);
         }
         if (metadata.type !== 'object') {
             throw this.resolveKindError('string');

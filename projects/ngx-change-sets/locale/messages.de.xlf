@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="de" datatype="plaintext" original="ng2.template">
+    <body>
+      <trans-unit id="ngx-change-sets.change-sets.createdAt" datatype="html">
+        <source>Created at</source>
+        <target state="translated">Erstellt am</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.createdBy" datatype="html">
+        <source>Created by</source>
+        <target state="translated">Erstellt von</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.key" datatype="html">
+        <source>Property</source>
+        <target state="translated">Eigenschaft</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.newValue" datatype="html">
+        <source>New value</source>
+        <target state="translated">Neuer Wert</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.previousValue" datatype="html">
+        <source>Previous value</source>
+        <target state="translated">Vorheriger Wert</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.reset" datatype="html">
+        <source>Reset</source>
+        <target state="translated">Zurücksetzen</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.resetChangeSet" datatype="html">
+        <source>This change set</source>
+        <target state="translated">Diese Änderung</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.resetConfirmDialogData.cancelButtonLabel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.resetConfirmDialogData.confirmButtonLabel" datatype="html">
+        <source>Reset</source>
+        <target state="translated">Zurücksetzen</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.resetConfirmDialogData.paragraphs" datatype="html">
+        <source>This deletes the change set and can&apos;t be undone. The change sets after it are kept.</source>
+        <target state="translated">Dadurch wird die Änderung gelöscht. Das kann nicht rückgängig gemacht werden. Die Änderungen danach bleiben erhalten.</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.resetConfirmDialogData.title" datatype="html">
+        <source>Reset this change set?</source>
+        <target state="translated">Diese Änderung zurücksetzen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.rollbackConfirmDialogData.cancelButtonLabel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.rollbackConfirmDialogData.confirmButtonLabel" datatype="html">
+        <source>Rollback</source>
+        <target state="translated">Wiederherstellen</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.rollbackConfirmDialogData.paragraphs" datatype="html">
+        <source>This undoes and deletes every newer change set and can&apos;t be undone.</source>
+        <target state="translated">Dadurch werden alle neueren Änderungen rückgängig gemacht und gelöscht. Das kann nicht rückgängig gemacht werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.rollbackConfirmDialogData.title" datatype="html">
+        <source>Rollback to the state after this change set?</source>
+        <target state="translated">Den Stand nach dieser Änderung wiederherstellen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.rollbackToChangeSet" datatype="html">
+        <source>Rollback all to this state</source>
+        <target state="translated">Diesen Stand wiederherstellen</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.showMore" datatype="html">
+        <source>Show more</source>
+        <target state="translated">Mehr anzeigen</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.system" datatype="html">
+        <source>System</source>
+        <target state="translated">System</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.types.created" datatype="html">
+        <source>Created</source>
+        <target state="translated">Erstellt</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.types.deleted" datatype="html">
+        <source>Deleted</source>
+        <target state="translated">Gelöscht</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.types.replaced" datatype="html">
+        <source>Replaced</source>
+        <target state="translated">Ersetzt</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.types.reset" datatype="html">
+        <source>Reset</source>
+        <target state="translated">Zurückgesetzt</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.types.restored" datatype="html">
+        <source>Restored</source>
+        <target state="translated">Wiederhergestellt</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.change-sets.types.updated" datatype="html">
+        <source>Updated</source>
+        <target state="translated">Aktualisiert</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.changes.key" datatype="html">
+        <source>Property</source>
+        <target state="translated">Eigenschaft</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.changes.newValue" datatype="html">
+        <source>New value</source>
+        <target state="translated">Neuer Wert</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.changes.previousValue" datatype="html">
+        <source>Previous value</source>
+        <target state="translated">Vorheriger Wert</target>
+      </trans-unit>
+      <trans-unit id="ngx-change-sets.entity-field.createFirstLabel" datatype="html">
+        <source>The changes show here once this is saved.</source>
+        <target state="translated">Die Änderungen werden hier angezeigt, sobald gespeichert wurde.</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -17,8 +17,16 @@
         "noImplicitReturns": true,
         "noPropertyAccessFromIndexSignature": true,
         "paths": {
+            "@service-soft/ngx-approval-requests": ["./projects/ngx-approval-requests/src/public-api.ts"],
+            "@service-soft/ngx-approval-requests/*": ["./projects/ngx-approval-requests/*/public-api.ts"],
             "@service-soft/ngx-auth": ["./projects/ngx-auth/src/public-api.ts"],
             "@service-soft/ngx-auth/*": ["./projects/ngx-auth/*/public-api.ts"],
+            "@service-soft/ngx-backup": ["./projects/ngx-backup/src/public-api.ts"],
+            "@service-soft/ngx-backup/*": ["./projects/ngx-backup/*/public-api.ts"],
+            "@service-soft/ngx-bank": ["./projects/ngx-bank/src/public-api.ts"],
+            "@service-soft/ngx-bank/*": ["./projects/ngx-bank/*/public-api.ts"],
+            "@service-soft/ngx-bookkeeping": ["./projects/ngx-bookkeeping/src/public-api.ts"],
+            "@service-soft/ngx-bookkeeping/*": ["./projects/ngx-bookkeeping/*/public-api.ts"],
             "@service-soft/ngx-change-sets": ["./projects/ngx-change-sets/src/public-api.ts"],
             "@service-soft/ngx-change-sets/*": ["./projects/ngx-change-sets/*/public-api.ts"],
             "@service-soft/ngx-ecommerce": ["./projects/ngx-ecommerce/src/public-api.ts"],
@@ -31,10 +39,16 @@
             "@service-soft/ngx-navigation/*": ["./projects/ngx-navigation/*/public-api.ts"],
             "@service-soft/ngx-persistence-logger": ["./projects/ngx-persistence-logger/src/public-api.ts"],
             "@service-soft/ngx-persistence-logger/*": ["./projects/ngx-persistence-logger/*/public-api.ts"],
+            "@service-soft/ngx-projects": ["./projects/ngx-projects/src/public-api.ts"],
+            "@service-soft/ngx-projects/*": ["./projects/ngx-projects/*/public-api.ts"],
             "@service-soft/ngx-pwa": ["./projects/ngx-pwa/src/public-api.ts"],
             "@service-soft/ngx-pwa/*": ["./projects/ngx-pwa/*/public-api.ts"],
             "@service-soft/ngx-tracking": ["./projects/ngx-tracking/src/public-api.ts"],
             "@service-soft/ngx-tracking/*": ["./projects/ngx-tracking/*/public-api.ts"],
+            "@service-soft/ngx-websocket": ["./projects/ngx-websocket/src/public-api.ts"],
+            "@service-soft/ngx-websocket/*": ["./projects/ngx-websocket/*/public-api.ts"],
+            "@service-soft/ngx-web-dav": ["./projects/ngx-web-dav/src/public-api.ts"],
+            "@service-soft/ngx-web-dav/*": ["./projects/ngx-web-dav/*/public-api.ts"],
             "@service-soft/ui": ["./projects/ui/src/public-api.ts"],
             "@service-soft/ui/*": ["./projects/ui/*/public-api.ts"],
             "testing": ["./projects/testing/src/public-api.ts"],
@@ -114,6 +128,48 @@
         },
         {
             "path": "./projects/ngx-navigation/tsconfig.spec.json"
+        },
+        {
+            "path": "./projects/ngx-approval-requests/tsconfig.lib.json"
+        },
+        {
+            "path": "./projects/ngx-approval-requests/tsconfig.spec.json"
+        },
+        {
+            "path": "./projects/ngx-bookkeeping/tsconfig.lib.json"
+        },
+        {
+            "path": "./projects/ngx-bookkeeping/tsconfig.spec.json"
+        },
+        {
+            "path": "./projects/ngx-bank/tsconfig.lib.json"
+        },
+        {
+            "path": "./projects/ngx-bank/tsconfig.spec.json"
+        },
+        {
+            "path": "./projects/ngx-websocket/tsconfig.lib.json"
+        },
+        {
+            "path": "./projects/ngx-websocket/tsconfig.spec.json"
+        },
+        {
+            "path": "./projects/ngx-web-dav/tsconfig.lib.json"
+        },
+        {
+            "path": "./projects/ngx-web-dav/tsconfig.spec.json"
+        },
+        {
+            "path": "./projects/ngx-backup/tsconfig.lib.json"
+        },
+        {
+            "path": "./projects/ngx-backup/tsconfig.spec.json"
+        },
+        {
+            "path": "./projects/ngx-projects/tsconfig.lib.json"
+        },
+        {
+            "path": "./projects/ngx-projects/tsconfig.spec.json"
         }
     ]
 }

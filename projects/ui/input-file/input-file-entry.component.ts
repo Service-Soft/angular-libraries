@@ -1,5 +1,6 @@
 import { booleanAttribute, Component, input, InputSignal, InputSignalWithTransform, output, OutputEmitterRef } from '@angular/core';
-import { faFile, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faFile } from '@fortawesome/free-solid-svg-icons/faFile';
+import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 

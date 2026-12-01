@@ -1,0 +1,41 @@
+<ui-heading class="font-heading text-title" [level]="headingLevel()">{{ labels.certificate }}</ui-heading>
+<p class="text-body">{{ labels.certificateText }}</p>
+@if (loadingFailed()) {
+    <p class="text-body text-error" role="alert">{{ labels.loadingFailed }}</p>
+} @else {
+    <p class="text-body font-semibold">{{ status() }}</p>
+}
+@if (canManage()) {
+    <ui-form class="grid max-w-2xl gap-x-4 gap-y-2 sm:grid-cols-2" (submit)="upload()">
+        <ui-input-file
+            name="certificate"
+            accept=".pfx,.p12,application/x-pkcs12"
+            [label]="labels.file"
+            [hint]="labels.fileHint"
+            [(value)]="files"
+        />
+        <!-- the PIN of the certificate is no password of this app, which a password manager would offer to save -->
+        <ui-input-string
+            name="pin"
+            type="password"
+            autocomplete="off"
+            [label]="labels.pin"
+            [hint]="labels.pinHint"
+            [minLength]="6"
+            [maxLength]="128"
+            [(value)]="pin"
+        />
+        @if (error(); as message) {
+            <div class="sm:col-span-2" role="alert">
+                <!-- the paragraphs of the message, one per line -->
+                <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+            </div>
+        }
+        <div class="sm:col-span-2">
+            <button ui-button type="submit" [disabled]="uploading()">{{ labels.upload }}</button>
+        </div>
+    </ui-form>
+}
+<!-- always rendered, screen readers only announce changes of live regions that already exist. It takes the focus after
+     the upload, as the form starts over -->
+<p #message class="text-body empty:hidden" role="status" tabindex="-1">{{ announcement() }}</p>

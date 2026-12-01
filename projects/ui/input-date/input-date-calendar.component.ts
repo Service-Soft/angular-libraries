@@ -1,5 +1,8 @@
 import { afterNextRender, Component, computed, inject, Injector, input, InputSignal, linkedSignal, LOCALE_ID, output, OutputEmitterRef, signal, Signal, viewChild, WritableSignal } from '@angular/core';
-import { faChevronDown, faChevronLeft, faChevronRight, faChevronUp } from '@fortawesome/free-solid-svg-icons';
+import { faChevronDown } from '@fortawesome/free-solid-svg-icons/faChevronDown';
+import { faChevronLeft } from '@fortawesome/free-solid-svg-icons/faChevronLeft';
+import { faChevronRight } from '@fortawesome/free-solid-svg-icons/faChevronRight';
+import { faChevronUp } from '@fortawesome/free-solid-svg-icons/faChevronUp';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { INPUT_CONFIG, InputCalendarColor, InputConfig, InputValidation } from '@service-soft/ui/input';

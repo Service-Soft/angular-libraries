@@ -1,6 +1,6 @@
 /**
- * A permission that the user may have at either level, like `@Auth.hasAnyLevelPermission` of zibri takes it: in the
- * tenant, or by their own roles. Either is enough.
+ * A permission that the user may have at either level: in the tenant, or by their own roles. Either is enough, like
+ * `@Auth.hasAnyLevelPermission` of zibri takes it.
  */
 export type AnyLevelPermission<Permission extends string = string, PlatformPermission extends string = string> = {
     /**

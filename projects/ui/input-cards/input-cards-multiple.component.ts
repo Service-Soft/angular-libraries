@@ -1,5 +1,5 @@
 import { Component, computed, model, ModelSignal, Signal } from '@angular/core';
-import { faCheck } from '@fortawesome/free-solid-svg-icons';
+import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { INPUT_CHECKBOX_CLASSES, INPUT_CHECKBOX_COLOR_CLASSES, INPUT_CHECKBOX_MARK_CLASSES, INPUT_CHECKBOX_MARK_COLOR_CLASSES, InputFieldComponent, InputValidityError } from '@service-soft/ui/input';
 

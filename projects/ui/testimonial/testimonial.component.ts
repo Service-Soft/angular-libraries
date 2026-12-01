@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, InputSignal, Signal } from '@angular/core';
-import { faQuoteLeft } from '@fortawesome/free-solid-svg-icons';
+import { faQuoteLeft } from '@fortawesome/free-solid-svg-icons/faQuoteLeft';
 import { AvatarComponent } from '@service-soft/ui/avatar';
 import { CardComponent } from '@service-soft/ui/card';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';

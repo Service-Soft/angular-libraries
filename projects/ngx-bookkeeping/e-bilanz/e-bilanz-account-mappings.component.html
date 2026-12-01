@@ -1,0 +1,118 @@
+<ui-heading class="font-heading text-title" [level]="headingLevel()">{{ labels.accountMappings }}</ui-heading>
+<p class="text-body">{{ labels.accountMappingsText }}</p>
+@if (loadingFailed()) {
+    <p class="text-body text-error" role="alert">{{ labels.loadingFailed }}</p>
+}
+@if (unmappedAccounts().length) {
+    <ui-heading class="font-heading text-label" [level]="subLevel()">{{ labels.unmappedAccounts }}</ui-heading>
+    <ul class="grid gap-2">
+        @for (account of unmappedAccounts(); track account.accountId) {
+            <!-- a finding links to the account, which takes the focus then and is outlined while it is the target -->
+            <li
+                class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-table border border-outline-variant px-4 py-3 target:outline-2 target:outline-offset-2 target:outline-primary"
+                tabindex="-1"
+                [id]="account.id"
+            >
+                <span class="text-body font-semibold wrap-break-word">{{ account.label }}</span>
+                <span class="text-body tabular-nums">{{ account.balance }}</span>
+                @if (canManage()) {
+                    <button
+                        ui-button
+                        class="ms-auto"
+                        type="button"
+                        size="sm"
+                        [disabled]="sending()"
+                        [attr.aria-label]="account.mapLabel"
+                        (click)="edit(account.accountId, undefined)"
+                    >
+                        {{ labels.map }}
+                    </button>
+                }
+                <span class="w-full text-body-sm text-on-surface-variant wrap-break-word">{{ account.message }}</span>
+            </li>
+        }
+    </ul>
+}
+@if (mappingViews().length) {
+    <div class="overflow-x-auto rounded-table border border-outline-variant" [uiScrollRegion]="labels.mappedAccounts">
+        <table class="w-full border-collapse text-body-sm">
+            <caption class="px-3 pt-3 pb-2 text-start text-label">{{ labels.mappedAccounts }}</caption>
+            <thead class="bg-table-header">
+                <tr>
+                    <th class="px-3 py-2 text-start text-label" scope="col">{{ commonLabels.account }}</th>
+                    <th class="px-3 py-2 text-start text-label" scope="col">{{ labels.position }}</th>
+                    <th class="px-3 py-2 text-start text-label" scope="col">{{ labels.creditPosition }}</th>
+                    @if (canManage()) {
+                        <td></td>
+                    }
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+                @for (view of mappingViews(); track view.mapping.accountId) {
+                    <tr>
+                        <th class="px-3 py-2 text-start font-normal wrap-break-word" scope="row">{{ view.account }}</th>
+                        <td class="px-3 py-2 wrap-anywhere">{{ view.mapping.position }}</td>
+                        <td class="px-3 py-2 wrap-anywhere">{{ view.creditPosition }}</td>
+                        @if (canManage()) {
+                            <td class="px-3 py-2">
+                                <div class="flex flex-wrap justify-end gap-2">
+                                    <button
+                                        ui-button
+                                        type="button"
+                                        variant="text"
+                                        size="sm"
+                                        [disabled]="sending()"
+                                        [attr.aria-label]="view.editLabel"
+                                        (click)="edit(view.mapping.accountId, view.mapping)"
+                                    >
+                                        {{ labels.edit }}
+                                    </button>
+                                    <button
+                                        ui-button
+                                        type="button"
+                                        variant="text"
+                                        size="sm"
+                                        color="error"
+                                        [disabled]="sending()"
+                                        [attr.aria-label]="view.removeLabel"
+                                        (click)="remove(view.mapping)"
+                                    >
+                                        {{ labels.remove }}
+                                    </button>
+                                </div>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+} @else if (!loadingFailed()) {
+    <p class="text-body text-on-surface-variant">{{ labels.noMappings }}</p>
+}
+@if (canManage()) {
+    <ui-heading class="font-heading text-label" [level]="subLevel()">{{ labels.mapAccountTitle }}</ui-heading>
+    <ui-form #form class="grid max-w-2xl gap-x-4 gap-y-2 sm:grid-cols-2" (submit)="save()">
+        <ui-input-select class="sm:col-span-2" [label]="commonLabels.account" [options]="accountOptions()" [(value)]="accountId" />
+        <ui-input-string name="position" [label]="labels.position" [hint]="labels.positionHint" [(value)]="position" />
+        <ui-input-string
+            name="creditPosition"
+            [label]="labels.creditPosition"
+            [hint]="labels.creditPositionHint"
+            [required]="false"
+            [(value)]="creditPosition"
+        />
+        @if (error(); as message) {
+            <div class="sm:col-span-2" role="alert">
+                <!-- the paragraphs of the message, one per line -->
+                <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+            </div>
+        }
+        <div class="sm:col-span-2">
+            <button ui-button type="submit" [disabled]="sending()">{{ labels.save }}</button>
+        </div>
+    </ui-form>
+}
+<!-- always rendered, screen readers only announce changes of live regions that already exist. It takes the focus after a
+     change, as the button that had it can be gone with its mapping -->
+<p #message class="text-body empty:hidden" role="status" tabindex="-1">{{ announcement() }}</p>

@@ -1,5 +1,6 @@
 import { inject, InjectionToken, Provider } from '@angular/core';
-import { faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
+import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark';
 
 import { CheckListConfig } from './check-list-config.model';
 

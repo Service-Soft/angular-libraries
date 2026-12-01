@@ -1,5 +1,5 @@
 import { inject, InjectionToken, Provider } from '@angular/core';
-import { faBars } from '@fortawesome/free-solid-svg-icons';
+import { faBars } from '@fortawesome/free-solid-svg-icons/faBars';
 
 import { NavbarConfig, NavbarConfigChanges } from './navbar-config.model';
 
@@ -12,11 +12,14 @@ function getDefaultNavbarConfig(): NavbarConfig {
     return {
         labels: {
             navigation: $localize`:@@ngx-navigation.navbar.navigation:Navigation`,
-            openNavigation: $localize`:@@ngx-navigation.navbar.openNavigation:Open the navigation`
+            openNavigation: $localize`:@@ngx-navigation.navbar.openNavigation:Open the navigation`,
+            skipToContent: $localize`:@@ngx-navigation.navbar.skipToContent:Skip to content`
         },
         color: 'surface',
         collapse: 'sm',
-        menuIcon: faBars
+        menuIcon: faBars,
+        // the main landmark of the page, which every page has once
+        content: 'main'
     };
 }
 

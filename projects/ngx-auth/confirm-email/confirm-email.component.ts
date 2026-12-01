@@ -22,8 +22,9 @@ type NextLink = {
 };
 
 /**
- * The page the link of an email of zibri opens, which verifies the email or confirms a change of it. The token is the
- * last segment zibri adds to its confirmEmailUrl, so its route reads it as the parameter token:
+ * The page the link of an email of the api opens, which verifies the email or confirms a change of it. The token is
+ * the last segment the api adds to the link, like zibri to its confirmEmailUrl, so its route reads it as the parameter
+ * token:
  * `{ path: 'verify-email/:token', component: ConfirmEmailComponent }`. It confirms the link once it shows in the
  * browser, and leads on into the app or to the login. Its texts come from provideConfirmEmailConfig.
  */
@@ -48,12 +49,12 @@ export class ConfirmEmailComponent {
     protected readonly labels: ConfirmEmailLabels = inject(CONFIRM_EMAIL_CONFIG).labels;
 
     /**
-     * What following the link did, empty until zibri answered.
+     * What following the link did, empty until the api answered.
      */
     protected readonly message: WritableSignal<string> = signal('');
 
     /**
-     * What zibri answered a refused link with, empty while nothing was refused.
+     * What the api answered a refused link with, empty while nothing was refused.
      */
     protected readonly errorParagraphs: WritableSignal<string[]> = signal([]);
 

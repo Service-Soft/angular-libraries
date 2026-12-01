@@ -6,11 +6,19 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { EntityClass, Property } from '@service-soft/ngx-entity/entity';
+import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
 import { EntityRouteUtilities } from '@service-soft/ngx-entity/routes';
 import { EntityService } from '@service-soft/ngx-entity/service';
 import { DialogTestingUtilities } from 'testing/dialog';
 import { FormTestingUtilities } from 'testing/form';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+
+// like a field that loads the task again, after somebody else changed it.
+@Component({
+    selector: 'ngx-reload-field',
+    template: '<button type="button" (click)="entity.set({ id: \'a1\', title: \'Write the README\' })">Reload</button>'
+})
+class ReloadFieldComponent extends BaseEntityFieldDirective<Task, unknown> {}
 
 class Task {
     @Property.string({ displayName: 'Id', omitForCreate: true, readonly: true })
@@ -18,6 +26,9 @@ class Task {
 
     @Property.string({ displayName: 'Title' })
     title!: string;
+
+    @Property.custom({ displayName: 'Server', component: async () => await Promise.resolve(ReloadFieldComponent) })
+    server?: unknown;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -126,6 +137,22 @@ describe('EntityPageComponent', () => {
         expect(request.request.body).toEqual({ title: 'Write the README' });
         request.flush({ ...TASK, title: 'Write the README' });
         // saved, so leaving asks nothing
+        await waitForUrl('/tasks');
+    });
+
+    test('takes the entity a field replaced the values with as saved, so leaving asks nothing', async () => {
+        const [harness, http] = await open('/tasks/a1');
+        await vi.waitFor(() => http.expectOne({ method: 'GET', url: '/api/tasks/a1' })).then(request => request.flush(TASK));
+        const page: HTMLElement = await vi.waitFor(() => {
+            TestBed.tick();
+            return harness.routeNativeElement ?? document.body;
+        });
+        await type(page, 'Title', 'Something else');
+
+        FormTestingUtilities.click(page, 'Reload');
+        TestBed.tick();
+        expect((await findInput(page, 'Title')).value).toBe('Write the README');
+        FormTestingUtilities.click(page, 'Cancel');
         await waitForUrl('/tasks');
     });
 });

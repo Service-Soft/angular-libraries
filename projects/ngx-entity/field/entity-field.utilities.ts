@@ -19,8 +19,8 @@ export abstract class EntityFieldUtilities {
     }
 
     /**
-     * Resolves the kind of the field of a property: a select for an enum, else by its type and display style. A
-     * custom property has a component of its own instead.
+     * Resolves the kind of the field of a property: cards for an enum that shows segmented or as cards, a select for
+     * any other enum, else by its type and display style. A custom property has a component of its own instead.
      * @param metadata - What the property says about itself.
      * @returns The kind.
      */
@@ -30,6 +30,10 @@ export abstract class EntityFieldUtilities {
                 return this.resolveStringKind(metadata);
             }
             case 'number': {
+                // the decorator makes sure they have an enum.
+                if (metadata.displayStyle === 'segmented' || metadata.displayStyle === 'cards') {
+                    return 'cards';
+                }
                 if (metadata.enum != undefined) {
                     return 'select';
                 }
@@ -64,6 +68,10 @@ export abstract class EntityFieldUtilities {
     private static resolveStringKind<T>(metadata: StringPropertyMetadata<T>): EntityFieldKind {
         if (metadata.password) {
             return 'password';
+        }
+        // the decorator makes sure they have an enum.
+        if (metadata.displayStyle === 'segmented' || metadata.displayStyle === 'cards') {
+            return 'cards';
         }
         if (metadata.enum != undefined) {
             return 'select';

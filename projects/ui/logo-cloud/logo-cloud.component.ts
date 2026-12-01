@@ -23,6 +23,10 @@ const GRAYSCALE_CLASSES: string = `
     motion-safe:transition-[filter] motion-safe:duration-500 motion-safe:ease-in-out
 `;
 
+// a dark logo light on the dark surface. The hue turned back, so its colors keep their hue once it isn't gray. The dark
+// variant of the theme leaves out colored surfaces, which stay light.
+const INVERT_IN_DARK_CLASSES: string = 'dark:invert dark:hue-rotate-180';
+
 /**
  * The logos of sponsors, partners or certificates, next to each other and wrapping into rows, each with the area of a
  * square of the token --spacing-logo-cloud whatever the size of its image, so a wide wordmark looks as big as a square
@@ -53,13 +57,6 @@ export class LogoCloudComponent {
      */
     readonly grayscale: InputSignalWithTransform<boolean, unknown> = input(this.config.grayscale, { transform: booleanAttribute });
 
-    /**
-     * The tailwind classes of an image, gray until the pointer is on its logo with grayscale.
-     */
-    protected readonly imageClasses: Signal<string> = computed(() => {
-        return this.grayscale() ? `${IMAGE_CLASSES} ${GRAYSCALE_CLASSES}` : IMAGE_CLASSES;
-    });
-
     // a link of its own rather than ui-link, which would mark a link to another site with an icon after the logo. It
     // only gets the focus ring of a plain link around the logo.
     /**
@@ -84,8 +81,21 @@ export class LogoCloudComponent {
         href: logo.href,
         opensNewTab: logo.href != undefined && (logo.openInNewTab ?? this.config.openInNewTab),
         // NgOptimizedImage refuses data urls
-        optimized: !logo.src.startsWith('data:')
+        optimized: !logo.src.startsWith('data:'),
+        classes: this.resolveClasses(logo)
     })));
+
+    /**
+     * Resolves the tailwind classes of the image of a logo: gray until the pointer is on it with grayscale, and inverted
+     * in dark mode when it says so.
+     * @param logo - The logo.
+     * @returns The classes.
+     */
+    private resolveClasses(logo: LogoCloudLogo): string {
+        return [IMAGE_CLASSES, this.grayscale() ? GRAYSCALE_CLASSES : '', logo.invertInDark === true ? INVERT_IN_DARK_CLASSES : '']
+            .filter(classes => classes !== '')
+            .join(' ');
+    }
 
     /**
      * Resolves the height of a logo as a part of --spacing-logo-cloud. Every logo gets the area of a square of that size,

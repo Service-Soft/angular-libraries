@@ -1,0 +1,41 @@
+@if (running()) {
+    <ui-callout tone="info" [heading]="labels.sendingTitle">
+        <div class="flex items-start gap-3">
+            <ui-spinner size="sm" [label]="labels.sendingTitle" />
+            <p class="text-body">{{ labels.sendingText }}</p>
+        </div>
+    </ui-callout>
+}
+@if (unsettled().length) {
+    <!-- an alert, as nothing else should be done before it is checked in ELSTER -->
+    <div role="alert">
+        <ui-callout tone="warning" [heading]="labels.unsettledTitle">
+            <div class="grid gap-2">
+                <p class="text-body font-semibold">{{ labels.unsettledText }}</p>
+                <ul class="grid list-disc gap-1 ps-5">
+                    @for (view of unsettled(); track view.id) {
+                        <li class="text-body wrap-break-word">
+                            {{ view.text }}
+                            @for (detail of view.details; track $index) {
+                                <!-- in the text color of the callout: on-surface-variant lacks the contrast on its tint -->
+                                <span class="block text-body-sm">{{ detail }}</span>
+                            }
+                        </li>
+                    }
+                </ul>
+                @if (canTransmit()) {
+                    <p class="text-body">{{ labels.unsettledActionsText }}</p>
+                    <!-- buttons of their own, not submit buttons: the form of a step submits to go on -->
+                    <div class="flex flex-wrap gap-2">
+                        @if (canFileByHand()) {
+                            <button ui-button type="button" variant="outlined" [disabled]="sending()" (click)="recordManualFiling()">{{ labels.manualFiling }}</button>
+                        }
+                        <button ui-button type="button" variant="outlined" color="error" [disabled]="sending()" (click)="recordNotReceived()">
+                            {{ labels.notReceived }}
+                        </button>
+                    </div>
+                }
+            </div>
+        </ui-callout>
+    </div>
+}

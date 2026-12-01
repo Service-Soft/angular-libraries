@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="de" datatype="plaintext" original="ng2.template">
+    <body>
+      <trans-unit id="ngx-persistence-logger.log-history.allApplications" datatype="html">
+        <source>All</source>
+        <target state="translated">Alle</target>
+      </trans-unit>
+      <trans-unit id="ngx-persistence-logger.log-history.applications" datatype="html">
+        <source>Applications</source>
+        <target state="translated">Anwendungen</target>
+      </trans-unit>
+      <trans-unit id="ngx-persistence-logger.log-history.applicationsSummary" datatype="html">
+        <source><x id="label" equiv-text="this.label()"/>: <x id="applications" equiv-text="applications"/></source>
+        <target state="translated"><x id="label" equiv-text="this.label()"/>: <x id="applications" equiv-text="applications"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-persistence-logger.log-history.levelFilter" datatype="html">
+        <source>Levels</source>
+        <target state="translated">Level</target>
+      </trans-unit>
+      <trans-unit id="ngx-persistence-logger.log-history.levels.critical" datatype="html">
+        <source>Critical</source>
+        <target state="translated">Kritisch</target>
+      </trans-unit>
+      <trans-unit id="ngx-persistence-logger.log-history.levels.debug" datatype="html">
+        <source>Debug</source>
+        <target state="translated">Debug</target>
+      </trans-unit>
+      <trans-unit id="ngx-persistence-logger.log-history.levels.error" datatype="html">
+        <source>Error</source>
+        <target state="translated">Fehler</target>
+      </trans-unit>
+      <trans-unit id="ngx-persistence-logger.log-history.levels.info" datatype="html">
+        <source>Info</source>
+        <target state="translated">Info</target>
+      </trans-unit>
+      <trans-unit id="ngx-persistence-logger.log-history.levels.warn" datatype="html">
+        <source>Warning</source>
+        <target state="translated">Warnung</target>
+      </trans-unit>
+      <trans-unit id="ngx-persistence-logger.log-history.liveMode" datatype="html">
+        <source>Live mode</source>
+        <target state="translated">Live-Modus</target>
+      </trans-unit>
+      <trans-unit id="ngx-persistence-logger.log-history.loadingFailed" datatype="html">
+        <source>The logs couldn&apos;t be loaded.</source>
+        <target state="translated">Die Logs konnten nicht geladen werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-persistence-logger.log-history.noLogs" datatype="html">
+        <source>No log matches the filters.</source>
+        <target state="translated">Kein Log entspricht den Filtern.</target>
+      </trans-unit>
+      <trans-unit id="ngx-persistence-logger.log-history.pages" datatype="html">
+        <source>Pages of the logs</source>
+        <target state="translated">Seiten der Logs</target>
+      </trans-unit>
+      <trans-unit id="ngx-persistence-logger.log-history.reload" datatype="html">
+        <source>Reload</source>
+        <target state="translated">Neu laden</target>
+      </trans-unit>
+      <trans-unit id="ngx-persistence-logger.log-history.search" datatype="html">
+        <source>Search</source>
+        <target state="translated">Suchen</target>
+      </trans-unit>
+      <trans-unit id="ngx-persistence-logger.log-history.stack" datatype="html">
+        <source>Stack trace</source>
+        <target state="translated">Stacktrace</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -1,5 +1,5 @@
 import { Component, computed, effect, ElementRef, inject, input, InputSignal, LOCALE_ID, model, ModelSignal, signal, Signal, untracked, viewChild, WritableSignal } from '@angular/core';
-import { faCalendarDays } from '@fortawesome/free-solid-svg-icons';
+import { faCalendarDays } from '@fortawesome/free-solid-svg-icons/faCalendarDays';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { BaseInputDirective, InputCalendarColor, InputFieldComponent, InputValidation, InputValidityError } from '@service-soft/ui/input';
 
@@ -69,10 +69,10 @@ export class InputDateComponent extends BaseInputDirective<Date | undefined> {
     protected readonly text: WritableSignal<string> = signal('');
 
     /**
-     * The placeholder, by default an example of a date in the format of the input, like '12/31/2026'.
+     * The placeholder, by default the parts of a date in the format of the input, like 'MM/DD/YYYY'.
      */
     protected readonly shownPlaceholder: Signal<string> = computed(() => {
-        return this.placeholder() ?? this.format().format(new Date(new Date().getFullYear(), 11, 31, 18, 30));
+        return this.placeholder() ?? InputDateUtilities.resolvePlaceholder(this.format(), this.config.datePlaceholderParts);
     });
 
     // the browser only knows that a text is required, it can't read a date. Whether the text is one and whether it is

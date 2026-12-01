@@ -101,7 +101,9 @@ export abstract class EntityTableUtilities {
             return { type: 'select', options: [{ label: config.yesLabel, value: true }, { label: config.noLabel, value: false }] };
         }
         if ((metadata.type === 'string' || metadata.type === 'number') && metadata.enum != undefined) {
-            return SELECT_MATCHES.has(match) ? { type: 'select', options: EntityUtilities.resolveEnumMembers(metadata.enum) } : undefined;
+            return SELECT_MATCHES.has(match)
+                ? { type: 'select', options: EntityUtilities.resolveEnumMembers(metadata.enum, metadata.enumLabels) }
+                : undefined;
         }
         return metadata.type === 'string' && TEXT_MATCHES.has(match) ? { type: 'text' } : undefined;
     }

@@ -9,7 +9,7 @@ import { FormTestingUtilities } from 'testing/form';
 import { HttpTestingUtilities } from 'testing/http';
 import { AddedPasskeyDevice, PasskeyTestingUtilities } from 'testing/passkey';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { JwtAuthData } from 'zibri-contract';
+import { ErrorResponseBody, JwtAuthData, LoginMethods, RequestLoginLinkInput } from 'zibri-contract';
 
 import { provideLoginConfig } from './login-config.provider';
 import { LoginProvider } from './login-provider.model';
@@ -46,7 +46,22 @@ function createJwtData(): JwtAuthData<string> {
     };
 }
 
-async function setup(url: string, providers: Provider[] = []): Promise<[RouterTestingHarness, HttpTestingController]> {
+// what zibri answers GET /login-methods with, or undefined for an api without the route.
+async function answerLoginMethods(backend: HttpTestingController, loginMethods: LoginMethods | undefined): Promise<void> {
+    const request: TestRequest = await expectRequest(backend, 'GET', `${API}/login-methods`);
+    if (loginMethods == undefined) {
+        const notFound: ErrorResponseBody = { status: 404, name: 'NotFoundError', message: 'Not found', paragraphs: ['Not found'] };
+        request.flush(notFound, { status: 404, statusText: 'Not Found' });
+        return;
+    }
+    request.flush(loginMethods);
+}
+
+async function setup(
+    url: string,
+    providers: Provider[] = [],
+    loginMethods?: LoginMethods
+): Promise<[RouterTestingHarness, HttpTestingController]> {
     TestBed.configureTestingModule({
         providers: [
             provideRouter([
@@ -61,7 +76,10 @@ async function setup(url: string, providers: Provider[] = []): Promise<[RouterTe
     });
     const harness: RouterTestingHarness = await RouterTestingHarness.create();
     await harness.navigateByUrl(url);
-    return [harness, TestBed.inject(HttpTestingController)];
+    const backend: HttpTestingController = TestBed.inject(HttpTestingController);
+    await answerLoginMethods(backend, loginMethods);
+    await harness.fixture.whenStable();
+    return [harness, backend];
 }
 
 function getRoot(harness: RouterTestingHarness): HTMLElement {
@@ -308,6 +326,7 @@ describe('LoginComponent', () => {
         const codeVerifier: string | undefined = authService.findPendingProviderLogin()?.codeVerifier;
         await harness.navigateByUrl('/');
         await harness.navigateByUrl('/login?code=code-1');
+        await answerLoginMethods(backend, undefined);
         const login: TestRequest = await expectRequest(backend, 'POST', `${API}/login?authenticator=google&strategy=jwt`);
         expect(login.request.body).toEqual({ code: 'code-1', codeVerifier });
         // the code works once, so it leaves the url before a reload sends it again
@@ -353,6 +372,76 @@ describe('LoginComponent', () => {
         expect(getText(harness, 'h1')).toBe('Log in');
         expect(getText(harness, '[role="alert"]')).toBe('');
         expect(findInput(harness, 'email')?.value).toBe('ada@example.com');
+    });
+
+    test('offers a link next to the password when the api takes both, and says it is on its way whatever zibri answers', async () => {
+        const [harness, backend] = await setup('/login', [], { password: true, loginLink: true });
+        await vi.waitFor(() => expect(getRoot(harness).textContent).toContain('Email me a link'));
+        expect(findInput(harness, 'password')).not.toBeNull();
+        expect(getRoot(harness).querySelector('a')?.getAttribute('href')).toBe('/request-password-reset');
+
+        // the email is checked before a link is asked for, but the password isn't
+        await click(harness, 'Email me a link');
+        expect(document.activeElement).toBe(findInput(harness, 'email'));
+
+        await type(harness, 'email', 'ada@example.com');
+        await click(harness, 'Email me a link');
+        const request: TestRequest = await expectRequest(backend, 'POST', `${API}/request-login-link`);
+        const input: RequestLoginLinkInput = { email: 'ada@example.com' };
+        expect(request.request.body).toEqual(input);
+        HttpTestingUtilities.flushNoContent(request);
+        await vi.waitFor(() => expect(getText(harness, '[role="status"]')).toBe('If that email has an account, a link to log in is on its way.'));
+
+        // whatever else zibri refuses a link for says as little as the answer for an unknown email
+        await click(harness, 'Email me a link');
+        const refused: ErrorResponseBody = { status: 400, name: 'BadRequestError', message: 'Refused', paragraphs: ['Refused'] };
+        await vi.waitFor(() => expect(getText(harness, '[role="status"]')).toBe(''));
+        (await expectRequest(backend, 'POST', `${API}/request-login-link`)).flush(refused, { status: 400, statusText: 'Bad Request' });
+        await vi.waitFor(() => expect(getText(harness, '[role="status"]')).toBe('If that email has an account, a link to log in is on its way.'));
+        expect(getText(harness, '[role="alert"]')).toBe('');
+
+        // too many links, which zibri says
+        await click(harness, 'Email me a link');
+        const tooMany: ErrorResponseBody = { status: 429, name: 'TooManyRequestsError', message: 'Too many', paragraphs: ['Too many attempts. Try again in a minute.'] };
+        (await expectRequest(backend, 'POST', `${API}/request-login-link`)).flush(tooMany, { status: 429, statusText: 'Too Many Requests' });
+        await vi.waitFor(() => expect(getText(harness, '[role="alert"]')).toBe('Too many attempts. Try again in a minute.'));
+        expect(getText(harness, '[role="status"]')).toBe('');
+    });
+
+    test('logs in with the password, while the api takes links as well', async () => {
+        const [harness, backend] = await setup('/login', [], { password: true, loginLink: true });
+
+        const login: TestRequest = await submitCredentials(harness, backend);
+        expect(login.request.body).toEqual({ email: 'ada@example.com', password: 'secret' });
+        login.flush(createJwtData());
+        await answerCurrentUser(backend);
+
+        await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/'));
+    });
+
+    test('offers only the link when the api takes no password', async () => {
+        const [harness, backend] = await setup('/login', [], { password: false, loginLink: true });
+        await vi.waitFor(() => expect(findInput(harness, 'password')).toBeNull());
+        // no password to reset
+        expect(getRoot(harness).querySelector('a')).toBeNull();
+        expect([...getRoot(harness).querySelectorAll('button')].map(button => button.textContent.trim())).toEqual(['Email me a link', 'Back']);
+
+        await type(harness, 'email', 'ada@example.com');
+        await click(harness, 'Email me a link');
+        HttpTestingUtilities.flushNoContent(await expectRequest(backend, 'POST', `${API}/request-login-link`));
+
+        await vi.waitFor(() => expect(getText(harness, '[role="status"]')).toBe('If that email has an account, a link to log in is on its way.'));
+    });
+
+    test('asks for the password only, when the api takes no link or has no route for its login methods', async () => {
+        const [harness] = await setup('/login', [], { password: true, loginLink: false });
+        expect(findInput(harness, 'password')).not.toBeNull();
+        expect(getRoot(harness).textContent).not.toContain('Email me a link');
+
+        TestBed.resetTestingModule();
+        const [withoutRoute] = await setup('/login');
+        expect(findInput(withoutRoute, 'password')).not.toBeNull();
+        expect(getRoot(withoutRoute).textContent).not.toContain('Email me a link');
     });
 
     test('links to the password reset, unless the app has none', async () => {

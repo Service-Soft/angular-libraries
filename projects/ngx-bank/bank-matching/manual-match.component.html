@@ -1,0 +1,36 @@
+<ui-heading class="font-heading text-title" [level]="headingLevel()">{{ labels.manual }}</ui-heading>
+<ui-form class="grid max-w-2xl gap-x-4 gap-y-2 sm:grid-cols-2" (submit)="propose()">
+    <ui-input-select name="targetType" [label]="labels.targetType" [options]="targetTypeOptions" [(value)]="targetType" />
+    <ui-input-autocomplete
+        name="target"
+        [label]="targetLabel()"
+        [hint]="labels.targetHint"
+        [options]="targetOptions()"
+        [(query)]="targetQuery"
+        [(value)]="targetId"
+    />
+    @if (isAccount()) {
+        <p class="text-body-sm text-on-surface-variant sm:col-span-2">{{ labels.needsPersonHint }}</p>
+    }
+    <ui-input-number
+        name="amount"
+        [label]="commonLabels.amount"
+        [hint]="amountHint()"
+        [min]="step()"
+        [max]="maxAmount()"
+        [step]="step()"
+        [(value)]="amount"
+    />
+    <ui-input-string name="reason" [label]="labels.reason" [hint]="labels.reasonHint" [required]="false" [(value)]="reason" />
+    @if (proposeError(); as message) {
+        <div class="sm:col-span-2" role="alert">
+            <!-- the paragraphs of the message, one per line -->
+            <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+        </div>
+    }
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:col-span-2">
+        <button ui-button type="submit" [disabled]="proposing() || isMatchedInFull()">{{ labels.propose }}</button>
+        <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+        <p class="text-body" role="status">{{ announcement() }}</p>
+    </div>
+</ui-form>

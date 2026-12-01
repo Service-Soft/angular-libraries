@@ -7,9 +7,9 @@
     " aria-hidden="true">{{ number() }}</span>
     <span [class]="lineClasses()"></span>
 </div>
-<div [class]="textClasses()">
-    <p class="font-heading text-title">{{ heading() }}</p>
-    <div class="flex flex-col gap-2 text-body">
-        <ng-content />
-    </div>
+<!-- cells of the grid of the step, which places them, see STEP_CLASSES -->
+<p [class]="headingClasses()">{{ heading() }}</p>
+<ng-content select="ui-step-media" />
+<div [class]="contentClasses()">
+    <ng-content />
 </div>

@@ -1,5 +1,5 @@
 import { inject, InjectionToken, Provider } from '@angular/core';
-import { faSignsPost } from '@fortawesome/free-solid-svg-icons';
+import { faSignsPost } from '@fortawesome/free-solid-svg-icons/faSignsPost';
 
 import { NotFoundConfig } from './not-found-config.model';
 

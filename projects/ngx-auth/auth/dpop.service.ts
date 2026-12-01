@@ -30,7 +30,7 @@ export class DpopService {
 
     /**
      * Resolves the proof of a request, the value of its `DPoP` header: a jwt of the method and the url, signed with
-     * the key, with the hash of the access token it sends and the last nonce of zibri.
+     * the key, with the hash of the access token it sends and the last nonce of the api.
      * @param method - The method of the request.
      * @param url - The absolute url of the request, whose query and fragment the proof leaves out.
      * @param accessToken - The access token the request sends, if any.
@@ -58,7 +58,7 @@ export class DpopService {
     }
 
     /**
-     * Keeps the nonce zibri answered with, if it answered one, for the next proofs.
+     * Keeps the nonce the api answered with, if it answered one, for the next proofs.
      * @param headers - The headers of the answer.
      * @returns Whether it answered a new nonce.
      */

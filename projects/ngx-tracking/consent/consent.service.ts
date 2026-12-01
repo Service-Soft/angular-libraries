@@ -78,9 +78,11 @@ export class ConsentService {
 
     /**
      * Asks the user for their choices, unless they made them already. A browser that asks not to be tracked gets
-     * only what is technically necessary instead, and a notice that says so.
+     * only what is technically necessary instead, and a notice that says so. Choices older than the choices duration
+     * count as none: every tracking that needs consent is forbidden again before the user is asked.
      */
     async requestChoices(): Promise<void> {
+        this.forgetExpiredChoices();
         if (this.hasMadeChoices) {
             return;
         }
@@ -95,15 +97,19 @@ export class ConsentService {
     /**
      * Starts asking the user for their choices when the askOn of the config says, unless they made them: at the end of
      * every navigation, or once at their first interaction with the page. Only in the browser, so nothing of the dialog
-     * is in prerendered html. Called by provideTrackingConsent.
+     * is in prerendered html. Choices older than the choices duration count as none: every tracking that needs consent
+     * is forbidden again, and the user is asked like on their first visit. Called by provideTrackingConsent.
      */
     startAsking(): void {
+        // also without askOn, where only a consentGuard asks: what the user allowed must not outlive their choices, on
+        // any page.
+        this.forgetExpiredChoices();
         if (!this.isBrowser || this.config.askOn == undefined) {
             return;
         }
         if (this.config.askOn === 'navigation') {
             this.injector.get(Router).events
-                .pipe(filter(event => event instanceof NavigationEnd), takeUntilDestroyed(this.destroyRef))
+                .pipe(filter(event => event instanceof NavigationEnd && !this.isExceptedPage()), takeUntilDestroyed(this.destroyRef))
                 .subscribe(() => void this.requestChoices());
             return;
         }
@@ -119,12 +125,25 @@ export class ConsentService {
             this.document.addEventListener(
                 interaction,
                 () => {
+                    // on a page of askExcept, like the privacy policy, it waits for an interaction on another page
+                    if (this.isExceptedPage()) {
+                        return;
+                    }
                     firstInteraction.abort();
                     void this.requestChoices();
                 },
-                { once: true, passive: true, signal: firstInteraction.signal }
+                { passive: true, signal: firstInteraction.signal }
             );
         }
+    }
+
+    /**
+     * Whether the current page is one askOn never asks on.
+     * @returns Whether its path, or one above it, is in askExcept.
+     */
+    private isExceptedPage(): boolean {
+        const path: string = this.injector.get(Router).url.split(/[?#]/)[0] ?? '';
+        return this.config.askExcept.some(excepted => path === excepted || path.startsWith(`${excepted}/`));
     }
 
     /**
@@ -188,6 +207,20 @@ export class ConsentService {
 
     private async resolveUi(): Promise<ConsentUi> {
         return this.injector.get(await this.config.ui());
+    }
+
+    // the stored consent of each tracking has no date of its own, so it would outlive the choices it was given with:
+    // they expired, the dialog asks again, and until the user answers, everything they allowed back then still tracks.
+    // Forbidding every tracking runs their disable, which removes what they stored, like ids. Removing the choices
+    // makes it a first visit again, and forbids them only once.
+    private forgetExpiredChoices(): void {
+        if (!this.isBrowser || this.findStoredChoices() == undefined || this.hasMadeChoices) {
+            return;
+        }
+        for (const tracking of this.trackings) {
+            this.getTrackingService(tracking).disable();
+        }
+        localStorage.removeItem(CHOICES_KEY);
     }
 
     private isDoNotTrackRequested(): boolean {

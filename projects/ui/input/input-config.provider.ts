@@ -27,6 +27,13 @@ function getDefaultInputConfig(): InputConfig {
         chooseFilesLabel: $localize`:@@ui.input.chooseFilesLabel:Choose files`,
         removeLabel: $localize`:@@ui.input.removeLabel:Remove`,
         datePickerLabel: $localize`:@@ui.input.datePickerLabel:Choose a date`,
+        datePlaceholderParts: {
+            year: $localize`:@@ui.input.datePlaceholderParts.year:YYYY`,
+            month: $localize`:@@ui.input.datePlaceholderParts.month:MM`,
+            day: $localize`:@@ui.input.datePlaceholderParts.day:DD`,
+            hour: $localize`:@@ui.input.datePlaceholderParts.hour:hh`,
+            minute: $localize`:@@ui.input.datePlaceholderParts.minute:mm`
+        },
         previousMonthLabel: $localize`:@@ui.input.previousMonthLabel:Previous month`,
         nextMonthLabel: $localize`:@@ui.input.nextMonthLabel:Next month`,
         chooseYearLabel: $localize`:@@ui.input.chooseYearLabel:Choose a year`,

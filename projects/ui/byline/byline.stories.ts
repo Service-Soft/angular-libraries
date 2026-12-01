@@ -1,4 +1,5 @@
-import { faComment, faEye } from '@fortawesome/free-solid-svg-icons';
+import { faComment } from '@fortawesome/free-solid-svg-icons/faComment';
+import { faEye } from '@fortawesome/free-solid-svg-icons/faEye';
 import { Meta, StoryObj } from '@storybook/angular';
 
 import { BylineComponent } from './byline.component';

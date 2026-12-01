@@ -40,7 +40,7 @@ export class TwoFactorDialogComponent {
     protected readonly secondFactorLabels: SecondFactorLabels = inject(SECOND_FACTOR_CONFIG).labels;
 
     /**
-     * What zibri answered a refused request with, empty while nothing was refused.
+     * What the api answered a refused request with, empty while nothing was refused.
      */
     protected readonly errorParagraphs: WritableSignal<string[]> = signal([]);
 
@@ -67,7 +67,7 @@ export class TwoFactorDialogComponent {
     }
 
     /**
-     * Has zibri send the code of a method, like by email.
+     * Has the api send the code of a method, like by email.
      * @param request - The method, and whether the user asked for a new code.
      */
     protected async sendCode(request: SecondFactorCodeRequest): Promise<void> {

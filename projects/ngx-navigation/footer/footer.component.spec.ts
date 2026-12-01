@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NavLinkComponent } from '@service-soft/ngx-navigation/nav-link';
 import { NavTextComponent } from '@service-soft/ngx-navigation/nav-text';
-import { FooterRow } from '@service-soft/ngx-navigation/navigation';
+import { FooterRow, provideNavigationConfig } from '@service-soft/ngx-navigation/navigation';
 import { ErrorHandlerTestingUtilities } from 'testing/error-handler';
 import { describe, expect, test } from 'vitest';
 
@@ -33,6 +33,25 @@ describe('FooterComponent', () => {
             ['© Service Soft', '', 'Imprint Privacy'],
             ['', 'Status', '']
         ]);
+    });
+
+    test('stacks the start, the center and the end of a row on a phone, centered, an empty one without a line of its own', async () => {
+        TestBed.configureTestingModule({ providers: [provideRouter([]), provideNavigationConfig({ rowWidth: 'content' })] });
+        const fixture: ComponentFixture<FooterComponent> = TestBed.createComponent(FooterComponent);
+        fixture.componentRef.setInput('rows', ROWS);
+        fixture.componentRef.setInput('components', { text: NavTextComponent, link: NavLinkComponent });
+        await fixture.whenStable();
+        const row: Element | null = (fixture.nativeElement as HTMLElement).querySelector('footer > ngx-nav-row');
+
+        for (const group of row?.children ?? []) {
+            expect(group.classList).toContain('basis-full');
+            expect(group.classList).toContain('justify-center');
+            expect(group.classList).toContain('empty:hidden');
+        }
+        expect(row?.children[0]?.classList).toContain('sm:justify-start');
+        expect(row?.children[2]?.classList).toContain('sm:justify-end');
+        // as wide as the content of the page, from provideNavigationConfig
+        expect(row?.classList).toContain('max-w-section');
     });
 
     test('throws in development builds for a type without a component', async () => {

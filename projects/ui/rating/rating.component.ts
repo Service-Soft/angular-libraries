@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, InputSignal, LOCALE_ID, Signal } from '@angular/core';
-import { faStar } from '@fortawesome/free-solid-svg-icons';
+import { faStar } from '@fortawesome/free-solid-svg-icons/faStar';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 
 import { RatingConfig } from './rating-config.model';

@@ -1,0 +1,58 @@
+<ui-data-list [items]="details()" />
+
+<section class="grid gap-3">
+    <ui-heading class="font-heading text-title" [level]="headingLevel()">{{ labels.matches }}</ui-heading>
+    @if (loadingFailed()) {
+        <p class="text-body text-error" role="alert">{{ commonLabels.loadingFailed }}</p>
+    }
+    @if (reverseError(); as message) {
+        <div role="alert">
+            <!-- the paragraphs of the message, one per line -->
+            <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+        </div>
+    }
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <p class="text-body empty:hidden" role="status">{{ announcement() }}</p>
+    <!-- the spinner covers the list in a box of its own, as a list holds nothing but its items -->
+    <div class="min-h-12 rounded-table" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+        <!-- framed like an outlined table, so one match is told apart from the next at a glance -->
+        <ul class="divide-y divide-outline-variant overflow-hidden rounded-table border border-outline-variant">
+            @for (match of matches(); track match.id) {
+                <li class="grid gap-1 px-4 py-3">
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <ui-badge color="neutral">{{ match.targetType }}</ui-badge>
+                        <span class="text-body wrap-break-word">{{ match.target }}</span>
+                        <span class="text-label tabular-nums">{{ match.amount }}</span>
+                        @if (match.badge; as badge) {
+                            <ui-badge color="neutral">{{ badge }}</ui-badge>
+                        }
+                        @if (match.canReverse) {
+                            <button
+                                ui-button
+                                class="ms-auto"
+                                type="button"
+                                variant="text"
+                                size="sm"
+                                [attr.aria-label]="match.reverseLabel"
+                                (click)="reverse(match)"
+                            >
+                                {{ labels.reverse }}
+                            </button>
+                        }
+                    </div>
+                    @if (match.difference; as difference) {
+                        <dl class="flex gap-1 text-body-sm text-on-surface-variant">
+                            <dt>{{ labels.difference }}</dt>
+                            <dd class="tabular-nums">{{ difference }}</dd>
+                        </dl>
+                    }
+                    <p class="text-body-sm text-on-surface-variant">{{ match.confirmed }}</p>
+                </li>
+            } @empty {
+                <li class="px-4 py-3 text-body text-on-surface-variant">{{ labels.noMatches }}</li>
+            }
+        </ul>
+    </div>
+</section>
+
+<ngx-bank-matching [transaction]="transaction()" [headingLevel]="headingLevel()" />

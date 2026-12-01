@@ -1,2 +1,7 @@
-<!-- an element of its own for innerHTML, which would replace the template if it was set on the host -->
-<div [class]="proseClasses" [innerHTML]="content()"></div>
+@if (content(); as content) {
+    <!-- an element of its own for innerHTML, which would replace the template if it was set on the host -->
+    <div [class]="proseClasses" [innerHTML]="content"></div>
+} @else {
+    <!-- the content of the template, the same direct children of the element as the html would be -->
+    <div [class]="proseClasses"><ng-content /></div>
+}

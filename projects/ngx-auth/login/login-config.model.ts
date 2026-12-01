@@ -26,6 +26,15 @@ export type LoginLabels = {
      */
     forgotPassword: string,
     /**
+     * The button that mails a link to log in with, when the api takes one.
+     */
+    requestLoginLink: string,
+    /**
+     * Shown once a link to log in with was asked for. The api answers the same for an email without an account, so it
+     * says that a link is on its way if there is one.
+     */
+    loginLinkSent: string,
+    /**
      * The button that logs in with a passkey.
      */
     loginWithPasskey: string,
@@ -34,7 +43,7 @@ export type LoginLabels = {
      */
     secondFactorTitle: string,
     /**
-     * Shown when zibri enrolled the first second factor without completing the login, which then waits for its next
+     * Shown when the api enrolled the first second factor without completing the login, which then waits for its next
      * code, like with an auth service of the app's own.
      */
     enrolledMessage: string,
@@ -67,7 +76,7 @@ export type LoginLabels = {
      */
     changePassword: string,
     /**
-     * Shown when a request failed without a message of zibri, like without a connection.
+     * Shown when a request failed without a message of the api, like without a connection.
      */
     failed: string
 };
@@ -87,18 +96,18 @@ export type LoginConfig = {
      */
     requestPasswordResetRoute: string | undefined,
     /**
-     * The name of the passkey authenticator of zibri, which shows a button that logs in with a passkey, or undefined for
-     * an app without one.
+     * The name of the passkey authenticator of the api, like a `PasskeyAuthenticator` of zibri, which shows a button
+     * that logs in with a passkey, or undefined for an app without one.
      */
     passkeyAuthenticator: string | undefined,
     /**
      * The providers to log in at. The browser comes back to the route of the login with a code, which the login
-     * completes, so add that route to the allowedRedirects of zibri.
+     * completes, so the api has to allow that route as a redirect, like in the allowedRedirects of zibri.
      */
     providers: LoginProvider[],
     /**
-     * The least number of characters of a new password, the minLength of the password policy of zibri. Without it,
-     * zibri says what is too short.
+     * The least number of characters of a new password, the minLength of the password policy of the api. Without it,
+     * the api says what is too short.
      */
     newPasswordMinLength: number | undefined
 };

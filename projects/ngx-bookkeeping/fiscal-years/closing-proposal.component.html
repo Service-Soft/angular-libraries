@@ -1,0 +1,35 @@
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <span class="text-body wrap-break-word">{{ proposal().text }}</span>
+    <span class="text-body-sm text-on-surface-variant">{{ proposal().proposedBy }} · {{ proposal().postingDate }}</span>
+    <button
+        ui-button
+        class="ms-auto"
+        type="button"
+        size="sm"
+        [disabled]="disabled()"
+        [attr.aria-label]="proposal().postLabel"
+        (click)="posting.emit()"
+    >
+        {{ labels.postProposal }}
+    </button>
+</div>
+<div class="overflow-x-auto" [uiScrollRegion]="proposal().linesLabel">
+    <table class="w-full border-collapse text-body-sm" [attr.aria-label]="proposal().linesLabel">
+        <thead>
+            <tr class="border-b border-outline-variant">
+                <th class="py-1 pe-4 text-start text-label" scope="col">{{ commonLabels.account }}</th>
+                <th class="py-1 ps-4 text-end text-label" scope="col">{{ commonLabels.debit }}</th>
+                <th class="py-1 ps-4 text-end text-label" scope="col">{{ commonLabels.credit }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (line of proposal().lines; track $index) {
+                <tr>
+                    <td class="py-1 pe-4 wrap-break-word">{{ line.account }}</td>
+                    <td class="py-1 ps-4 text-end tabular-nums">{{ line.debit }}</td>
+                    <td class="py-1 ps-4 text-end tabular-nums">{{ line.credit }}</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

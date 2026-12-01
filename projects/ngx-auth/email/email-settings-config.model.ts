@@ -35,7 +35,7 @@ export type EmailSettingsLabels = {
      */
     changeRequested: (newEmail: string) => string,
     /**
-     * Shown when a request failed without a message of zibri, like without a connection.
+     * Shown when a request failed without a message of the api, like without a connection.
      */
     failed: string
 };

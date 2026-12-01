@@ -1,6 +1,7 @@
 import { Grid, GridCell, GridRow } from '@angular/aria/grid';
 import { Component, computed, effect, inject, input, InputSignal, linkedSignal, LOCALE_ID, model, ModelSignal, output, OutputEmitterRef, Signal, untracked, WritableSignal } from '@angular/core';
-import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
+import { faChevronLeft } from '@fortawesome/free-solid-svg-icons/faChevronLeft';
+import { faChevronRight } from '@fortawesome/free-solid-svg-icons/faChevronRight';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { InputCalendarColor } from '@service-soft/ui/input';

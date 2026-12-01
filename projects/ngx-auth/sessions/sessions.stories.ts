@@ -17,28 +17,26 @@ const meta: Meta<SessionsComponent> = {
         applicationConfig({
             providers: [
                 provideRouter([]),
+                provideHttpClient(withInterceptors([authInterceptor])),
+                provideAuth(StoryAuthService, { apiUrl: '/api/auth', strategy: 'cookie' }),
                 // zibri, as far as the list gets: this browser and a phone
-                provideHttpClient(withInterceptors([
-                    authInterceptor,
-                    HttpTestingUtilities.answerWith({
-                        'GET /api/auth/logins': {
-                            status: 200,
-                            body: [
-                                {
-                                    id: 'login-1',
-                                    strategy: 'cookie',
-                                    current: true,
-                                    lastUsedAt: '2026-11-11T10:00:00.000Z',
-                                    expiresAt: '2026-12-11T10:00:00.000Z',
-                                    userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0',
-                                    ipAddress: '203.0.113.1'
-                                },
-                                { id: 'login-2', strategy: 'cookie', current: false, expiresAt: '2026-12-01T10:00:00.000Z' }
-                            ]
-                        }
-                    })
-                ])),
-                provideAuth(StoryAuthService, { apiUrl: '/api/auth', strategy: 'cookie' })
+                HttpTestingUtilities.provideAnswers({
+                    'GET /api/auth/logins': {
+                        status: 200,
+                        body: [
+                            {
+                                id: 'login-1',
+                                strategy: 'cookie',
+                                current: true,
+                                lastUsedAt: '2026-11-11T10:00:00.000Z',
+                                expiresAt: '2026-12-11T10:00:00.000Z',
+                                userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0',
+                                ipAddress: '203.0.113.1'
+                            },
+                            { id: 'login-2', strategy: 'cookie', current: false, expiresAt: '2026-12-01T10:00:00.000Z' }
+                        ]
+                    }
+                })
             ]
         })
     ]

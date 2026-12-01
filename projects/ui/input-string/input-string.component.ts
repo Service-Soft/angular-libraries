@@ -1,5 +1,8 @@
 import { booleanAttribute, Component, computed, input, InputSignal, InputSignalWithTransform, model, ModelSignal, signal, Signal, WritableSignal } from '@angular/core';
-import { faEye, faEyeSlash, faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faEye } from '@fortawesome/free-solid-svg-icons/faEye';
+import { faEyeSlash } from '@fortawesome/free-solid-svg-icons/faEyeSlash';
+import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons/faMagnifyingGlass';
+import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { BaseInputDirective, InputFieldComponent, InputPasswordStrength, InputUtilities, InputValidityError } from '@service-soft/ui/input';
 

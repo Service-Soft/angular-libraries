@@ -1,0 +1,56 @@
+<!-- takes the focus once the last step of filing opened the records -->
+<ui-heading
+    #heading
+    class="rounded-link font-heading text-title focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    tabindex="-1"
+    [level]="headingLevel()"
+>
+    {{ labels.records }}
+</ui-heading>
+@if (downloadFailed()) {
+    <p class="text-body text-error" role="alert">{{ commonLabels.downloadFailed }}</p>
+}
+@if (views().length) {
+    <div class="overflow-x-auto rounded-table border border-outline-variant" [uiScrollRegion]="labels.records">
+        <table class="w-full border-collapse text-body-sm">
+            <caption class="sr-only">{{ labels.records }}</caption>
+            <thead class="bg-table-header">
+                <tr>
+                    <th class="px-3 py-2 text-start text-label" scope="col">{{ labels.kind }}</th>
+                    <th class="px-3 py-2 text-start text-label" scope="col">{{ labels.recordedAt }}</th>
+                    <th class="px-3 py-2 text-start text-label" scope="col">{{ labels.ticket }}</th>
+                    <th class="px-3 py-2 text-start text-label" scope="col">{{ labels.result }}</th>
+                    <th class="px-3 py-2 text-start text-label" scope="col">{{ labels.messages }}</th>
+                    <th class="px-3 py-2 text-start text-label" scope="col">{{ labels.protocol }}</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+                @for (view of views(); track view.id) {
+                    <tr>
+                        <th class="px-3 py-2 text-start font-normal" scope="row">
+                            {{ view.kind }}
+                            @if (view.correction) {
+                                <span class="block text-on-surface-variant wrap-break-word">{{ view.correction }}</span>
+                            }
+                        </th>
+                        <td class="px-3 py-2">{{ view.recordedAt }}</td>
+                        <td class="px-3 py-2 wrap-anywhere">{{ view.ticket }}</td>
+                        <td class="px-3 py-2">{{ view.result }}</td>
+                        <td class="px-3 py-2">
+                            @for (message of view.messages; track $index) {
+                                <p class="wrap-break-word">{{ message }}</p>
+                            }
+                        </td>
+                        <td class="px-3 py-2">
+                            @if (view.protocol; as protocol) {
+                                <button ui-button type="button" variant="text" size="sm" (click)="downloadProtocol(protocol)">{{ view.downloadLabel }}</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+} @else {
+    <p class="text-body text-on-surface-variant">{{ labels.noRecords }}</p>
+}

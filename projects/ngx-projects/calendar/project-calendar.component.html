@@ -1,0 +1,76 @@
+<div class="grid min-h-24 gap-4" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+    <ui-heading class="font-heading text-headline" [level]="headingLevel">{{ heading() }}</ui-heading>
+    @if (loadingFailed()) {
+        <p class="text-body text-error" role="alert">{{ commonLabels.loadingFailed }}</p>
+    }
+    @if (error(); as message) {
+        <div role="alert">
+            <!-- the paragraphs of the message, one per line -->
+            <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+        </div>
+    }
+    @if (canManage()) {
+        @if (effective()) {
+            <ui-form class="grid max-w-3xl gap-6" (submit)="save()">
+                <fieldset class="grid gap-2">
+                    <legend class="mb-1 font-heading text-label-lg font-semibold">{{ labels.workingWeekdays }}</legend>
+                    <ui-input-boolean name="inheritWeekdays" [label]="labels.inherit" [hint]="inheritedWeekdays()" [(value)]="inheritWeekdays" />
+                    @if (!inheritWeekdays()) {
+                        <div class="flex flex-wrap gap-x-4 gap-y-1">
+                            @for (option of weekdayOptions; track option.weekday) {
+                                <ui-input-boolean [label]="option.label" [value]="isWeekday(option.weekday)" (valueChange)="setWeekday(option.weekday, $event)" />
+                            }
+                        </div>
+                    }
+                </fieldset>
+                <fieldset class="grid gap-2">
+                    <legend class="mb-1 font-heading text-label-lg font-semibold">{{ labels.holidayCalendar }}</legend>
+                    <ui-input-boolean name="inheritHolidays" [label]="labels.inherit" [hint]="inheritedHolidays()" [(value)]="inheritHolidays" />
+                    @if (!inheritHolidays()) {
+                        <ui-input-string class="max-w-sm" name="holidayCalendarId" [label]="labels.holidayCalendar" [hint]="labels.holidayCalendarHint" [(value)]="holidayCalendarId" />
+                    }
+                </fieldset>
+                <fieldset class="grid gap-2">
+                    <legend class="mb-1 font-heading text-label-lg font-semibold">{{ labels.nonWorkingDay }}</legend>
+                    <ui-input-boolean name="inheritRule" [label]="labels.inherit" [hint]="inheritedRule()" [(value)]="inheritRule" />
+                    @if (!inheritRule()) {
+                        <ui-input-select class="max-w-sm" name="nonWorkingDay" [label]="labels.nonWorkingDay" [options]="ruleOptions" [(value)]="rule" />
+                    }
+                </fieldset>
+                @if (showsCalendarSync()) {
+                    <fieldset class="grid gap-2">
+                        <legend class="mb-1 font-heading text-label-lg font-semibold">{{ labels.calendarSync }}</legend>
+                        <ui-input-boolean name="inheritCalendarSync" [label]="labels.inherit" [hint]="inheritedCalendarSync()" [(value)]="inheritCalendarSync" />
+                        @if (!inheritCalendarSync()) {
+                            <ui-input-select class="max-w-sm" name="calendarConnection" [label]="labels.calendarConnection" [options]="connectionOptions()" [(value)]="connectionId" />
+                            @if (connectionId()) {
+                                <ui-input-string
+                                    class="max-w-sm"
+                                    name="calendarPath"
+                                    required
+                                    [label]="labels.calendarPath"
+                                    [hint]="labels.calendarPathHint"
+                                    [(value)]="calendarPath" />
+                            }
+                        }
+                    </fieldset>
+                }
+                <button ui-button type="submit" class="justify-self-start">{{ commonLabels.save }}</button>
+            </ui-form>
+        }
+    } @else {
+        <dl class="grid gap-x-6 gap-y-2 text-body sm:grid-cols-[auto_1fr]">
+            @for (value of values(); track value.label) {
+                <dt class="text-on-surface-variant">{{ value.label }}</dt>
+                <dd class="wrap-break-word">
+                    {{ value.value }}
+                    @if (value.inherited) {
+                        <span class="text-on-surface-variant">({{ labels.inherit }})</span>
+                    }
+                </dd>
+            }
+        </dl>
+    }
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <p class="sr-only" role="status">{{ announcement() }}</p>
+</div>

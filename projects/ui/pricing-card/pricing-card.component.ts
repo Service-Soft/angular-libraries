@@ -12,8 +12,8 @@ import { PRICING_CARD_CONFIG } from './pricing-card-config.provider';
  * `<ui-pricing-card-actions>` at the bottom: `<ui-pricing-card name="Family" highlighted><ui-price [amount]="25"
  * period="month" /><ui-check-list>…</ui-check-list><ui-pricing-card-actions><a ui-button href="/join">Join</a>
  * </ui-pricing-card-actions></ui-pricing-card>`. A highlighted plan, like the recommended one, gets the color of
- * highlightColor and a badge. Next to each other in a grid, every card is as high as the highest of its row, with the
- * actions at the same height.
+ * highlightColor and a badge. Next to each other in a grid, the cards of a row share four rows of it: the header, the
+ * price, the features and the actions, so the prices and the actions of a row stand at the same height.
  * The card follows provideCardConfig, unset inputs fall back to the values provided with providePricingCardConfig.
  */
 @Component({
@@ -21,7 +21,8 @@ import { PRICING_CARD_CONFIG } from './pricing-card-config.provider';
     templateUrl: './pricing-card.component.html',
     imports: [BadgeComponent, CardComponent, HeadingComponent],
     host: {
-        class: 'block'
+        // four rows of the grid it is in, which the card shares down to its content
+        class: 'row-span-4 grid grid-rows-subgrid gap-y-6'
     }
 })
 export class PricingCardComponent {

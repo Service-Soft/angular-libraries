@@ -10,6 +10,7 @@ const DEFAULT_ENTITY_FIELDS: EntityFieldLoaders = {
     autocomplete: async () => (await import('@service-soft/ngx-entity/field-autocomplete')).EntityAutocompleteFieldComponent,
     dateRange: async () => (await import('@service-soft/ngx-entity/field-date-range')).EntityDateRangeFieldComponent,
     select: async () => (await import('@service-soft/ngx-entity/field-select')).EntitySelectFieldComponent,
+    cards: async () => (await import('@service-soft/ngx-entity/field-cards')).EntityCardsFieldComponent,
     number: async () => (await import('@service-soft/ngx-entity/field-number')).EntityNumberFieldComponent,
     slider: async () => (await import('@service-soft/ngx-entity/field-slider')).EntitySliderFieldComponent,
     boolean: async () => (await import('@service-soft/ngx-entity/field-boolean')).EntityBooleanFieldComponent,

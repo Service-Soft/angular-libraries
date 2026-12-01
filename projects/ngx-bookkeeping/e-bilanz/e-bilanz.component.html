@@ -1,0 +1,190 @@
+<div class="grid min-h-24 gap-6" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+    @if (alert(); as alert) {
+        <p class="text-body text-error" role="alert">{{ alert }}</p>
+    }
+    @if (hasNoFiscalYears()) {
+        <ui-empty-state size="compact" [title]="commonLabels.noFiscalYears" />
+    } @else if (hasNoClosedFiscalYears()) {
+        <ui-empty-state size="compact" [title]="labels.common.noClosedFiscalYears" />
+    } @else if (closedFiscalYearOptions().length) {
+        <div class="flex flex-wrap items-start gap-x-4 gap-y-2">
+            <ui-input-select class="min-w-40" [label]="commonLabels.fiscalYear" [options]="closedFiscalYearOptions()" [(value)]="eBilanzFiscalYearId" />
+        </div>
+        @if (stateFailed()) {
+            <p class="text-body text-error" role="alert">{{ labels.common.loadingFailed }}</p>
+        }
+        @if (stateValue(); as state) {
+            <section class="grid gap-4">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <ui-heading class="font-heading text-headline" [level]="headingLevel">{{ title() }}</ui-heading>
+                    @if (status(); as status) {
+                        <ui-badge variant="filled" [color]="status.color">{{ status.label }}</ui-badge>
+                    }
+                </div>
+                <ui-data-list [items]="summary()" />
+                <ui-tabs [selected]="tab()" (selectedChange)="selectTab($event)">
+                    <ui-tab value="filing" [label]="labels.common.filing">
+                        <div class="grid gap-4">
+                            @if (phase() === 'outdated') {
+                                <ui-callout tone="warning">
+                                    <p class="text-body">{{ state.filed ? labels.common.correctionReason : labels.common.outdatedReason }}</p>
+                                </ui-callout>
+                            }
+                            @if (filedSummary(); as filedSummary) {
+                                <ui-callout tone="success" [heading]="labels.common.filed">
+                                    <p class="text-body">{{ filedSummary }}</p>
+                                    @if (phase() === 'filed') {
+                                        <p class="mt-1 text-body">{{ labels.common.correctionHint }}</p>
+                                    }
+                                </ui-callout>
+                            }
+                            <!-- above the steps, as a request can open another step once the E-Bilanz loaded again. It takes the
+                                 focus once a request was answered, as the button that had it can be hidden with its step -->
+                            <div #message class="grid gap-2" tabindex="-1">
+                                <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+                                <p class="text-body empty:hidden" role="status">{{ announcement() }}</p>
+                                <p class="text-body empty:hidden" role="status">{{ stepReason() }}</p>
+                                <!-- a transmission that runs, or whose result is not known, until that is settled -->
+                                <ngx-e-bilanz-transmission [state]="state" [canTransmit]="canTransmit()" (outcome)="takeOutcome($event)" />
+                                @if (outcome(); as outcome) {
+                                    @if (outcome.kind !== 'announcement') {
+                                        <div role="alert">
+                                            <ui-callout tone="error">
+                                                <!-- the paragraphs of a message of the api, one per line -->
+                                                <p class="text-body whitespace-pre-line wrap-break-word">{{ outcome.message }}</p>
+                                                @if (outcome.messages.length) {
+                                                    <ul class="mt-1 list-disc ps-5">
+                                                        @for (message of outcome.messages; track $index) {
+                                                            <li class="text-body wrap-break-word">{{ message }}</li>
+                                                        }
+                                                    </ul>
+                                                }
+                                            </ui-callout>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                            <ui-stepper
+                                [linear]="false"
+                                [headingLevel]="sectionLevel"
+                                [label]="labels.common.steps"
+                                [finishLabel]="labels.common.showRecords"
+                                [beforeNext]="beforeNext"
+                                [(step)]="step"
+                                (finished)="showRecords()"
+                            >
+                                <ui-step [label]="labels.common.prepareStep">
+                                    <div class="grid gap-4">
+                                        @if (format(); as format) {
+                                            <ngx-e-bilanz-preparation
+                                                [state]="state"
+                                                [canPrepare]="canPrepare()"
+                                                [format]="format"
+                                                [headingLevel]="stepContentLevel"
+                                                [idPrefix]="idPrefix"
+                                                [(preview)]="preview"
+                                                (prepared)="takePreparation()"
+                                            />
+                                        }
+                                        @if (findings().length) {
+                                            <ngx-e-bilanz-findings
+                                                [findings]="findings()"
+                                                [content]="content()"
+                                                [accountNumbers]="accountNumbers()"
+                                                [idPrefix]="idPrefix"
+                                                (chosen)="goToTarget($event)"
+                                            />
+                                        }
+                                    </div>
+                                </ui-step>
+                                <ui-step [label]="labels.common.reviewStep">
+                                    <div class="grid gap-4">
+                                        @if (findings().length) {
+                                            <ngx-e-bilanz-findings
+                                                [findings]="findings()"
+                                                [content]="content()"
+                                                [accountNumbers]="accountNumbers()"
+                                                [idPrefix]="idPrefix"
+                                                (chosen)="goToTarget($event)"
+                                            />
+                                        }
+                                        @if (content(); as content) {
+                                            @if (format(); as format) {
+                                                <ngx-e-bilanz-content
+                                                    [content]="content"
+                                                    [note]="contentNote()"
+                                                    [format]="format"
+                                                    [idPrefix]="idPrefix"
+                                                    [(tab)]="contentTab"
+                                                />
+                                            }
+                                        } @else {
+                                            <p class="text-body text-on-surface-variant">{{ labels.review.noContent }}</p>
+                                        }
+                                    </div>
+                                </ui-step>
+                                <ui-step [label]="labels.common.testStep">
+                                    @if (canTransmit()) {
+                                        <ngx-e-bilanz-test
+                                            [state]="state"
+                                            [certificateMissing]="certificateMissing()"
+                                            [idPrefix]="idPrefix"
+                                            (outcome)="takeOutcome($event)"
+                                        />
+                                    } @else {
+                                        <p class="text-body text-on-surface-variant">{{ labels.common.noPermission }}</p>
+                                    }
+                                </ui-step>
+                                <ui-step [label]="labels.common.fileStep">
+                                    @if (mayNotFile()) {
+                                        <p class="text-body text-on-surface-variant">{{ labels.common.noPermission }}</p>
+                                    } @else {
+                                        <ngx-e-bilanz-filing
+                                            [state]="state"
+                                            [fiscalYearLabel]="fiscalYearLabel()"
+                                            [period]="period()"
+                                            [canPrepare]="canPrepare()"
+                                            [canTransmit]="canTransmit()"
+                                            [certificateMissing]="certificateMissing()"
+                                            [headingLevel]="stepContentLevel"
+                                            [idPrefix]="idPrefix"
+                                            (outcome)="takeOutcome($event)"
+                                        />
+                                    }
+                                </ui-step>
+                            </ui-stepper>
+                        </div>
+                    </ui-tab>
+                    <ui-tab value="records" [label]="labels.records.records">
+                        <ngx-e-bilanz-filings [filings]="state.filings" [headingLevel]="sectionLevel" />
+                    </ui-tab>
+                    @if (canManage()) {
+                        <ui-tab value="accountMappings" [label]="labels.accountMappings.accountMappings">
+                            @if (format(); as format) {
+                                <ngx-e-bilanz-account-mappings
+                                    [accounts]="accountList()"
+                                    [findings]="findings()"
+                                    [fiscalYearId]="eBilanzFiscalYearId()"
+                                    [canManage]="canManage()"
+                                    [format]="format"
+                                    [headingLevel]="sectionLevel"
+                                    [idPrefix]="idPrefix"
+                                    (changed)="reload()"
+                                />
+                            }
+                        </ui-tab>
+                        <ui-tab value="certificate" [label]="labels.certificate.certificate">
+                            <ngx-e-bilanz-certificate
+                                [settings]="certificateSettingsValue()"
+                                [loadingFailed]="certificateFailed()"
+                                [canManage]="canManage()"
+                                [headingLevel]="sectionLevel"
+                                (uploaded)="takeCertificate($event)"
+                            />
+                        </ui-tab>
+                    }
+                </ui-tabs>
+            </section>
+        }
+    }
+</div>

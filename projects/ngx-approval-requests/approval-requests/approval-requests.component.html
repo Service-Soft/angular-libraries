@@ -1,0 +1,39 @@
+<div class="flex flex-wrap items-end gap-x-4 gap-y-2">
+    <ui-input-select
+        class="min-w-48"
+        [label]="labels.statusFilter"
+        [placeholder]="labels.allStatuses"
+        [required]="false"
+        [options]="statusOptions"
+        [(value)]="status"
+    />
+    @if (actionOptions.length) {
+        <ui-input-select
+            class="min-w-48"
+            [label]="labels.actionFilter"
+            [placeholder]="labels.allActions"
+            [required]="false"
+            [options]="actionOptions"
+            [(value)]="action"
+        />
+    }
+</div>
+@if (requests.error()) {
+    <p class="mt-4 text-body text-error" role="alert">{{ labels.loadingRequestsFailed }}</p>
+}
+<!-- framed like an outlined table, so one request is told apart from the next at a glance -->
+<ul class="mt-4 divide-y divide-outline-variant overflow-hidden rounded-table border border-outline-variant">
+    @for (request of items(); track request.id) {
+        <li class="grid gap-1 px-4 py-3">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-on-surface-variant">
+                <ui-badge variant="filled" [color]="request.statusColor">{{ request.status }}</ui-badge>
+                <span class="wrap-break-word">{{ request.action }}</span>
+                <time class="ms-auto" [attr.datetime]="request.proposedAtIso">{{ request.proposedAt }}</time>
+            </div>
+            <a ui-link class="justify-self-start text-body wrap-break-word" [routerLink]="request.link">{{ request.summary }}</a>
+        </li>
+    } @empty {
+        <li class="px-4 py-3 text-body text-on-surface-variant">{{ labels.noRequests }}</li>
+    }
+</ul>
+<ui-pagination [label]="labels.pages" [totalAmount]="totalAmount()" [pageSize]="pageSize" [(page)]="page" />

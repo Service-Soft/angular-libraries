@@ -1,4 +1,5 @@
-import { faBox, faRightFromBracket } from '@fortawesome/free-solid-svg-icons';
+import { faBox } from '@fortawesome/free-solid-svg-icons/faBox';
+import { faRightFromBracket } from '@fortawesome/free-solid-svg-icons/faRightFromBracket';
 import { IconComponent } from '@service-soft/ui/icon';
 import { Meta, moduleMetadata, StoryObj } from '@storybook/angular';
 

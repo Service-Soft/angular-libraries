@@ -1,0 +1,81 @@
+<p class="text-body">{{ labels.preparationText }}</p>
+<div class="grid max-w-3xl gap-3">
+    <ui-input-select
+        name="accountingStandard"
+        [label]="labels.accountingStandard"
+        [hint]="labels.accountingStandardHint"
+        [options]="accountingStandardOptions"
+        [(value)]="accountingStandard"
+    />
+    @if (filed()) {
+        <ui-input-cards
+            name="revisionStatus"
+            [label]="labels.revisionStatus"
+            [hint]="labels.revisionStatusHint"
+            [options]="revisionStatusOptions"
+            [(value)]="revisionStatus"
+        />
+    }
+    @if (figureRows().length) {
+        <ui-heading class="font-heading text-label" [level]="headingLevel()">{{ labels.fixedAssetFigures }}</ui-heading>
+        <p class="text-body">{{ labels.fixedAssetFiguresText }}</p>
+        @for (row of figureRows(); track row.position) {
+            <!-- a finding links to the figures of its row, which take the focus then and are outlined while they are the target -->
+            <fieldset
+                class="grid gap-x-4 gap-y-2 rounded-table border border-outline-variant px-3 pt-1 pb-3 target:outline-2 target:outline-offset-2 target:outline-primary sm:grid-cols-2"
+                tabindex="-1"
+                [id]="row.id"
+            >
+                <legend class="px-1 text-label wrap-break-word">{{ row.legend }}</legend>
+                @for (figure of row.figures; track figure.column) {
+                    <ui-input-number
+                        [name]="figure.name"
+                        [label]="figure.label"
+                        [required]="false"
+                        [step]="figureStep()"
+                        [value]="figure.value"
+                        (valueChange)="updateFigure(row.position, figure.column, $event)"
+                    />
+                }
+            </fieldset>
+        }
+    }
+    @if (error(); as message) {
+        <div role="alert">
+            <!-- the paragraphs of the message, one per line -->
+            <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+        </div>
+    }
+    <!-- buttons of their own, not submit buttons: the form of the step submits to go on to the next step -->
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <button
+            ui-button
+            type="button"
+            variant="outlined"
+            [disabled]="previewDisabled()"
+            [attr.aria-describedby]="previewReason() ? previewReasonId() : null"
+            (click)="resolvePreview()"
+        >
+            {{ labels.preview }}
+        </button>
+        @if (canPrepare()) {
+            <button
+                ui-button
+                type="button"
+                [disabled]="prepareDisabled()"
+                [attr.aria-describedby]="prepareReason() ? prepareReasonId() : null"
+                (click)="prepare()"
+            >
+                {{ labels.prepare }}
+            </button>
+        }
+    </div>
+    @if (previewReason(); as reason) {
+        <p class="text-body-sm text-on-surface-variant" [id]="previewReasonId()">{{ reason }}</p>
+    }
+    @if (canPrepare() && prepareReason(); as reason) {
+        <p class="text-body-sm text-on-surface-variant" [id]="prepareReasonId()">{{ reason }}</p>
+    }
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <p class="text-body empty:hidden" role="status">{{ announcement() }}</p>
+</div>

@@ -1,6 +1,6 @@
 import { Component, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { faTooth } from '@fortawesome/free-solid-svg-icons';
+import { faTooth } from '@fortawesome/free-solid-svg-icons/faTooth';
 import { describe, expect, test } from 'vitest';
 
 import { FilterTileOption } from './filter-tile-option.model';

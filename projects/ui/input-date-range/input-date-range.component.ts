@@ -1,5 +1,6 @@
 import { Component, computed, effect, ElementRef, inject, input, InputSignal, LOCALE_ID, model, ModelSignal, signal, Signal, untracked, viewChild, WritableSignal } from '@angular/core';
-import { faCalendarDays, faClock } from '@fortawesome/free-solid-svg-icons';
+import { faCalendarDays } from '@fortawesome/free-solid-svg-icons/faCalendarDays';
+import { faClock } from '@fortawesome/free-solid-svg-icons/faClock';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { BaseInputDirective, InputCalendarColor, InputFieldComponent, InputValidation, InputValidityError } from '@service-soft/ui/input';
 import { INPUT_DATE_CALENDAR_BORDER_CLASSES, INPUT_DATE_CALENDAR_BUTTON_CLASSES, INPUT_DATE_CALENDAR_CLASSES, InputDateCalendarComponent, InputDateUtilities } from '@service-soft/ui/input-date';
@@ -138,10 +139,10 @@ export class InputDateRangeComponent extends BaseInputDirective<InputDateRange> 
     protected readonly choosing: WritableSignal<InputDateRangeSide> = signal('start');
 
     /**
-     * The placeholder, by default an example of a date in the format of the inputs, like '12/31/2026'.
+     * The placeholder, by default the parts of a date in the format of the inputs, like 'MM/DD/YYYY'.
      */
     protected readonly shownPlaceholder: Signal<string> = computed(() => {
-        return this.placeholder() ?? this.format.format(new Date(new Date().getFullYear(), 11, 31));
+        return this.placeholder() ?? InputDateUtilities.resolvePlaceholder(this.format, this.config.datePlaceholderParts);
     });
 
     // the browser only knows that the text of the start is required, it can't read a date. Everything else is checked by

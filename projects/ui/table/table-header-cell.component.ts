@@ -1,5 +1,8 @@
 import { Component, computed, inject, input, InputSignal, output, OutputEmitterRef, Signal } from '@angular/core';
-import { faMagnifyingGlass, faSort, faSortDown, faSortUp } from '@fortawesome/free-solid-svg-icons';
+import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons/faMagnifyingGlass';
+import { faSort } from '@fortawesome/free-solid-svg-icons/faSort';
+import { faSortDown } from '@fortawesome/free-solid-svg-icons/faSortDown';
+import { faSortUp } from '@fortawesome/free-solid-svg-icons/faSortUp';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { PopoverComponent, PopoverTriggerDirective } from '@service-soft/ui/popover';
 

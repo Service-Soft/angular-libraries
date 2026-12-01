@@ -1,5 +1,7 @@
 import { inject, InjectionToken, Provider } from '@angular/core';
-import { faInbox, faMagnifyingGlass, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
+import { faInbox } from '@fortawesome/free-solid-svg-icons/faInbox';
+import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons/faMagnifyingGlass';
+import { faTriangleExclamation } from '@fortawesome/free-solid-svg-icons/faTriangleExclamation';
 
 import { EmptyStateConfig } from './empty-state-config.model';
 

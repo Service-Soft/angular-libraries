@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { afterNextRender, booleanAttribute, Component, computed, DestroyRef, ElementRef, inject, input, InputSignal, InputSignalWithTransform, signal, Signal, WritableSignal } from '@angular/core';
-import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
+import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons/faArrowUpRightFromSquare';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 
 import { LinkAppearance } from './link-appearance.type';

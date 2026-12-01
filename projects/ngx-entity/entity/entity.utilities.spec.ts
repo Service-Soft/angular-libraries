@@ -2,12 +2,19 @@ import { Injectable } from '@angular/core';
 import { describe, expect, test } from 'vitest';
 
 import { EntityProperty } from './entity-property.model';
+import { EntityTextLabels } from './entity-text-labels.model';
+import { EntityTextUtilities } from './entity-text.utilities';
 import { EntityUtilities } from './entity.utilities';
 import { Property } from './property.decorator';
 
 enum TaskStatus {
     OPEN = 'open',
     DONE = 'done'
+}
+
+enum TaskPriority {
+    LOW = 1,
+    HIGH = 2
 }
 
 class BaseEntity {
@@ -62,6 +69,7 @@ describe('Property and EntityUtilities', () => {
             maxLength: undefined,
             regex: undefined,
             enum: undefined,
+            enumLabels: {},
             options: undefined,
             restrictToOptions: false,
             password: false,
@@ -172,6 +180,38 @@ describe('Property and EntityUtilities', () => {
 
     test('refuse a slider without a min and a max', () => {
         expect(() => Property.number({ displayName: 'Rating', displayStyle: 'slider', min: 1 })).toThrow('The slider "Rating" needs a min and a max.');
+    });
+
+    test('refuse segments and cards without an enum, which would have nothing to choose from', () => {
+        expect(() => Property.string({ displayName: 'Topic', displayStyle: 'segmented' })).toThrow('The segmented field "Topic" needs an enum.');
+        expect(() => Property.number({ displayName: 'Plan', displayStyle: 'cards' })).toThrow('The cards field "Plan" needs an enum.');
+    });
+
+    test('name the members of an enum by their labels, the others by the value or the name of a number member', () => {
+        expect(EntityUtilities.resolveEnumMembers(TaskStatus, { [TaskStatus.DONE]: 'Done' })).toEqual([
+            { label: 'open', value: TaskStatus.OPEN },
+            { label: 'Done', value: TaskStatus.DONE }
+        ]);
+        expect(EntityUtilities.resolveEnumMembers(TaskPriority, { [TaskPriority.HIGH]: 'High' })).toEqual([
+            { label: 'LOW', value: TaskPriority.LOW },
+            { label: 'High', value: TaskPriority.HIGH }
+        ]);
+    });
+
+    test('show the members of an enum by their labels, also as the items of an array', () => {
+        class Ticket {
+            @Property.string({ displayName: 'Status', enum: TaskStatus, enumLabels: { [TaskStatus.DONE]: 'Done' } })
+            status!: TaskStatus;
+
+            @Property.array({ displayName: 'Priorities', items: { type: 'number', enum: TaskPriority, enumLabels: { [TaskPriority.LOW]: 'Low' } } })
+            priorities!: TaskPriority[];
+        }
+        const labels: EntityTextLabels = { yesLabel: 'Yes', noLabel: 'No' };
+        const ticket: Ticket = { status: TaskStatus.DONE, priorities: [TaskPriority.LOW, TaskPriority.HIGH] };
+
+        expect(EntityUtilities.resolveProperties(Ticket).map(({ key, metadata }) => {
+            return EntityTextUtilities.resolveText(metadata, Reflect.get(ticket, key), ticket, labels, 'en-US');
+        })).toEqual(['Done', 'Low, HIGH']);
     });
 });
 

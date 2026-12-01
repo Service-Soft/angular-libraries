@@ -1,0 +1,55 @@
+<div class="grid min-h-24 gap-8" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+    @if (loadingFailed()) {
+        <p class="text-body text-error" role="alert">{{ commonLabels.loadingFailed }}</p>
+    }
+    <ui-local-table opens [label]="labels.fiscalYears" [columns]="columns" [rows]="rows()" [rowKey]="getRowKey" (opened)="open($event)" />
+
+    <section class="grid gap-3">
+        <ui-heading class="font-heading text-title" [level]="headingLevel">{{ labels.add }}</ui-heading>
+        <ui-form class="grid max-w-2xl gap-x-4 gap-y-2 sm:grid-cols-2" (submit)="add()">
+            @if (nextStart(); as nextStart) {
+                <p class="text-body sm:col-span-2">{{ nextStart }}</p>
+            } @else {
+                <ui-input-date name="start" [label]="labels.start" [hint]="labels.firstStartHint" [(value)]="newStart" />
+            }
+            <ui-input-date
+                name="end"
+                [label]="labels.end"
+                [hint]="endHint()"
+                [required]="false"
+                [(value)]="newEnd"
+            />
+            @if (addError(); as message) {
+                <div class="sm:col-span-2" role="alert">
+                    <!-- the paragraphs of the message, one per line -->
+                    <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+                </div>
+            }
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:col-span-2">
+                <button ui-button type="submit" [disabled]="adding()">{{ labels.add }}</button>
+                <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+                <p class="text-body" role="status">{{ addedLabel() }}</p>
+            </div>
+        </ui-form>
+    </section>
+
+    @if (fiscalYear(); as fiscalYear) {
+        <section class="grid gap-6">
+            <!-- takes the focus once a fiscal year is opened from the table, where its sections start -->
+            <ui-heading #fiscalYearHeading class="font-heading text-headline" tabindex="-1" [level]="headingLevel">{{ fiscalYearTitle() }}</ui-heading>
+            <ngx-fiscal-year-details [fiscalYear]="fiscalYear" [isFirst]="isFirst()" [headingLevel]="sectionLevel" (saved)="replace($event)" />
+            @if (format(); as format) {
+                <ngx-fiscal-year-closing
+                    [fiscalYear]="fiscalYear"
+                    [accounts]="accountList()"
+                    [format]="format"
+                    [headingLevel]="sectionLevel"
+                    [canReopen]="canReopen()"
+                    (closed)="takeClosing($event)"
+                    (reopened)="takeReopening($event)"
+                />
+            }
+            <ngx-fiscal-year-export [fiscalYear]="fiscalYear" [headingLevel]="sectionLevel" />
+        </section>
+    }
+</div>

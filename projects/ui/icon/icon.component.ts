@@ -19,8 +19,8 @@ import { IconDefinition } from './icon-definition.model';
 })
 export class IconComponent {
     /**
-     * The icon to draw, like faClock from '@fortawesome/free-solid-svg-icons'. Importing single icons like that keeps
-     * every other icon out of the bundle.
+     * The icon to draw, like faClock from '@fortawesome/free-solid-svg-icons/faClock'. Importing each icon from its own
+     * file keeps it in the pages that use it, rather than every icon of the app in the first page that uses one.
      */
     readonly icon: InputSignal<IconDefinition> = input.required<IconDefinition>();
 

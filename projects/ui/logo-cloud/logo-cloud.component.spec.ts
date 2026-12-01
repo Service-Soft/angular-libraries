@@ -17,7 +17,8 @@ const DATA_LOGO: string = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="
 class LogoCloudHostComponent {
     logos: LogoCloudLogo[] = [
         { src: '/sponsors/acme.svg', alt: 'Acme', width: 160, height: 48, href: 'https://acme.example' },
-        { src: DATA_LOGO, alt: 'Bakery Miller', width: 120, height: 30 },
+        // drawn dark on a transparent background
+        { src: DATA_LOGO, alt: 'Bakery Miller', width: 120, height: 30, invertInDark: true },
         { src: '/sponsors/garage.png', alt: 'Garage Smith', width: 200, height: 50, href: 'https://garage.example', openInNewTab: false }
     ];
 }
@@ -105,6 +106,18 @@ describe('LogoCloudComponent', () => {
             expect(classes).toContain('group-hover:grayscale-0');
             expect(classes).toContain('group-focus-within:grayscale-0');
         }
+    });
+
+    test('inverts a dark logo in dark mode, keeping the hue of its colors, and leaves the others as they are', async () => {
+        TestBed.configureTestingModule({ providers: [provideLogoCloudConfig({ grayscale: true })] });
+        const [acme, bakery] = await render();
+
+        const bakeryClasses: DOMTokenList | undefined = bakery.querySelector('img')?.classList;
+        expect(bakeryClasses).toContain('dark:invert');
+        expect(bakeryClasses).toContain('dark:hue-rotate-180');
+        // still gray until the pointer is on it
+        expect(bakeryClasses).toContain('grayscale');
+        expect(acme.querySelector('img')?.classList).not.toContain('dark:invert');
     });
 
     test('tells screen readers about a new tab in the words of provideLinkConfig', async () => {

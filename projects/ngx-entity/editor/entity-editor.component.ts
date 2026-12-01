@@ -83,14 +83,15 @@ export class EntityEditorComponent<T extends object> {
     });
 
     /**
-     * The values the form started with: the entity, or the defaults of a new one.
+     * The values the server has: the entity, or the defaults of a new one, until a field of the form replaces them with
+     * the entity the server answered, like after undoing a change set.
      */
-    private readonly original: Signal<Partial<T>> = computed(() => {
+    private readonly original: WritableSignal<Partial<T>> = linkedSignal(() => {
         return this.entity() ?? { ...EntityUtilities.resolveDefaults(this.entityClass()), ...this.createValues() };
     });
 
     /**
-     * The values of the form, which start again with every entity it gets.
+     * The values of the form, which start again with every entity it gets or a field replaces it with.
      */
     protected readonly value: WritableSignal<Partial<T>> = linkedSignal(() => this.original());
 
@@ -117,6 +118,16 @@ export class EntityEditorComponent<T extends object> {
     }
 
     /**
+     * Takes the entity a field of the form replaced the values with as what the server has, so it is no unsaved change
+     * and saving sends only what the user changes after it.
+     * @param entity - The entity.
+     */
+    protected replace(entity: Partial<T>): void {
+        this.original.set(entity);
+        this.savedValue.set(undefined);
+    }
+
+    /**
      * Saves the entity and emits it. The problems of values the server refused show at their fields; any other error
      * goes on to the ErrorHandler.
      */
@@ -125,7 +136,10 @@ export class EntityEditorComponent<T extends object> {
         const entity: T | undefined = this.entity();
         this.saving.set(true);
         try {
-            const saved: T = entity == undefined ? await service.create(this.value()) : await service.update(entity, this.value());
+            // compared with what the server has, which a field may have replaced since the entity came in.
+            const saved: T = entity == undefined
+                ? await service.create(this.value())
+                : await service.update({ ...entity, ...this.original() }, this.value());
             this.savedValue.set(this.value());
             this.saved.emit(saved);
         }

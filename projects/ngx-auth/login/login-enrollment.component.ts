@@ -52,6 +52,11 @@ export class LoginEnrollmentComponent {
     readonly email: InputSignal<string> = input.required<string>();
 
     /**
+     * Whether codes by email can be enrolled: not for a login by a link, which proved the mailbox already.
+     */
+    readonly emailCodesCount: InputSignal<boolean> = input.required<boolean>();
+
+    /**
      * Emits where the login stands once the method is on.
      */
     readonly enrolled: OutputEmitterRef<LoginResult> = output<LoginResult>();
@@ -64,9 +69,11 @@ export class LoginEnrollmentComponent {
     /**
      * The methods the user can pick.
      */
-    // recovery codes are no first factor: logging in with one would spend one of the codes right away
+    // recovery codes are no first factor: logging in with one would spend one of the codes right away. Codes by email
+    // don't count after a login by a link, which zibri refuses to enroll then
     protected readonly methods: Signal<OfferedMethod[]> = computed(() => Object.entries(this.secondFactorConfig.methods)
-        .filter(([, options]) => options != undefined && options.enrollment !== 'recoveryCodes')
+        .filter(([, options]) => options != undefined && options.enrollment !== 'recoveryCodes'
+            && (this.emailCodesCount() || options.enrollment !== 'emailCode'))
         .flatMap(([method]) => {
             const name: string | undefined = this.secondFactorConfig.labels.methods[method]?.name;
             return name == undefined ? [] : [{ method, name }];

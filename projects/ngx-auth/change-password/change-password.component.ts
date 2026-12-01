@@ -57,7 +57,7 @@ export class ChangePasswordComponent {
     protected readonly newPasswordErrorShown: WritableSignal<boolean> = signal(false);
 
     /**
-     * What zibri answered a refused request with, empty while nothing was refused.
+     * What the api answered a refused request with, empty while nothing was refused.
      */
     protected readonly errorParagraphs: WritableSignal<string[]> = signal([]);
 

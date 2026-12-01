@@ -1,0 +1,77 @@
+<p class="text-body">{{ labels.filingText }}</p>
+<!-- the two ways side by side where there is room. Each button is one of its own, not a submit button: the form of the
+     step submits to go on -->
+<div class="grid gap-4 md:grid-cols-2">
+    @if (canTransmit()) {
+        <section class="grid content-start gap-3 rounded-card border border-outline-variant p-4">
+            <ui-heading class="font-heading text-label-lg font-semibold" [level]="headingLevel()">{{ labels.sendHeading }}</ui-heading>
+            <div class="grid gap-1">
+                <div>
+                    <button
+                        ui-button
+                        type="button"
+                        color="error"
+                        [disabled]="transmitAction().disabled"
+                        [attr.aria-describedby]="transmitAction().reason ? transmitAction().reasonId : null"
+                        (click)="transmit()"
+                    >
+                        {{ labels.transmission }}
+                    </button>
+                </div>
+                @if (transmitAction().reason; as reason) {
+                    <p class="text-body-sm text-on-surface-variant" [id]="transmitAction().reasonId">{{ reason }}</p>
+                }
+            </div>
+        </section>
+    }
+    @if (canPrepare() || canTransmit()) {
+        <section class="grid content-start gap-3 rounded-card border border-outline-variant p-4">
+            <ui-heading class="font-heading text-label-lg font-semibold" [level]="headingLevel()">{{ labels.manualHeading }}</ui-heading>
+            @if (canPrepare()) {
+                <div class="grid gap-1">
+                    <div class="flex flex-wrap gap-2">
+                        @for (view of exporters(); track view.exporter.name) {
+                            <button
+                                ui-button
+                                type="button"
+                                variant="outlined"
+                                [disabled]="exportAction().disabled"
+                                [attr.aria-describedby]="exportAction().reason ? exportAction().reasonId : null"
+                                (click)="downloadExport(view.exporter)"
+                            >
+                                {{ view.label }}
+                            </button>
+                        } @empty {
+                            <button ui-button type="button" variant="outlined" disabled [attr.aria-describedby]="exportAction().reasonId">{{ labels.download }}</button>
+                        }
+                    </div>
+                    @if (exportAction().reason; as reason) {
+                        <p class="text-body-sm text-on-surface-variant" [id]="exportAction().reasonId">{{ reason }}</p>
+                    }
+                    @if (downloadFailed()) {
+                        <p class="text-body text-error" role="alert">{{ commonLabels.downloadFailed }}</p>
+                    }
+                </div>
+            }
+            @if (canTransmit()) {
+                <div class="grid gap-1">
+                    <div>
+                        <button
+                            ui-button
+                            type="button"
+                            variant="outlined"
+                            [disabled]="manualFilingAction().disabled"
+                            [attr.aria-describedby]="manualFilingAction().reason ? manualFilingAction().reasonId : null"
+                            (click)="recordManualFiling()"
+                        >
+                            {{ labels.manualFiling }}
+                        </button>
+                    </div>
+                    @if (manualFilingAction().reason; as reason) {
+                        <p class="text-body-sm text-on-surface-variant" [id]="manualFilingAction().reasonId">{{ reason }}</p>
+                    }
+                </div>
+            }
+        </section>
+    }
+</div>

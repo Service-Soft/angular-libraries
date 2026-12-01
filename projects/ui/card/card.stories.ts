@@ -3,13 +3,14 @@ import { DataListComponent } from '@service-soft/ui/data-list';
 import { Meta, moduleMetadata, StoryObj } from '@storybook/angular';
 
 import { CardColor } from './card-color.type';
+import { CardMediaComponent } from './card-media.component';
 import { CardVariant } from './card-variant.type';
 import { CardComponent } from './card.component';
 
 const meta: Meta<CardComponent> = {
     title: 'UI/Card',
     component: CardComponent,
-    decorators: [moduleMetadata({ imports: [DataListComponent, ButtonComponent] })],
+    decorators: [moduleMetadata({ imports: [DataListComponent, ButtonComponent, CardMediaComponent] })],
     argTypes: {
         variant: { control: 'inline-radio', options: ['elevated', 'outlined', 'filled'] },
         color: { control: 'inline-radio', options: ['neutral', 'primary', 'secondary'] }
@@ -84,6 +85,33 @@ export const Dashboard: Story = {
                             { label: 'Orders', value: 1234 }
                         ]"
                     />
+                </ui-card>
+            </div>
+        `
+    })
+};
+
+// media at the top, up to the edges, with the padding of the card below it: a drawing on a tint, and an image.
+export const Media: Story = {
+    render: () => ({
+        template: `
+            <div class="grid max-w-3xl gap-4 sm:grid-cols-2">
+                <ui-card>
+                    <ui-card-media class="h-40 bg-primary-faint p-4">
+                        <svg class="h-full text-primary" viewBox="0 0 120 80" aria-hidden="true">
+                            <rect x="4" y="4" width="112" height="72" rx="6" fill="none" stroke="currentColor" stroke-width="3" />
+                            <path d="M4 20h112" stroke="currentColor" stroke-width="3" />
+                        </svg>
+                    </ui-card-media>
+                    <h2 class="mb-2 font-heading text-title">Websites</h2>
+                    <p class="text-body">Built for the club, looked after for years.</p>
+                </ui-card>
+                <ui-card variant="outlined">
+                    <ui-card-media class="aspect-video">
+                        <img class="size-full object-cover" src="/photo-1.svg" alt="Green hills under a summer sun" />
+                    </ui-card-media>
+                    <h2 class="mb-2 font-heading text-title">Spring 2026</h2>
+                    <p class="text-body">The courses of the season.</p>
                 </ui-card>
             </div>
         `

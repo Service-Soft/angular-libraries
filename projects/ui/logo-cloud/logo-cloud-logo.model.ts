@@ -25,5 +25,10 @@ export type LogoCloudLogo = {
     /**
      * Whether the link opens in a new tab. The default comes from provideLogoCloudConfig.
      */
-    openInNewTab?: boolean
+    openInNewTab?: boolean,
+    /**
+     * Whether the logo is inverted in dark mode, for a logo drawn dark on a transparent background, which would vanish
+     * on the dark surface. Its colors keep their hue.
+     */
+    invertInDark?: boolean
 };

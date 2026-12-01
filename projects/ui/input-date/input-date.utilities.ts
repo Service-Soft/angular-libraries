@@ -1,4 +1,4 @@
-import { InputWeekday } from '@service-soft/ui/input';
+import { InputDatePart, InputWeekday } from '@service-soft/ui/input';
 
 import { InputDateType } from './input-date-type.type';
 
@@ -8,12 +8,7 @@ const HOURS_PER_HALF_DAY: number = 12;
 const YEAR_DIGITS: number = 4;
 const MILLISECONDS_PER_DAY: number = 86_400_000;
 
-/**
- * The parts of a date that are typed as numbers.
- */
-type DateNumberPart = 'year' | 'month' | 'day' | 'hour' | 'minute';
-
-const DATE_NUMBER_PARTS: readonly string[] = ['year', 'month', 'day', 'hour', 'minute'] satisfies DateNumberPart[];
+const DATE_NUMBER_PARTS: readonly string[] = ['year', 'month', 'day', 'hour', 'minute'] satisfies InputDatePart[];
 
 /**
  * Converts between a Date, the text of a date input in the language of the app and the value of a native date input,
@@ -47,6 +42,36 @@ export abstract class InputDateUtilities {
     static resolveFormat(locale: string, type: InputDateType): Intl.DateTimeFormat {
         const time: Intl.DateTimeFormatOptions = type === 'datetime-local' ? { hour: '2-digit', minute: '2-digit' } : {};
         return new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit', numberingSystem: 'latn', ...time });
+    }
+
+    /**
+     * Resolves the placeholder of a date input: the parts of a date as words, in the order and with the separators of
+     * its format, like 'MM/DD/YYYY' in 'en-US' or 'TT.MM.JJJJ' in German. A 12-hour clock shows both of its periods,
+     * like 'MM/DD/YYYY, hh:mm AM/PM'.
+     * @param format - The format of the input, from resolveFormat.
+     * @param parts - What each part is written as, like 'MM' for the month.
+     * @returns The placeholder.
+     */
+    // an example date reads as a value the input holds, like a default the user didn't choose, so the placeholder
+    // writes what each part is instead.
+    static resolvePlaceholder(format: Intl.DateTimeFormat, parts: Record<InputDatePart, string>): string {
+        return format.formatToParts(new Date(2026, 0, 1, 1)).map(part => {
+            switch (part.type) {
+                case 'year':
+                case 'month':
+                case 'day':
+                case 'hour':
+                case 'minute': {
+                    return parts[part.type];
+                }
+                case 'dayPeriod': {
+                    return this.resolveDayPeriods(format);
+                }
+                default: {
+                    return part.value;
+                }
+            }
+        }).join('');
     }
 
     /**
@@ -168,6 +193,13 @@ export abstract class InputDateUtilities {
     private static isDayPeriodTyped(typed: string, format: Intl.DateTimeFormat, hour: number): boolean {
         const period: string | undefined = format.formatToParts(new Date(2026, 0, 1, hour)).find(part => part.type === 'dayPeriod')?.value;
         return period != undefined && typed.includes(period.toLowerCase());
+    }
+
+    // both periods as the language writes them, like 'AM/PM', from the format itself.
+    private static resolveDayPeriods(format: Intl.DateTimeFormat): string {
+        return [1, HOURS_PER_HALF_DAY + 1]
+            .map(hour => format.formatToParts(new Date(2026, 0, 1, hour)).find(part => part.type === 'dayPeriod')?.value ?? '')
+            .join('/');
     }
 
     private static pad(value: number, length: number = 2): string {

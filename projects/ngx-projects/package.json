@@ -1,0 +1,43 @@
+{
+    "name": "@service-soft/ngx-projects",
+    "version": "22.4.0",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Service-Soft/angular-libraries.git",
+        "directory": "projects/ngx-projects"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "dependencies": {
+        "tslib": "^2.3.0"
+    },
+    "exports": {
+        ".": {
+            "style": "./tailwind.css"
+        }
+    },
+    "peerDependencies": {
+        "@angular/aria": "^22.2.0",
+        "@angular/cdk": "^22.2.0",
+        "@angular/common": "^22.2.0",
+        "@angular/core": "^22.2.0",
+        "@angular/localize": "^22.2.0",
+        "@angular/router": "^22.2.0",
+        "@fortawesome/free-solid-svg-icons": "^7.3.1",
+        "@service-soft/ngx-change-sets": "^22.4.0",
+        "@service-soft/ngx-error-handling": "^22.4.0",
+        "@service-soft/ngx-web-dav": "^22.4.0",
+        "@service-soft/ngx-websocket": "^22.4.0",
+        "@service-soft/ui": "^22.4.0",
+        "marked": "^18.2.0",
+        "rxjs": "^7.8.0",
+        "tailwindcss": "^4.3.3",
+        "zibri-contract": "^3.3.0"
+    },
+    "sideEffects": false,
+    "translations": {
+        "de": "./locale/messages.de.xlf"
+    }
+}

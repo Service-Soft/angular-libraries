@@ -1,4 +1,7 @@
-import { faArrowRotateLeft, faCirclePlus, faClock, faUser } from '@fortawesome/free-solid-svg-icons';
+import { faArrowRotateLeft } from '@fortawesome/free-solid-svg-icons/faArrowRotateLeft';
+import { faCirclePlus } from '@fortawesome/free-solid-svg-icons/faCirclePlus';
+import { faClock } from '@fortawesome/free-solid-svg-icons/faClock';
+import { faUser } from '@fortawesome/free-solid-svg-icons/faUser';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { Meta, moduleMetadata, StoryObj } from '@storybook/angular';
 

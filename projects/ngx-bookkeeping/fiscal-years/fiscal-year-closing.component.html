@@ -1,0 +1,39 @@
+<ui-heading class="font-heading text-title" [level]="headingLevel()">{{ labels.closing }}</ui-heading>
+<!-- always rendered, screen readers only announce changes of live regions that already exist. It takes the focus after
+     closing, as the form that had it is gone -->
+<p #message class="text-body empty:hidden" role="status" tabindex="-1">{{ announcement() }}</p>
+@if (isOpen()) {
+    <p class="text-body">{{ labels.proposalsText }}</p>
+    <div class="grid min-h-16 gap-3" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+        @if (proposalsNote(); as note) {
+            <p [class]="proposalsNoteClasses()" [attr.role]="proposalsFailed() ? 'alert' : null">{{ note }}</p>
+        }
+        @for (view of proposalViews(); track $index) {
+            <ngx-closing-proposal [proposal]="view" [disabled]="sending()" (posting)="post(view)" />
+        }
+    </div>
+    <ui-form class="grid max-w-2xl gap-3" (submit)="close()">
+        <ui-input-select
+            [label]="labels.resultAccount"
+            [hint]="labels.resultAccountHint"
+            [options]="resultAccountOptions()"
+            [(value)]="resultAccountId"
+        />
+        @if (error(); as message) {
+            <div role="alert">
+                <!-- the paragraphs of the message, one per line -->
+                <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+            </div>
+        }
+        <div>
+            <button ui-button type="submit" color="error" [disabled]="sending()">{{ labels.close }}</button>
+        </div>
+    </ui-form>
+} @else {
+    <p class="text-body">{{ closedNote() }}</p>
+    @if (canReopen()) {
+        <div>
+            <button ui-button type="button" variant="outlined" (click)="reopen()">{{ labels.reopen }}</button>
+        </div>
+    }
+}

@@ -123,7 +123,8 @@ describe('InputDateComponent', () => {
         expect(input.type).toBe('text');
         expect(input.name).toBe('birthday');
         expect(input.value).toBe('05/17/1990');
-        expect(input.placeholder).toBe(`12/31/${new Date().getFullYear()}`);
+        // what each part is, not an example date, which would read as a value
+        expect(input.placeholder).toBe('MM/DD/YYYY');
 
         await type(fixture, input, '12/31/2001');
         expect(fixture.componentInstance.birthday()).toEqual(new Date(2001, 11, 31));

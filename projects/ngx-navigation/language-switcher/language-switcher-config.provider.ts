@@ -1,5 +1,5 @@
 import { inject, InjectionToken, Provider } from '@angular/core';
-import { faLanguage } from '@fortawesome/free-solid-svg-icons';
+import { faLanguage } from '@fortawesome/free-solid-svg-icons/faLanguage';
 
 import { LanguageSwitcherConfig } from './language-switcher-config.model';
 

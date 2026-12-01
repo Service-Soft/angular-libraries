@@ -1,0 +1,109 @@
+<div class="grid min-h-24 gap-4" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+    @if (loadingFailed()) {
+        <p class="text-body text-error" role="alert">{{ commonLabels.loadingFailed }}</p>
+    }
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <div class="empty:hidden" role="status">
+        @if (postedLabel(); as message) {
+            <!-- takes the focus after posting, as the button that had it is gone with the form -->
+            <div #postedMessage tabindex="-1">
+                <ui-callout tone="success"><p class="text-body">{{ message }}</p></ui-callout>
+            </div>
+        }
+    </div>
+    <!-- a new form after each posting, whose inputs show no errors of the entry before -->
+    @if (showForm()) {
+        <ui-form class="grid gap-4" (submit)="post()">
+            <div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+                <ui-input-date name="documentDate" [label]="commonLabels.documentDate" [(value)]="documentDate" />
+                <ui-input-date name="postingDate" [label]="commonLabels.postingDate" [(value)]="postingDate" />
+                <ui-input-string
+                    name="documentReference"
+                    [label]="commonLabels.documentReference"
+                    [hint]="labels.documentReferenceHint"
+                    [required]="false"
+                    [(value)]="documentReference"
+                />
+                <ui-input-string name="text" [label]="commonLabels.text" [hint]="labels.textHint" [(value)]="text" />
+            </div>
+            <fieldset class="grid gap-3">
+                <legend class="mb-2 font-heading text-title">{{ labels.lines }}</legend>
+                @for (view of lineViews(); track view.line.key) {
+                    <!-- the inputs of a line next to each other, below each other on narrow screens -->
+                    <fieldset class="grid items-start gap-x-3 gap-y-2 sm:grid-cols-[1fr_10rem_10rem_auto]">
+                        <legend class="sr-only">{{ view.label }}</legend>
+                        <ui-input-autocomplete
+                            [label]="commonLabels.account"
+                            [options]="accountOptions()"
+                            [value]="view.line.accountId"
+                            (valueChange)="updateLine(view.line.key, { accountId: $event })"
+                        />
+                        <ui-input-number
+                            [label]="commonLabels.debit"
+                            [required]="false"
+                            [min]="step()"
+                            [step]="step()"
+                            [customValidation]="view.validateAmount"
+                            [value]="view.line.debit"
+                            (valueChange)="updateLine(view.line.key, { debit: $event })"
+                        />
+                        <ui-input-number
+                            [label]="commonLabels.credit"
+                            [required]="false"
+                            [min]="step()"
+                            [step]="step()"
+                            [value]="view.line.credit"
+                            (valueChange)="updateLine(view.line.key, { credit: $event })"
+                        />
+                        <!-- lined up with the boxes of the inputs, below their labels -->
+                        <button
+                            ui-button
+                            class="justify-self-start sm:mt-6.5"
+                            type="button"
+                            variant="text"
+                            [disabled]="!canRemoveLine()"
+                            [attr.aria-label]="view.removeLabel"
+                            (click)="removeLine(view.line.key)"
+                        >
+                            {{ labels.removeLine }}
+                        </button>
+                    </fieldset>
+                }
+                <div>
+                    <button
+                        #addLineButton
+                        ui-button
+                        type="button"
+                        variant="outlined"
+                        [attr.aria-describedby]="showUnbalanced() && unbalancedError() ? unbalancedId : null"
+                        (click)="addLine()"
+                    >
+                        {{ labels.addLine }}
+                    </button>
+                </div>
+            </fieldset>
+            <ui-data-list [items]="summary()" />
+            <!-- no control holds the balance, so this input is what the browser checks: invalid while the sides differ, and
+                 it hands the focus the form gives it on to the button that adds a line, which the error describes -->
+            <input
+                #balance
+                class="sr-only"
+                tabindex="-1"
+                aria-hidden="true"
+                (focus)="focusAddLine()"
+                (invalid)="showUnbalancedError($event)"
+            />
+            <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+            <p class="text-body text-error empty:hidden" aria-live="polite" [id]="unbalancedId">{{ showUnbalanced() ? unbalancedError() : '' }}</p>
+            @if (error(); as message) {
+                <div role="alert">
+                    <!-- the paragraphs of the message, one per line -->
+                    <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+                </div>
+            }
+            <div>
+                <button ui-button type="submit" [disabled]="posting()">{{ labels.post }}</button>
+            </div>
+        </ui-form>
+    }
+</div>

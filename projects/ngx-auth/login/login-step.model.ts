@@ -41,7 +41,11 @@ export type EnrollmentStep = {
     /**
      * The ticket that continues the login.
      */
-    ticket: string
+    ticket: string,
+    /**
+     * Whether codes by email can be enrolled: not for a login by a link, which proved the mailbox already.
+     */
+    emailCodesCount: boolean
 };
 
 /**
@@ -59,6 +63,6 @@ export type PasswordChangeStep = {
 };
 
 /**
- * What the login shows: the email and password, then what the login of zibri waits for.
+ * What the login shows: the email and password, then what the login of the api waits for.
  */
 export type LoginStep = CredentialsStep | SecondFactorStep | EnrollmentStep | PasswordChangeStep;

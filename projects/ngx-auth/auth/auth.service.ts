@@ -1,9 +1,9 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { HttpClient, HttpContext, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse, HttpHeaders, HttpStatusCode } from '@angular/common/http';
 import { computed, DestroyRef, inject, Injector, PLATFORM_ID, runInInjectionContext, Signal, signal, Type, WritableSignal } from '@angular/core';
 import { ActivatedRouteSnapshot, Router } from '@angular/router';
 import { firstValueFrom, Observable } from 'rxjs';
-import { AcceptInvitationInput, CookieAuthData, CsrfToken, CurrentUserProfile, EmailConfirmation, FederatedLinkIdentityStart, InvitationTokenValidity, JwtAuthData, LogoutResult, PasskeyTicketCredentials, PasswordResetTokenValidity, TwoFactorRegistrations, UserLogin } from 'zibri-contract';
+import { AcceptInvitationInput, CookieAuthData, CsrfToken, CurrentUserProfile, EmailConfirmation, FederatedLinkIdentityStart, InvitationTokenValidity, JwtAuthData, LoginLinkCredentials, LoginMethods, LogoutResult, PasskeyTicketCredentials, PasswordResetTokenValidity, RequestLoginLinkInput, TwoFactorRegistrations, UserLogin } from 'zibri-contract';
 
 import { AnyLevelPermission } from './any-level-permission.model';
 import { AuthConfig } from './auth-config.model';
@@ -48,7 +48,7 @@ type OwnRequestOptions = {
 };
 
 /**
- * Logs the user in and out at zibri, keeps the login of this browser and tells what the user may do. Extend it with
+ * Logs the user in and out at the api, keeps the login of this browser and tells what the user may do. Extend it with
  * the roles and permissions of your app, and set it up with provideAuth:
  * `@Service() export class AppAuthService extends AuthService<Role, Permission, PlatformPermission> {}`.
  */
@@ -142,6 +142,48 @@ export abstract class AuthService<
     }
 
     /**
+     * Resolves the ways the login route takes, so a login offers a link sent by email next to the password, or in its
+     * place.
+     * @returns Whether it takes a password and a link. An api without the route of the login methods takes passwords
+     * only, as it did before the route existed.
+     */
+    async resolveLoginMethods(): Promise<LoginMethods> {
+        try {
+            return await firstValueFrom(this.http.get<LoginMethods>(this.resolveUrl('loginMethods'), this.resolveOwnOptions()));
+        }
+        catch (error) {
+            // zibri serves the route only with loginMethodsRoute, which an app turns on
+            if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.NotFound) {
+                return { password: true, loginLink: false };
+            }
+            throw error;
+        }
+    }
+
+    /**
+     * Mails a link to log in with. Answers the same whether the address has an account or not, so say that a link is on
+     * its way if it has one. Rejects with a 429 when links were asked for too often, whose message says so.
+     * @param email - The email of the account.
+     */
+    async requestLoginLink(email: string): Promise<void> {
+        const input: RequestLoginLinkInput = { email };
+        await firstValueFrom(this.http.post(this.resolveUrl('requestLoginLink'), input, this.resolveOwnOptions()));
+    }
+
+    /**
+     * Logs the user in with the token of a link requestLoginLink mailed, which works once. Call it on a press of a
+     * button, not when the page of the link loads, so a scanner of a mail provider that opens it spends nothing.
+     * @param token - The token of the link.
+     * @param authenticator - The name of the authenticator of the links.
+     * @returns Whether the user is logged in, or what the login waits for. A code by email never counts as its second
+     * factor, since the link proved the same mailbox.
+     */
+    async loginWithLink(token: string, authenticator: string = 'login-link'): Promise<LoginResult> {
+        const credentials: LoginLinkCredentials = { token };
+        return await this.login(credentials, authenticator);
+    }
+
+    /**
      * Sends the code of a second factor while a login waits for it, like by email or text message.
      * @param ticket - The ticket of the login.
      * @param method - The name of the two factor method, like 'email'.
@@ -186,8 +228,8 @@ export abstract class AuthService<
     }
 
     /**
-     * Logs out at zibri and on this browser, and sends the user to the afterLogout route, or to the provider the login
-     * was started at, which ends its login too. Asks beforeLogout of the config first, which may keep the user logged in.
+     * Logs out at the api and on this browser, and sends the user to the afterLogout route, or to the provider the
+     * login was started at, which ends its login too. Asks beforeLogout of the config first, which may keep the user logged in.
      */
     async logout(): Promise<void> {
         const data: AuthData<Role, Permission, PlatformPermission> | undefined = this.data();
@@ -363,8 +405,8 @@ export abstract class AuthService<
     }
 
     /**
-     * Resolves whether the token of the link of an invitation still works, and how the invitation is accepted. Zibri
-     * finds the invitation by its token in every tenant, so the request names none.
+     * Resolves whether the token of the link of an invitation still works, and how the invitation is accepted. The
+     * api finds the invitation by its token in every tenant, so the request names none.
      * @param token - The token of the link.
      * @returns Whether it works, whether a new link was mailed for an expired one, and for a link that works the invited
      * email, its tenant, whether accepting needs a login and whether it may be declined.
@@ -389,6 +431,22 @@ export abstract class AuthService<
         // with a 401 ends no login. Accepting as an account of its own reads the login, which is added here instead.
         const headers: Record<string, string> = password == undefined ? await this.resolveLoginHeaders() : {};
         await firstValueFrom(this.http.post(this.resolveUrl('acceptInvitation'), input, this.resolveOwnOptions(headers)));
+    }
+
+    /**
+     * Accepts an invitation whose validity says `withoutPassword`, which creates its account without a password and
+     * logs it in. Later, the user logs in with a link sent by email.
+     * @param token - The token of the link.
+     * @returns Whether the user is logged in, or what the login waits for, like a second factor to enroll. A code by
+     * email never counts as its second factor, since the link proved the same mailbox.
+     */
+    async acceptInvitationWithoutPassword(token: string): Promise<LoginResult> {
+        const input: AcceptInvitationInput = { token };
+        return await this.resolveLoginStep(this.http.post<JwtAuthData<Role> | CookieAuthData<Role>>(
+            this.resolveUrl('acceptInvitation', { strategy: this.config.strategy }),
+            input,
+            this.resolveOwnOptions()
+        ));
     }
 
     /**
@@ -420,11 +478,11 @@ export abstract class AuthService<
     }
 
     /**
-     * Starts the enrollment of a two factor method for the logged in user. Zibri asks for their second factor when
+     * Starts the enrollment of a two factor method for the logged in user. The api asks for their second factor when
      * they have one, which the interceptor asks the user for.
      * @param method - The name of the method, like 'otp'.
      * @param data - What the method starts with, like the SmsRegistrationRequestData of 'sms'.
-     * @returns What zibri answers, like the OtpRegistration of 'otp' or the RecoveryCodeRegistration of
+     * @returns What the api answers, like the OtpRegistration of 'otp' or the RecoveryCodeRegistration of
      * 'recovery-code', or undefined for a method that sends a code.
      */
     async requestTwoFactorRegistration<Result>(method: string, data?: object): Promise<Result | undefined> {
@@ -444,7 +502,8 @@ export abstract class AuthService<
     }
 
     /**
-     * Removes an enrolled two factor method. Zibri asks for the second factor, which the interceptor asks the user for.
+     * Removes an enrolled two factor method. The api asks for the second factor, which the interceptor asks the user
+     * for.
      * @param method - The name of the method, like 'otp'.
      */
     async removeTwoFactorRegistration(method: string): Promise<void> {
@@ -456,7 +515,7 @@ export abstract class AuthService<
      * @param ticket - The ticket of the login.
      * @param method - The name of the method, like 'otp'.
      * @param data - What the method starts with, like the SmsRegistrationRequestData of 'sms'.
-     * @returns What zibri answers, like requestTwoFactorRegistration.
+     * @returns What the api answers, like requestTwoFactorRegistration.
      */
     async requestTwoFactorRegistrationAtLogin<Result>(ticket: string, method: string, data?: object): Promise<Result | undefined> {
         return await this.sendTwoFactorRegistrationRequest<Result>(
@@ -472,8 +531,8 @@ export abstract class AuthService<
      * @param ticket - The ticket of the login.
      * @param method - The name of the method, like 'otp'.
      * @param data - What confirms it, like confirmTwoFactorRegistration takes.
-     * @returns Whether the user is logged in, or what the login waits for next, like a new password. An auth service of
-     * the app's own in zibri may only enroll the method, and the login then waits for its next code.
+     * @returns Whether the user is logged in, or what the login waits for next, like a new password. The api may only
+     * enroll the method, like an auth service of your own in zibri, and the login then waits for its next code.
      */
     async confirmTwoFactorRegistrationAtLogin(ticket: string, method: string, data: object): Promise<LoginResult> {
         return await this.resolveLoginStep(
@@ -496,7 +555,7 @@ export abstract class AuthService<
 
     /**
      * Logs the user in with a passkey of their device, which names the account, so the user types nothing.
-     * @param authenticator - The name of the passkey authenticator of zibri.
+     * @param authenticator - The name of the passkey authenticator of the api, like a `PasskeyAuthenticator` of zibri.
      * @returns Whether the user is logged in, or what the login waits for.
      * @throws {DOMException} A NotAllowedError when the user cancelled, see PasskeyUtilities.isCancelled.
      */
@@ -515,7 +574,7 @@ export abstract class AuthService<
      * PasskeyUtilities.isAutofillAvailable, and abort it before anything else asks for a passkey, which the browser
      * refuses while it waits.
      * @param abortSignal - Aborts the waiting request.
-     * @param authenticator - The name of the passkey authenticator of zibri.
+     * @param authenticator - The name of the passkey authenticator of the api, like a `PasskeyAuthenticator` of zibri.
      * @returns Whether the user is logged in, or what the login waits for.
      * @throws {DOMException} An AbortError once the signal aborted it, see PasskeyUtilities.isCancelled.
      */
@@ -549,10 +608,10 @@ export abstract class AuthService<
     }
 
     /**
-     * Has the user create a passkey for a new account, which needs no password. Your own registration route of zibri
-     * creates the user with the ticket and logs them in.
+     * Has the user create a passkey for a new account, which needs no password. Your own registration route of the
+     * api creates the user with the ticket and logs them in.
      * @param name - The name the device lists the account under, like the email the user registers with.
-     * @param authenticator - The name of the passkey authenticator of zibri.
+     * @param authenticator - The name of the passkey authenticator of the api, like a `PasskeyAuthenticator` of zibri.
      * @returns The ticket of the registration.
      * @throws {DOMException} A NotAllowedError when the user cancelled, see PasskeyUtilities.isCancelled.
      */
@@ -572,13 +631,13 @@ export abstract class AuthService<
 
     /**
      * Sends the browser to log in at a provider, like Google. The login is handed back by code: the browser lands on
-     * redirectTo with a `code`, which completeProviderLogin logs in with, or on zibri's registrationUrl with a `ticket`
-     * for a first login, or on its errorUrl with an `error`.
+     * redirectTo with a `code`, which completeProviderLogin logs in with, or on the registrationUrl of the api with a
+     * `ticket` for a first login, or on its errorUrl with an `error`.
      * @param authenticator - The name of the authenticator of the provider, like 'google'.
-     * @param redirectTo - Where the browser lands with the code, an absolute url that zibri allows.
+     * @param redirectTo - Where the browser lands with the code, an absolute url that the api allows.
      * @param returnUrl - Where the app goes once the user is logged in, like the page they wanted.
-     * @param scopes - The scopes of the provider's apis to ask for as well, whose tokens zibri keeps for the user. Each
-     * has to be one of the `apiScopes` of the authenticator.
+     * @param scopes - The scopes of the provider's apis to ask for as well, whose tokens the api keeps for the user.
+     * Each has to be one of the `apiScopes` of the authenticator.
      */
     async startProviderLogin(authenticator: string, redirectTo: string, returnUrl?: string, scopes: string[] = []): Promise<void> {
         this.document.location.assign(await this.resolveProviderLoginUrl(authenticator, redirectTo, returnUrl, scopes));
@@ -587,10 +646,10 @@ export abstract class AuthService<
     /**
      * Resolves where startProviderLogin sends the browser, and keeps the login in this tab.
      * @param authenticator - The name of the authenticator of the provider, like 'google'.
-     * @param redirectTo - Where the browser lands with the code, an absolute url that zibri allows.
+     * @param redirectTo - Where the browser lands with the code, an absolute url that the api allows.
      * @param returnUrl - Where the app goes once the user is logged in, like the page they wanted.
      * @param scopes - The scopes of the provider's apis to ask for as well.
-     * @returns The url of zibri that starts the login at the provider.
+     * @returns The url of the api that starts the login at the provider.
      */
     async resolveProviderLoginUrl(authenticator: string, redirectTo: string, returnUrl?: string, scopes: string[] = []): Promise<string> {
         // a verifier only this tab knows, so a code that lands in another browser logs nobody in
@@ -641,10 +700,10 @@ export abstract class AuthService<
     }
 
     /**
-     * Sends the browser to a provider to connect it to the account of the logged in user. Zibri asks for their second
-     * factor or a recent login first, which the interceptor asks the user for.
+     * Sends the browser to a provider to connect it to the account of the logged in user. The api asks for their
+     * second factor or a recent login first, which the interceptor asks the user for.
      * @param authenticator - The name of the authenticator of the provider, like 'google'.
-     * @param redirectTo - Where the browser lands once it is connected, an absolute url that zibri allows.
+     * @param redirectTo - Where the browser lands once it is connected, an absolute url that the api allows.
      * @param forLogin - Whether the user logs in with it, or only grants access to the provider's apis.
      * @param scopes - The scopes of the provider's apis to ask for.
      */
@@ -655,7 +714,7 @@ export abstract class AuthService<
     /**
      * Resolves where startProviderLink sends the browser.
      * @param authenticator - The name of the authenticator of the provider, like 'google'.
-     * @param redirectTo - Where the browser lands once it is connected, an absolute url that zibri allows.
+     * @param redirectTo - Where the browser lands once it is connected, an absolute url that the api allows.
      * @param forLogin - Whether the user logs in with it, or only grants access to the provider's apis.
      * @param scopes - The scopes of the provider's apis to ask for.
      * @returns The url at the provider, which is good once and for a short time.
@@ -669,10 +728,10 @@ export abstract class AuthService<
     }
 
     /**
-     * Has the user create a passkey that logs in to their account. Zibri asks for their second factor or a recent login
-     * first, which the interceptor asks the user for.
+     * Has the user create a passkey that logs in to their account. The api asks for their second factor or a recent
+     * login first, which the interceptor asks the user for.
      * @param name - The name the device lists the account under, like the email of the user.
-     * @param authenticator - The name of the passkey authenticator of zibri.
+     * @param authenticator - The name of the passkey authenticator of the api, like a `PasskeyAuthenticator` of zibri.
      * @throws {DOMException} A NotAllowedError when the user cancelled, see PasskeyUtilities.isCancelled.
      */
     async addPasskey(name: string, authenticator: string = 'passkey'): Promise<void> {
@@ -693,8 +752,8 @@ export abstract class AuthService<
     }
 
     /**
-     * Unlinks an identity from the logged in user, like an account at a provider or a passkey. Zibri asks for their
-     * second factor or a recent login first, which the interceptor asks the user for.
+     * Unlinks an identity from the logged in user, like an account at a provider or a passkey. The api asks for
+     * their second factor or a recent login first, which the interceptor asks the user for.
      * @param identityId - The id of the identity.
      */
     async unlinkIdentity(identityId: string): Promise<void> {
@@ -722,16 +781,16 @@ export abstract class AuthService<
     }
 
     /**
-     * Mails the logged in user a link to verify their email. While an earlier link still works, zibri mails nothing.
+     * Mails the logged in user a link to verify their email. While an earlier link still works, the api mails nothing.
      */
     async requestEmailVerification(): Promise<void> {
         await firstValueFrom(this.http.post(this.resolveUrl('requestEmailVerification'), undefined));
     }
 
     /**
-     * Mails a link to the email the logged in user wants to change to, and to their current one when the
-     * previousAddressConfirms of zibri asks it to approve. First, zibri asks for the second factor or a recent login,
-     * which the interceptor asks the user for. The email stays until the links were followed.
+     * Mails a link to the email the logged in user wants to change to, and to their current one when the api asks it
+     * to approve, like zibri with its previousAddressConfirms. First, the api asks for the second factor or a recent
+     * login, which the interceptor asks the user for. The email stays until the links were followed.
      * @param newEmail - The email to change to.
      */
     async requestEmailChange(newEmail: string): Promise<void> {
@@ -850,7 +909,7 @@ export abstract class AuthService<
     }
 
     /**
-     * Keeps the csrf token a response of zibri renewed, which it does whenever it renews the session.
+     * Keeps the csrf token a response of the api renewed, which it does whenever it renews the session.
      * @param headers - The headers of the response.
      */
     readCsrfToken(headers: HttpHeaders): void {
@@ -907,7 +966,7 @@ export abstract class AuthService<
             const data: JwtAuthData<Role> | CookieAuthData<Role> | null = await firstValueFrom(request);
             if (data == undefined) {
                 if (withoutAnswer == undefined) {
-                    throw new Error('zibri answered the login without its auth data.');
+                    throw new Error('The api answered the login without its auth data.');
                 }
                 return withoutAnswer;
             }

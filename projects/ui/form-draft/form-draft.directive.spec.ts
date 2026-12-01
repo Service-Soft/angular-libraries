@@ -1,4 +1,4 @@
-import { Component, signal, WritableSignal } from '@angular/core';
+import { Component, Signal, signal, viewChild, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { FormComponent } from '@service-soft/ui/form';
@@ -34,8 +34,24 @@ class FormDraftHostComponent {
     readonly topic: WritableSignal<string | undefined> = signal(undefined);
     readonly callBack: WritableSignal<boolean> = signal(false);
     readonly password: WritableSignal<string> = signal('');
+    readonly clearOnSubmit: WritableSignal<boolean> = signal(true);
+    readonly draft: Signal<FormDraftDirective> = viewChild.required(FormDraftDirective);
 
     submits: number = 0;
+}
+
+@Component({
+    selector: 'ui-form-draft-later-host',
+    template: `
+        <ui-form uiFormDraft="contact"><ui-input-string label="Name" name="name" [(value)]="name" />
+            @if (showCompany()) {<ui-input-string label="Company" name="company" [(value)]="company" />}</ui-form>
+    `,
+    imports: [FormComponent, FormDraftDirective, InputStringComponent]
+})
+class LaterFieldHostComponent {
+    readonly name: WritableSignal<string> = signal('');
+    readonly company: WritableSignal<string> = signal('');
+    readonly showCompany: WritableSignal<boolean> = signal(false);
 }
 
 async function render(): Promise<[ComponentFixture<FormDraftHostComponent>, HTMLElement]> {
@@ -95,6 +111,45 @@ describe('FormDraftDirective', () => {
         await fixture.whenStable();
         expect(fixture.componentInstance.submits).toBe(1);
         expect(sessionStorage.getItem(KEY)).toBeNull();
+    });
+
+    test('keeps the draft past the submit until the app clears it, once what the form sends arrived', async () => {
+        const [fixture, root] = await render();
+        fixture.componentInstance.clearOnSubmit.set(false);
+        await type(fixture, findField(root, 'name'), 'Ada');
+        await type(fixture, findField(root, 'message'), 'Hello');
+        fixture.componentInstance.topic.set('appointment');
+        await fixture.whenStable();
+
+        root.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+        await fixture.whenStable();
+        expect(fixture.componentInstance.submits).toBe(1);
+        expect(sessionStorage.getItem(KEY)).not.toBeNull();
+
+        fixture.componentInstance.draft().clear();
+        expect(sessionStorage.getItem(KEY)).toBeNull();
+    });
+
+    test('fills in a field that appears later, and keeps its draft while it is not shown', async () => {
+        sessionStorage.setItem(KEY, JSON.stringify({ name: 'Ada', company: 'Analytical Engines' }));
+        const fixture: ComponentFixture<LaterFieldHostComponent> = TestBed.createComponent(LaterFieldHostComponent);
+        await fixture.whenStable();
+        expect(fixture.componentInstance.name()).toBe('Ada');
+
+        // typed while the company is not shown, which keeps its draft rather than dropping it
+        const name: HTMLInputElement | null = (fixture.nativeElement as HTMLElement).querySelector('input[name="name"]');
+        if (name) {
+            name.value = 'Ada Lovelace';
+            name.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        await fixture.whenStable();
+        expect(JSON.parse(sessionStorage.getItem(KEY) ?? '{}')).toEqual({ name: 'Ada Lovelace', company: 'Analytical Engines' });
+
+        fixture.componentInstance.showCompany.set(true);
+        await fixture.whenStable();
+        // the observer of the form fills it in once it appeared
+        await new Promise(resolve => setTimeout(resolve));
+        expect(fixture.componentInstance.company()).toBe('Analytical Engines');
     });
 
     test('ignores what something else stored under its key', async () => {

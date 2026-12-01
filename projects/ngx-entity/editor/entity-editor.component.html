@@ -4,7 +4,7 @@
     } @else {
         <h2 class="font-heading text-title">{{ heading() }}</h2>
     }
-    <ngx-entity-form [entity]="entityClass()" [mode]="mode()" [problems]="problems()" [(value)]="value" />
+    <ngx-entity-form [entity]="entityClass()" [mode]="mode()" [problems]="problems()" [(value)]="value" (replaced)="replace($event)" />
     <!-- cancel comes first, like in every dialog of ui -->
     <div class="flex flex-wrap justify-end gap-2">
         <button ui-button type="button" variant="text" [disabled]="saving()" (click)="cancelled.emit()">{{ labels.cancelLabel }}</button>

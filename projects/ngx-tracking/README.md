@@ -1,5 +1,5 @@
 # ngx-tracking
-Tracking for Angular websites that asks for consent first, as the GDPR requires: a consent dialog where the user chooses what to allow, and trackings that only load and send anything once allowed. Google Analytics, Google Tag Manager and the Meta Pixel are built in, and you can send visits and events to your own backend. A funnel shows the results.
+Tracking for Angular websites that asks for consent first, as the GDPR requires: a consent dialog where the user chooses what to allow, and trackings that only load and send anything once allowed. Google Analytics, Google Tag Manager and the Meta Pixel are built in, and you can send visits and events to your own backend, or to [first-party analytics](#analytics) on your api, which count page views without consent and store nothing on the device. A funnel shows the results.
 
 Everything works with server-side rendering: on the server nothing is tracked, stored or asked.
 
@@ -10,6 +10,9 @@ Everything works with server-side rendering: on the server nothing is tracked, s
 - [Setup](#setup)
 - [Trackings](#trackings)
   - [Your own tracking](#your-own-tracking)
+- [Analytics](#analytics)
+  - [What is sent and stored](#what-is-sent-and-stored)
+  - [Consent](#consent)
 - [Consent dialog](#consent-dialog)
 - [Embedded content](#embedded-content)
 - [Funnel](#funnel)
@@ -64,11 +67,17 @@ providers: [
 provideTrackingConsent({ trackings, ui: () => import('@service-soft/ngx-tracking/consent-dialog').then(m => m.ConsentDialogUi), askOn: 'interaction' })
 ```
 
+Leave pages out of `askOn` with `askExcept`, like the privacy policy and the imprint, so the dialog never covers what a user may want to read before they choose. They are paths of the router, so a base href like `/de/` makes no difference; a path matches its page and the pages below it. The user is asked on the next page instead:
+
+```ts
+provideTrackingConsent({ trackings, ui, askOn: 'interaction', askExcept: ['/privacy', '/imprint'] })
+```
+
 ```ts
 const routes: Routes = [{ path: '', component: HomeComponent, canActivate: [consentGuard] }];
 ```
 
-Either way, a user who chose already is not asked until their choices expire, and nothing is asked on the server, so no prerendered page holds any of the dialog and nobody who chose sees it flicker. The code of the dialog stays in the chunk of `ui`, loaded only when it opens.
+Either way, a user who chose already is not asked until their choices expire, after the `choicesDuration`. Expired choices count as none: when the app starts, or a guard or `askOn` asks, every tracking that needs consent is forbidden again, which removes what it stored, and the user is asked like on their first visit. Nothing is asked on the server, so no prerendered page holds any of the dialog and nobody who chose sees it flicker. The code of the dialog stays in the chunk of `ui`, loaded only when it opens.
 
 Let the user change their choices later, as easily as they made them, on every page. `PrivacySettingsComponent` of `@service-soft/ngx-tracking/privacy-settings` is a button in the bottom start corner of the screen that opens the dialog again. Put it once in the layout of your app:
 
@@ -89,13 +98,31 @@ protected readonly consentService: ConsentService = inject(ConsentService);
 <button ui-link type="button" (click)="consentService.openDialog()">Privacy settings</button>
 ```
 
+In the [footer](https://www.npmjs.com/package/@service-soft/ngx-navigation#the-footer) of `@service-soft/ngx-navigation`, it is a `button` element next to the links to your privacy policy and imprint. Its action runs in an injection context:
+
+```ts
+const footerRows: FooterRow[] = [{
+    elements: [
+        { type: 'text', text: '© 2026 Shop' },
+        { type: 'link', name: 'Privacy policy', route: 'privacy', position: 'end' },
+        { type: 'link', name: 'Imprint', route: 'imprint', position: 'end' },
+        { type: 'button', name: 'Privacy settings', action: () => inject(ConsentService).openDialog(), position: 'end' }
+    ]
+}];
+
+const footerComponents: Partial<NavElementComponents> = { text: NavTextComponent, link: NavLinkComponent, button: NavButtonComponent };
+```
+
+The privacy settings are the consent dialog itself, which shows the current choices when it opens again; there is no page of them. Only `ConsentService` of `/consent` is in the footer, the dialog loads when it opens.
+
 | Option of `provideTrackingConsent` | Default |
 |---|---|
 | `trackings` | required — every tracking of the app |
 | `ui` | required — loads what the user sees, with a dynamic `import()` |
-| `choicesDuration` | one month — how long the choices are kept before the user is asked again, in milliseconds |
+| `choicesDuration` | one month — how long the choices are kept, in milliseconds. After it, every tracking that needs consent is forbidden and the user is asked again |
 | `respectDoNotTrack` | `true` — a browser that sends Global Privacy Control or Do Not Track gets only what is required, without asking, and a notice that says so |
 | `askOn` | only where the `consentGuard` is — `'interaction'` or `'navigation'` to ask on every page |
+| `askExcept` | `[]` — paths of the router `askOn` never asks on, like `['/privacy', '/imprint']` |
 
 # Trackings
 Each tracking is in its own entry point, so only the ones you import end up in your bundle. They load nothing and send nothing before the user allowed them, events included.
@@ -129,7 +156,7 @@ export class ShopAnalyticsService extends CustomTrackingService {
 }
 ```
 
-It sends a `TrackingVisit` on every navigation, and a `TrackingEvent` for every `trackEvent`. For something else entirely, extend `TrackingService` and implement `onNavigationEnd`, which is only called while the user allowed the tracking. Override `enable` and `disable` to start and stop it.
+It sends a `TrackingVisit` on every navigation, and a `TrackingEvent` for every `trackEvent`, with the `HttpClient` and only while the user allowed it. For an api that implements the analytics models of `zibri-contract`, use the [analytics](#analytics) instead, which count every visitor and link the pages of a visit and its source. For something else entirely, extend `TrackingService` and implement `onNavigationEnd`, which is only called while the user allowed the tracking. Override `enable` and `disable` to start and stop it.
 
 The `gdprCategory` decides how the consent dialog shows a tracking:
 
@@ -140,6 +167,74 @@ The `gdprCategory` decides how the consent dialog shows a tracking:
 | `GdprCategory.DISABLED_BY_DEFAULT` | unchecked at first |
 
 Nothing that needs consent is allowed before the user pressed a button in the dialog, whatever its category.
+
+# Analytics
+`@service-soft/ngx-tracking/analytics` sends page views and events to your own api: no third party, and the page views of every visitor are counted, without consent, as nothing is stored on their device. With consent, the visits of a visitor are linked as well. It sends with `fetch`, not the `HttpClient`, so it adds nothing to the first load of a website that has no other use for it.
+
+Your api implements two public routes, which take the models of [zibri-contract](https://www.npmjs.com/package/zibri-contract):
+
+| Route | Body |
+|---|---|
+| `POST <url>/page-views` | `AnalyticsPageViewModel` |
+| `POST <url>/events` | `AnalyticsEventModel` |
+
+The analytics plugin of [zibri](https://www.npmjs.com/package/zibri) is one api that implements them, and counts them by day, page, source, operating system and funnel.
+
+```sh
+npm install zibri-contract
+```
+
+```ts
+// app.config.ts
+providers: [
+    provideRouter(routes),
+    // where your api takes the page views and events
+    provideAnalytics({ url: `${environment.apiUrl}/analytics` }),
+    provideTrackingConsent({
+        trackings: [{ name: 'Statistics', description: ['Links the pages you visit, on this website only.'], service: AnalyticsService }],
+        ui: () => import('@service-soft/ngx-tracking/consent-dialog').then(m => m.ConsentDialogUi)
+    })
+]
+```
+
+`provideAnalytics` creates the `AnalyticsService` when the app starts, so the first page of a visit is counted, also in an app that doesn't list it in the trackings. It sends a page view at the end of every navigation, and an event for every `trackEvent`:
+
+```ts
+inject(AnalyticsService).trackEvent('contact-form-sent', 'contact');
+```
+
+The first page view after the page loaded is the entry of a visit. Requests are sent as json, without cookies or other credentials, and with `keepalive`, so an event that is sent while the visitor leaves the page, like by a click on an external link, still arrives. A request that fails, like one an ad blocker stopped, is ignored; the browser shows it in the console. On the server, and so while prerendering, nothing is sent.
+
+Use it for an api that implements these models. `CustomTrackingService` stays for a backend with models of its own: it sends only with consent, and has neither visits nor sources.
+
+## What is sent and stored
+Every page view and event sends:
+
+| Field | Value |
+|---|---|
+| `visitId` | a random uuid, drawn when the page loads, which links the page views and events of one visit |
+| `domain` | the host of the website, `location.hostname` |
+| `path` | the path of the page, without query and hash, like `/takeover` |
+| `language` | the `LOCALE_ID` of the app, which a build with `localize` sets to its locale. Provide it in an app of one language, which is `'en-US'` otherwise |
+| `source` | where the visit came from, taken once at its entry and sent with all of it: the host of the page that linked to it without `www.`, like `google.com`, unless it is your own, and the `utm_source`, `utm_medium`, `utm_campaign`, `utm_term` and `utm_content` parameters of the url it entered with |
+| `visitorId` | only with consent: a random uuid of the device |
+
+A page view adds `entry`, whether it is the first of the visit, and an event its `name` and `category`. Say in your privacy policy what your api adds, like the plugin of zibri, which adds the day and a rough operating system that it reads from the user agent and doesn't keep.
+
+What is stored on the device:
+
+| Without consent | With consent |
+|---|---|
+| nothing: the visit id and the source live in memory and end with the page, so a reload starts a new visit | the visit, its id and its source, in the `sessionStorage` under `ngxTrackingAnalyticsVisit`, so a reload stays the same visit, until the tab closes. The visitor id in the `localStorage` under `ngxTrackingAnalyticsVisitor`, as long as the consent |
+
+Like for every tracking, the `localStorage` keeps the choice of the user under `ngxTrackingAnalytics` and when they made their choices under `trackingConsentChoices`. For your privacy policy: the counting needs no consent (Art. 6 para. 1 lit. f) GDPR), what is stored on the device does (§ 25 para. 1 TDDDG, Art. 6 para. 1 lit. a) GDPR). Say how long the consent lives, your `choicesDuration`, and that the user withdraws it in the privacy settings, like [in the footer](#setup).
+
+## Consent
+The `AnalyticsService` is a tracking of the consent dialog like any other, unchecked at first: storing an id needs a consent, which a box the user didn't touch is not. The dialog names its category "Marketing" by default; name it for what is in it with the `labels` of `provideConsentDialogConfig`, like `categories: { [GdprCategory.DISABLED_BY_DEFAULT]: 'Statistics' }` on a website without ads.
+
+- **Given**, the current visit goes on with the next page view or event, stored from then on, and with a new visitor id.
+- **Withdrawn** in the privacy settings, the visit and the visitor id are deleted from the device at once. The visit goes on in memory until the page loads again, without a visitor id.
+- **Expired**, once the `choicesDuration` passed since the user chose, it is forbidden like every other tracking when the app starts, so the ids are deleted and not sent again before the user consents again. Set `choicesDuration` to how long the consent should live, like six months: `provideTrackingConsent({ trackings, ui, choicesDuration: 15_778_476_000 })`.
 
 # Consent dialog
 `ConsentDialogUi` from `@service-soft/ngx-tracking/consent-dialog` shows a modal dialog with a checkbox for every tracking, grouped by category. Escape doesn't close it: the user chooses with "Save choices", "Only required" or "Allow all", and refusing looks as prominent as allowing. Nothing changes before they press one of them. Links to your privacy policy and imprint open in a new tab, so the dialog stays.
@@ -210,6 +305,8 @@ The steps are a list screen readers read, and the shapes only repeat them. They 
 
 # Translating
 The default texts are `$localize` with an id of their own, like `@@ngx-tracking.consent.title`, so `ng extract-i18n` puts them into the messages of your app, and you translate them like its own texts. The library needs `@angular/localize` for that, `ng add @angular/localize`, also in an app of one language. A build with `localize` fills the texts in, so no part of `@angular/localize` reaches the browser. The defaults are made once a config is injected, so translations an app loads at runtime with `loadTranslations` apply as well. A text of `provideConsentDialogConfig` or `providePrivacySettingsConfig` replaces the default in every language. So translate a default in your messages, and change it in the config only to say something else: a default the config replaces stays in your messages, though nothing shows it.
+
+German ships with the library: `locale/messages.de.xlf` of the package is an XLIFF 1.2 file with a German target for each of its texts, and its `package.json` names it in `"translations": { "de": "./locale/messages.de.xlf" }`. A merge of the translations of an app's dependencies reads that field and fills these targets into the German messages of the app, so German needs no translation of your own. Only the texts your app uses end up there, since its `ng extract-i18n` decides which units its messages have. Other languages you translate in your messages.
 
 # Moving from ngx-material-tracking
 - The package is `@service-soft/ngx-tracking`, with an entry point each for `/consent`, `/consent-dialog`, `/custom-tracking`, `/google-analytics`, `/google-tag-manager`, `/meta-pixel` and `/funnel`. It needs `@service-soft/ui` and Tailwind instead of the Angular CDK and the Font Awesome packages.

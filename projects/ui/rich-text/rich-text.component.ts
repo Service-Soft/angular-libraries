@@ -47,7 +47,8 @@ const PROSE_CLASSES: string = `
 /**
  * Html from elsewhere, like the content of a post from a cms, with the look of the rest of the app:
  * `<ui-rich-text [html]="post.content" />`. Headings, paragraphs, lists, links, quotes, code, tables and images follow
- * the type scale and the tokens, also in dark mode and on colored surfaces.
+ * the type scale and the tokens, also in dark mode and on colored surfaces. Without html, it styles its own content the
+ * same way, like a long text of a template that is translated with i18n.
  * The sanitizer of Angular makes the html safe to show, which removes ids, inline styles and elements it doesn't know,
  * like iframes. For a less strict one, provide DOMPurify with provideRichTextDomPurify, or a function of your own with
  * provideRichTextConfig.
@@ -70,17 +71,22 @@ export class RichTextComponent {
 
     /**
      * The html to show. Headings in it start at the level that fits the page, like h2 below the h1 of an article.
+     * Without it, the content of the template shows, like a long text that is translated with i18n.
      */
-    readonly html: InputSignal<string> = input.required<string>();
+    readonly html: InputSignal<string | undefined> = input<string>();
 
     /**
      * The html for innerHTML: as it is, which the sanitizer of Angular sanitizes, or sanitized by the sanitizer of
-     * the config, whose result is trusted.
+     * the config, whose result is trusted. Undefined without html.
      */
     // trusting the result is what makes another sanitizer possible at all: innerHTML would run the sanitizer of
     // Angular over it again otherwise, and remove what the other one kept on purpose.
-    protected readonly content: Signal<string | SafeHtml> = computed(() => {
+    protected readonly content: Signal<string | SafeHtml | undefined> = computed(() => {
+        const html: string | undefined = this.html();
         const sanitize: RichTextSanitizer | undefined = this.config.sanitize;
-        return sanitize == undefined ? this.html() : this.domSanitizer.bypassSecurityTrustHtml(sanitize(this.html()));
+        if (html == undefined) {
+            return undefined;
+        }
+        return sanitize == undefined ? html : this.domSanitizer.bypassSecurityTrustHtml(sanitize(html));
     });
 }

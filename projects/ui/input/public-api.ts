@@ -8,6 +8,7 @@ export * from './input-config-changes.model';
 export * from './input-config.model';
 export * from './input-config.provider';
 export * from './input-control-error.type';
+export * from './input-date-part.type';
 export * from './input-field-layout.type';
 export * from './input-field-state.model';
 export * from './input-field.component';

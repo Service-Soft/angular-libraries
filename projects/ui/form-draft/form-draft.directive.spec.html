@@ -1,4 +1,4 @@
-<ui-form uiFormDraft="contact" (submit)="submits = submits + 1">
+<ui-form uiFormDraft="contact" [clearOnSubmit]="clearOnSubmit()" (submit)="submits = submits + 1">
     <ui-input-string label="Name" name="name" [(value)]="name" />
     <ui-input-textarea label="Message" name="message" [(value)]="message" />
     <ui-input-select label="Topic" name="topic" [options]="topics" [(value)]="topic" />

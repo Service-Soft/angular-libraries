@@ -1,0 +1,43 @@
+<div class="grid min-h-24 gap-6" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+    @if (loadingFailed()) {
+        <p class="text-body text-error" role="alert">{{ commonLabels.loadingFailed }}</p>
+    }
+    <p class="text-body empty:hidden">{{ openText() }}</p>
+
+    <section class="grid gap-3">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <ui-heading class="font-heading text-title" [level]="headingLevel()">{{ labels.suggestions }}</ui-heading>
+            <button ui-button class="ms-auto" type="button" variant="outlined" size="sm" [disabled]="suggesting()" (click)="suggestAgain()">
+                {{ labels.suggestAgain }}
+            </button>
+        </div>
+        <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+        <p class="text-body empty:hidden" role="status">{{ announcement() }}</p>
+        @if (suggestError(); as message) {
+            <div role="alert">
+                <!-- the paragraphs of the message, one per line -->
+                <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+            </div>
+        }
+        <!-- framed like an outlined table, so one suggestion is told apart from the next at a glance -->
+        <ul class="divide-y divide-outline-variant overflow-hidden rounded-table border border-outline-variant">
+            @for (suggestion of suggestionViews(); track suggestion.id) {
+                <li class="px-4 py-3">
+                    <ngx-bank-match-suggestion [suggestion]="suggestion" (reviewing)="review(suggestion.id)" />
+                </li>
+            } @empty {
+                <li class="px-4 py-3 text-body text-on-surface-variant">{{ labels.noSuggestions }}</li>
+            }
+        </ul>
+        @if (reviewedId(); as requestId) {
+            <div class="grid gap-3">
+                <ngx-approval-request [requestId]="requestId" />
+                <div>
+                    <button ui-button type="button" variant="text" (click)="review(undefined)">{{ labels.closeReview }}</button>
+                </div>
+            </div>
+        }
+    </section>
+
+    <ngx-bank-manual-match [transaction]="transaction()" [openAmount]="openAmount()" [headingLevel]="headingLevel()" />
+</div>

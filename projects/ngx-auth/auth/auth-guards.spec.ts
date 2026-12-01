@@ -44,6 +44,7 @@ class PageComponent {}
 const PROFILE: CurrentUserProfile<Permission, PlatformPermission> = {
     id: 'user-1',
     email: 'ada@example.com',
+    kind: 'person',
     memberships: [
         { tenantId: 'tenant-a', permissions: ['invoices.read'] },
         { tenantId: 'tenant-b', permissions: ['invoices.read', 'invoices.export', 'members.read'] }

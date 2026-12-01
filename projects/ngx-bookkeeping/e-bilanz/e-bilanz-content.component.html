@@ -1,0 +1,96 @@
+<p class="text-body-sm text-on-surface-variant">{{ note() }}</p>
+<ui-data-list [items]="facts()" />
+<p class="text-body-sm text-on-surface-variant">{{ labels.nilText }}</p>
+<ui-tabs [selected]="tab()" (selectedChange)="selectTab($event)">
+    @for (statementTab of statementTabs(); track statementTab.value) {
+        <ui-tab [value]="statementTab.value" [label]="statementTab.label">
+            <div class="grid gap-4">
+                @for (statement of statementTab.statements; track statement.name) {
+                    <!-- a statement reads best as the table it is on paper, which scrolls sideways where it is narrow -->
+                    <div class="overflow-x-auto rounded-table border border-outline-variant" [uiScrollRegion]="statement.label">
+                        <table class="w-full border-collapse text-body-sm">
+                            <caption class="px-3 pt-3 pb-2 text-start font-heading text-title">{{ statement.label }}</caption>
+                            <thead class="bg-table-header">
+                                <tr>
+                                    <th class="px-3 py-2 text-start text-label" scope="col">{{ labels.position }}</th>
+                                    <th class="px-3 py-2 text-end text-label" scope="col">{{ labels.amount }}</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-outline-variant">
+                                @for (position of statement.positions; track position.name) {
+                                    <!-- a finding links to the row, which takes the focus then and is outlined while it is the target -->
+                                    <tr
+                                        class="target:outline-2 target:-outline-offset-2 target:outline-primary"
+                                        tabindex="-1"
+                                        [id]="position.id"
+                                    >
+                                        <th scope="row" [class]="position.labelClasses">
+                                            {{ position.label }}
+                                            <span class="block text-body-sm font-normal text-on-surface-variant wrap-anywhere">{{ position.name }}</span>
+                                        </th>
+                                        <td class="px-3 py-2 text-end tabular-nums">
+                                            @if (position.nil) {
+                                                <span class="text-label text-on-surface-variant">{{ position.amount }}</span>
+                                            } @else {
+                                                {{ position.amount }}
+                                            }
+                                        </td>
+                                    </tr>
+                                    @for (account of position.accounts; track $index) {
+                                        <tr>
+                                            <th scope="row" [class]="account.labelClasses">{{ account.label }}</th>
+                                            <td class="px-3 py-2 text-end text-on-surface-variant tabular-nums">{{ account.balance }}</td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </ui-tab>
+    }
+    <ui-tab value="fixedAssets" [label]="labels.fixedAssets">
+        @if (fixedAssets().length) {
+            <div class="overflow-x-auto rounded-table border border-outline-variant" [uiScrollRegion]="labels.fixedAssets">
+                <table class="w-full border-collapse text-body-sm">
+                    <caption class="sr-only">{{ labels.fixedAssets }}</caption>
+                    <thead class="bg-table-header">
+                        <tr>
+                            <th class="min-w-56 px-3 py-2 text-start align-bottom text-label" scope="col">{{ labels.position }}</th>
+                            @for (column of fixedAssetColumns(); track column.column) {
+                                <th class="min-w-32 px-3 py-2 text-end align-bottom text-label" scope="col">{{ column.label }}</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-outline-variant">
+                        @for (row of fixedAssets(); track row.position) {
+                            <!-- a finding links to the row, which takes the focus then and is outlined while it is the target -->
+                            <tr
+                                class="target:outline-2 target:-outline-offset-2 target:outline-primary"
+                                tabindex="-1"
+                                [id]="row.id"
+                            >
+                                <th scope="row" [class]="row.labelClasses">
+                                    {{ row.label }}
+                                    <span class="block text-body-sm font-normal text-on-surface-variant wrap-anywhere">{{ row.position }}</span>
+                                </th>
+                                @for (value of row.values; track value.column) {
+                                    <td class="px-3 py-2 text-end tabular-nums">
+                                        @if (value.nil) {
+                                            <span class="text-label text-on-surface-variant">{{ value.amount }}</span>
+                                        } @else {
+                                            {{ value.amount }}
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        } @else {
+            <p class="text-body text-on-surface-variant">{{ labels.noFixedAssets }}</p>
+        }
+    </ui-tab>
+</ui-tabs>

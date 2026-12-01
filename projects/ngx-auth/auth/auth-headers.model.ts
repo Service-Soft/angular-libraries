@@ -1,5 +1,5 @@
 /**
- * The names of the headers zibri reads and sends for auth.
+ * The names of the headers the api reads and sends for auth.
  */
 export type AuthHeaders = {
     /**

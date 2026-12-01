@@ -1,0 +1,45 @@
+<div class="grid min-h-24 gap-6" [uiLoading]="isLoading()" [loadingLabel]="labels.loading">
+    @if (loadingFailed()) {
+        <p class="text-body text-error" role="alert">{{ labels.loadingRequestFailed }}</p>
+    }
+    @if (view(); as view) {
+        <div class="grid gap-2">
+            <ui-badge class="justify-self-start" variant="filled" [color]="view.statusColor">{{ view.status }}</ui-badge>
+            <ui-heading class="font-heading text-headline wrap-break-word" [level]="headingLevel">{{ view.summary }}</ui-heading>
+        </div>
+        <ui-data-list [items]="view.items" />
+
+        <section class="grid gap-3">
+            <ui-heading class="font-heading text-title" [level]="sectionLevel">{{ labels.changes }}</ui-heading>
+            <ngx-approval-request-changes [rows]="view.rows" [emptyLabel]="labels.noChanges" />
+        </section>
+
+        <section class="grid gap-3">
+            <ui-heading class="font-heading text-title" [level]="sectionLevel">{{ labels.decision }}</ui-heading>
+            @if (view.isPending) {
+                <p class="text-body text-on-surface-variant">{{ view.outcome }}</p>
+                <ui-input-textarea class="max-w-2xl" [label]="labels.note" [hint]="labels.noteHint" [required]="false" [(value)]="note" />
+                @if (decisionError(); as message) {
+                    <div role="alert">
+                        <!-- the paragraphs of the message, one per line -->
+                        <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+                    </div>
+                }
+                <div class="flex flex-wrap gap-2">
+                    <button ui-button type="button" [disabled]="deciding()" (click)="approve()">{{ labels.approve }}</button>
+                    <button ui-button type="button" variant="outlined" color="error" [disabled]="deciding()" (click)="reject()">{{ labels.reject }}</button>
+                </div>
+            } @else {
+                <!-- takes the focus after a decision, as the buttons that had it are gone -->
+                <div #outcome tabindex="-1">
+                    <ui-callout [tone]="view.outcomeTone" [heading]="view.status">
+                        <p class="text-body">{{ view.outcome }}</p>
+                        @if (view.decisionItems.length) {
+                            <ui-data-list [items]="view.decisionItems" />
+                        }
+                    </ui-callout>
+                </div>
+            }
+        </section>
+    }
+</div>

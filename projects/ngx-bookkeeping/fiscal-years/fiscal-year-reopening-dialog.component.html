@@ -1,0 +1,34 @@
+<ui-form class="flex flex-col gap-4" (submit)="reopen()">
+    <h2 class="font-heading text-title">{{ labels.reopenTitle(data.fiscalYearLabel) }}</h2>
+    <p class="text-body">{{ labels.reopenText }}</p>
+    <p class="text-body">{{ labels.reopenKeptText }}</p>
+    <!-- whether its accounts are filed, which leaves nothing to show when they aren't -->
+    @if (filed() !== false) {
+        <div class="grid min-h-8 gap-3" [uiLoading]="loadingFiled()" [loadingLabel]="commonLabels.loading">
+            @if (filed() === true) {
+                <ui-callout tone="warning"><p class="text-body">{{ labels.reopenFiledNote }}</p></ui-callout>
+                <ui-input-boolean name="forCorrection" required [label]="labels.forCorrection" [(value)]="forCorrection" />
+            } @else if (!loadingFiled()) {
+                <ui-input-boolean name="forCorrection" [label]="labels.forCorrectionUnknown" [(value)]="forCorrection" />
+            }
+        </div>
+    }
+    <ui-input-textarea
+        name="reason"
+        [label]="labels.reopenReason"
+        [hint]="labels.reopenReasonHint"
+        [maxLength]="maxReasonLength"
+        [(value)]="reason"
+    />
+    @if (error(); as message) {
+        <div role="alert">
+            <!-- the paragraphs of the message, one per line -->
+            <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+        </div>
+    }
+    <!-- cancel comes first, like in every dialog of ui -->
+    <div class="flex flex-wrap justify-end gap-2">
+        <button ui-button type="button" variant="text" (click)="dialogRef.close()">{{ commonLabels.cancel }}</button>
+        <button ui-button type="submit" color="error" [disabled]="reopening()">{{ labels.reopen }}</button>
+    </div>
+</ui-form>

@@ -1,3 +1,4 @@
+export * from './step-media.component';
 export * from './step.component';
 export * from './steps-config.model';
 export * from './steps-config.provider';

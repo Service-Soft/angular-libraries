@@ -39,6 +39,8 @@ const DEFAULT_PATHS: AuthPaths = {
     verifyPasswordResetToken: '/verify-password-reset-token',
     confirmPasswordReset: '/confirm-password-reset',
     changePassword: '/change-password',
+    requestLoginLink: '/request-login-link',
+    loginMethods: '/login-methods',
     verifyInvitationToken: '/verify-invitation-token',
     acceptInvitation: '/accept-invitation',
     declineInvitation: '/decline-invitation'
@@ -68,7 +70,7 @@ const DEFAULT_ROUTES: AuthRoutes = {
 const DEFAULT_REFRESH_BEFORE_EXPIRY_IN_MS: number = 30_000;
 
 /**
- * How the app logs in at zibri. Set it with provideAuth.
+ * How the app logs in at the api. Set it with provideAuth.
  */
 export const AUTH_CONFIG: InjectionToken<AuthConfig> = new InjectionToken<AuthConfig>('AUTH_CONFIG', {
     providedIn: 'root',

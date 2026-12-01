@@ -1,5 +1,5 @@
 import { inject, InjectionToken, Provider } from '@angular/core';
-import { faBorderAll } from '@fortawesome/free-solid-svg-icons';
+import { faBorderAll } from '@fortawesome/free-solid-svg-icons/faBorderAll';
 
 import { FilterTilesConfig } from './filter-tiles-config.model';
 

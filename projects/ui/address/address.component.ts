@@ -1,5 +1,7 @@
 import { booleanAttribute, Component, computed, inject, input, InputSignal, InputSignalWithTransform, Signal } from '@angular/core';
-import { faEnvelope, faFax, faPhone } from '@fortawesome/free-solid-svg-icons';
+import { faEnvelope } from '@fortawesome/free-solid-svg-icons/faEnvelope';
+import { faFax } from '@fortawesome/free-solid-svg-icons/faFax';
+import { faPhone } from '@fortawesome/free-solid-svg-icons/faPhone';
 import { IconComponent } from '@service-soft/ui/icon';
 import { LinkComponent, LinkUtilities } from '@service-soft/ui/link';
 

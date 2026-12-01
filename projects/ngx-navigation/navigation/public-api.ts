@@ -17,6 +17,7 @@ export * from './nav-position-groups.model';
 export * from './nav-route-condition.type';
 export * from './nav-route-data.model';
 export * from './nav-route-target.model';
+export * from './nav-row-width.type';
 export * from './nav-route.model';
 export * from './nav-routes-source.model';
 export * from './nav-sitemap-entry.model';

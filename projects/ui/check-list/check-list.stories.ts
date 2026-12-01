@@ -1,4 +1,4 @@
-import { faHeart } from '@fortawesome/free-solid-svg-icons';
+import { faHeart } from '@fortawesome/free-solid-svg-icons/faHeart';
 import { Meta, moduleMetadata, StoryObj } from '@storybook/angular';
 
 import { CheckListColor } from './check-list-color.type';

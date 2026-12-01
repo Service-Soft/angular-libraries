@@ -13,7 +13,7 @@ import { TwoFactorEnrollmentResult } from './two-factor-enrollment-result.model'
 import { TwoFactorEnrollmentStep } from './two-factor-enrollment-step.type';
 
 /**
- * What zibri answers when the enrollment of a method starts, which the user is shown.
+ * What the api answers when the enrollment of a method starts, which the user is shown.
  */
 type TwoFactorRegistration = OtpRegistration | RecoveryCodeRegistration;
 
@@ -87,7 +87,7 @@ export class TwoFactorEnrollmentComponent {
     protected readonly step: WritableSignal<TwoFactorEnrollmentStep> = signal('requesting');
 
     /**
-     * What zibri answered when the enrollment started, like the qr code of an authenticator app.
+     * What the api answered when the enrollment started, like the qr code of an authenticator app.
      */
     protected readonly registration: WritableSignal<OtpRegistration | RecoveryCodeRegistration | undefined> = signal(undefined);
 
@@ -105,7 +105,7 @@ export class TwoFactorEnrollmentComponent {
     protected readonly code: WritableSignal<string> = signal('');
 
     /**
-     * What zibri answered the last refused request with, empty while nothing was refused.
+     * What the api answered the last refused request with, empty while nothing was refused.
      */
     protected readonly errorParagraphs: WritableSignal<string[]> = signal([]);
 
@@ -122,7 +122,7 @@ export class TwoFactorEnrollmentComponent {
     });
 
     /**
-     * Whether zibri sends the code of the method, which the user can have sent again.
+     * Whether the api sends the code of the method, which the user can have sent again.
      */
     protected readonly sendsCode: Signal<boolean> = computed(() => this.secondFactorConfig.methods[this.method()]?.sendsCode === true);
 
@@ -201,7 +201,7 @@ export class TwoFactorEnrollmentComponent {
     }
 
     /**
-     * Starts again after zibri refused to start.
+     * Starts again after the api refused to start.
      */
     protected begin(): void {
         if (this.kind() === 'smsCode') {

@@ -1,9 +1,10 @@
 // the DialogService renders the dialogs into the body, so the tests find them there.
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
-import { Injectable } from '@angular/core';
+import { Component, Injectable } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { EntityClass, Property } from '@service-soft/ngx-entity/entity';
+import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
 import { EntityService } from '@service-soft/ngx-entity/service';
 import { DialogTestingUtilities } from 'testing/dialog';
 import { FormTestingUtilities } from 'testing/form';
@@ -28,6 +29,31 @@ class TaskService extends EntityService<Task> {
 }
 
 const TASK: Task = { id: 'a1', title: 'Write the docs' };
+
+// the task as the server has it after somebody else changed it, which a field loads.
+const CHANGED_TASK: Task = { id: 'a1', title: 'Write the README' };
+
+@Component({
+    selector: 'ngx-reload-field',
+    template: '<button type="button" (click)="entity.set(changedTask)">Reload</button>'
+})
+class ReloadFieldComponent extends BaseEntityFieldDirective<Task, unknown> {
+    protected readonly changedTask: Task = CHANGED_TASK;
+}
+
+class NotedTask extends Task {
+    @Property.string({ displayName: 'Notes', required: false })
+    notes?: string;
+
+    @Property.custom({ displayName: 'Server', component: async () => await Promise.resolve(ReloadFieldComponent) })
+    server?: unknown;
+}
+
+@Injectable({ providedIn: 'root' })
+class NotedTaskService extends EntityService<NotedTask> {
+    readonly entity: EntityClass<NotedTask> = NotedTask;
+    readonly baseUrl: string = '/api/tasks';
+}
 
 // renders, and lets the requests of the dialog go out, which the tests answer.
 async function settle(): Promise<void> {
@@ -155,6 +181,31 @@ describe('EntityDialogService', () => {
         await findInput('Title');
         FormTestingUtilities.click(findDialog() ?? document, 'Cancel');
         expect(await unchanged).toBeUndefined();
+    });
+
+    test('takes the entity a field replaced the values with as saved, and then sends only what the user changed', async () => {
+        const service: EntityDialogService = TestBed.inject(EntityDialogService);
+        const discarded: Promise<NotedTask | undefined> = service.edit(TestBed.inject(NotedTaskService), TASK);
+        await type('Title', 'Something else');
+        FormTestingUtilities.click(findDialog() ?? document, 'Reload');
+        await settle();
+        expect((await findInput('Title')).value).toBe('Write the README');
+        // nothing to lose, so cancel asks nothing
+        FormTestingUtilities.click(findDialog() ?? document, 'Cancel');
+        expect(await discarded).toBeUndefined();
+
+        const edited: Promise<NotedTask | undefined> = service.edit(TestBed.inject(NotedTaskService), TASK);
+        await findInput('Title');
+        FormTestingUtilities.click(findDialog() ?? document, 'Reload');
+        await settle();
+        await type('Notes', 'Ask the team');
+        FormTestingUtilities.click(findDialog() ?? document, 'Save');
+        await settle();
+        const request: TestRequest = TestBed.inject(HttpTestingController).expectOne({ method: 'PATCH', url: '/api/tasks/a1' });
+        // not the title, which the server has already
+        expect(request.request.body).toEqual({ notes: 'Ask the team' });
+        request.flush({ ...CHANGED_TASK, notes: 'Ask the team' });
+        expect(await edited).toEqual({ ...CHANGED_TASK, notes: 'Ask the team' });
     });
 
     test('deletes an entity once the user confirms, and nothing when they cancel', async () => {

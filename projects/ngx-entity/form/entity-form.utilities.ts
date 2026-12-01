@@ -35,10 +35,11 @@ type LayoutContext<T> = {
 export abstract class EntityFormUtilities {
     /**
      * Resolves the tabs of a form, their rows and the fields in them, from the positions of the properties. A property
-     * without a tab is on the first, the properties without a row share one after the others, and the ones without an
-     * order come last in their row; otherwise they keep the order of the class. A property the form doesn't display,
-     * or leaves out when creating or editing, is left out. An inline object gets the rows of the properties of its
-     * class, laid out the same way, whose values are at the path of the object.
+     * without a tab is on the first, and a tab 'last' comes after every numbered one, with the number after the highest
+     * of the class. The properties without a row share one after the others, and the ones without an order come last in
+     * their row; otherwise they keep the order of the class. A property the form doesn't display, or leaves out when
+     * creating or editing, is left out. An inline object gets the rows of the properties of its class, laid out the
+     * same way, whose values are at the path of the object.
      * @param properties - The properties of the entity.
      * @param mode - Whether the form creates an entity or edits one.
      * @param values - The values of the form, which conditions depend on.
@@ -52,11 +53,26 @@ export abstract class EntityFormUtilities {
         tabLabel: (tab: number) => string
     ): EntityFormTab<T>[] {
         const shown: EntityProperty<T>[] = this.resolveShown(properties, mode, values);
-        return this.resolveGroups(shown, property => property.metadata.position.tab ?? 1).map(([tab, inTab]) => ({
+        const lastTab: number = this.resolveLastTab(properties);
+        return this.resolveGroups(shown, property => this.resolveTab(property, lastTab)).map(([tab, inTab]) => ({
             tab,
             label: inTab.find(property => property.metadata.position.tabName != undefined)?.metadata.position.tabName ?? tabLabel(tab),
             rows: this.resolveRows(inTab, { mode, values, path: undefined, optional: false })
         }));
+    }
+
+    // counted from every property, also the ones the form doesn't show right now: the last tab keeps its number, which
+    // is its value in the tabs, when a condition hides another tab. Never 1, whose default label is the first tab's.
+    private static resolveLastTab<T>(properties: EntityProperty<T>[]): number {
+        const tabs: number[] = properties.flatMap(({ metadata }) => {
+            return typeof metadata.position.tab === 'number' ? [metadata.position.tab] : [];
+        });
+        return Math.max(1, ...tabs) + 1;
+    }
+
+    private static resolveTab<T>(property: EntityProperty<T>, lastTab: number): number {
+        const tab: number | 'last' | undefined = property.metadata.position.tab;
+        return tab === 'last' ? lastTab : tab ?? 1;
     }
 
     private static resolveShown<T>(properties: EntityProperty<T>[], mode: EntityFormMode, values: Partial<T>): EntityProperty<T>[] {

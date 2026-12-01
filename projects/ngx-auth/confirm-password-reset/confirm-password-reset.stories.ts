@@ -1,5 +1,5 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { Component, DestroyRef, ElementRef, EnvironmentProviders, inject, input, InputSignal, OnInit, Provider, Service } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, input, InputSignal, OnInit, Provider, Service } from '@angular/core';
 import { provideRouter, Router, RouterOutlet, withDisabledInitialNavigation } from '@angular/router';
 import { authInterceptor, AuthService, provideAuth } from '@service-soft/ngx-auth/auth';
 import { applicationConfig, Meta, StoryObj } from '@storybook/angular';
@@ -12,19 +12,11 @@ import { ConfirmPasswordResetComponent } from './confirm-password-reset.componen
 class StoryAuthService extends AuthService {}
 
 // zibri, as far as the page gets: the link of the story works or doesn't.
-function answerWith(isValid: boolean): (Provider | EnvironmentProviders)[] {
-    return [
-        // the page reads the token from its route, which the story opens itself instead of the url of storybook
-        provideRouter([{ path: 'reset-password/:token', component: ConfirmPasswordResetComponent }], withDisabledInitialNavigation()),
-        provideHttpClient(withInterceptors([
-            authInterceptor,
-            HttpTestingUtilities.answerWith({
-                'POST /api/auth/verify-password-reset-token': { status: 200, body: { isValid } },
-                'POST /api/auth/confirm-password-reset': { status: 204 }
-            })
-        ])),
-        provideAuth(StoryAuthService, { apiUrl: '/api/auth', strategy: 'cookie' })
-    ];
+function answerWith(isValid: boolean): Provider {
+    return HttpTestingUtilities.provideAnswers({
+        'POST /api/auth/verify-password-reset-token': { status: 200, body: { isValid } },
+        'POST /api/auth/confirm-password-reset': { status: 204 }
+    });
 }
 
 // opens the link of the email, and sets a new password once the page asks for it when the story says so.
@@ -62,7 +54,17 @@ class PasswordResetLinkComponent implements OnInit {
 const meta: Meta<PasswordResetLinkComponent> = {
     title: 'Auth/Confirm password reset',
     component: PasswordResetLinkComponent,
-    decorators: [applicationConfig({ providers: answerWith(true) })]
+    decorators: [
+        applicationConfig({
+            providers: [
+                // the page reads the token from its route, which the story opens itself instead of the url of storybook
+                provideRouter([{ path: 'reset-password/:token', component: ConfirmPasswordResetComponent }], withDisabledInitialNavigation()),
+                provideHttpClient(withInterceptors([authInterceptor])),
+                provideAuth(StoryAuthService, { apiUrl: '/api/auth', strategy: 'cookie' }),
+                answerWith(true)
+            ]
+        })
+    ]
 };
 export default meta;
 
@@ -71,7 +73,7 @@ type Story = StoryObj<PasswordResetLinkComponent>;
 export const Default: Story = {};
 
 export const LinkDoesNotWork: Story = {
-    decorators: [applicationConfig({ providers: answerWith(false) })]
+    decorators: [applicationConfig({ providers: [answerWith(false)] })]
 };
 
 export const Changed: Story = {

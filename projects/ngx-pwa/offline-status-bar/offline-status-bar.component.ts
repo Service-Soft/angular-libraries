@@ -1,6 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, Signal } from '@angular/core';
-import { faArrowsRotate, faCloudArrowUp, faPlugCircleXmark } from '@fortawesome/free-solid-svg-icons';
+import { faArrowsRotate } from '@fortawesome/free-solid-svg-icons/faArrowsRotate';
+import { faCloudArrowUp } from '@fortawesome/free-solid-svg-icons/faCloudArrowUp';
+import { faPlugCircleXmark } from '@fortawesome/free-solid-svg-icons/faPlugCircleXmark';
 import { OfflineService } from '@service-soft/ngx-pwa/offline';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { DialogService } from '@service-soft/ui/dialog';

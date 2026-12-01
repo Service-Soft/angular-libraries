@@ -1,5 +1,6 @@
 import { afterNextRender, Component, ElementRef, inject, input, InputSignal, signal, WritableSignal } from '@angular/core';
-import { faArrowRotateLeft, faClockRotateLeft } from '@fortawesome/free-solid-svg-icons';
+import { faArrowRotateLeft } from '@fortawesome/free-solid-svg-icons/faArrowRotateLeft';
+import { faClockRotateLeft } from '@fortawesome/free-solid-svg-icons/faClockRotateLeft';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { IconComponent } from '@service-soft/ui/icon';
 import { Meta, StoryObj } from '@storybook/angular';

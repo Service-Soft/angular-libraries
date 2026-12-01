@@ -2,6 +2,7 @@ import { ArrayItemMetadata } from './array-property-metadata.model';
 import { EntityClass } from './entity-class.type';
 import { EntityCondition } from './entity-condition.type';
 import { EntityProperty } from './entity-property.model';
+import { EnumLabels } from './enum-labels.type';
 import { EnumMember } from './enum-member.model';
 import { PropertyMetadata } from './property-metadata.type';
 import { PropertyRegistryUtilities } from './property-registry.utilities';
@@ -262,18 +263,19 @@ export abstract class EntityUtilities {
     }
 
     /**
-     * Resolves the members of an enum, with the text that names each: the value of a string enum, the name of the
-     * member of a number enum.
+     * Resolves the members of an enum, with the text that names each: its label, else the value of a string enum and
+     * the name of the member of a number enum.
      * @param values - The enum.
+     * @param labels - The labels of the members, by their values as strings.
      * @returns Its members, in order.
      */
     // a number enum maps its values back to the names of its members as well, which are no members.
-    static resolveEnumMembers(values: Record<string, string | number>): EnumMember[] {
+    static resolveEnumMembers(values: Record<string, string | number>, labels: EnumLabels = {}): EnumMember[] {
         const entries: [string, string | number][] = Object.entries(values);
         const numbers: [string, string | number][] = entries.filter(([, value]) => typeof value === 'number');
         return numbers.length > 0
-            ? numbers.map(([name, value]) => ({ label: name, value }))
-            : entries.map(([, value]) => ({ label: String(value), value }));
+            ? numbers.map(([name, value]) => ({ label: labels[String(value)] ?? name, value }))
+            : entries.map(([, value]) => ({ label: labels[String(value)] ?? String(value), value }));
     }
 
     // relations are read, never written: zibri answers a body that carries one with a 400.

@@ -1,5 +1,5 @@
 import { afterNextRender, Component, computed, ElementRef, inject, input, InputSignal, Signal, signal, WritableSignal } from '@angular/core';
-import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
+import { faChevronDown } from '@fortawesome/free-solid-svg-icons/faChevronDown';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { IconComponent } from '@service-soft/ui/icon';
 import { InputBooleanComponent } from '@service-soft/ui/input-boolean';

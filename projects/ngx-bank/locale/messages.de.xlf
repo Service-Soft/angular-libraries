@@ -1,0 +1,407 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="de" datatype="plaintext" original="ng2.template">
+    <body>
+      <trans-unit id="ngx-bank.api.accounts.accounts" datatype="html">
+        <source>Bank accounts</source>
+        <target state="translated">Bankkonten</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.accounts.add" datatype="html">
+        <source>Add a bank account</source>
+        <target state="translated">Bankkonto hinzufügen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.accounts.added" datatype="html">
+        <source>The account <x id="name" equiv-text="name"/> was added.</source>
+        <target state="translated">Das Konto <x id="name" equiv-text="name"/> wurde hinzugefügt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.accounts.currencyHint" datatype="html">
+        <source>The code of its currency, like EUR</source>
+        <target state="translated">Der Code seiner Währung, etwa EUR</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.accounts.ibanHint" datatype="html">
+        <source>Like DE89 3704 0044 0532 0130 00</source>
+        <target state="translated">Etwa DE89 3704 0044 0532 0130 00</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.accounts.invalidIban" datatype="html">
+        <source>This is no valid IBAN. Check it for a typing error.</source>
+        <target state="translated">Das ist keine gültige IBAN. Prüfen Sie sie auf einen Tippfehler.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.accounts.nameHint" datatype="html">
+        <source>What you call the account, like &quot;Business account&quot;</source>
+        <target state="translated">Wie Sie das Konto nennen, etwa „Geschäftskonto“</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.account" datatype="html">
+        <source>Account</source>
+        <target state="translated">Konto</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.allAccounts" datatype="html">
+        <source>All accounts</source>
+        <target state="translated">Alle Konten</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.amount" datatype="html">
+        <source>Amount</source>
+        <target state="translated">Betrag</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.bankReference" datatype="html">
+        <source>Reference of the bank</source>
+        <target state="translated">Referenz der Bank</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.bookingDate" datatype="html">
+        <source>Booking date</source>
+        <target state="translated">Buchungstag</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.closingBalance" datatype="html">
+        <source>Closing balance</source>
+        <target state="translated">Endsaldo</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.counterparty" datatype="html">
+        <source>Counterparty</source>
+        <target state="translated">Gegenpartei</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.counterpartyIban" datatype="html">
+        <source>IBAN of the counterparty</source>
+        <target state="translated">IBAN der Gegenpartei</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.currency" datatype="html">
+        <source>Currency</source>
+        <target state="translated">Währung</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.endToEndId" datatype="html">
+        <source>End-to-end reference</source>
+        <target state="translated">Ende-zu-Ende-Referenz</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.iban" datatype="html">
+        <source>IBAN</source>
+        <target state="translated">IBAN</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.loading" datatype="html">
+        <source>Loading</source>
+        <target state="translated">Wird geladen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.loadingFailed" datatype="html">
+        <source>The bank data couldn&apos;t be loaded.</source>
+        <target state="translated">Die Bankdaten konnten nicht geladen werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.name" datatype="html">
+        <source>Name</source>
+        <target state="translated">Name</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.noAccounts" datatype="html">
+        <source>There is no bank account yet.</source>
+        <target state="translated">Es gibt noch kein Bankkonto.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.openAmount" datatype="html">
+        <source>Open</source>
+        <target state="translated">Offen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.openingBalance" datatype="html">
+        <source>Opening balance</source>
+        <target state="translated">Anfangssaldo</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.period" datatype="html">
+        <source>Period</source>
+        <target state="translated">Zeitraum</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.periodEnd" datatype="html">
+        <source>Until</source>
+        <target state="translated">Bis</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.periodStart" datatype="html">
+        <source>From</source>
+        <target state="translated">Von</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.remittanceInformation" datatype="html">
+        <source>Payment reference</source>
+        <target state="translated">Verwendungszweck</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.requestFailed" datatype="html">
+        <source>The request couldn&apos;t be sent. Please try again.</source>
+        <target state="translated">Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.targetTypes.account" datatype="html">
+        <source>Account of the books</source>
+        <target state="translated">Konto der Buchhaltung</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.targetTypes.expense" datatype="html">
+        <source>Expense</source>
+        <target state="translated">Ausgabe</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.targetTypes.invoice" datatype="html">
+        <source>Invoice</source>
+        <target state="translated">Rechnung</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.common.valueDate" datatype="html">
+        <source>Value date</source>
+        <target state="translated">Wertstellung</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matchReasons.accountRule" datatype="html">
+        <source>A rule of the books names the counterparty or the text</source>
+        <target state="translated">Eine Regel der Buchhaltung nennt die Gegenpartei oder den Text</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matchReasons.amount" datatype="html">
+        <source>The amount is what is open</source>
+        <target state="translated">Der Betrag ist, was offen ist</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matchReasons.counterpartyIban" datatype="html">
+        <source>The account of the payer paid the recipient before</source>
+        <target state="translated">Das Konto des Zahlers hat den Empfänger schon einmal bezahlt</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matchReasons.counterpartyName" datatype="html">
+        <source>The counterparty has the name of the recipient or supplier</source>
+        <target state="translated">Die Gegenpartei hat den Namen des Empfängers oder Lieferanten</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matchReasons.documentNumber" datatype="html">
+        <source>The payment names the document number of the expense</source>
+        <target state="translated">Die Zahlung nennt die Belegnummer der Ausgabe</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matchReasons.invoiceNumber" datatype="html">
+        <source>The payer names the invoice number</source>
+        <target state="translated">Der Zahler nennt die Rechnungsnummer</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.amountHint" datatype="html">
+        <source>At most <x id="open" equiv-text="open"/>, what of the transaction is open</source>
+        <target state="translated">Höchstens <x id="open" equiv-text="open"/>, was vom Umsatz offen ist</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.closeReview" datatype="html">
+        <source>Close the review</source>
+        <target state="translated">Prüfung schließen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.manual" datatype="html">
+        <source>Match by hand</source>
+        <target state="translated">Von Hand zuordnen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.matchedInFull" datatype="html">
+        <source>The transaction is matched in full.</source>
+        <target state="translated">Der Umsatz ist vollständig zugeordnet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.needsPerson" datatype="html">
+        <source>Confirmed by a person</source>
+        <target state="translated">Von einer Person bestätigt</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.needsPersonHint" datatype="html">
+        <source>A match with an account of the books is never approved automatically.</source>
+        <target state="translated">Eine Zuordnung zu einem Konto der Buchhaltung wird nie automatisch genehmigt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.noSuggestions" datatype="html">
+        <source>No suggestion waits for a decision.</source>
+        <target state="translated">Kein Vorschlag wartet auf eine Entscheidung.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.open" datatype="html">
+        <source><x id="open" equiv-text="open"/> of <x id="amount" equiv-text="amount"/> are open.</source>
+        <target state="translated"><x id="open" equiv-text="open"/> von <x id="amount" equiv-text="amount"/> sind offen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.paymentDifference" datatype="html">
+        <source>Payment difference</source>
+        <target state="translated">Zahlungsdifferenz</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.propose" datatype="html">
+        <source>Propose the match</source>
+        <target state="translated">Zuordnung vorschlagen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.proposed" datatype="html">
+        <source>The match was proposed. It is recorded once a person who confirms matches approves it.</source>
+        <target state="translated">Die Zuordnung wurde vorgeschlagen. Sie wird gespeichert, sobald eine Person, die Zuordnungen bestätigt, sie genehmigt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.reason" datatype="html">
+        <source>Reason</source>
+        <target state="translated">Begründung</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.reasonHint" datatype="html">
+        <source>For the person who approves the match</source>
+        <target state="translated">Für die Person, die die Zuordnung genehmigt</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.reasons" datatype="html">
+        <source>Why</source>
+        <target state="translated">Warum</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.review" datatype="html">
+        <source>Review</source>
+        <target state="translated">Prüfen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.reviewOf" datatype="html">
+        <source>Review: <x id="summary" equiv-text="summary"/></source>
+        <target state="translated">Prüfen: <x id="summary" equiv-text="summary"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.score" datatype="html">
+        <source>Score <x id="score" equiv-text="score"/></source>
+        <target state="translated">Wertung <x id="score" equiv-text="score"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.suggestAgain" datatype="html">
+        <source>Suggest matches again</source>
+        <target state="translated">Zuordnungen erneut vorschlagen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.suggested" datatype="html">
+        <source>The matches were suggested again.</source>
+        <target state="translated">Die Zuordnungen wurden erneut vorgeschlagen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.suggestions" datatype="html">
+        <source>Suggestions</source>
+        <target state="translated">Vorschläge</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.targetHint" datatype="html">
+        <source>Search by number or name</source>
+        <target state="translated">Nach Nummer oder Name suchen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.matching.targetType" datatype="html">
+        <source>Match with</source>
+        <target state="translated">Zuordnen zu</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.reverseMatchConfirmDialogData.cancelButtonLabel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.reverseMatchConfirmDialogData.confirmButtonLabel" datatype="html">
+        <source>Reverse</source>
+        <target state="translated">Stornieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.reverseMatchConfirmDialogData.paragraphs" datatype="html">
+        <source>What it matched is open again on both sides, and is suggested again. The match itself is kept, and a reversal is recorded next to it. This can&apos;t be undone.</source>
+        <target state="translated">Was sie zugeordnet hat, ist auf beiden Seiten wieder offen und wird erneut vorgeschlagen. Die Zuordnung selbst bleibt erhalten, und ein Storno wird neben ihr gespeichert. Das kann nicht rückgängig gemacht werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.reverseMatchConfirmDialogData.title" datatype="html">
+        <source>Reverse this match?</source>
+        <target state="translated">Diese Zuordnung stornieren?</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.statements.file" datatype="html">
+        <source>File</source>
+        <target state="translated">Datei</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.statements.format" datatype="html">
+        <source>Format</source>
+        <target state="translated">Format</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.statements.importedAt" datatype="html">
+        <source>Imported</source>
+        <target state="translated">Importiert</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.statements.statement" datatype="html">
+        <source>Statement</source>
+        <target state="translated">Kontoauszug</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.statements.statementTitle" datatype="html">
+        <source>Statement <x id="statement" equiv-text="statement"/></source>
+        <target state="translated">Kontoauszug <x id="statement" equiv-text="statement"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.statements.statements" datatype="html">
+        <source>Statements</source>
+        <target state="translated">Kontoauszüge</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.statements.transactions" datatype="html">
+        <source>Transactions of statement <x id="statement" equiv-text="statement"/></source>
+        <target state="translated">Umsätze des Kontoauszugs <x id="statement" equiv-text="statement"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.allStatuses" datatype="html">
+        <source>All</source>
+        <target state="translated">Alle</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.confirmedBy" datatype="html">
+        <source>Confirmed by <x id="name" equiv-text="name"/> on <x id="day" equiv-text="day"/></source>
+        <target state="translated">Bestätigt von <x id="name" equiv-text="name"/> am <x id="day" equiv-text="day"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.difference" datatype="html">
+        <source>Payment difference</source>
+        <target state="translated">Zahlungsdifferenz</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.matchReversed" datatype="html">
+        <source>The match with <x id="target" equiv-text="target"/> was reversed.</source>
+        <target state="translated">Die Zuordnung zu <x id="target" equiv-text="target"/> wurde storniert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.matched" datatype="html">
+        <source>Matched</source>
+        <target state="translated">Zugeordnet</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.matches" datatype="html">
+        <source>Matches</source>
+        <target state="translated">Zuordnungen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.noMatches" datatype="html">
+        <source>The transaction is not matched yet.</source>
+        <target state="translated">Der Umsatz ist noch nicht zugeordnet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.open" datatype="html">
+        <source>Open</source>
+        <target state="translated">Offen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.partlyMatched" datatype="html">
+        <source>Partly matched</source>
+        <target state="translated">Teilweise zugeordnet</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.periodHint" datatype="html">
+        <source>Every transaction when empty</source>
+        <target state="translated">Alle Umsätze, wenn leer</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.reversal" datatype="html">
+        <source>Reversal</source>
+        <target state="translated">Storno</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.reverse" datatype="html">
+        <source>Reverse</source>
+        <target state="translated">Stornieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.reverseMatch" datatype="html">
+        <source>Reverse the match with <x id="target" equiv-text="target"/></source>
+        <target state="translated">Die Zuordnung zu <x id="target" equiv-text="target"/> stornieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.reversed" datatype="html">
+        <source>Reversed</source>
+        <target state="translated">Storniert</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.status" datatype="html">
+        <source>Status</source>
+        <target state="translated">Status</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.transactionTitle" datatype="html">
+        <source>Transaction of <x id="day" equiv-text="day"/></source>
+        <target state="translated">Umsatz vom <x id="day" equiv-text="day"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.transactions" datatype="html">
+        <source>Transactions</source>
+        <target state="translated">Umsätze</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.upload.file" datatype="html">
+        <source>CAMT.053 file</source>
+        <target state="translated">CAMT.053-Datei</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.upload.fileHint" datatype="html">
+        <source>The statement export of your bank, an XML file</source>
+        <target state="translated">Der Export der Kontoauszüge Ihrer Bank, eine XML-Datei</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.upload.import" datatype="html">
+        <source>Import</source>
+        <target state="translated">Importieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.upload.imported" datatype="html">
+        <source>The file was imported.</source>
+        <target state="translated">Die Datei wurde importiert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.upload.nothingNew" datatype="html">
+        <source>The file holds nothing that wasn&apos;t imported before.</source>
+        <target state="translated">Die Datei enthält nichts, was nicht schon importiert wurde.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.upload.result" datatype="html">
+        <source>Imported</source>
+        <target state="translated">Importiert</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.upload.statements" datatype="html">
+        <source>Statements of the file</source>
+        <target state="translated">Kontoauszüge der Datei</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.upload.statementsImported" datatype="html">
+        <source>New statements</source>
+        <target state="translated">Neue Kontoauszüge</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.upload.statementsSkipped" datatype="html">
+        <source>Statements imported before</source>
+        <target state="translated">Schon importierte Kontoauszüge</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.upload.transactionsImported" datatype="html">
+        <source>New transactions</source>
+        <target state="translated">Neue Umsätze</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.upload.transactionsSkipped" datatype="html">
+        <source>Transactions imported before</source>
+        <target state="translated">Schon importierte Umsätze</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
