@@ -1,15 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, InputSignal, LOCALE_ID, output, OutputEmitterRef, Signal, signal, WritableSignal } from '@angular/core';
-import {
-    BOOKKEEPING_CONFIG,
+import { BOOKKEEPING_CONFIG,
     BookkeepingCommonLabels,
     BookkeepingConfig,
     BookkeepingDayUtilities,
     E_BILANZ_CONFIG,
     EBilanzConfig,
     EBilanzFilingLabels,
-    EBilanzService
-} from '@service-soft/ngx-bookkeeping/api';
+    EBilanzService } from '@service-soft/ngx-bookkeeping/api';
 import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { CalloutComponent } from '@service-soft/ui/callout';
@@ -20,6 +18,7 @@ import { EBilanzFilingModel, EBilanzStateModel, EBilanzTransmissionModel } from 
 import { EBilanzManualFilingDialogData } from './e-bilanz-manual-filing-dialog-data.model';
 import { EBilanzManualFilingDialogComponent } from './e-bilanz-manual-filing-dialog.component';
 import { EBilanzOutcome } from './e-bilanz-outcome.model';
+import { EBilanzUnsettledListComponent } from './e-bilanz-unsettled-list.component';
 import { EBilanzUnsettledView } from './e-bilanz-unsettled-view.model';
 import { EBilanzViewUtilities } from './e-bilanz-view.utilities';
 
@@ -33,7 +32,7 @@ import { EBilanzViewUtilities } from './e-bilanz-view.utilities';
 @Component({
     selector: 'ngx-e-bilanz-transmission',
     templateUrl: './e-bilanz-transmission.component.html',
-    imports: [ButtonComponent, CalloutComponent, SpinnerComponent],
+    imports: [ButtonComponent, CalloutComponent, EBilanzUnsettledListComponent, SpinnerComponent],
     host: { class: 'grid gap-2 empty:hidden' }
 })
 export class EBilanzTransmissionComponent {
@@ -72,14 +71,20 @@ export class EBilanzTransmissionComponent {
     /**
      * The transmission being sent right now, or undefined for none.
      */
-    protected readonly running: Signal<EBilanzTransmissionModel | undefined> = computed(() => EBilanzViewUtilities.findRunningTransmission(this.state()));
+    protected readonly running: Signal<EBilanzTransmissionModel | undefined> = computed(() => {
+        return EBilanzViewUtilities.findRunningTransmission(this.state());
+    });
 
     /**
      * Each transmission whose result is not known, as the warning names it.
      */
     protected readonly unsettled: Signal<EBilanzUnsettledView[]> = computed(() => {
         return EBilanzViewUtilities.findUnsettledTransmissions(this.state()).map(transmission => {
-            const moment: string = BookkeepingDayUtilities.formatMoment(new Date(transmission.startedAt), this.bookkeepingConfig.dateFormat, this.locale);
+            const moment: string = BookkeepingDayUtilities.formatMoment(
+                new Date(transmission.startedAt),
+                this.bookkeepingConfig.dateFormat,
+                this.locale
+            );
             return {
                 id: transmission.id,
                 text: transmission.test ? this.labels.unsettledTest(moment) : this.labels.unsettledTransmission(moment),
@@ -144,7 +149,8 @@ export class EBilanzTransmissionComponent {
             if (!(error instanceof HttpErrorResponse)) {
                 throw error;
             }
-            this.outcome.emit({ kind: 'error', message: ErrorResponseUtilities.findMessage(error) ?? this.commonLabels.requestFailed, messages: [], recorded: false });
+            const message: string = ErrorResponseUtilities.findMessage(error) ?? this.commonLabels.requestFailed;
+            this.outcome.emit({ kind: 'error', message, messages: [], recorded: false });
         }
         finally {
             this.sending.set(false);

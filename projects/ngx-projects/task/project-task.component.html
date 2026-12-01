@@ -1,7 +1,5 @@
 <div class="grid min-h-24 gap-8" [uiLoading]="taskResource.isLoading() && !task()" [loadingLabel]="commonLabels.loading">
-    @if (loadingFailed()) {
-        <p class="text-body text-error" role="alert">{{ commonLabels.loadingFailed }}</p>
-    }
+    <ngx-projects-alerts [loadingFailed]="loadingFailed()" />
     @if (taskDeleted()) {
         <ui-empty-state [title]="labels.taskDeleted" [headingLevel]="headingLevel" />
     } @else if (task(); as task) {
@@ -16,12 +14,7 @@
                     <button ui-button type="button" variant="outlined" color="error" (click)="deleteTask()">{{ labels.deleteTask }}</button>
                 }
             </div>
-            @if (error(); as message) {
-                <div role="alert">
-                    <!-- the paragraphs of the message, one per line -->
-                    <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
-                </div>
-            }
+            <ngx-projects-alerts [error]="error()" />
             @if (editing()) {
                 <ui-form class="grid max-w-3xl gap-x-4 gap-y-2 sm:grid-cols-2" (submit)="save()">
                     <ui-input-string class="sm:col-span-2" name="title" [label]="labels.title" [maxLength]="limits.TITLE_MAX_LENGTH" [(value)]="title" />
@@ -52,115 +45,42 @@
                     </div>
                 </ui-form>
             } @else {
-                <dl class="grid gap-x-6 gap-y-2 text-body sm:grid-cols-[auto_1fr]">
-                    <dt class="text-on-surface-variant">{{ labels.column }}</dt>
-                    <dd>{{ columnName() }}</dd>
-                    <dt class="text-on-surface-variant">{{ labels.dueOn }}</dt>
-                    <dd>
-                        @if (due(); as due) {
-                            <time [attr.datetime]="dueDay()">{{ due }}</time>
-                        } @else {
-                            {{ labels.noDueDate }}
-                        }
-                    </dd>
-                    <dt class="text-on-surface-variant">{{ labels.assignees }}</dt>
-                    <dd class="wrap-break-word">{{ assignees() ?? labels.nobody }}</dd>
-                    <dt class="text-on-surface-variant">{{ labels.labels }}</dt>
-                    <dd>
-                        @if (taskLabels().length) {
-                            <ul class="flex flex-wrap gap-1">
-                                @for (label of taskLabels(); track label.id) {
-                                    <li><ui-badge size="sm" variant="tinted" [color]="label.color">{{ label.name }}</ui-badge></li>
-                                }
-                            </ul>
-                        } @else {
-                            {{ labels.noLabels }}
-                        }
-                    </dd>
-                    @if (parent(); as parent) {
-                        <dt class="text-on-surface-variant">{{ labels.parent }}</dt>
-                        <dd><a ui-link class="wrap-break-word" [routerLink]="parent.link">{{ parent.title }}</a></dd>
-                    }
-                </dl>
-                <div class="grid gap-2">
-                    <ui-heading class="font-heading text-title" [level]="sectionLevel">{{ labels.description }}</ui-heading>
-                    @if (task.description) {
-                        <ui-markdown class="max-w-prose" [markdown]="task.description" [breaks]="false" />
-                    } @else {
-                        <p class="text-body text-on-surface-variant">{{ labels.noDescription }}</p>
-                    }
-                </div>
+                <ngx-task-details
+                    [columnName]="columnName()"
+                    [dueDay]="dueDay()"
+                    [due]="due()"
+                    [assignees]="assignees()"
+                    [taskLabels]="taskLabels()"
+                    [parent]="parent()"
+                    [description]="task.description"
+                    [headingLevel]="sectionLevel"
+                />
             }
         </section>
 
-        <section class="grid gap-3">
-            <ui-heading class="font-heading text-title" [level]="sectionLevel">{{ labels.subtasks }}</ui-heading>
-            @if (subtasks().length) {
-                <ul class="grid list-disc gap-1 ps-6 text-body">
-                    @for (subtask of subtasks(); track subtask.id) {
-                        <li><a ui-link class="wrap-break-word" [routerLink]="subtask.link">{{ subtask.title }}</a></li>
-                    }
-                </ul>
-            } @else {
-                <p class="text-body text-on-surface-variant">{{ labels.noSubtasks }}</p>
-            }
-            @if (editable()) {
-                <ui-form class="max-w-xl" layout="inline" (submit)="addSubtask()">
-                    <ui-input-string name="subtaskTitle" [label]="labels.addSubtask" [maxLength]="limits.TITLE_MAX_LENGTH" [(value)]="subtaskTitle" />
-                    <button ui-button type="submit" variant="outlined">{{ labels.addSubtask }}</button>
-                </ui-form>
-            }
-        </section>
+        <ngx-task-subtasks
+            [subtasks]="subtasks()"
+            [editable]="editable()"
+            [headingLevel]="sectionLevel"
+            [(title)]="subtaskTitle"
+            (add)="addSubtask()"
+        />
 
-        <section class="grid gap-3">
-            <ui-heading class="font-heading text-title" [level]="sectionLevel">{{ labels.comments }}</ui-heading>
-            @if (commentViews().length) {
-                <ul class="grid gap-4">
-                    @for (comment of commentViews(); track comment.id) {
-                        <li class="grid gap-2 rounded-card border border-outline-variant p-4">
-                            <p class="text-body-sm text-on-surface-variant">
-                                {{ comment.byline }}
-                                @if (comment.edited) {
-                                    {{ labels.edited }}
-                                }
-                            </p>
-                            @if (editedCommentId() === comment.id) {
-                                <ui-form class="grid gap-2" (submit)="saveComment()">
-                                    <ui-input-textarea name="editedComment" [label]="labels.comment" [hint]="labels.markdownHint" [maxLength]="limits.COMMENT_MAX_LENGTH" [(value)]="editedCommentText" />
-                                    <div class="flex flex-wrap gap-2">
-                                        <button ui-button type="submit" size="sm">{{ commonLabels.save }}</button>
-                                        <button ui-button type="button" size="sm" variant="outlined" (click)="stopEditingComment()">{{ commonLabels.cancel }}</button>
-                                    </div>
-                                </ui-form>
-                            } @else {
-                                <ui-markdown [markdown]="comment.text" />
-                                @if (comment.editable || comment.deletable) {
-                                    <div class="flex flex-wrap gap-2">
-                                        @if (comment.editable) {
-                                            <button ui-button type="button" size="sm" variant="text" (click)="startEditingComment(comment)">{{ commonLabels.edit }}</button>
-                                        }
-                                        @if (comment.deletable) {
-                                            <button ui-button type="button" size="sm" variant="text" color="error" (click)="deleteComment(comment)">{{ commonLabels.delete }}</button>
-                                        }
-                                    </div>
-                                }
-                            }
-                        </li>
-                    }
-                </ul>
-            } @else {
-                <p class="text-body text-on-surface-variant">{{ labels.noComments }}</p>
-            }
-            @if (hasMoreComments()) {
-                <button ui-button type="button" variant="outlined" class="justify-self-start" (click)="loadMoreComments()">{{ labels.moreComments }}</button>
-            }
-            @if (commentable()) {
-                <ui-form class="grid max-w-3xl gap-2" (submit)="comment()">
-                    <ui-input-textarea name="comment" [label]="labels.comment" [hint]="labels.markdownHint" [maxLength]="limits.COMMENT_MAX_LENGTH" [(value)]="newComment" />
-                    <button ui-button type="submit" class="justify-self-start">{{ labels.comment }}</button>
-                </ui-form>
-            }
-        </section>
+        <ngx-task-comments
+            [comments]="commentViews()"
+            [hasMore]="hasMoreComments()"
+            [commentable]="commentable()"
+            [editedCommentId]="editedCommentId()"
+            [headingLevel]="sectionLevel"
+            [(newComment)]="newComment"
+            [(editedCommentText)]="editedCommentText"
+            (comment)="comment()"
+            (loadMore)="loadMoreComments()"
+            (startEditing)="startEditingComment($event)"
+            (stopEditing)="stopEditingComment()"
+            (save)="saveComment()"
+            (remove)="deleteComment($event)"
+        />
 
         @if (history(); as history) {
             <section class="grid gap-3">

@@ -1,0 +1,88 @@
+<ngx-e-bilanz-notices [state]="state()" />
+<!-- above the steps, as a request can open another step once the E-Bilanz loaded again. It takes the focus once a
+     request was answered, as the button that had it can be hidden with its step -->
+<div #message class="grid gap-2" tabindex="-1">
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <p class="text-body empty:hidden" role="status">{{ announcement() }}</p>
+    <p class="text-body empty:hidden" role="status">{{ stepReason() }}</p>
+    <!-- a transmission that runs, or whose result is not known, until that is settled -->
+    <ngx-e-bilanz-transmission [state]="state()" [canTransmit]="canTransmit()" (outcome)="answered.emit($event)" />
+    @if (error(); as error) {
+        <ngx-e-bilanz-error [outcome]="error" />
+    }
+</div>
+<ui-stepper
+    [linear]="false"
+    [headingLevel]="headingLevel()"
+    [label]="labels.common.steps"
+    [finishLabel]="labels.common.showRecords"
+    [beforeNext]="beforeNext"
+    [(step)]="step"
+    (finished)="finished.emit()"
+>
+    <ui-step [label]="labels.common.prepareStep">
+        <div class="grid gap-4">
+            @if (format(); as format) {
+                <ngx-e-bilanz-preparation
+                    [state]="state()"
+                    [canPrepare]="canPrepare()"
+                    [format]="format"
+                    [headingLevel]="contentLevel()"
+                    [idPrefix]="idPrefix()"
+                    [(preview)]="preview"
+                    (prepared)="prepared.emit()"
+                />
+            }
+            @if (findings().length) {
+                <ngx-e-bilanz-findings
+                    [findings]="findings()"
+                    [content]="content()"
+                    [accountNumbers]="accountNumbers()"
+                    [idPrefix]="idPrefix()"
+                    (chosen)="chosen.emit($event)"
+                />
+            }
+        </div>
+    </ui-step>
+    <ui-step [label]="labels.common.reviewStep">
+        <ngx-e-bilanz-review
+            [findings]="findings()"
+            [content]="content()"
+            [note]="note()"
+            [format]="format()"
+            [accountNumbers]="accountNumbers()"
+            [idPrefix]="idPrefix()"
+            [(tab)]="contentTab"
+            (chosen)="chosen.emit($event)"
+        />
+    </ui-step>
+    <ui-step [label]="labels.common.testStep">
+        @if (canTransmit()) {
+            <ngx-e-bilanz-test
+                [state]="state()"
+                [certificateMissing]="certificateMissing()"
+                [idPrefix]="idPrefix()"
+                (outcome)="answered.emit($event)"
+            />
+        } @else {
+            <p class="text-body text-on-surface-variant">{{ labels.common.noPermission }}</p>
+        }
+    </ui-step>
+    <ui-step [label]="labels.common.fileStep">
+        @if (mayNotFile()) {
+            <p class="text-body text-on-surface-variant">{{ labels.common.noPermission }}</p>
+        } @else {
+            <ngx-e-bilanz-filing
+                [state]="state()"
+                [fiscalYearLabel]="fiscalYearLabel()"
+                [period]="period()"
+                [canPrepare]="canPrepare()"
+                [canTransmit]="canTransmit()"
+                [certificateMissing]="certificateMissing()"
+                [headingLevel]="contentLevel()"
+                [idPrefix]="idPrefix()"
+                (outcome)="answered.emit($event)"
+            />
+        }
+    </ui-step>
+</ui-stepper>

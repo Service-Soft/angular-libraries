@@ -1,0 +1,13 @@
+@if (phase() === 'outdated') {
+    <ui-callout tone="warning">
+        <p class="text-body">{{ state().filed ? labels.correctionReason : labels.outdatedReason }}</p>
+    </ui-callout>
+}
+@if (filedSummary(); as filedSummary) {
+    <ui-callout tone="success" [heading]="labels.filed">
+        <p class="text-body">{{ filedSummary }}</p>
+        @if (phase() === 'filed') {
+            <p class="mt-1 text-body">{{ labels.correctionHint }}</p>
+        }
+    </ui-callout>
+}

@@ -1,7 +1,5 @@
 <div class="grid min-h-24 gap-6" [uiLoading]="boardService.loading() && !board()" [loadingLabel]="commonLabels.loading">
-    @if (boardService.failed()) {
-        <p class="text-body text-error" role="alert">{{ commonLabels.loadingFailed }}</p>
-    }
+    <ngx-projects-alerts [loadingFailed]="boardService.failed()" />
     @if (boardService.deleted()) {
         <ui-empty-state variant="error" [title]="labels.deleted" [headingLevel]="headingLevel" />
     } @else if (board(); as board) {
@@ -14,12 +12,7 @@
         @if (board.project.archivedAt) {
             <ui-callout tone="info"><p class="text-body">{{ labels.archivedHint }}</p></ui-callout>
         }
-        @if (error(); as message) {
-            <div role="alert">
-                <!-- the paragraphs of the message, one per line -->
-                <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
-            </div>
-        }
+        <ngx-projects-alerts [error]="error()" />
         @if (columns().length) {
             <ui-board
                 [label]="boardLabel()"
@@ -52,60 +45,22 @@
 </div>
 
 <ng-template #card let-task>
-    <div class="grid gap-1">
-        <a ui-link class="justify-self-start text-body wrap-break-word" [routerLink]="task.link">{{ task.title }}</a>
-        @if (task.partOf) {
-            <span class="text-body-sm wrap-break-word text-on-surface-variant">{{ task.partOf }}</span>
-        }
-        @if (task.due) {
-            <span class="flex flex-wrap items-center gap-1 text-body-sm text-on-surface-variant">
-                <time [attr.datetime]="task.dueOn">{{ task.due }}</time>
-                @if (task.overdue) {
-                    <ui-badge size="sm" variant="tinted" color="error">{{ labels.overdue }}</ui-badge>
-                }
-            </span>
-        }
-        @if (task.assignees) {
-            <span class="text-body-sm wrap-break-word text-on-surface-variant">{{ task.assignees }}</span>
-        }
-        @if (task.labels.length) {
-            <ul class="flex flex-wrap gap-1">
-                @for (label of task.labels; track label.id) {
-                    <li><ui-badge size="sm" variant="tinted" [color]="label.color">{{ label.name }}</ui-badge></li>
-                }
-            </ul>
-        }
-    </div>
+    <ngx-project-task-card [task]="task" />
 </ng-template>
 
 <ng-template #header let-column let-index="index" let-count="count">
-    @if (columnsById().get(column.key); as model) {
-        @if (model.isDone) {
-            <ui-badge size="sm" variant="tinted" color="success">{{ labels.done }}</ui-badge>
-        }
-        @if (editable()) {
-            <button
-                ui-button
-                type="button"
-                variant="text"
-                size="sm"
-                iconOnly
-                [uiMenuTrigger]="columnMenu"
-                [attr.aria-label]="commonLabels.actionsOf(column.label)"
-            >
-                <ui-icon [icon]="menuIcon" />
-            </button>
-            <ui-menu #columnMenu>
-                <ui-menu-item (click)="openRename(model)">{{ labels.renameColumn }}</ui-menu-item>
-                <ui-menu-item (click)="toggleDone(model)">{{ model.isDone ? labels.markNotDone : labels.markDone }}</ui-menu-item>
-                <ui-menu-item [disabled]="index === 0" (click)="moveColumn(index, -1)">{{ labels.moveColumnBack }}</ui-menu-item>
-                <ui-menu-item [disabled]="index === count - 1" (click)="moveColumn(index, 1)">{{ labels.moveColumnForward }}</ui-menu-item>
-                @if (!column.items.length) {
-                    <ui-menu-item (click)="deleteColumn(model)">{{ labels.deleteColumn }}</ui-menu-item>
-                }
-            </ui-menu>
-        }
-    }
+    <ngx-project-board-column-header
+        [column]="columnsById().get(column.key)"
+        [label]="column.label"
+        [index]="index"
+        [count]="count"
+        [empty]="!column.items.length"
+        [editable]="editable()"
+        (rename)="openRename($event)"
+        (toggleDone)="toggleDone($event)"
+        (move)="moveColumn(index, $event)"
+        (remove)="deleteColumn($event)"
+    />
 </ng-template>
 
 <ng-template #footer let-column>

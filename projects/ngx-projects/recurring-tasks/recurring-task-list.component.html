@@ -1,0 +1,27 @@
+@if (rows().length) {
+    <ul class="divide-y divide-outline-variant rounded-table border border-outline-variant">
+        @for (row of rows(); track row.recurringTask.id) {
+            <li class="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3">
+                <div class="grid min-w-48 grow gap-1">
+                    <span class="flex flex-wrap items-center gap-2">
+                        <span class="text-body font-semibold wrap-break-word">{{ row.recurringTask.title }}</span>
+                        @if (row.paused) {
+                            <ui-badge size="sm" variant="tinted">{{ labels.paused }}</ui-badge>
+                        }
+                    </span>
+                    <span class="text-body">{{ row.summary }}</span>
+                    <span class="text-body-sm text-on-surface-variant">{{ row.details }}</span>
+                </div>
+                @if (editable()) {
+                    <div class="flex flex-wrap gap-2">
+                        <button ui-button type="button" variant="text" size="sm" (click)="edit.emit(row.recurringTask)">{{ commonLabels.edit }}</button>
+                        <button ui-button type="button" variant="text" size="sm" (click)="togglePaused.emit(row)">{{ row.paused ? labels.resume : labels.pause }}</button>
+                        <button ui-button type="button" variant="text" size="sm" color="error" (click)="remove.emit(row)">{{ commonLabels.delete }}</button>
+                    </div>
+                }
+            </li>
+        }
+    </ul>
+} @else if (loaded()) {
+    <p class="text-body text-on-surface-variant">{{ labels.noRecurringTasks }}</p>
+}

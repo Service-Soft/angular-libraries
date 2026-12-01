@@ -42,7 +42,7 @@ function getDefaultBackupLabels(): BackupLabels {
             addressingStyle: $localize`:@@ngx-backup.api.tenantTransports.addressingStyle:Bucket named in`,
             addressingStyles: {
                 'virtual-hosted': $localize`:@@ngx-backup.api.tenantTransports.addressingStyles.virtual-hosted:The host, like agency-backups.s3.example.com`,
-                'path': $localize`:@@ngx-backup.api.tenantTransports.addressingStyles.path:The path, like s3.example.com/agency-backups`
+                path: $localize`:@@ngx-backup.api.tenantTransports.addressingStyles.path:The path, like s3.example.com/agency-backups`
             },
             host: $localize`:@@ngx-backup.api.tenantTransports.host:Host`,
             port: $localize`:@@ngx-backup.api.tenantTransports.port:Port`,

@@ -96,13 +96,14 @@ export class EBilanzFindingsComponent {
             const place: EBilanzFindingTarget['place'] = statement === 'balanceSheet' ? 'balanceSheet' : 'incomeStatement';
             return { id: EBilanzViewUtilities.getTargetId(prefix, 'position', name), place };
         }
-        if (content.fixedAssets.some(row => row.position === name)) {
-            return { id: EBilanzViewUtilities.getTargetId(prefix, 'fixed-asset', name), place: 'fixedAssets' };
-        }
-        return this.findAccountTarget(prefix, name);
+        return content.fixedAssets.some(row => row.position === name)
+            ? { id: EBilanzViewUtilities.getTargetId(prefix, 'fixed-asset', name), place: 'fixedAssets' }
+            : this.findAccountTarget(prefix, name);
     }
 
     private findAccountTarget(prefix: string, name: string): EBilanzFindingTarget | undefined {
-        return this.accountNumbers().has(name) ? { id: EBilanzViewUtilities.getTargetId(prefix, 'account', name), place: 'account' } : undefined;
+        return this.accountNumbers().has(name)
+            ? { id: EBilanzViewUtilities.getTargetId(prefix, 'account', name), place: 'account' }
+            : undefined;
     }
 }

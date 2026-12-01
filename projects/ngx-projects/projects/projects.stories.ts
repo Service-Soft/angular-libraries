@@ -22,7 +22,12 @@ export const Editor: Story = {
 // a guest sees the project shared with them at the top, as they don't see the ones above it
 export const Guest: Story = {
     args: { canWrite: false, canManage: false },
-    decorators: [ProjectsStoryUtilities.provideBackend({ access: { role: 'commenter', fullAccess: false }, answers: { [`GET ${PROJECTS_BASE_URL}`]: ProjectsBackendUtilities.getPage([WEBSITE]) } })]
+    decorators: [
+        ProjectsStoryUtilities.provideBackend({
+            access: { role: 'commenter', fullAccess: false },
+            answers: { [`GET ${PROJECTS_BASE_URL}`]: ProjectsBackendUtilities.getPage([WEBSITE]) }
+        })
+    ]
 };
 
 export const Empty: Story = {

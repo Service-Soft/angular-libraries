@@ -378,7 +378,8 @@ describe('LoginComponent', () => {
         const [harness, backend] = await setup('/login', [], { password: true, loginLink: true });
         await vi.waitFor(() => expect(getRoot(harness).textContent).toContain('Email me a link'));
         expect(findInput(harness, 'password')).not.toBeNull();
-        expect(getRoot(harness).querySelector('a')?.getAttribute('href')).toBe('/request-password-reset');
+        expect(getRoot(harness).querySelector('a')
+            ?.getAttribute('href')).toBe('/request-password-reset');
 
         // the email is checked before a link is asked for, but the password isn't
         await click(harness, 'Email me a link');

@@ -15,7 +15,13 @@ export abstract class BoardUtilities {
      * @param toIndex - Its index there once it moved, kept to the items the column then has.
      * @returns The columns after the move and the move, or undefined when the item stays where it is or isn't there.
      */
-    static moveItem<T>(columns: BoardColumn<T>[], from: number, fromIndex: number, to: number, toIndex: number): BoardMoveResult<T> | undefined {
+    static moveItem<T>(
+        columns: BoardColumn<T>[],
+        from: number,
+        fromIndex: number,
+        to: number,
+        toIndex: number
+    ): BoardMoveResult<T> | undefined {
         const source: BoardColumn<T> | undefined = columns[from];
         const target: BoardColumn<T> | undefined = columns[to];
         const item: T | undefined = source?.items[fromIndex];

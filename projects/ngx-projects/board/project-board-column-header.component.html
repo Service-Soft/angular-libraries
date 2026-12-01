@@ -1,0 +1,27 @@
+@if (column(); as model) {
+    @if (model.isDone) {
+        <ui-badge size="sm" variant="tinted" color="success">{{ labels.done }}</ui-badge>
+    }
+    @if (editable()) {
+        <button
+            ui-button
+            type="button"
+            variant="text"
+            size="sm"
+            iconOnly
+            [uiMenuTrigger]="columnMenu"
+            [attr.aria-label]="commonLabels.actionsOf(label())"
+        >
+            <ui-icon [icon]="menuIcon" />
+        </button>
+        <ui-menu #columnMenu>
+            <ui-menu-item (click)="rename.emit(model)">{{ labels.renameColumn }}</ui-menu-item>
+            <ui-menu-item (click)="toggleDone.emit(model)">{{ model.isDone ? labels.markNotDone : labels.markDone }}</ui-menu-item>
+            <ui-menu-item [disabled]="index() === 0" (click)="move.emit(-1)">{{ labels.moveColumnBack }}</ui-menu-item>
+            <ui-menu-item [disabled]="index() === count() - 1" (click)="move.emit(1)">{{ labels.moveColumnForward }}</ui-menu-item>
+            @if (empty()) {
+                <ui-menu-item (click)="remove.emit(model)">{{ labels.deleteColumn }}</ui-menu-item>
+            }
+        </ui-menu>
+    }
+}

@@ -1,6 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-    afterNextRender,
+import { afterNextRender,
     booleanAttribute,
     Component,
     computed,
@@ -14,8 +13,7 @@ import {
     Signal,
     signal,
     viewChild,
-    WritableSignal
-} from '@angular/core';
+    WritableSignal } from '@angular/core';
 import { BookkeepingDayUtilities, BookkeepingFiscalYearsLabels, BookkeepingFiscalYearUtilities, BookkeepingViewDirective } from '@service-soft/ngx-bookkeeping/api';
 import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
 import { ButtonComponent } from '@service-soft/ui/button';
@@ -167,7 +165,8 @@ export class FiscalYearsComponent extends BookkeepingViewDirective {
         if (last == undefined) {
             return this.labels.firstEndHint;
         }
-        return this.labels.nextEndHint(this.formatDay(BookkeepingDayUtilities.resolveYearEnd(BookkeepingDayUtilities.resolveNextDay(last.end))));
+        const nextYearEnd: Date = BookkeepingDayUtilities.resolveYearEnd(BookkeepingDayUtilities.resolveNextDay(last.end));
+        return this.labels.nextEndHint(this.formatDay(nextYearEnd));
     });
 
     /**
@@ -271,7 +270,9 @@ export class FiscalYearsComponent extends BookkeepingViewDirective {
      * @param result - What reopening answered.
      */
     protected takeReopening(result: FiscalYearReopeningResultModel): void {
-        const changed: FiscalYearModel[] = result.nextFiscalYear == undefined ? [result.fiscalYear] : [result.fiscalYear, result.nextFiscalYear];
+        const changed: FiscalYearModel[] = result.nextFiscalYear == undefined
+            ? [result.fiscalYear]
+            : [result.fiscalYear, result.nextFiscalYear];
         this.fiscalYears.update(fiscalYears => (fiscalYears ?? [])
             .map(fiscalYear => changed.find(candidate => candidate.id === fiscalYear.id) ?? fiscalYear));
     }

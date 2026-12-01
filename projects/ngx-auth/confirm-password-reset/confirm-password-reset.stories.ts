@@ -58,7 +58,10 @@ const meta: Meta<PasswordResetLinkComponent> = {
         applicationConfig({
             providers: [
                 // the page reads the token from its route, which the story opens itself instead of the url of storybook
-                provideRouter([{ path: 'reset-password/:token', component: ConfirmPasswordResetComponent }], withDisabledInitialNavigation()),
+                provideRouter(
+                    [{ path: 'reset-password/:token', component: ConfirmPasswordResetComponent }],
+                    withDisabledInitialNavigation()
+                ),
                 provideHttpClient(withInterceptors([authInterceptor])),
                 provideAuth(StoryAuthService, { apiUrl: '/api/auth', strategy: 'cookie' }),
                 answerWith(true)

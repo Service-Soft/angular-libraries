@@ -3,6 +3,7 @@ import { BANK_CONFIG, BankConfig, BankMatchingLabels } from '@service-soft/ngx-b
 import { BadgeComponent } from '@service-soft/ui/badge';
 import { ButtonComponent } from '@service-soft/ui/button';
 
+import { MatchReasonsComponent } from './match-reasons.component';
 import { MatchSuggestionView } from './match-suggestion-view.model';
 
 /**
@@ -11,7 +12,7 @@ import { MatchSuggestionView } from './match-suggestion-view.model';
 @Component({
     selector: 'ngx-bank-match-suggestion',
     templateUrl: './match-suggestion.component.html',
-    imports: [BadgeComponent, ButtonComponent],
+    imports: [BadgeComponent, ButtonComponent, MatchReasonsComponent],
     host: { class: 'grid gap-2' }
 })
 export class MatchSuggestionComponent {

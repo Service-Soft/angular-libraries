@@ -14,8 +14,8 @@ import { InputStringComponent } from '@service-soft/ui/input-string';
 import { LoadingDirective } from '@service-soft/ui/loading';
 import { BookkeepingAccountModel, BookkeepingSettingsModel, JournalEntryDetailsModel, NewJournalEntryLineModel, NewJournalEntryModel } from 'zibri-contract';
 
-import { JournalEntryFormLine } from './journal-entry-form-line.model';
 import { JournalEntryFormLineView } from './journal-entry-form-line-view.model';
+import { JournalEntryFormLine } from './journal-entry-form-line.model';
 
 /**
  * The format of the currency of the books, and the decimals of its minor unit.

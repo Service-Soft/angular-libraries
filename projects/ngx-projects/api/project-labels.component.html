@@ -1,0 +1,5 @@
+<ul class="flex flex-wrap gap-1">
+    @for (label of labels(); track label.id) {
+        <li><ui-badge size="sm" variant="tinted" [color]="label.color">{{ label.name }}</ui-badge></li>
+    }
+</ul>

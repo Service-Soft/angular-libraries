@@ -1,11 +1,31 @@
-import { Component, computed, DestroyRef, effect, inject, input, InputSignal, linkedSignal, output, OutputEmitterRef, resource, ResourceRef, Signal, signal, untracked, WritableSignal } from '@angular/core';
+import { Component,
+    computed,
+    DestroyRef,
+    effect,
+    inject,
+    input,
+    InputSignal,
+    linkedSignal,
+    output,
+    OutputEmitterRef,
+    resource,
+    ResourceRef,
+    Signal,
+    signal,
+    untracked,
+    WritableSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { ChangeSetsComponent, ChangeSetService } from '@service-soft/ngx-change-sets/change-sets';
-import { ProjectBoardService, ProjectDayUtilities, ProjectLabelColorUtilities, ProjectRoleUtilities, ProjectsViewDirective, ProjectTaskLabels } from '@service-soft/ngx-projects/api';
-import { BadgeColor, BadgeComponent } from '@service-soft/ui/badge';
+import { ProjectBoardService,
+    ProjectDayUtilities,
+    ProjectLabelColorUtilities,
+    ProjectLabelView,
+    ProjectRoleUtilities,
+    ProjectsAlertsComponent,
+    ProjectsViewDirective,
+    ProjectTaskLabels } from '@service-soft/ngx-projects/api';
+import { BadgeComponent } from '@service-soft/ui/badge';
 import { ButtonComponent } from '@service-soft/ui/button';
-import { CalloutComponent } from '@service-soft/ui/callout';
 import { EmptyStateComponent } from '@service-soft/ui/empty-state';
 import { FormComponent } from '@service-soft/ui/form';
 import { HeadingComponent } from '@service-soft/ui/heading';
@@ -15,49 +35,22 @@ import { InputDateComponent } from '@service-soft/ui/input-date';
 import { InputSelectComponent } from '@service-soft/ui/input-select';
 import { InputStringComponent } from '@service-soft/ui/input-string';
 import { InputTextareaComponent } from '@service-soft/ui/input-textarea';
-import { LinkComponent } from '@service-soft/ui/link';
 import { LoadingDirective } from '@service-soft/ui/loading';
-import { MarkdownComponent } from '@service-soft/ui/markdown';
-import { ChangeSetEntity, ProjectBoardMessageModel, ProjectBoardModel, ProjectUserModel, TaskCommentModel, TaskCommentPageModel, TaskModel, ZIBRI_PROJECTS_LIMITS } from 'zibri-contract';
+import { ChangeSetEntity,
+    ProjectBoardMessageModel,
+    ProjectBoardModel,
+    ProjectUserModel,
+    TaskCommentModel,
+    TaskCommentPageModel,
+    TaskModel,
+    ZIBRI_PROJECTS_LIMITS } from 'zibri-contract';
 
 import { TaskChangeSetService } from './task-change-set.service';
 import { TaskCommentView } from './task-comment-view.model';
-
-/**
- * A label of the task as its details show it.
- */
-type TaskLabelView = {
-    /**
-     * The id of the label.
-     */
-    id: string,
-    /**
-     * Its name.
-     */
-    name: string,
-    /**
-     * The color of its badge.
-     */
-    color: BadgeColor
-};
-
-/**
- * A task linked from the details, like a sub-task.
- */
-type TaskLinkView = {
-    /**
-     * The id of the task.
-     */
-    id: string,
-    /**
-     * Its title.
-     */
-    title: string,
-    /**
-     * The link to its details.
-     */
-    link: string[]
-};
+import { TaskCommentsComponent } from './task-comments.component';
+import { TaskDetailsComponent } from './task-details.component';
+import { TaskLinkView } from './task-link-view.model';
+import { TaskSubtasksComponent } from './task-subtasks.component';
 
 /**
  * The details of a task of the api of provideProjectsConfig: `<ngx-project-task [taskId]="id" />`.
@@ -73,7 +66,6 @@ type TaskLinkView = {
     imports: [
         BadgeComponent,
         ButtonComponent,
-        CalloutComponent,
         ChangeSetsComponent,
         EmptyStateComponent,
         FormComponent,
@@ -83,10 +75,11 @@ type TaskLinkView = {
         InputSelectComponent,
         InputStringComponent,
         InputTextareaComponent,
-        LinkComponent,
         LoadingDirective,
-        MarkdownComponent,
-        RouterLink
+        ProjectsAlertsComponent,
+        TaskCommentsComponent,
+        TaskDetailsComponent,
+        TaskSubtasksComponent
     ],
     providers: [ProjectBoardService, TaskChangeSetService, { provide: ChangeSetService, useExisting: TaskChangeSetService }],
     host: { class: 'block' }
@@ -159,7 +152,9 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
     /**
      * The users who see the project, to assign the task to.
      */
-    protected readonly users: Signal<ProjectUserModel[]> = computed(() => this.usersResource.hasValue() ? this.usersResource.value() ?? [] : []);
+    protected readonly users: Signal<ProjectUserModel[]> = computed(() => {
+        return this.usersResource.hasValue() ? this.usersResource.value() ?? [] : [];
+    });
 
     /**
      * The board of the project.
@@ -170,12 +165,16 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
      * Whether the user changes the task: an editor of a project that isn't archived, by the role the api answers with
      * the board.
      */
-    protected readonly editable: Signal<boolean> = computed(() => ProjectRoleUtilities.mayEdit(this.board()?.access.role, this.board()?.project));
+    protected readonly editable: Signal<boolean> = computed(() => {
+        return ProjectRoleUtilities.mayEdit(this.board()?.access.role, this.board()?.project);
+    });
 
     /**
      * Whether the user writes comments: a commenter or an editor of a project that isn't archived.
      */
-    protected readonly commentable: Signal<boolean> = computed(() => ProjectRoleUtilities.mayComment(this.board()?.access.role, this.board()?.project));
+    protected readonly commentable: Signal<boolean> = computed(() => {
+        return ProjectRoleUtilities.mayComment(this.board()?.access.role, this.board()?.project);
+    });
 
     /**
      * The entity of the history, the task with its change sets.
@@ -217,14 +216,15 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
      * Whom the task is assigned to, by name, or undefined for nobody.
      */
     protected readonly assignees: Signal<string | undefined> = computed(() => {
-        const names: string[] = (this.task()?.assigneeIds ?? []).map(id => this.findUserName([...this.users(), ...this.board()?.users ?? []], id));
+        const users: ProjectUserModel[] = [...this.users(), ...this.board()?.users ?? []];
+        const names: string[] = (this.task()?.assigneeIds ?? []).map(id => this.findUserName(users, id));
         return names.length ? new Intl.ListFormat(this.locale).format(names) : undefined;
     });
 
     /**
      * The labels of the task.
      */
-    protected readonly taskLabels: Signal<TaskLabelView[]> = computed(() => {
+    protected readonly taskLabels: Signal<ProjectLabelView[]> = computed(() => {
         const labelIds: string[] = this.task()?.labelIds ?? [];
         return (this.board()?.labels ?? [])
             .filter(label => labelIds.includes(label.id))
@@ -244,7 +244,9 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
      */
     protected readonly subtasks: Signal<TaskLinkView[]> = computed(() => {
         const taskId: string | undefined = this.task()?.id;
-        return (this.board()?.tasks ?? []).filter(task => task.parentTaskId != undefined && task.parentTaskId === taskId).map(task => this.toLink(task));
+        return (this.board()?.tasks ?? [])
+            .filter(task => task.parentTaskId != undefined && task.parentTaskId === taskId)
+            .map(task => this.toLink(task));
     });
 
     /**
@@ -435,6 +437,7 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
         const description: string = this.description().trim();
         const dueOn: Date | undefined = this.dueOn();
         await this.change(async taskId => {
+            /* eslint-disable unicorn/no-null -- the api clears what is null and keeps what is absent */
             await this.projectsService.updateTask(taskId, {
                 title: this.title().trim(),
                 description: description === '' ? null : description,
@@ -444,6 +447,7 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
                 labelIds: this.labelIds(),
                 parentTaskId: this.parentTaskId() ?? null
             });
+            /* eslint-enable unicorn/no-null */
             this.editing.set(false);
             this.taskResource.reload();
             return this.labels.saved;
@@ -464,7 +468,10 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
                 title: this.subtaskTitle().trim(),
                 parentTaskId: task.id
             });
-            this.boardService.update(board => ({ ...board, tasks: [...board.tasks.filter(candidate => candidate.id !== subtask.id), subtask] }));
+            this.boardService.update(board => ({
+                ...board,
+                tasks: [...board.tasks.filter(candidate => candidate.id !== subtask.id), subtask]
+            }));
             this.subtaskTitle.set('');
             return '';
         });
@@ -475,7 +482,10 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
      */
     protected async deleteTask(): Promise<void> {
         const task: TaskModel | undefined = this.task();
-        if (task == undefined || !await this.confirm(this.labels.deleteTaskQuestion, this.labels.deleteTaskWarning, this.commonLabels.delete)) {
+        if (task == undefined) {
+            return;
+        }
+        if (!await this.confirm(this.labels.deleteTaskQuestion, this.labels.deleteTaskWarning, this.commonLabels.delete)) {
             return;
         }
         await this.change(async taskId => {
@@ -576,7 +586,9 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
             }
             this.commentPage = page;
             this.commentAuthors.update(users => [...users, ...result.users]);
-            this.comments.update(comments => [...comments, ...result.items.filter(item => !comments.some(comment => comment.id === item.id))]);
+            this.comments.update(comments => {
+                return [...comments, ...result.items.filter(item => !comments.some(comment => comment.id === item.id))];
+            });
             this.commentTotal.set(result.totalAmount);
         }
         catch {

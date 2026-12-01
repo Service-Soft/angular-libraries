@@ -19,6 +19,10 @@ const ACCOUNTS_PATH: string = '/api/service-accounts';
 
 const TOOLS_PATH: string = '/api/service-account-tools';
 
+const READ_TASKS: string = 'tasks.read';
+
+const PROPOSE_TASKS: string = 'tasks.propose';
+
 // the assistant of the team, with a key bound to the tenant, and an importer acting in every tenant.
 const SERVICE_ACCOUNTS: ServiceAccountModel[] = [
     {
@@ -26,35 +30,39 @@ const SERVICE_ACCOUNTS: ServiceAccountModel[] = [
         name: 'assistant',
         roles: [],
         tenantRoles: ['member'],
-        apiKeys: [{
-            id: 'key-1',
-            name: 'Claude of the team',
-            permissions: ['tasks.read', 'tasks.propose'],
-            tenantId: TENANT_ID,
-            lastUsedAt: '2026-11-25T09:30:00.000Z',
-            createdAt: '2026-11-01T10:00:00.000Z',
-            requireDpop: false
-        }]
+        apiKeys: [
+            {
+                id: 'key-1',
+                name: 'Claude of the team',
+                permissions: [READ_TASKS, PROPOSE_TASKS],
+                tenantId: TENANT_ID,
+                lastUsedAt: '2026-11-25T09:30:00.000Z',
+                createdAt: '2026-11-01T10:00:00.000Z',
+                requireDpop: false
+            }
+        ]
     },
     {
         id: 'importer-id',
         name: 'importer',
         roles: ['user'],
         tenantRoles: [],
-        apiKeys: [{
-            id: 'key-2',
-            name: 'Nightly import',
-            permissions: ['tasks.read'],
-            expiresAt: '2027-01-01T00:00:00.000Z',
-            createdAt: '2026-10-01T10:00:00.000Z',
-            requireDpop: true
-        }]
+        apiKeys: [
+            {
+                id: 'key-2',
+                name: 'Nightly import',
+                permissions: [READ_TASKS],
+                expiresAt: '2027-01-01T00:00:00.000Z',
+                createdAt: '2026-10-01T10:00:00.000Z',
+                requireDpop: true
+            }
+        ]
     }
 ];
 
 const TOOLS: McpToolSummaryModel[] = [
-    { name: 'tasks.find', title: 'Find tasks', description: 'Finds the tasks of the team.', kind: 'read', permission: 'tasks.read' },
-    { name: 'tasks.close', title: 'Close a task', description: 'Proposes closing a task.', kind: 'write', permission: 'tasks.propose' }
+    { name: 'tasks.find', title: 'Find tasks', description: 'Finds the tasks of the team.', kind: 'read', permission: READ_TASKS },
+    { name: 'tasks.close', title: 'Close a task', description: 'Proposes closing a task.', kind: 'write', permission: PROPOSE_TASKS }
 ];
 
 const CONFIG: ServiceAccountsConfigChanges = {
@@ -62,8 +70,8 @@ const CONFIG: ServiceAccountsConfigChanges = {
     roles: [{ label: 'User', value: 'user' }],
     tenantRoles: [{ label: 'Member', value: 'member' }, { label: 'Owner', value: 'owner' }],
     permissions: [
-        { label: 'Read tasks', value: 'tasks.read' },
-        { label: 'Propose changes of tasks', value: 'tasks.propose' }
+        { label: 'Read tasks', value: READ_TASKS },
+        { label: 'Propose changes of tasks', value: PROPOSE_TASKS }
     ]
 };
 
@@ -75,20 +83,26 @@ async function startLoggedIn(): Promise<object> {
         roles: [],
         expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
         activeTenantId: TENANT_ID,
-        user: { id: 'user-1', email: 'ada@example.com', kind: 'person', memberships: [{ tenantId: TENANT_ID, permissions: [] }], platformPermissions: [] }
+        user: {
+            id: 'user-1',
+            email: 'ada@example.com',
+            kind: 'person',
+            memberships: [{ tenantId: TENANT_ID, permissions: [] }],
+            platformPermissions: []
+        }
     }));
     return await Promise.resolve({});
 }
 
 // a text of the body as the api reads it, empty for anything else
 function readString(body: unknown, key: string): string {
-    const value: unknown = Reflect.get(Object(body), key);
+    const value: unknown = Reflect.get(new Object(body), key);
     return typeof value === 'string' ? value : '';
 }
 
 // texts of the body as the api reads them, leaving out anything else
 function readStrings(body: unknown, key: string): string[] {
-    const value: unknown = Reflect.get(Object(body), key);
+    const value: unknown = Reflect.get(new Object(body), key);
     return Array.isArray(value) ? value.filter((item: unknown) => typeof item === 'string') : [];
 }
 
@@ -127,7 +141,11 @@ function provideBackend(initial: ServiceAccountModel[]): ReturnType<typeof HttpT
             }
             case 'PUT 2': {
                 serviceAccounts = serviceAccounts.map(serviceAccount => serviceAccount.id === id
-                    ? { ...serviceAccount, roles: readStrings(request.body, 'roles'), tenantRoles: readStrings(request.body, 'tenantRoles') }
+                    ? {
+                        ...serviceAccount,
+                        roles: readStrings(request.body, 'roles'),
+                        tenantRoles: readStrings(request.body, 'tenantRoles')
+                    }
                     : serviceAccount);
                 return { status: 200, body: serviceAccounts.find(serviceAccount => serviceAccount.id === id) };
             }
@@ -136,9 +154,9 @@ function provideBackend(initial: ServiceAccountModel[]): ReturnType<typeof HttpT
                     id: `key-${++created}`,
                     name: readString(request.body, 'name'),
                     permissions: readStrings(request.body, 'permissions'),
-                    tenantId: Reflect.get(Object(request.body), 'tenantId') === TENANT_ID ? TENANT_ID : undefined,
+                    tenantId: Reflect.get(new Object(request.body), 'tenantId') === TENANT_ID ? TENANT_ID : undefined,
                     createdAt: new Date().toISOString(),
-                    requireDpop: Reflect.get(Object(request.body), 'requireDpop') === true
+                    requireDpop: Reflect.get(new Object(request.body), 'requireDpop') === true
                 };
                 return { status: 200, body: { apiKey, key: 'zibri_3q2-7wEAAAB6tSeyxNfLtB9kWqQ2cVd0mYpZrA' } };
             }

@@ -1,42 +1,28 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { afterNextRender, booleanAttribute, Component, computed, ElementRef, inject, Injector, input, InputSignalWithTransform, resource, ResourceRef, Signal, signal, viewChild, WritableSignal } from '@angular/core';
-import { BACKUP_CONFIG, BackupConfig, BackupTransportsService, SftpLogin, TenantTransportsLabels } from '@service-soft/ngx-backup/api';
+import { BACKUP_CONFIG, BackupConfig, BackupTransportsService, TenantTransportsLabels } from '@service-soft/ngx-backup/api';
 import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
 import { WEB_DAV_CONFIG, WebDavConfig, WebDavConnectionsService } from '@service-soft/ngx-web-dav/api';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { CalloutComponent } from '@service-soft/ui/callout';
 import { ConfirmDialogComponent, DialogService } from '@service-soft/ui/dialog';
-import { FormComponent } from '@service-soft/ui/form';
 import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
 import { InputOption } from '@service-soft/ui/input';
-import { InputChipsComponent, InputChipsCustomValue } from '@service-soft/ui/input-chips';
-import { InputNumberComponent } from '@service-soft/ui/input-number';
-import { InputSelectComponent } from '@service-soft/ui/input-select';
-import { InputStringComponent } from '@service-soft/ui/input-string';
-import { InputTextareaComponent } from '@service-soft/ui/input-textarea';
 import { LoadingDirective } from '@service-soft/ui/loading';
-import { ErrorResponseBody, S3_ADDRESSING_STYLES, S3AddressingStyle, TenantBackupTransportChangeModel, TenantBackupTransportKindModel, TenantBackupTransportModel, TenantNextcloudTransportSettingsModel, TenantS3TransportSettingsModel, TenantSftpTransportSecretModel, TenantSftpTransportSettingsModel, TenantWebDavConnectionModel, TenantWebDavTransportSettingsModel, WebDavConnectionKind, ZIBRI_BACKUP_TRANSPORT_KINDS, ZIBRI_BACKUP_TRANSPORT_LIMITS } from 'zibri-contract';
+import { ErrorResponseBody, NewTenantBackupTransportModel, S3_ADDRESSING_STYLES, S3AddressingStyle, TenantBackupTransportChangeModel, TenantBackupTransportKindModel, TenantBackupTransportModel, TenantWebDavConnectionModel, ZIBRI_BACKUP_TRANSPORT_KINDS } from 'zibri-contract';
+
+import { TenantTransportsUtilities } from './tenant-transports.utilities';
+import { TransportClick } from './transport-click.model';
+import { TransportDetail } from './transport-detail.model';
+import { TransportFormComponent } from './transport-form.component';
+import { TransportListComponent } from './transport-list.component';
+import { TransportRow } from './transport-row.model';
 
 // the sections of a view are headed one level below it, and a heading of level 6 has no level below.
 const SECTION_LEVELS: Record<HeadingLevel, HeadingLevel> = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 6 };
 
-// the kinds whose fields the view knows, and the server each reaches its folder through, if any. A kind of the app
-// beyond them shows its settings as they are, and only its name changes here.
-const KNOWN_KINDS: Record<string, WebDavConnectionKind | undefined> = {
-    [ZIBRI_BACKUP_TRANSPORT_KINDS.S3]: undefined,
-    [ZIBRI_BACKUP_TRANSPORT_KINDS.SFTP]: undefined,
-    [ZIBRI_BACKUP_TRANSPORT_KINDS.WEB_DAV]: WebDavConnectionKind.WEB_DAV,
-    [ZIBRI_BACKUP_TRANSPORT_KINDS.NEXTCLOUD]: WebDavConnectionKind.NEXTCLOUD
-};
-
 // tells the ids of several views on one page apart
 let nextId: number = 0;
-
-/**
- * What the form changing an SFTP server logs in with: a new password or private key, or the login it has.
- */
-type SftpLoginChoice = SftpLogin | 'keep';
 
 /**
  * The form adding a transport.
@@ -59,57 +45,13 @@ type EditForm = {
     /**
      * The transport it changes.
      */
-    transport: TenantBackupTransportModel,
-    /**
-     * The settings as the form showed them when it opened, as json, which tells whether they changed.
-     */
-    initialSettings: string | undefined
+    transport: TenantBackupTransportModel
 };
 
 /**
  * The form that shows.
  */
 type TransportForm = AddForm | EditForm;
-
-/**
- * A setting of a transport as it shows in the list.
- */
-type TransportDetail = {
-    /**
-     * What it is.
-     */
-    label: string,
-    /**
-     * Its value, in words.
-     */
-    value: string
-};
-
-/**
- * A transport as it shows in the list.
- */
-type TransportRow = {
-    /**
-     * The transport.
-     */
-    transport: TenantBackupTransportModel,
-    /**
-     * Its kind, in words.
-     */
-    kind: string,
-    /**
-     * Its settings, in words.
-     */
-    details: TransportDetail[],
-    /**
-     * The id of its heading, which describes its buttons.
-     */
-    headingId: string,
-    /**
-     * Whether the form changing it shows.
-     */
-    editing: boolean
-};
 
 /**
  * The storage the tenant keeps its backups on, at the api of provideBackupConfig: `<ngx-backup-tenant-transports
@@ -125,15 +67,10 @@ type TransportRow = {
     imports: [
         ButtonComponent,
         CalloutComponent,
-        FormComponent,
         HeadingComponent,
-        InputChipsComponent,
-        InputNumberComponent,
-        InputSelectComponent,
-        InputStringComponent,
-        InputTextareaComponent,
         LoadingDirective,
-        NgTemplateOutlet
+        TransportFormComponent,
+        TransportListComponent
     ],
     host: { class: 'block' }
 })
@@ -155,16 +92,6 @@ export class TenantTransportsComponent {
     protected readonly labels: TenantTransportsLabels = this.config.labels.tenantTransports;
 
     /**
-     * The longest values the api takes.
-     */
-    protected readonly limits: typeof ZIBRI_BACKUP_TRANSPORT_LIMITS = ZIBRI_BACKUP_TRANSPORT_LIMITS;
-
-    /**
-     * The names of the kinds the view knows, for the template.
-     */
-    protected readonly kinds: typeof ZIBRI_BACKUP_TRANSPORT_KINDS = ZIBRI_BACKUP_TRANSPORT_KINDS;
-
-    /**
      * The level of the heading of the view.
      */
     protected readonly headingLevel: HeadingLevel = this.config.headingLevel;
@@ -178,127 +105,6 @@ export class TenantTransportsComponent {
      * The form that shows, or undefined for none.
      */
     protected readonly form: WritableSignal<TransportForm | undefined> = signal(undefined);
-
-    /**
-     * The name of the form.
-     */
-    protected readonly name: WritableSignal<string> = signal('');
-
-    /**
-     * The kind of the form adding a transport, undefined until the user chose one.
-     */
-    protected readonly kind: WritableSignal<string | undefined> = signal(undefined);
-
-    /**
-     * The endpoint of a bucket.
-     */
-    protected readonly endpoint: WritableSignal<string> = signal('');
-
-    /**
-     * The bucket.
-     */
-    protected readonly bucket: WritableSignal<string> = signal('');
-
-    /**
-     * The region of a bucket.
-     */
-    protected readonly region: WritableSignal<string> = signal('');
-
-    /**
-     * The id of the access key of a bucket.
-     */
-    protected readonly accessKeyId: WritableSignal<string> = signal('');
-
-    /**
-     * The folder in a bucket, empty for its top.
-     */
-    protected readonly prefix: WritableSignal<string> = signal('');
-
-    /**
-     * Where the requests name a bucket.
-     */
-    protected readonly addressingStyle: WritableSignal<S3AddressingStyle | undefined> = signal('virtual-hosted');
-
-    /**
-     * The secret access key of a bucket, never filled in by the view.
-     */
-    protected readonly secretAccessKey: WritableSignal<string> = signal('');
-
-    /**
-     * The host of an SFTP server.
-     */
-    protected readonly host: WritableSignal<string> = signal('');
-
-    /**
-     * The port of an SFTP server, undefined for 22.
-     */
-    protected readonly port: WritableSignal<number | undefined> = signal(undefined);
-
-    /**
-     * The user logging in to an SFTP server.
-     */
-    protected readonly username: WritableSignal<string> = signal('');
-
-    /**
-     * The fingerprint of the host key of an SFTP server.
-     */
-    protected readonly hostKeyFingerprint: WritableSignal<string> = signal('');
-
-    /**
-     * The folder on an SFTP server.
-     */
-    protected readonly path: WritableSignal<string> = signal('');
-
-    /**
-     * What an SFTP server is logged in to with.
-     */
-    protected readonly login: WritableSignal<SftpLoginChoice | undefined> = signal('password');
-
-    /**
-     * The password of an SFTP server, never filled in by the view.
-     */
-    protected readonly password: WritableSignal<string> = signal('');
-
-    /**
-     * The private key of an SFTP server, never filled in by the view.
-     */
-    protected readonly privateKey: WritableSignal<string> = signal('');
-
-    /**
-     * The passphrase of the private key, never filled in by the view.
-     */
-    protected readonly passphrase: WritableSignal<string> = signal('');
-
-    /**
-     * The WebDAV connection a folder is reached through.
-     */
-    protected readonly connectionId: WritableSignal<string | undefined> = signal(undefined);
-
-    /**
-     * The folder of a WebDAV server or a Nextcloud.
-     */
-    protected readonly folder: WritableSignal<string> = signal('');
-
-    /**
-     * The users the folder of a Nextcloud is shared with.
-     */
-    protected readonly sharedWithUsers: WritableSignal<string[]> = signal([]);
-
-    /**
-     * The groups the folder of a Nextcloud is shared with.
-     */
-    protected readonly sharedWithGroups: WritableSignal<string[]> = signal([]);
-
-    /**
-     * Takes the id of a user or a group the user typed.
-     */
-    protected readonly toId: InputChipsCustomValue<string> = text => text.trim() === '' ? undefined : text.trim();
-
-    /**
-     * Where the requests name a bucket, to choose from.
-     */
-    protected readonly addressingStyleOptions: InputOption<S3AddressingStyle>[] = S3_ADDRESSING_STYLES
-        .map(style => ({ label: this.labels.addressingStyles[style], value: style }));
 
     /**
      * Whether the form waits for the api, which tests the transport first.
@@ -360,7 +166,7 @@ export class TenantTransportsComponent {
     /**
      * The connections of the tenant, none for a user who may not list them: the list then shows a connection by its id.
      */
-    private readonly connections: Signal<TenantWebDavConnectionModel[]> = computed(() => {
+    protected readonly connections: Signal<TenantWebDavConnectionModel[]> = computed(() => {
         return this.connectionsResource.hasValue() ? this.connectionsResource.value() ?? [] : [];
     });
 
@@ -372,7 +178,9 @@ export class TenantTransportsComponent {
     /**
      * Whether the transports couldn't be loaded.
      */
-    protected readonly loadingFailed: Signal<boolean> = computed(() => this.transports.error() != undefined || this.offeredKinds.error() != undefined);
+    protected readonly loadingFailed: Signal<boolean> = computed(() => {
+        return this.transports.error() != undefined || this.offeredKinds.error() != undefined;
+    });
 
     /**
      * The kinds a transport can be added of: those the api offers that the view knows, and a folder of a WebDAV server or
@@ -381,7 +189,8 @@ export class TenantTransportsComponent {
     protected readonly kindOptions: Signal<InputOption<string>[]> = computed(() => {
         const offered: TenantBackupTransportKindModel[] = this.offeredKinds.hasValue() ? this.offeredKinds.value() ?? [] : [];
         return offered
-            .filter(kind => kind.name in KNOWN_KINDS && (KNOWN_KINDS[kind.name] == undefined || this.webDavConfig.baseUrl != undefined))
+            .filter(kind => TenantTransportsUtilities.isKnownKind(kind.name)
+                && (TenantTransportsUtilities.findConnectionKind(kind.name) == undefined || this.webDavConfig.baseUrl != undefined))
             .map(kind => ({ label: this.resolveKindLabel(kind.name), value: kind.name }));
     });
 
@@ -394,59 +203,6 @@ export class TenantTransportsComponent {
      * Whether the form adding a transport shows.
      */
     protected readonly adding: Signal<boolean> = computed(() => this.form()?.kind === 'add');
-
-    /**
-     * Whether the form that shows changes a transport, whose secret is then kept unless the user sets a new one.
-     */
-    protected readonly isEditing: Signal<boolean> = computed(() => this.form()?.kind === 'edit');
-
-    /**
-     * The kind of the transport of the form.
-     */
-    protected readonly formKind: Signal<string | undefined> = computed(() => {
-        const form: TransportForm | undefined = this.form();
-        return form?.kind === 'edit' ? form.transport.kind : this.kind();
-    });
-
-    /**
-     * Whether the view knows the fields of the kind of the form.
-     */
-    protected readonly isKnownKind: Signal<boolean> = computed(() => {
-        const kind: string | undefined = this.formKind();
-        return kind != undefined && kind in KNOWN_KINDS;
-    });
-
-    /**
-     * The ways an SFTP server can be logged in to, and in the form changing one, keeping the login it has.
-     */
-    protected readonly loginOptions: Signal<InputOption<SftpLoginChoice>[]> = computed(() => {
-        const logins: InputOption<SftpLoginChoice>[] = [
-            { label: this.labels.logins.password, value: 'password' },
-            { label: this.labels.logins.privateKey, value: 'privateKey' }
-        ];
-        return this.isEditing() ? [{ label: this.labels.keepLogin, value: 'keep' }, ...logins] : logins;
-    });
-
-    /**
-     * The connections of the server the kind of the form reaches its folder through.
-     */
-    protected readonly connectionOptions: Signal<InputOption<string>[]> = computed(() => {
-        const kind: string | undefined = this.formKind();
-        const server: WebDavConnectionKind | undefined = kind == undefined ? undefined : KNOWN_KINDS[kind];
-        return this.connections()
-            .filter(connection => connection.kind === server)
-            .map(connection => ({ label: connection.name, value: connection.id }));
-    });
-
-    /**
-     * The hint of the connection, which says when there is none to choose.
-     */
-    protected readonly connectionHint: Signal<string> = computed(() => {
-        if (!this.connectionOptions().length) {
-            return this.labels.noConnections;
-        }
-        return this.formKind() === ZIBRI_BACKUP_TRANSPORT_KINDS.NEXTCLOUD ? this.labels.nextcloudConnectionHint : this.labels.connectionHint;
-    });
 
     /**
      * The transports as they show, by name.
@@ -477,21 +233,21 @@ export class TenantTransportsComponent {
             this.closeForm();
             return;
         }
-        this.open({ kind: 'add' }, undefined, event);
+        this.open({ kind: 'add' }, event);
     }
 
     /**
      * Shows the form changing a transport, filled with its name and settings, or hides it.
-     * @param transport - The transport.
-     * @param event - The click on the button that toggles it.
+     * @param click - The click on the button that toggles it, with its transport.
      */
-    protected toggleEdit(transport: TenantBackupTransportModel, event: Event): void {
+    protected toggleEdit(click: TransportClick): void {
+        const { transport, event } = click;
         const form: TransportForm | undefined = this.form();
         if (form?.kind === 'edit' && form.transport.id === transport.id) {
             this.closeForm();
             return;
         }
-        this.open({ kind: 'edit', transport, initialSettings: undefined }, transport, event);
+        this.open({ kind: 'edit', transport }, event);
     }
 
     /**
@@ -500,54 +256,40 @@ export class TenantTransportsComponent {
     protected closeForm(): void {
         this.form.set(undefined);
         this.formError.set([]);
-        this.clearSecrets();
         const opener: HTMLElement | undefined = this.opener;
         this.focusAfterRender(() => opener);
     }
 
     /**
      * Adds the transport of the form, which the api tests first.
+     * @param transport - The transport of the form.
      */
-    protected async add(): Promise<void> {
-        const kind: string | undefined = this.kind();
-        const settings: Record<string, unknown> | undefined = kind == undefined ? undefined : this.resolveSettings(kind);
-        const secret: Record<string, unknown> | undefined = kind == undefined ? undefined : this.resolveSecret(kind);
-        // the select is required, so the form submits only once a kind the view knows is chosen
-        if (kind == undefined || settings == undefined || secret == undefined) {
-            return;
-        }
+    protected async add(transport: NewTenantBackupTransportModel): Promise<void> {
         await this.send(async () => {
-            const created: TenantBackupTransportModel = await this.transportsService.createTransport({ name: this.name().trim(), kind, settings, secret });
+            const created: TenantBackupTransportModel = await this.transportsService.createTransport(transport);
             this.transports.update(transports => this.sorted([...transports ?? [], created]));
             return this.labels.added(created.name);
         });
     }
 
     /**
-     * Saves what of the form differs from the transport: its name, its settings when one of them changed, and a new
-     * secret when the user set one. Changed settings and a new secret are tested by the api.
+     * Saves what of the form differs from the transport. Changed settings and a new secret are tested by the api.
+     * @param change - What of the form differs from the transport, empty for nothing.
      */
-    protected async save(): Promise<void> {
+    protected async save(change: TenantBackupTransportChangeModel): Promise<void> {
         const form: TransportForm | undefined = this.form();
         if (form?.kind !== 'edit') {
             return;
         }
-        const { transport } = form;
-        const name: string = this.name().trim();
-        const settings: Record<string, unknown> | undefined = this.resolveSettings(transport.kind);
-        const secret: Record<string, unknown> | undefined = this.resolveSecret(transport.kind);
-        const change: TenantBackupTransportChangeModel = {
-            ...name === transport.name ? {} : { name },
-            ...settings == undefined || JSON.stringify(settings) === form.initialSettings ? {} : { settings },
-            ...secret == undefined ? {} : { secret }
-        };
         if (!Object.keys(change).length) {
             this.closeForm();
             return;
         }
         await this.send(async () => {
-            const saved: TenantBackupTransportModel = await this.transportsService.updateTransport(transport.id, change);
-            this.transports.update(transports => this.sorted((transports ?? []).map(candidate => candidate.id === saved.id ? saved : candidate)));
+            const saved: TenantBackupTransportModel = await this.transportsService.updateTransport(form.transport.id, change);
+            this.transports.update(transports => this.sorted(
+                (transports ?? []).map(candidate => candidate.id === saved.id ? saved : candidate)
+            ));
             return this.labels.saved(saved.name);
         });
     }
@@ -586,37 +328,13 @@ export class TenantTransportsComponent {
         this.focusAfterRender(() => this.addButton()?.nativeElement ?? this.element.querySelector<HTMLElement>('li button') ?? undefined);
     }
 
-    private open(form: TransportForm, transport: TenantBackupTransportModel | undefined, event: Event): void {
+    // every form starts anew, empty or filled with the transport it changes, as it shows
+    private open(form: TransportForm, event: Event): void {
         // Safari doesn't focus a button that is clicked, so it is the target of the click rather than the active element
         this.opener = event.currentTarget instanceof HTMLElement ? event.currentTarget : undefined;
-        const settings: Record<string, unknown> = transport?.settings ?? {};
-        this.name.set(transport?.name ?? '');
-        this.kind.set(undefined);
-        this.endpoint.set(this.readString(settings, 'endpoint'));
-        this.bucket.set(this.readString(settings, 'bucket'));
-        this.region.set(this.readString(settings, 'region'));
-        this.accessKeyId.set(this.readString(settings, 'accessKeyId'));
-        this.prefix.set(this.readString(settings, 'prefix'));
-        this.addressingStyle.set(S3_ADDRESSING_STYLES.find(style => style === settings['addressingStyle']) ?? 'virtual-hosted');
-        this.host.set(this.readString(settings, 'host'));
-        const port: unknown = settings['port'];
-        this.port.set(typeof port === 'number' ? port : undefined);
-        this.username.set(this.readString(settings, 'username'));
-        this.hostKeyFingerprint.set(this.readString(settings, 'hostKeyFingerprint'));
-        this.path.set(this.readString(settings, 'path'));
-        this.login.set(transport == undefined ? 'password' : 'keep');
-        const connectionId: string = this.readString(settings, 'connectionId');
-        this.connectionId.set(connectionId === '' ? undefined : connectionId);
-        this.folder.set(this.readString(settings, 'folder'));
-        this.sharedWithUsers.set(this.readStrings(settings, 'sharedWithUsers'));
-        this.sharedWithGroups.set(this.readStrings(settings, 'sharedWithGroups'));
-        this.clearSecrets();
         this.formError.set([]);
         this.error.set([]);
-        // the settings as the form holds them, which a save compares against, so a setting the form leaves as it is
-        // isn't sent and tested again
-        const initial: Record<string, unknown> | undefined = transport == undefined ? undefined : this.resolveSettings(transport.kind);
-        this.form.set(form.kind === 'edit' ? { ...form, initialSettings: initial == undefined ? undefined : JSON.stringify(initial) } : form);
+        this.form.set(form);
         // only one form shows at a time
         this.focusAfterRender(() => this.element.querySelector<HTMLElement>('form input, form select') ?? undefined);
     }
@@ -645,98 +363,6 @@ export class TenantTransportsComponent {
     }
 
     /**
-     * Resolves the settings of the form for a kind the view knows.
-     * @param kind - The kind.
-     * @returns The settings, or undefined for a kind the view doesn't know.
-     */
-    private resolveSettings(kind: string): Record<string, unknown> | undefined {
-        switch (kind) {
-            case ZIBRI_BACKUP_TRANSPORT_KINDS.S3: {
-                const settings: TenantS3TransportSettingsModel = {
-                    endpoint: this.endpoint().trim(),
-                    bucket: this.bucket().trim(),
-                    region: this.region().trim(),
-                    accessKeyId: this.accessKeyId().trim(),
-                    prefix: this.prefix().trim() === '' ? null : this.prefix().trim(),
-                    addressingStyle: this.addressingStyle() ?? 'virtual-hosted'
-                };
-                return settings;
-            }
-            case ZIBRI_BACKUP_TRANSPORT_KINDS.SFTP: {
-                const settings: TenantSftpTransportSettingsModel = {
-                    host: this.host().trim(),
-                    port: this.port() ?? null,
-                    username: this.username().trim(),
-                    hostKeyFingerprint: this.hostKeyFingerprint().trim(),
-                    path: this.path().trim()
-                };
-                return settings;
-            }
-            case ZIBRI_BACKUP_TRANSPORT_KINDS.WEB_DAV: {
-                const settings: TenantWebDavTransportSettingsModel = { connectionId: this.connectionId() ?? '', folder: this.folder().trim() };
-                return settings;
-            }
-            case ZIBRI_BACKUP_TRANSPORT_KINDS.NEXTCLOUD: {
-                const settings: TenantNextcloudTransportSettingsModel = {
-                    connectionId: this.connectionId() ?? '',
-                    folder: this.folder().trim(),
-                    sharedWithUsers: this.sharedWithUsers(),
-                    sharedWithGroups: this.sharedWithGroups()
-                };
-                return settings;
-            }
-            default: {
-                return undefined;
-            }
-        }
-    }
-
-    /**
-     * Resolves the secret of the form for a kind the view knows: all of it when a transport is added, and in the form
-     * changing one only what the user set, as the api never answers the secret it has.
-     * @param kind - The kind.
-     * @returns The secret, or undefined to keep the one the transport has.
-     */
-    private resolveSecret(kind: string): Record<string, unknown> | undefined {
-        const editing: boolean = this.isEditing();
-        switch (kind) {
-            case ZIBRI_BACKUP_TRANSPORT_KINDS.S3: {
-                return editing && this.secretAccessKey() === '' ? undefined : { secretAccessKey: this.secretAccessKey() };
-            }
-            case ZIBRI_BACKUP_TRANSPORT_KINDS.SFTP: {
-                return this.resolveSftpSecret();
-            }
-            // the password is the one of the connection
-            case ZIBRI_BACKUP_TRANSPORT_KINDS.WEB_DAV:
-            case ZIBRI_BACKUP_TRANSPORT_KINDS.NEXTCLOUD: {
-                return editing ? undefined : {};
-            }
-            default: {
-                return undefined;
-            }
-        }
-    }
-
-    /**
-     * Resolves the secret of an SFTP server of the form: a password, or a private key with its passphrase if it has one.
-     * @returns The secret, or undefined to keep the login the server has.
-     */
-    private resolveSftpSecret(): TenantSftpTransportSecretModel | undefined {
-        switch (this.login()) {
-            case 'password': {
-                return { password: this.password() };
-            }
-            case 'privateKey': {
-                return this.passphrase() === '' ? { privateKey: this.privateKey() } : { privateKey: this.privateKey(), passphrase: this.passphrase() };
-            }
-            case 'keep':
-            case undefined: {
-                return undefined;
-            }
-        }
-    }
-
-    /**
      * Resolves the settings of a transport in words: those of the kinds the view knows each with its label, and those of
      * another kind as they are.
      * @param transport - The transport.
@@ -746,67 +372,64 @@ export class TenantTransportsComponent {
         const { settings } = transport;
         switch (transport.kind) {
             case ZIBRI_BACKUP_TRANSPORT_KINDS.S3: {
-                const style: S3AddressingStyle | undefined = S3_ADDRESSING_STYLES.find(candidate => candidate === settings['addressingStyle']);
+                const addressingStyle: unknown = settings['addressingStyle'];
+                const style: S3AddressingStyle | undefined = S3_ADDRESSING_STYLES.find(candidate => candidate === addressingStyle);
+                const prefix: string = TenantTransportsUtilities.getString(settings, 'prefix');
                 return [
-                    { label: this.labels.endpoint, value: this.readString(settings, 'endpoint') },
-                    { label: this.labels.bucket, value: this.readString(settings, 'bucket') },
-                    { label: this.labels.region, value: this.readString(settings, 'region') },
-                    { label: this.labels.prefix, value: this.readString(settings, 'prefix') || this.labels.topOfBucket },
+                    { label: this.labels.endpoint, value: TenantTransportsUtilities.getString(settings, 'endpoint') },
+                    { label: this.labels.bucket, value: TenantTransportsUtilities.getString(settings, 'bucket') },
+                    { label: this.labels.region, value: TenantTransportsUtilities.getString(settings, 'region') },
+                    { label: this.labels.prefix, value: prefix || this.labels.topOfBucket },
                     { label: this.labels.addressingStyle, value: style == undefined ? '' : this.labels.addressingStyles[style] },
-                    { label: this.labels.accessKeyId, value: this.readString(settings, 'accessKeyId') }
+                    { label: this.labels.accessKeyId, value: TenantTransportsUtilities.getString(settings, 'accessKeyId') }
                 ];
             }
             case ZIBRI_BACKUP_TRANSPORT_KINDS.SFTP: {
                 const port: unknown = settings['port'];
                 return [
-                    { label: this.labels.host, value: this.readString(settings, 'host') },
+                    { label: this.labels.host, value: TenantTransportsUtilities.getString(settings, 'host') },
                     { label: this.labels.port, value: typeof port === 'number' ? String(port) : this.labels.defaultPort },
-                    { label: this.labels.username, value: this.readString(settings, 'username') },
-                    { label: this.labels.path, value: this.readString(settings, 'path') },
-                    { label: this.labels.hostKeyFingerprint, value: this.readString(settings, 'hostKeyFingerprint') }
+                    { label: this.labels.username, value: TenantTransportsUtilities.getString(settings, 'username') },
+                    { label: this.labels.path, value: TenantTransportsUtilities.getString(settings, 'path') },
+                    { label: this.labels.hostKeyFingerprint, value: TenantTransportsUtilities.getString(settings, 'hostKeyFingerprint') }
                 ];
             }
             case ZIBRI_BACKUP_TRANSPORT_KINDS.WEB_DAV:
             case ZIBRI_BACKUP_TRANSPORT_KINDS.NEXTCLOUD: {
-                const connectionId: string = this.readString(settings, 'connectionId');
-                const details: TransportDetail[] = [
-                    { label: this.labels.connection, value: this.connections().find(connection => connection.id === connectionId)?.name ?? connectionId },
-                    { label: this.labels.folder, value: this.readString(settings, 'folder') || this.labels.folderOfConnection }
-                ];
-                if (transport.kind === ZIBRI_BACKUP_TRANSPORT_KINDS.WEB_DAV) {
-                    return details;
-                }
-                return [
-                    ...details,
-                    { label: this.labels.sharedWithUsers, value: this.readStrings(settings, 'sharedWithUsers').join(', ') || this.labels.nobody },
-                    { label: this.labels.sharedWithGroups, value: this.readStrings(settings, 'sharedWithGroups').join(', ') || this.labels.nobody }
-                ];
+                return this.resolveFolderDetails(transport);
             }
             default: {
-                return Object.entries(settings).map(([label, value]) => ({ label, value: typeof value === 'string' ? value : JSON.stringify(value) }));
+                return Object.entries(settings).map(([label, value]) => ({
+                    label,
+                    value: typeof value === 'string' ? value : JSON.stringify(value)
+                }));
             }
         }
     }
 
+    // the connection and the folder of a WebDAV server or a Nextcloud, and who the folder of a Nextcloud is shared with
+    private resolveFolderDetails(transport: TenantBackupTransportModel): TransportDetail[] {
+        const { settings } = transport;
+        const connectionId: string = TenantTransportsUtilities.getString(settings, 'connectionId');
+        const connection: TenantWebDavConnectionModel | undefined = this.connections().find(candidate => candidate.id === connectionId);
+        const details: TransportDetail[] = [
+            { label: this.labels.connection, value: connection?.name ?? connectionId },
+            { label: this.labels.folder, value: TenantTransportsUtilities.getString(settings, 'folder') || this.labels.folderOfConnection }
+        ];
+        if (transport.kind === ZIBRI_BACKUP_TRANSPORT_KINDS.WEB_DAV) {
+            return details;
+        }
+        const users: string = TenantTransportsUtilities.getStrings(settings, 'sharedWithUsers').join(', ');
+        const groups: string = TenantTransportsUtilities.getStrings(settings, 'sharedWithGroups').join(', ');
+        return [
+            ...details,
+            { label: this.labels.sharedWithUsers, value: users || this.labels.nobody },
+            { label: this.labels.sharedWithGroups, value: groups || this.labels.nobody }
+        ];
+    }
+
     private resolveKindLabel(kind: string): string {
         return this.labels.kinds[kind] ?? kind;
-    }
-
-    private readString(settings: Record<string, unknown>, key: string): string {
-        const value: unknown = settings[key];
-        return typeof value === 'string' ? value : '';
-    }
-
-    private readStrings(settings: Record<string, unknown>, key: string): string[] {
-        const value: unknown = settings[key];
-        return Array.isArray(value) ? value.filter(item => typeof item === 'string') : [];
-    }
-
-    private clearSecrets(): void {
-        this.secretAccessKey.set('');
-        this.password.set('');
-        this.privateKey.set('');
-        this.passphrase.set('');
     }
 
     private sorted(transports: TenantBackupTransportModel[]): TenantBackupTransportModel[] {

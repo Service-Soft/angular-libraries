@@ -11,17 +11,20 @@ import { ChangeSet, ProjectUserModel } from 'zibri-contract';
 export class TaskChangeSetService extends ChangeSetService {
     private readonly systemLabel: string = inject(PROJECTS_CONFIG).labels.task.system;
 
-    private setUsersOnce: (users: ProjectUserModel[]) => void = () => undefined;
+    // set by the promise of the users below, which takes only the first users it resolves with
+    private resolveUsers: ((users: ProjectUserModel[]) => void) | undefined;
 
     // the history may resolve a name before the users loaded, and waits for them then
-    private readonly users: Promise<ProjectUserModel[]> = new Promise(resolve => this.setUsersOnce = resolve);
+    private readonly users: Promise<ProjectUserModel[]> = new Promise(resolve => {
+        this.resolveUsers = resolve;
+    });
 
     /**
      * Sets the users whose names the history shows. Only the first call counts.
      * @param users - The users who see the project.
      */
     setUsers(users: ProjectUserModel[]): void {
-        this.setUsersOnce(users);
+        this.resolveUsers?.(users);
     }
 
     /**
@@ -31,10 +34,7 @@ export class TaskChangeSetService extends ChangeSetService {
      */
     override async resolveCreatedByName(changeSet: ChangeSet): Promise<string> {
         const userId: string | null | undefined = changeSet.createdBy;
-        if (userId == undefined) {
-            return this.systemLabel;
-        }
-        return (await this.users).find(user => user.id === userId)?.name ?? userId;
+        return userId == undefined ? this.systemLabel : (await this.users).find(user => user.id === userId)?.name ?? userId;
     }
 
     /**

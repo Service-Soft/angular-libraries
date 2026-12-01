@@ -8,9 +8,11 @@
                     <ui-heading class="grow font-heading text-label-lg font-semibold wrap-break-word" [id]="entry.headingId" [level]="headingLevel()">
                         {{ entry.column.label }}
                     </ui-heading>
-                    @if (columnHeader(); as header) {
-                        <ng-container [ngTemplateOutlet]="header" [ngTemplateOutletContext]="{ $implicit: entry.column, index: columnIndex, count: columnCount }" />
-                    }
+                    <!-- renders nothing without a header -->
+                    <ng-container
+                        [ngTemplateOutlet]="columnHeader() ?? null"
+                        [ngTemplateOutletContext]="{ $implicit: entry.column, index: columnIndex, count: columnCount }"
+                    />
                 </div>
                 <!-- an empty column keeps a height to drop a card into -->
                 <ul
@@ -26,7 +28,8 @@
                         <li
                             class="
                                 flex items-start gap-1 rounded-card border border-outline-variant bg-surface p-2 text-on-surface shadow-1
-                                [&.cdk-drag-placeholder]:border-dashed [&.cdk-drag-placeholder]:border-outline [&.cdk-drag-placeholder]:shadow-none
+                                [&.cdk-drag-placeholder]:border-dashed [&.cdk-drag-placeholder]:border-outline
+                                [&.cdk-drag-placeholder]:shadow-none
                                 [&.cdk-drag-placeholder>*]:invisible
                             "
                             cdkDrag

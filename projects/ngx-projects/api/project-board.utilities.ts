@@ -41,7 +41,7 @@ export abstract class ProjectBoardUtilities {
                 // the tasks that were a part of it are a part of nothing from then on, as the api keeps them
                 const tasks: TaskModel[] = board.tasks
                     .filter(task => task.id !== message.taskId)
-                    .map(task => task.parentTaskId === message.taskId ? { ...task, parentTaskId: null } : task);
+                    .map(task => task.parentTaskId === message.taskId ? { ...task, parentTaskId: undefined } : task);
                 return { ...board, tasks };
             }
             case 'column-created':

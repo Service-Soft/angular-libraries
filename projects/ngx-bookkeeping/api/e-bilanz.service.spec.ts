@@ -2,8 +2,7 @@ import { HttpErrorResponse, HttpRequest, provideHttpClient } from '@angular/comm
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingUtilities } from 'testing/http';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import {
-    EBilanzAccountingStandard,
+import { EBilanzAccountingStandard,
     EBilanzAccountMappingModel,
     EBilanzCertificateSettingsModel,
     EBilanzFilingKind,
@@ -12,8 +11,7 @@ import {
     EBilanzPreparationInputModel,
     EBilanzPreviewModel,
     EBilanzStateModel,
-    EBilanzTransmissionStatus
-} from 'zibri-contract';
+    EBilanzTransmissionStatus } from 'zibri-contract';
 
 import { BookkeepingTestingUtilities } from '../fixtures/bookkeeping-testing.utilities';
 import { ACCOUNT_IDS, FISCAL_YEAR_IDS } from '../fixtures/bookkeeping.fixtures';
@@ -68,6 +66,7 @@ describe('EBilanzService', () => {
         const state: EBilanzStateModel = await service.resolveState(FISCAL_YEAR_IDS.year2025);
 
         expect(getLastRoute()).toBe(`GET ${FISCAL_YEAR_URL}`);
+        // eslint-disable-next-line unicorn/no-null -- the api answers null for an E-Bilanz that was never prepared
         expect(state).toMatchObject({ fiscalYearId: FISCAL_YEAR_IDS.year2025, preparationId: null, filed: false, exporters: [XBRL_EXPORTER] });
     });
 
@@ -98,6 +97,7 @@ describe('EBilanzService', () => {
 
         const mapping: EBilanzAccountMappingModel = await service.updateAccountMapping(ACCOUNT_IDS.transit, { position: TRANSIT_POSITION });
         expect(getLastRoute()).toBe(`PUT ${E_BILANZ_BASE_URL}/account-mappings/${ACCOUNT_IDS.transit}`);
+        // eslint-disable-next-line unicorn/no-null -- the api answers null for a mapping without a credit position
         expect(mapping).toMatchObject({ accountId: ACCOUNT_IDS.transit, position: TRANSIT_POSITION, creditPosition: null });
 
         const preparation: EBilanzFilingModel = await service.prepare(FISCAL_YEAR_IDS.year2025, INPUT);
@@ -183,7 +183,7 @@ describe('EBilanzService', () => {
 
         await expect(service.transmitTest(FISCAL_YEAR_IDS.year2025)).rejects.toMatchObject({
             status: 409,
-            error: { message: expect.stringContaining('No transmitter is registered') }
+            error: { message: expect.stringContaining('No transmitter is registered') as string }
         });
     });
 
@@ -291,6 +291,7 @@ describe('EBilanzService', () => {
 
     test('loads the settings of the certificate, and uploads the certificate with its PIN as a multipart body', async () => {
         const service: EBilanzService = setup({ transmitter: 'no-certificate' });
+        // eslint-disable-next-line unicorn/no-null -- the api answers null while no certificate is uploaded
         expect(await service.resolveCertificateSettings()).toEqual({ certificateUploadedAt: null, certificateUploadedBy: null });
         expect(getLastRoute()).toBe(`GET ${E_BILANZ_BASE_URL}/settings`);
 

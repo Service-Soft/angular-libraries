@@ -73,10 +73,9 @@ export abstract class BookkeepingViewDirective {
     protected readonly fiscalYearId: WritableSignal<string | undefined> = linkedSignal<FiscalYearModel[], string | undefined>({
         source: () => this.getFiscalYears(),
         computation: (fiscalYears, previous) => {
-            if (previous?.value != undefined && fiscalYears.some(fiscalYear => fiscalYear.id === previous.value)) {
-                return previous.value;
-            }
-            return BookkeepingFiscalYearUtilities.findFiscalYearOf(fiscalYears, BookkeepingDayUtilities.resolveToday())?.id;
+            return previous?.value != undefined && fiscalYears.some(fiscalYear => fiscalYear.id === previous.value)
+                ? previous.value
+                : BookkeepingFiscalYearUtilities.findFiscalYearOf(fiscalYears, BookkeepingDayUtilities.resolveToday())?.id;
         }
     });
 

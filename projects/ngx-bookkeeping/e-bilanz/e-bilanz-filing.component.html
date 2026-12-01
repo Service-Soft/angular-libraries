@@ -18,9 +18,7 @@
                         {{ labels.transmission }}
                     </button>
                 </div>
-                @if (transmitAction().reason; as reason) {
-                    <p class="text-body-sm text-on-surface-variant" [id]="transmitAction().reasonId">{{ reason }}</p>
-                }
+                <ngx-e-bilanz-action-reason [action]="transmitAction()" />
             </div>
         </section>
     }
@@ -28,30 +26,12 @@
         <section class="grid content-start gap-3 rounded-card border border-outline-variant p-4">
             <ui-heading class="font-heading text-label-lg font-semibold" [level]="headingLevel()">{{ labels.manualHeading }}</ui-heading>
             @if (canPrepare()) {
-                <div class="grid gap-1">
-                    <div class="flex flex-wrap gap-2">
-                        @for (view of exporters(); track view.exporter.name) {
-                            <button
-                                ui-button
-                                type="button"
-                                variant="outlined"
-                                [disabled]="exportAction().disabled"
-                                [attr.aria-describedby]="exportAction().reason ? exportAction().reasonId : null"
-                                (click)="downloadExport(view.exporter)"
-                            >
-                                {{ view.label }}
-                            </button>
-                        } @empty {
-                            <button ui-button type="button" variant="outlined" disabled [attr.aria-describedby]="exportAction().reasonId">{{ labels.download }}</button>
-                        }
-                    </div>
-                    @if (exportAction().reason; as reason) {
-                        <p class="text-body-sm text-on-surface-variant" [id]="exportAction().reasonId">{{ reason }}</p>
-                    }
-                    @if (downloadFailed()) {
-                        <p class="text-body text-error" role="alert">{{ commonLabels.downloadFailed }}</p>
-                    }
-                </div>
+                <ngx-e-bilanz-downloads
+                    [exporters]="exporters()"
+                    [action]="exportAction()"
+                    [failed]="downloadFailed()"
+                    (chosen)="downloadExport($event)"
+                />
             }
             @if (canTransmit()) {
                 <div class="grid gap-1">
@@ -67,9 +47,7 @@
                             {{ labels.manualFiling }}
                         </button>
                     </div>
-                    @if (manualFilingAction().reason; as reason) {
-                        <p class="text-body-sm text-on-surface-variant" [id]="manualFilingAction().reasonId">{{ reason }}</p>
-                    }
+                    <ngx-e-bilanz-action-reason [action]="manualFilingAction()" />
                 </div>
             }
         </section>

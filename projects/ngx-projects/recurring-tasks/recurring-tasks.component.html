@@ -5,15 +5,7 @@
             <button ui-button type="button" (click)="openForm()">{{ labels.create }}</button>
         }
     </div>
-    @if (loadingFailed()) {
-        <p class="text-body text-error" role="alert">{{ commonLabels.loadingFailed }}</p>
-    }
-    @if (error(); as message) {
-        <div role="alert">
-            <!-- the paragraphs of the message, one per line -->
-            <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
-        </div>
-    }
+    <ngx-projects-alerts [loadingFailed]="loadingFailed()" [error]="error()" />
 
     @if (formOpen()) {
         <section class="grid gap-3 rounded-card border border-outline-variant p-4">
@@ -34,11 +26,7 @@
                 @if (unit() === 'week') {
                     <fieldset class="grid gap-1 sm:col-span-2">
                         <legend class="mb-1 text-label text-on-surface">{{ labels.weekdays }}</legend>
-                        <div class="flex flex-wrap gap-x-4 gap-y-1">
-                            @for (option of weekdayOptions; track option.weekday) {
-                                <ui-input-boolean [label]="option.label" [value]="isWeekday(option.weekday)" (valueChange)="setWeekday(option.weekday, $event)" />
-                            }
-                        </div>
+                        <ngx-project-weekdays [(value)]="weekdays" />
                     </fieldset>
                 }
                 @if (unit() === 'year') {
@@ -80,33 +68,14 @@
         </section>
     }
 
-    @if (rows().length) {
-        <ul class="divide-y divide-outline-variant rounded-table border border-outline-variant">
-            @for (row of rows(); track row.recurringTask.id) {
-                <li class="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3">
-                    <div class="grid min-w-48 grow gap-1">
-                        <span class="flex flex-wrap items-center gap-2">
-                            <span class="text-body font-semibold wrap-break-word">{{ row.recurringTask.title }}</span>
-                            @if (row.paused) {
-                                <ui-badge size="sm" variant="tinted">{{ labels.paused }}</ui-badge>
-                            }
-                        </span>
-                        <span class="text-body">{{ row.summary }}</span>
-                        <span class="text-body-sm text-on-surface-variant">{{ row.details }}</span>
-                    </div>
-                    @if (editable()) {
-                        <div class="flex flex-wrap gap-2">
-                            <button ui-button type="button" variant="text" size="sm" (click)="openForm(row.recurringTask)">{{ commonLabels.edit }}</button>
-                            <button ui-button type="button" variant="text" size="sm" (click)="togglePaused(row)">{{ row.paused ? labels.resume : labels.pause }}</button>
-                            <button ui-button type="button" variant="text" size="sm" color="error" (click)="delete(row)">{{ commonLabels.delete }}</button>
-                        </div>
-                    }
-                </li>
-            }
-        </ul>
-    } @else if (!isLoading() && !loadingFailed()) {
-        <p class="text-body text-on-surface-variant">{{ labels.noRecurringTasks }}</p>
-    }
+    <ngx-recurring-task-list
+        [rows]="rows()"
+        [loaded]="!isLoading() && !loadingFailed()"
+        [editable]="editable()"
+        (edit)="openForm($event)"
+        (togglePaused)="togglePaused($event)"
+        (remove)="delete($event)"
+    />
     <!-- always rendered, screen readers only announce changes of live regions that already exist -->
     <p class="sr-only" role="status">{{ announcement() }}</p>
 </div>

@@ -1,7 +1,12 @@
 import { Component, computed, effect, inject, input, InputSignal, Signal, signal, untracked, viewChild, WritableSignal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { faEllipsisVertical } from '@fortawesome/free-solid-svg-icons/faEllipsisVertical';
-import { ProjectBoardLabels, ProjectBoardService, ProjectBoardUtilities, ProjectDayUtilities, ProjectLabelColorUtilities, ProjectRoleUtilities, ProjectsViewDirective } from '@service-soft/ngx-projects/api';
+import { ProjectBoardLabels,
+    ProjectBoardService,
+    ProjectBoardUtilities,
+    ProjectDayUtilities,
+    ProjectLabelColorUtilities,
+    ProjectRoleUtilities,
+    ProjectsAlertsComponent,
+    ProjectsViewDirective } from '@service-soft/ngx-projects/api';
 import { BadgeComponent } from '@service-soft/ui/badge';
 import { BoardColumn, BoardComponent, BoardMove } from '@service-soft/ui/board';
 import { ButtonComponent } from '@service-soft/ui/button';
@@ -10,14 +15,13 @@ import { DialogComponent } from '@service-soft/ui/dialog';
 import { EmptyStateComponent } from '@service-soft/ui/empty-state';
 import { FormComponent } from '@service-soft/ui/form';
 import { HeadingComponent } from '@service-soft/ui/heading';
-import { IconComponent } from '@service-soft/ui/icon';
 import { InputBooleanComponent } from '@service-soft/ui/input-boolean';
 import { InputStringComponent } from '@service-soft/ui/input-string';
-import { LinkComponent } from '@service-soft/ui/link';
 import { LoadingDirective } from '@service-soft/ui/loading';
-import { MenuComponent, MenuItemComponent, MenuTriggerDirective } from '@service-soft/ui/menu';
 import { ProjectBoardModel, ProjectColumnModel, TaskModel, ZIBRI_PROJECTS_LIMITS } from 'zibri-contract';
 
+import { ProjectBoardColumnHeaderComponent } from './project-board-column-header.component';
+import { ProjectTaskCardComponent } from './project-task-card.component';
 import { TaskCardView } from './task-card-view.model';
 
 /**
@@ -40,15 +44,12 @@ import { TaskCardView } from './task-card-view.model';
         EmptyStateComponent,
         FormComponent,
         HeadingComponent,
-        IconComponent,
         InputBooleanComponent,
         InputStringComponent,
-        LinkComponent,
         LoadingDirective,
-        MenuComponent,
-        MenuItemComponent,
-        MenuTriggerDirective,
-        RouterLink
+        ProjectBoardColumnHeaderComponent,
+        ProjectsAlertsComponent,
+        ProjectTaskCardComponent
     ],
     providers: [ProjectBoardService],
     host: { class: 'block' }
@@ -70,11 +71,6 @@ export class ProjectBoardComponent extends ProjectsViewDirective {
     protected readonly labels: ProjectBoardLabels = this.config.labels.board;
 
     /**
-     * The icon of the menu of a column.
-     */
-    protected readonly menuIcon: typeof faEllipsisVertical = faEllipsisVertical;
-
-    /**
      * The longest name of a column and title of a task.
      */
     protected readonly limits: typeof ZIBRI_PROJECTS_LIMITS = ZIBRI_PROJECTS_LIMITS;
@@ -88,7 +84,9 @@ export class ProjectBoardComponent extends ProjectsViewDirective {
      * Whether the user changes the board: an editor of a project that isn't archived, by the role the api answers with
      * the board.
      */
-    protected readonly editable: Signal<boolean> = computed(() => ProjectRoleUtilities.mayEdit(this.board()?.access.role, this.board()?.project));
+    protected readonly editable: Signal<boolean> = computed(() => {
+        return ProjectRoleUtilities.mayEdit(this.board()?.access.role, this.board()?.project);
+    });
 
     /**
      * The name of the board, read by screen readers once it scrolls.
@@ -149,6 +147,18 @@ export class ProjectBoardComponent extends ProjectsViewDirective {
      */
     protected readonly announcement: WritableSignal<string> = signal('');
 
+    private readonly renameDialog: Signal<DialogComponent> = viewChild.required<DialogComponent>('renameDialog');
+
+    private renamedColumn: ProjectColumnModel | undefined;
+
+    constructor() {
+        super();
+        effect(() => {
+            const projectId: string = this.projectId();
+            untracked(() => void this.boardService.open(projectId));
+        });
+    }
+
     /**
      * Gets the key of a card.
      * @param card - The card.
@@ -163,18 +173,6 @@ export class ProjectBoardComponent extends ProjectsViewDirective {
      */
     protected readonly getCardTitle: (card: TaskCardView) => string = card => card.title;
 
-    private readonly renameDialog: Signal<DialogComponent> = viewChild.required<DialogComponent>('renameDialog');
-
-    private renamedColumn: ProjectColumnModel | undefined;
-
-    constructor() {
-        super();
-        effect(() => {
-            const projectId: string = this.projectId();
-            untracked(() => void this.boardService.open(projectId));
-        });
-    }
-
     /**
      * Moves a task where the user put it on the board, right away, and then in one request. A move the api refuses
      * says so, and the board loads again.
@@ -185,7 +183,8 @@ export class ProjectBoardComponent extends ProjectsViewDirective {
         this.error.set(undefined);
         this.boardService.update(board => ProjectBoardUtilities.moveTask(board, move.item.id, move.to, afterTaskId));
         try {
-            const task: TaskModel = await this.projectsService.moveTask(move.item.id, { columnId: move.to, afterTaskId: afterTaskId ?? null });
+            // without a task before it, it goes first
+            const task: TaskModel = await this.projectsService.moveTask(move.item.id, { columnId: move.to, afterTaskId });
             this.boardService.update(board => ProjectBoardUtilities.applyTask(board, task));
         }
         catch (error) {
@@ -290,7 +289,7 @@ export class ProjectBoardComponent extends ProjectsViewDirective {
         // back goes after the column two before it, or first; forward after the one after it
         const after: ProjectColumnModel | undefined = step === -1 ? columns[index - 2] : columns[index + 1];
         await this.change(async () => {
-            this.applyColumn(await this.projectsService.moveColumn(column.id, { afterColumnId: after?.id ?? null }));
+            this.applyColumn(await this.projectsService.moveColumn(column.id, { afterColumnId: after?.id }));
             return '';
         });
     }
@@ -302,7 +301,9 @@ export class ProjectBoardComponent extends ProjectsViewDirective {
     protected async deleteColumn(column: ProjectColumnModel): Promise<void> {
         await this.change(async projectId => {
             await this.projectsService.deleteColumn(column.id);
-            this.boardService.update(board => ProjectBoardUtilities.applyMessage(board, { type: 'column-deleted', projectId, columnId: column.id }));
+            this.boardService.update(board => {
+                return ProjectBoardUtilities.applyMessage(board, { type: 'column-deleted', projectId, columnId: column.id });
+            });
             return '';
         });
     }
@@ -320,7 +321,9 @@ export class ProjectBoardComponent extends ProjectsViewDirective {
     }
 
     private applyColumn(column: ProjectColumnModel): void {
-        this.boardService.update(board => ProjectBoardUtilities.applyMessage(board, { type: 'column-updated', projectId: board.project.id, column }));
+        this.boardService.update(board => {
+            return ProjectBoardUtilities.applyMessage(board, { type: 'column-updated', projectId: board.project.id, column });
+        });
     }
 
     private toCard(board: ProjectBoardModel, task: TaskModel, done: boolean, today: string): TaskCardView {

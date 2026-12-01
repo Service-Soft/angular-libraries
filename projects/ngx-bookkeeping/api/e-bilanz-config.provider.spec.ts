@@ -23,9 +23,7 @@ describe('provideEBilanzConfig', () => {
             providers: [provideEBilanzConfig({ baseUrl: '/api/e-bilanz', labels: { filing: { testTransmission: 'Probe senden' } } })]
         });
         const child: Injector = Injector.create({
-            providers: [
-                provideEBilanzConfig({ canTransmit: true, paths: { preview: 'vorschau' }, labels: { records: { records: 'Belege' } } })
-            ],
+            providers: [provideEBilanzConfig({ canTransmit: true, paths: { preview: 'vorschau' }, labels: { records: { records: 'Belege' } } })],
             parent: TestBed.inject(Injector)
         });
 

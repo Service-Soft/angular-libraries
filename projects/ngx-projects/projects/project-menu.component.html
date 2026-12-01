@@ -1,0 +1,25 @@
+@if (shown()) {
+    <button
+        ui-button
+        type="button"
+        variant="text"
+        size="sm"
+        iconOnly
+        [uiMenuTrigger]="menu"
+        [attr.aria-label]="commonLabels.actionsOf(node().project.name)"
+    >
+        <ui-icon [icon]="menuIcon" />
+    </button>
+    <ui-menu #menu>
+        @if (canAddBelow()) {
+            <ui-menu-item (click)="addBelow.emit(node().project)">{{ labels.addBelow }}</ui-menu-item>
+        }
+        @if (canManage()) {
+            @if (node().archived) {
+                <ui-menu-item (click)="unarchive.emit(node().project)">{{ labels.unarchive }}</ui-menu-item>
+            } @else {
+                <ui-menu-item (click)="archive.emit(node().project)">{{ labels.archive }}</ui-menu-item>
+            }
+        }
+    </ui-menu>
+}

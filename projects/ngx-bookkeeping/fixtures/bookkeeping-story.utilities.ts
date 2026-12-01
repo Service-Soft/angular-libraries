@@ -48,7 +48,8 @@ export abstract class BookkeepingStoryUtilities {
      */
     static async waitForElement<T extends Element>(root: ParentNode, selector: string, text?: string): Promise<T> {
         for (let attempt: number = 0; attempt < 250; attempt++) {
-            const found: T | undefined = [...root.querySelectorAll<T>(selector)].find(element => text == undefined || element.textContent.trim() === text);
+            const found: T | undefined = [...root.querySelectorAll<T>(selector)]
+                .find(element => text == undefined || element.textContent.trim() === text);
             if (found != undefined) {
                 return found;
             }

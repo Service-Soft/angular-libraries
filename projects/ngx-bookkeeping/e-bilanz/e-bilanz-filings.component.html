@@ -29,9 +29,8 @@
                     <tr>
                         <th class="px-3 py-2 text-start font-normal" scope="row">
                             {{ view.kind }}
-                            @if (view.correction) {
-                                <span class="block text-on-surface-variant wrap-break-word">{{ view.correction }}</span>
-                            }
+                            <!-- hidden while empty, for a record that corrects nothing -->
+                            <span class="block text-on-surface-variant wrap-break-word empty:hidden">{{ view.correction }}</span>
                         </th>
                         <td class="px-3 py-2">{{ view.recordedAt }}</td>
                         <td class="px-3 py-2 wrap-anywhere">{{ view.ticket }}</td>

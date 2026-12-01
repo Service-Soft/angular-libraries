@@ -189,7 +189,11 @@ export const TEXTS: TaskModel = {
 /**
  * The photos of the team, assigned to John and Grace.
  */
-export const PHOTOS: TaskModel = { ...createTask(IDS.photos, IDS.todo, 2, 'Replace the team photos'), assigneeIds: [IDS.john, IDS.grace], labelIds: [IDS.design] };
+export const PHOTOS: TaskModel = {
+    ...createTask(IDS.photos, IDS.todo, 2, 'Replace the team photos'),
+    assigneeIds: [IDS.john, IDS.grace],
+    labelIds: [IDS.design]
+};
 
 /**
  * The imprint, a part of the texts.
@@ -223,7 +227,14 @@ export const MEMBER_ACCESS: ProjectCallerAccessModel = { role: 'editor', fullAcc
 /**
  * The board of the website, as `GET /:projectId/board` answers it to a member.
  */
-export const BOARD: ProjectBoardModel = { project: WEBSITE, columns: COLUMNS, labels: LABELS, tasks: TASKS, users: USERS, access: MEMBER_ACCESS };
+export const BOARD: ProjectBoardModel = {
+    project: WEBSITE,
+    columns: COLUMNS,
+    labels: LABELS,
+    tasks: TASKS,
+    users: USERS,
+    access: MEMBER_ACCESS
+};
 
 /**
  * The texts with their change sets, as `GET /tasks/:taskId` answers them: created by Jane, then given its due date.
@@ -237,7 +248,15 @@ export const TEXTS_DETAILS: TaskModel = {
             type: ChangeSetType.CREATE,
             createdAt: '1794560400000000000',
             createdBy: IDS.jane,
-            changes: [{ id: 'b9000000-0000-4000-8000-000000000001', key: 'title', previousValue: null, newValue: TEXTS.title, changeSetId: 'b8000000-0000-4000-8000-000000000001' }],
+            changes: [
+                {
+                    id: 'b9000000-0000-4000-8000-000000000001',
+                    key: 'title',
+                    previousValue: null,
+                    newValue: TEXTS.title,
+                    changeSetId: 'b8000000-0000-4000-8000-000000000001'
+                }
+            ],
             changeSetEntityId: IDS.texts
         },
         {
@@ -246,7 +265,15 @@ export const TEXTS_DETAILS: TaskModel = {
             type: ChangeSetType.UPDATE,
             createdAt: '1794646800000000000',
             createdBy: IDS.john,
-            changes: [{ id: 'b9000000-0000-4000-8000-000000000002', key: 'dueOn', previousValue: null, newValue: TEXTS.dueOn, changeSetId: 'b8000000-0000-4000-8000-000000000002' }],
+            changes: [
+                {
+                    id: 'b9000000-0000-4000-8000-000000000002',
+                    key: 'dueOn',
+                    previousValue: null,
+                    newValue: TEXTS.dueOn,
+                    changeSetId: 'b8000000-0000-4000-8000-000000000002'
+                }
+            ],
             changeSetEntityId: IDS.texts
         }
     ]
@@ -281,7 +308,11 @@ export const ANSWER: TaskCommentModel = {
 /**
  * The comments of the texts, as `GET /tasks/:taskId/comments` answers them.
  */
-export const COMMENTS: TaskCommentPageModel = { items: [QUESTION, ANSWER], totalAmount: 2, users: SHARED_USERS.filter(user => user.id !== IDS.john) };
+export const COMMENTS: TaskCommentPageModel = {
+    items: [QUESTION, ANSWER],
+    totalAmount: 2,
+    users: SHARED_USERS.filter(user => user.id !== IDS.john)
+};
 
 /**
  * The share of the website with Grace, as a commenter.
@@ -326,9 +357,20 @@ function createRecurringTask(id: string, title: string, recurrence: RecurringTas
  * The recurring tasks of the website, by title.
  */
 export const RECURRING_TASKS: RecurringTaskModel[] = [
-    { ...createRecurringTask(IDS.backup, 'Back up the laptops', { every: 1, unit: 'week', weekdays: [5, 1] }), pausedAt: '2026-11-15T08:00:00.000Z' },
-    { ...createRecurringTask(IDS.filing, 'File the annual return', { every: 1, unit: 'year', month: 7, dayOfMonth: 31 }), leadTimeInDays: 30, nonWorkingDay: 'previous' },
-    createRecurringTask(IDS.report, 'Send the report to the customer', { every: 3, unit: 'month', dayOfMonth: -1, until: '2028-12-31T00:00:00.000Z' })
+    {
+        ...createRecurringTask(IDS.backup, 'Back up the laptops', { every: 1, unit: 'week', weekdays: [5, 1] }),
+        pausedAt: '2026-11-15T08:00:00.000Z'
+    },
+    {
+        ...createRecurringTask(IDS.filing, 'File the annual return', { every: 1, unit: 'year', month: 7, dayOfMonth: 31 }),
+        leadTimeInDays: 30,
+        nonWorkingDay: 'previous'
+    },
+    createRecurringTask(
+        IDS.report,
+        'Send the report to the customer',
+        { every: 3, unit: 'month', dayOfMonth: -1, until: '2028-12-31T00:00:00.000Z' }
+    )
 ];
 
 /**

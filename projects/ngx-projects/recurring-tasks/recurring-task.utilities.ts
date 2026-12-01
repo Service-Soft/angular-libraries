@@ -14,9 +14,10 @@ export abstract class RecurringTaskUtilities {
      * @returns The recurrence, like 'Every 2 weeks, on Monday and Friday'.
      */
     static resolveSummary(recurrence: TaskRecurrenceModel, labels: RecurringTasksLabels, locale: string): string {
-        const parts: string[] = [
-            recurrence.every === 1 ? labels.everyUnit[recurrence.unit] : labels.everyUnits[recurrence.unit](recurrence.every)
-        ];
+        const every: string = recurrence.every === 1
+            ? labels.everyUnit[recurrence.unit]
+            : labels.everyUnits[recurrence.unit](recurrence.every);
+        const parts: string[] = [every];
         if (recurrence.unit === 'week' && recurrence.weekdays?.length) {
             parts.push(labels.onWeekdays(ProjectDayUtilities.formatWeekdays(recurrence.weekdays, locale)));
         }

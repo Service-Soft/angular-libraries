@@ -28,3 +28,7 @@
 - The components import each Font Awesome icon from its own file, so a page only loads the icons it shows. Those files
   are CommonJS: add `@fortawesome/free-solid-svg-icons` to `allowedCommonJsDependencies` of your app to silence
   Angular's warning.
+
+### Fixes
+- The calendar of the date inputs opens on a month within `min` and `max` when there is no value, instead of on the
+  current month, where it offered nothing to choose when today is outside of them.

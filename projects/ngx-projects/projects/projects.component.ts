@@ -1,24 +1,21 @@
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, booleanAttribute, Component, computed, inject, Injector, input, InputSignalWithTransform, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { faEllipsisVertical } from '@fortawesome/free-solid-svg-icons/faEllipsisVertical';
-import { ProjectsTreeLabels, ProjectsViewDirective } from '@service-soft/ngx-projects/api';
+import { ProjectsAlertsComponent, ProjectsTreeLabels, ProjectsViewDirective } from '@service-soft/ngx-projects/api';
 import { BadgeComponent } from '@service-soft/ui/badge';
 import { ButtonComponent } from '@service-soft/ui/button';
-import { CalloutComponent } from '@service-soft/ui/callout';
 import { EmptyStateComponent } from '@service-soft/ui/empty-state';
 import { FormComponent } from '@service-soft/ui/form';
 import { HeadingComponent } from '@service-soft/ui/heading';
-import { IconComponent } from '@service-soft/ui/icon';
 import { InputOption } from '@service-soft/ui/input';
 import { InputBooleanComponent } from '@service-soft/ui/input-boolean';
 import { InputSelectComponent } from '@service-soft/ui/input-select';
 import { InputStringComponent } from '@service-soft/ui/input-string';
 import { LinkComponent } from '@service-soft/ui/link';
 import { LoadingDirective } from '@service-soft/ui/loading';
-import { MenuComponent, MenuItemComponent, MenuTriggerDirective } from '@service-soft/ui/menu';
 import { ProjectModel, ZIBRI_PROJECTS_LIMITS } from 'zibri-contract';
 
+import { ProjectMenuComponent } from './project-menu.component';
 import { ProjectNode } from './project-node.model';
 import { ProjectTreeUtilities } from './project-tree.utilities';
 
@@ -36,20 +33,17 @@ let nextId: number = 0;
     imports: [
         BadgeComponent,
         ButtonComponent,
-        CalloutComponent,
         EmptyStateComponent,
         FormComponent,
         HeadingComponent,
-        IconComponent,
         InputBooleanComponent,
         InputSelectComponent,
         InputStringComponent,
         LinkComponent,
         LoadingDirective,
-        MenuComponent,
-        MenuItemComponent,
-        MenuTriggerDirective,
         NgTemplateOutlet,
+        ProjectMenuComponent,
+        ProjectsAlertsComponent,
         RouterLink
     ],
     host: { class: 'block' }
@@ -70,11 +64,6 @@ export class ProjectsComponent extends ProjectsViewDirective {
      * The texts of the tree.
      */
     protected readonly labels: ProjectsTreeLabels = this.config.labels.projects;
-
-    /**
-     * The icon of the menu of a project.
-     */
-    protected readonly menuIcon: typeof faEllipsisVertical = faEllipsisVertical;
 
     /**
      * The longest name of a project.
@@ -165,7 +154,8 @@ export class ProjectsComponent extends ProjectsViewDirective {
      */
     protected async create(): Promise<void> {
         await this.change(async () => {
-            const project: ProjectModel = await this.projectsService.createProject({ name: this.name().trim(), parentId: this.parentId() ?? null });
+            // without a project above it, it is created at the top
+            const project: ProjectModel = await this.projectsService.createProject({ name: this.name().trim(), parentId: this.parentId() });
             this.name.set('');
             this.parentId.set(undefined);
             return this.labels.created(project.name);

@@ -71,7 +71,10 @@ const meta: Meta<InvitationLinkComponent> = {
         applicationConfig({
             providers: [
                 // the page reads the token from its route, which the story opens itself instead of the url of storybook
-                provideRouter([{ path: 'accept-invitation/:token', component: AcceptInvitationComponent }], withDisabledInitialNavigation()),
+                provideRouter(
+                    [{ path: 'accept-invitation/:token', component: AcceptInvitationComponent }],
+                    withDisabledInitialNavigation()
+                ),
                 provideHttpClient(withInterceptors([authInterceptor])),
                 provideAuth(StoryAuthService, { apiUrl: '/api/auth', strategy: 'cookie' }),
                 answerWith(VALID)
@@ -104,7 +107,13 @@ export const LoggedInAsSomebodyElse: Story = {
 };
 
 // a link that doesn't work, of which zibri tells nothing else.
-const INVALID: InvitationTokenValidity = { isValid: false, renewed: false, requiresLogin: false, declinable: false, withoutPassword: false };
+const INVALID: InvitationTokenValidity = {
+    isValid: false,
+    renewed: false,
+    requiresLogin: false,
+    declinable: false,
+    withoutPassword: false
+};
 
 export const LinkDoesNotWork: Story = {
     decorators: [applicationConfig({ providers: [answerWith(INVALID)] })]

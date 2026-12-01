@@ -12,8 +12,8 @@ import { LoadingDirective } from '@service-soft/ui/loading';
 import { PaginationComponent } from '@service-soft/ui/pagination';
 import { BookkeepingAccountModel, FiscalYearModel, JournalEntryDetailsModel, JournalEntryLineModel, JournalEntryPageModel, JournalEntryQueryModel } from 'zibri-contract';
 
-import { JournalEntryReversalDialogComponent } from './journal-entry-reversal-dialog.component';
 import { JournalEntryReversalDialogData } from './journal-entry-reversal-dialog-data.model';
+import { JournalEntryReversalDialogComponent } from './journal-entry-reversal-dialog.component';
 import { JournalEntryView } from './journal-entry-view.model';
 import { JournalEntryComponent } from './journal-entry.component';
 import { JournalLineView } from './journal-line-view.model';
@@ -114,10 +114,7 @@ export class JournalComponent extends BookkeepingViewDirective {
 
     private readonly range: Signal<JournalRange | undefined> = computed(() => {
         const fiscalYear: FiscalYearModel | undefined = this.fiscalYear();
-        if (fiscalYear == undefined) {
-            return undefined;
-        }
-        return this.chosenRange() ?? { from: fiscalYear.start, until: fiscalYear.end };
+        return fiscalYear == undefined ? undefined : this.chosenRange() ?? { from: fiscalYear.start, until: fiscalYear.end };
     });
 
     /**
@@ -192,10 +189,7 @@ export class JournalComponent extends BookkeepingViewDirective {
      */
     protected readonly items: Signal<JournalEntryView[]> = computed(() => {
         const format: Intl.NumberFormat | undefined = this.format();
-        if (format == undefined) {
-            return [];
-        }
-        return this.entries().map(details => this.toView(details, format));
+        return format == undefined ? [] : this.entries().map(details => this.toView(details, format));
     });
 
     /**
@@ -205,7 +199,7 @@ export class JournalComponent extends BookkeepingViewDirective {
     protected readonly totals: Signal<DataListItem[]> = computed(() => {
         const format: Intl.NumberFormat | undefined = this.format();
         const page: JournalEntryPageModel | undefined = this.entryPage();
-        if (format == undefined || page == undefined || !page.items.length) {
+        if (format == undefined || !page?.items.length) {
             return [];
         }
         return [

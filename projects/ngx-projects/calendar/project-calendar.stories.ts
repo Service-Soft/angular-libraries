@@ -1,9 +1,13 @@
 import { Meta, StoryObj } from '@storybook/angular';
+import { ProjectCalendarSyncTargetModel } from 'zibri-contract';
 
 import { WEB_DAV_CONNECTIONS } from '../../ngx-web-dav/fixtures/web-dav.fixtures';
 import { ProjectsStoryUtilities } from '../fixtures/projects-story.utilities';
 import { IDS, PROJECTS_BASE_URL, WEBSITE_CALENDAR } from '../fixtures/projects.fixtures';
 import { ProjectCalendarComponent } from './project-calendar.component';
+
+// the calendar of the website on another server than the one above
+const WEBSITE_CALENDAR_SYNC: ProjectCalendarSyncTargetModel = { connectionId: IDS.officeServer, calendarPath: 'calendars/agency/website' };
 
 const meta: Meta<ProjectCalendarComponent> = {
     title: 'Projects/Calendar',
@@ -32,19 +36,21 @@ export const ProjectReadOnly: Story = {
  */
 export const ProjectOwnCalendar: Story = {
     args: { projectId: IDS.website, canManage: true },
-    decorators: [ProjectsStoryUtilities.provideBackend({
-        webDavConnections: WEB_DAV_CONNECTIONS,
-        answers: {
-            [`GET ${PROJECTS_BASE_URL}/${IDS.website}/calendar`]: {
-                status: 200,
-                body: {
-                    ...WEBSITE_CALENDAR,
-                    own: { ...WEBSITE_CALENDAR.own, calendarSync: { target: { connectionId: IDS.officeServer, calendarPath: 'calendars/agency/website' } } },
-                    effective: { ...WEBSITE_CALENDAR.effective, calendarSync: { connectionId: IDS.officeServer, calendarPath: 'calendars/agency/website' } }
+    decorators: [
+        ProjectsStoryUtilities.provideBackend({
+            webDavConnections: WEB_DAV_CONNECTIONS,
+            answers: {
+                [`GET ${PROJECTS_BASE_URL}/${IDS.website}/calendar`]: {
+                    status: 200,
+                    body: {
+                        ...WEBSITE_CALENDAR,
+                        own: { ...WEBSITE_CALENDAR.own, calendarSync: { target: WEBSITE_CALENDAR_SYNC } },
+                        effective: { ...WEBSITE_CALENDAR.effective, calendarSync: WEBSITE_CALENDAR_SYNC }
+                    }
                 }
             }
-        }
-    })]
+        })
+    ]
 };
 
 /**

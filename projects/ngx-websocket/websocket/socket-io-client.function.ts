@@ -15,7 +15,7 @@ export function createSocketIoClient(options: WebsocketClientOptions): Websocket
         withCredentials: options.withCredentials,
         autoConnect: false,
         // a function, so each connection, also one socket.io makes again by itself, sends the offset it reached
-        auth: callback => callback(options.resolveAuth())
+        auth: sendAuth => sendAuth(options.resolveAuth())
     });
     return {
         get active(): boolean {

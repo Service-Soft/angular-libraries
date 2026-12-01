@@ -14,6 +14,10 @@ import { InputStringComponent } from '@service-soft/ui/input-string';
 import { LoadingDirective } from '@service-soft/ui/loading';
 import { ErrorResponseBody, TenantWebDavConnectionChangeModel, TenantWebDavConnectionModel, WebDavConnectionKind, ZIBRI_WEB_DAV_CONNECTION_LIMITS } from 'zibri-contract';
 
+import { WebDavConnectionFormEndComponent } from './web-dav-connection-form-end.component';
+import { WebDavConnectionListComponent } from './web-dav-connection-list.component';
+import { WebDavConnectionRow } from './web-dav-connection-row.model';
+
 // the sections of a view are headed one level below it, and a heading of level 6 has no level below.
 const SECTION_LEVELS: Record<HeadingLevel, HeadingLevel> = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 6 };
 
@@ -50,32 +54,6 @@ type ChangeForm = {
 type ConnectionForm = AddForm | ChangeForm;
 
 /**
- * A connection as it shows in the list.
- */
-type ConnectionRow = {
-    /**
-     * The connection.
-     */
-    connection: TenantWebDavConnectionModel,
-    /**
-     * What server it reaches, in words.
-     */
-    kind: string,
-    /**
-     * The id of its heading, which describes its buttons.
-     */
-    headingId: string,
-    /**
-     * Whether the form changing it shows.
-     */
-    editing: boolean,
-    /**
-     * Whether the form changing its password shows.
-     */
-    changingPassword: boolean
-};
-
-/**
  * The connections of the tenant to folders of WebDAV servers, like its Nextcloud, at the api of provideWebDavConfig:
  * `<ngx-web-dav-connections canManage />`. Each shows its name, the server it reaches, the url of its folder and the
  * username it logs in with, never its password. With `canManage`, like `web-dav-connections.manage`, the user adds
@@ -86,7 +64,18 @@ type ConnectionRow = {
 @Component({
     selector: 'ngx-web-dav-connections',
     templateUrl: './web-dav-connections.component.html',
-    imports: [ButtonComponent, CalloutComponent, FormComponent, HeadingComponent, InputSelectComponent, InputStringComponent, LoadingDirective, NgTemplateOutlet],
+    imports: [
+        ButtonComponent,
+        CalloutComponent,
+        FormComponent,
+        HeadingComponent,
+        InputSelectComponent,
+        InputStringComponent,
+        LoadingDirective,
+        NgTemplateOutlet,
+        WebDavConnectionFormEndComponent,
+        WebDavConnectionListComponent
+    ],
     host: { class: 'block' }
 })
 export class WebDavConnectionsComponent {
@@ -222,7 +211,7 @@ export class WebDavConnectionsComponent {
     /**
      * The connections as they show, by name.
      */
-    protected readonly rows: Signal<ConnectionRow[]> = computed(() => {
+    protected readonly rows: Signal<WebDavConnectionRow[]> = computed(() => {
         const connections: TenantWebDavConnectionModel[] = this.connections.hasValue() ? this.connections.value() ?? [] : [];
         const form: ConnectionForm | undefined = this.form();
         return connections.map(connection => ({

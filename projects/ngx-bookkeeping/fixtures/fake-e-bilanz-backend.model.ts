@@ -3,8 +3,7 @@ import { HttpBackend, HttpErrorResponse, HttpHeaders, HttpRequest, HttpResponse 
 import { Provider } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { FakeAnswer } from 'testing/http';
-import {
-    EBilanzAccountingStandard,
+import { EBilanzAccountingStandard,
     EBilanzAccountMappingModel,
     EBilanzCertificateSettingsModel,
     EBilanzExporterModel,
@@ -19,8 +18,7 @@ import {
     EBilanzTransmissionStatus,
     ErrorResponseBody,
     FiscalYearModel,
-    FiscalYearReopeningResultModel
-} from 'zibri-contract';
+    FiscalYearReopeningResultModel } from 'zibri-contract';
 
 import { ACCOUNT_IDS, ACCOUNTS, BOOKKEEPING_BASE_URL, FISCAL_YEAR_IDS, FISCAL_YEARS, SETTINGS, TENANT_ID, toJson } from './bookkeeping.fixtures';
 import { DEADLINE_2025, DEPRECIATION_COLUMN, E_BILANZ_BASE_URL, OFFICE_EQUIPMENT_POSITION, resolveEBilanzContent, resolveEBilanzFindings, TRANSIT_POSITION, TRIAL_BALANCE_2025, XBRL_EXPORTER } from './e-bilanz.fixtures';
@@ -41,15 +39,27 @@ type FakeFileAnswer = FakeAnswer & {
  */
 type FakeTransmissionOutcome = NonNullable<FakeEBilanzBackendOptions['transmissionOutcome']>;
 
+/**
+ * Whether the fake can send: with a transmitter and a certificate, without a transmitter, or without a certificate.
+ */
+type FakeTransmitter = NonNullable<FakeEBilanzBackendOptions['transmitter']>;
+
 const USER_ID: string = 'd8a03c4d-3e71-49fc-8adb-26f859eb4762';
 const NO_TRANSMITTER: string = 'No transmitter is registered: provide an EBilanzTransmitterInterface with E_BILANZ_TRANSMITTER_DI_VARIANT, '
     + 'or file an export by hand and record it.';
 const NO_CERTIFICATE: string = 'The ELSTER certificate of the company and its PIN need to be uploaded.';
 const RUNNING: string = 'The E-Bilanz of the fiscal year is being sent, or filed by hand, right now.';
-const NOT_KNOWN: string = 'A transmission of the E-Bilanz may have reached the tax administration, and its result is not known. Check it in '
-    + 'ELSTER, then record the E-Bilanz as filed by hand, or confirm that the transmission did not arrive, before it is sent again.';
+const NOT_KNOWN: string = 'A transmission of the E-Bilanz may have reached the tax administration, and its result is not known. Check it '
+    + 'in ELSTER, then record the E-Bilanz as filed by hand, or confirm that the transmission did not arrive, before it is sent again.';
 const TIMEOUT: string = 'The transmitter did not answer in time. The E-Bilanz may have reached the tax administration: check it in ELSTER.';
 const REASON_MAX_LENGTH: number = 500;
+
+// why the E-Bilanz can't be sent, as the state of the api says it
+const UNAVAILABLE_REASONS: Record<FakeTransmitter, string | null> = {
+    configured: null,
+    missing: NO_TRANSMITTER,
+    'no-certificate': NO_CERTIFICATE
+};
 
 /**
  * The E-Bilanz routes of an api for the specs and stories, which keeps the records, the account mappings and the
@@ -84,7 +94,7 @@ export class FakeEBilanzBackend {
 
     private readonly transmissionDurationInMs: number;
 
-    private transmitter: 'configured' | 'missing' | 'no-certificate';
+    private transmitter: FakeTransmitter;
 
     private certificateUploadedAt: string | null;
 
@@ -142,7 +152,8 @@ export class FakeEBilanzBackend {
             return undefined;
         }
         this.requests.push(request);
-        const segments: string[] = path.slice(this.baseUrl.length + 1).split('/').map(segment => decodeURIComponent(segment));
+        const segments: string[] = path.slice(this.baseUrl.length + 1).split('/')
+            .map(segment => decodeURIComponent(segment));
         if (segments[1] === 'files' && segments[2] === 'protocol') {
             return request.method === 'GET' ? this.answerProtocol(segments[0] ?? '') : this.refuseRoute(request, path);
         }
@@ -191,9 +202,11 @@ export class FakeEBilanzBackend {
         return {
             handle: request => {
                 const answer: FakeFileAnswer = this.findAnswer(request) ?? { status: 404 };
-                return answer.status < 400
-                    ? of(new HttpResponse({ status: answer.status, body: answer.body ?? null, headers: new HttpHeaders(answer.headers), url: request.url }))
-                    : throwError(() => new HttpErrorResponse({ status: answer.status, error: answer.body, url: request.url }));
+                if (answer.status >= 400) {
+                    return throwError(() => new HttpErrorResponse({ status: answer.status, error: answer.body, url: request.url }));
+                }
+                const headers: HttpHeaders = new HttpHeaders(answer.headers);
+                return of(new HttpResponse({ status: answer.status, body: answer.body ?? null, headers, url: request.url }));
             }
         };
     }
@@ -215,11 +228,11 @@ export class FakeEBilanzBackend {
         return answer == undefined ? undefined : { status: 200, body: toJson(answer) };
     }
 
-    private answerFiscalYear(request: HttpRequest<unknown>, fiscalYearId: string, action: string | undefined): FakeFileAnswer {
+    private answerFiscalYear(request: HttpRequest<unknown>, fiscalYearId: string, action: string = ''): FakeFileAnswer {
         if (!this.fiscalYears.some(fiscalYear => fiscalYear.id === fiscalYearId)) {
             return FakeEBilanzBackend.refuse(404, 'NotFoundError', `There is no fiscal year ${fiscalYearId}.`);
         }
-        switch (`${request.method} ${action ?? ''}`) {
+        switch (`${request.method} ${action}`) {
             case 'GET ': {
                 return this.answerJson(this.resolveState(fiscalYearId));
             }
@@ -253,7 +266,9 @@ export class FakeEBilanzBackend {
     private resolveState(fiscalYearId: string): EBilanzStateModel {
         const filings: EBilanzFilingModel[] = this.findFilings(fiscalYearId);
         const preparation: EBilanzFilingModel | undefined = this.findPreparation(fiscalYearId);
-        const current: EBilanzPreviewModel | undefined = preparation?.input == undefined ? undefined : this.resolvePreview(preparation.input);
+        const current: EBilanzPreviewModel | undefined = preparation?.input == undefined
+            ? undefined
+            : this.resolvePreview(preparation.input);
         return {
             fiscalYearId,
             deadline: fiscalYearId === FISCAL_YEAR_IDS.year2025 ? DEADLINE_2025 : '2027-07-31T00:00:00.000Z',
@@ -265,7 +280,7 @@ export class FakeEBilanzBackend {
             preparationCurrent: preparation != undefined && this.isCurrent(preparation),
             filed: filings.some(filing => FakeEBilanzBackend.isFiling(filing)),
             transmitterConfigured: this.transmitter === 'configured',
-            transmitterUnavailableReason: this.transmitter === 'missing' ? NO_TRANSMITTER : this.transmitter === 'no-certificate' ? NO_CERTIFICATE : null,
+            transmitterUnavailableReason: UNAVAILABLE_REASONS[this.transmitter],
             exporters: this.exporters
         };
     }
@@ -281,14 +296,19 @@ export class FakeEBilanzBackend {
         if ('status' in input) {
             return input;
         }
-        const filed: EBilanzFilingModel | undefined = this.findFilings(fiscalYearId).filter(filing => FakeEBilanzBackend.isFiling(filing)).at(-1);
+        const filed: EBilanzFilingModel | undefined = this.findFilings(fiscalYearId).filter(filing => FakeEBilanzBackend.isFiling(filing))
+            .at(-1);
         const revisionStatus: EBilanzRevisionStatus = input.revisionStatus ?? EBilanzRevisionStatus.ORIGINAL;
         if (filed == undefined && revisionStatus !== EBilanzRevisionStatus.ORIGINAL) {
-            return FakeEBilanzBackend.refuse(409, 'ConflictError', 'The E-Bilanz of the fiscal year is not filed, so it is prepared without a revisionStatus correcting one.');
+            return FakeEBilanzBackend.refuse(
+                409,
+                'ConflictError',
+                'The E-Bilanz of the fiscal year is not filed, so it is prepared without a revisionStatus correcting one.'
+            );
         }
         if (filed != undefined && revisionStatus === EBilanzRevisionStatus.ORIGINAL) {
-            return FakeEBilanzBackend.refuse(409, 'ConflictError', 'The E-Bilanz of the fiscal year is filed, so a preparation corrects it and needs its '
-                + 'revisionStatus: corrected, changed, corrected-and-changed, more-detail or other-correction.');
+            return FakeEBilanzBackend.refuse(409, 'ConflictError', 'The E-Bilanz of the fiscal year is filed, so a preparation corrects it '
+                + 'and needs its revisionStatus: corrected, changed, corrected-and-changed, more-detail or other-correction.');
         }
         const preview: EBilanzPreviewModel = this.resolvePreview(input);
         if (preview.findings.length) {
@@ -298,7 +318,12 @@ export class FakeEBilanzBackend {
         return this.answerJson(this.createFiling(fiscalYearId, EBilanzFilingKind.PREPARED, {
             contentHash: FakeEBilanzBackend.resolveHash(preview),
             content: preview.content,
-            input: { accountingStandard: input.accountingStandard, taxonomyVersion: '6.9', fixedAssets: input.fixedAssets ?? [], revisionStatus },
+            input: {
+                accountingStandard: input.accountingStandard,
+                taxonomyVersion: '6.9',
+                fixedAssets: input.fixedAssets ?? [],
+                revisionStatus
+            },
             correctsFilingId: filed?.id ?? null
         }));
     }
@@ -306,7 +331,8 @@ export class FakeEBilanzBackend {
     private answerExport(fiscalYearId: string, exporterName: string | null): FakeFileAnswer {
         const exporter: EBilanzExporterModel | undefined = this.exporters.find(candidate => candidate.name === exporterName);
         if (exporter == undefined) {
-            const message: string = `The exporter ${exporterName ?? ''} of the E-Bilanz needs to be registered with E_BILANZ_EXPORTER_DI_VARIANT.`;
+            const message: string = `The exporter ${exporterName ?? ''} of the E-Bilanz needs to be registered with `
+                + 'E_BILANZ_EXPORTER_DI_VARIANT.';
             return FakeEBilanzBackend.refuse(409, 'ConflictError', message);
         }
         const refusal: FakeAnswer | undefined = this.findPreparationRefusal(fiscalYearId);
@@ -328,7 +354,10 @@ export class FakeEBilanzBackend {
         return {
             status: 200,
             body: new Blob(['%PDF-1.7'], { type: filing.protocol.mimeType }),
-            headers: { 'content-type': filing.protocol.mimeType, 'content-disposition': `attachment; filename="${filing.protocol.name}"` }
+            headers: {
+                'content-type': filing.protocol.mimeType,
+                'content-disposition': `attachment; filename="${filing.protocol.name}"`
+            }
         };
     }
 
@@ -341,7 +370,9 @@ export class FakeEBilanzBackend {
         if (this.transmitter === 'no-certificate') {
             return FakeEBilanzBackend.refuse(409, 'ConflictError', NO_CERTIFICATE);
         }
-        const refusal: FakeAnswer | undefined = this.findPreparationRefusal(fiscalYearId) ?? this.findFiledRefusal(fiscalYearId) ?? this.findRunningRefusal(fiscalYearId);
+        const refusal: FakeAnswer | undefined = this.findPreparationRefusal(fiscalYearId)
+            ?? this.findFiledRefusal(fiscalYearId)
+            ?? this.findRunningRefusal(fiscalYearId);
         if (refusal != undefined) {
             return refusal;
         }
@@ -355,10 +386,16 @@ export class FakeEBilanzBackend {
         }
         const preparation: EBilanzFilingModel | undefined = this.findPreparation(fiscalYearId);
         const tested: boolean = filings.some(filing => {
-            return filing.kind === EBilanzFilingKind.TEST_TRANSMISSION && filing.succeeded && filing.contentHash === preparation?.contentHash;
+            return filing.kind === EBilanzFilingKind.TEST_TRANSMISSION
+                && filing.succeeded
+                && filing.contentHash === preparation?.contentHash;
         });
         if (!test && !tested) {
-            return FakeEBilanzBackend.refuse(409, 'ConflictError', 'The E-Bilanz needs to be sent as a test and accepted before it is sent for real.');
+            return FakeEBilanzBackend.refuse(
+                409,
+                'ConflictError',
+                'The E-Bilanz needs to be sent as a test and accepted before it is sent for real.'
+            );
         }
         const started: EBilanzFilingModel = this.startTransmission(fiscalYearId, test);
         // the api sends in the background, and answers once the start is recorded
@@ -384,7 +421,11 @@ export class FakeEBilanzBackend {
         const ticket: string = `${test ? 'TT' : 'ET'}-2025-${started.id.slice(-4)}`;
         switch (outcome) {
             case 'accepted': {
-                return this.createResult(started, { status: EBilanzTransmissionStatus.ACCEPTED, succeeded: true, ticket }, test ? undefined : 'transmission-protocol-2025.pdf');
+                return this.createResult(
+                    started,
+                    { status: EBilanzTransmissionStatus.ACCEPTED, succeeded: true, ticket },
+                    test ? undefined : 'transmission-protocol-2025.pdf'
+                );
             }
             case 'refused': {
                 return this.createResult(started, {
@@ -437,7 +478,11 @@ export class FakeEBilanzBackend {
         const notKnown: EBilanzTransmissionModel[] = FakeEBilanzBackend.resolveTransmissions(filings)
             .filter(transmission => FakeEBilanzBackend.isNotKnown(transmission));
         if (!notKnown.length) {
-            return FakeEBilanzBackend.refuse(409, 'ConflictError', 'The fiscal year has no transmission of the E-Bilanz whose result is not known.');
+            return FakeEBilanzBackend.refuse(
+                409,
+                'ConflictError',
+                'The fiscal year has no transmission of the E-Bilanz whose result is not known.'
+            );
         }
         const records: EBilanzFilingModel[] = notKnown.flatMap(transmission => filings.find(filing => filing.id === transmission.id) ?? [])
             .map(started => this.createResult(started, { status: EBilanzTransmissionStatus.NOT_RECEIVED, mayHaveBeenSent: false }));
@@ -449,7 +494,9 @@ export class FakeEBilanzBackend {
         if (!(protocol instanceof File)) {
             return FakeEBilanzBackend.refuse(400, 'ValidationError', 'protocol is required');
         }
-        const refusal: FakeAnswer | undefined = this.findRunningRefusal(fiscalYearId) ?? this.findPreparationRefusal(fiscalYearId) ?? this.findFiledRefusal(fiscalYearId);
+        const refusal: FakeAnswer | undefined = this.findRunningRefusal(fiscalYearId)
+            ?? this.findPreparationRefusal(fiscalYearId)
+            ?? this.findFiledRefusal(fiscalYearId);
         if (refusal != undefined) {
             return refusal;
         }
@@ -472,13 +519,15 @@ export class FakeEBilanzBackend {
             return FakeEBilanzBackend.refuse(400, 'ValidationError', `reason needs to be 1 to ${REASON_MAX_LENGTH} characters long`);
         }
         if (fiscalYear.closedAt == undefined) {
-            return FakeEBilanzBackend.refuse(409, 'ConflictError', `The fiscal year from ${FakeEBilanzBackend.formatDay(fiscalYear.start)} to `
-                + `${FakeEBilanzBackend.formatDay(fiscalYear.end)} is open, and only a closed one is reopened.`);
+            return FakeEBilanzBackend.refuse(409, 'ConflictError', `The fiscal year from ${FakeEBilanzBackend.formatDay(fiscalYear.start)} `
+                + `to ${FakeEBilanzBackend.formatDay(fiscalYear.end)} is open, and only a closed one is reopened.`);
         }
-        const next: FiscalYearModel | undefined = this.fiscalYears.find(candidate => candidate.start.getTime() > fiscalYear.end.getTime());
+        const next: FiscalYearModel | undefined = this.fiscalYears
+            .find(candidate => candidate.start.getTime() > fiscalYear.end.getTime());
         if (next?.closedAt != undefined) {
             return FakeEBilanzBackend.refuse(409, 'ConflictError', `The fiscal year from ${FakeEBilanzBackend.formatDay(next.start)} to `
-                + `${FakeEBilanzBackend.formatDay(next.end)} needs to be reopened before the fiscal year before it, as it opened with its closing.`);
+                + `${FakeEBilanzBackend.formatDay(next.end)} needs to be reopened before the fiscal year before it, as it opened with `
+                + 'its closing.');
         }
         const refusal: FakeAnswer | undefined = this.findReopeningRefusal(fiscalYearId, forCorrection);
         if (refusal != undefined) {
@@ -487,7 +536,12 @@ export class FakeEBilanzBackend {
         const reopened: FiscalYearModel = { ...fiscalYear, closedAt: null, reopenings: fiscalYear.reopenings + 1 };
         this.fiscalYears = this.fiscalYears.map(candidate => candidate.id === fiscalYearId ? reopened : candidate);
         // the reversals are left out, which the views of the fiscal years don't show
-        const result: FiscalYearReopeningResultModel = { fiscalYear: reopened, nextFiscalYear: next ?? null, closingReversal: null, openingReversal: null };
+        const result: FiscalYearReopeningResultModel = {
+            fiscalYear: reopened,
+            nextFiscalYear: next ?? null,
+            closingReversal: null,
+            openingReversal: null
+        };
         return this.answerJson(result);
     }
 
@@ -498,26 +552,29 @@ export class FakeEBilanzBackend {
             return running;
         }
         if (FakeEBilanzBackend.resolveTransmissions(filings).some(transmission => FakeEBilanzBackend.isNotKnown(transmission))) {
-            return FakeEBilanzBackend.refuse(409, 'ConflictError', 'A transmission of the E-Bilanz of the fiscal year may have reached the tax '
-                + 'administration, and its result is not known. Settle it before the fiscal year is reopened.');
+            return FakeEBilanzBackend.refuse(409, 'ConflictError', 'A transmission of the E-Bilanz of the fiscal year may have reached '
+                + 'the tax administration, and its result is not known. Settle it before the fiscal year is reopened.');
         }
         const filed: boolean = filings.some(filing => FakeEBilanzBackend.isFiling(filing));
         if (filed && !forCorrection) {
-            return FakeEBilanzBackend.refuse(409, 'ConflictError', 'The E-Bilanz of the fiscal year is filed, and the fiscal year is reopened only to '
-                + 'correct it, with forCorrection.');
+            return FakeEBilanzBackend.refuse(409, 'ConflictError', 'The E-Bilanz of the fiscal year is filed, and the fiscal year is '
+                + 'reopened only to correct it, with forCorrection.');
         }
-        if (!filed && forCorrection) {
-            return FakeEBilanzBackend.refuse(409, 'ConflictError', 'The E-Bilanz of the fiscal year is not filed, so there is nothing to correct: '
-                + 'reopen it without forCorrection.');
-        }
-        return undefined;
+        return !filed && forCorrection
+            ? FakeEBilanzBackend.refuse(409, 'ConflictError', 'The E-Bilanz of the fiscal year is not filed, so there is nothing to '
+            + 'correct: reopen it without forCorrection.')
+            : undefined;
     }
 
     private updateCertificate(body: unknown): FakeAnswer {
         const certificate: unknown = body instanceof FormData ? body.get('certificate') : undefined;
         const pin: unknown = body instanceof FormData ? body.get('pin') : undefined;
         if (!(certificate instanceof File) || typeof pin !== 'string' || pin.length < 6 || pin.length > 128) {
-            return FakeEBilanzBackend.refuse(400, 'ValidationError', 'certificate is required, and pin needs to be 6 to 128 characters long');
+            return FakeEBilanzBackend.refuse(
+                400,
+                'ValidationError',
+                'certificate is required, and pin needs to be 6 to 128 characters long'
+            );
         }
         this.certificateUploadedAt = this.resolveMoment();
         if (this.transmitter === 'no-certificate') {
@@ -528,7 +585,9 @@ export class FakeEBilanzBackend {
 
     private updateMapping(accountId: string, body: unknown): FakeAnswer {
         const position: unknown = typeof body === 'object' && body != undefined ? Reflect.get(body, 'position') : undefined;
-        const creditPosition: unknown = typeof body === 'object' && body != undefined ? Reflect.get(body, 'creditPosition') : undefined;
+        const creditPosition: unknown = typeof body === 'object' && body != undefined
+            ? Reflect.get(body, 'creditPosition')
+            : undefined;
         if (typeof position !== 'string' || position === '') {
             return FakeEBilanzBackend.refuse(400, 'ValidationError', 'position is required');
         }
@@ -549,7 +608,8 @@ export class FakeEBilanzBackend {
 
     private resolvePreview(input: EBilanzPreparationInputModel): EBilanzPreviewModel {
         // the api states the position the mapping names, which these books have one of
-        const transitMapped: boolean = this.mappings.some(mapping => mapping.accountId === ACCOUNT_IDS.transit && mapping.position === TRANSIT_POSITION);
+        const transitMapped: boolean = this.mappings
+            .some(mapping => mapping.accountId === ACCOUNT_IDS.transit && mapping.position === TRANSIT_POSITION);
         const amount: string | undefined = input.fixedAssets
             ?.find(row => row.position === OFFICE_EQUIPMENT_POSITION)
             ?.values.find(value => value.column === DEPRECIATION_COLUMN)
@@ -557,7 +617,12 @@ export class FakeEBilanzBackend {
         // decimals without trailing zeros, as the api writes them
         const depreciation: string | undefined = amount == undefined ? undefined : String(Number(amount));
         return {
-            content: resolveEBilanzContent(input.accountingStandard, transitMapped, depreciation, input.revisionStatus ?? EBilanzRevisionStatus.ORIGINAL),
+            content: resolveEBilanzContent(
+                input.accountingStandard,
+                transitMapped,
+                depreciation,
+                input.revisionStatus ?? EBilanzRevisionStatus.ORIGINAL
+            ),
             findings: resolveEBilanzFindings(transitMapped, depreciation)
         };
     }
@@ -567,16 +632,23 @@ export class FakeEBilanzBackend {
     private readInput(fiscalYearId: string, body: unknown): EBilanzPreparationInputModel | FakeAnswer {
         const fiscalYear: FiscalYearModel | undefined = this.fiscalYears.find(candidate => candidate.id === fiscalYearId);
         if (fiscalYearId !== FISCAL_YEAR_IDS.year2025 || fiscalYear?.closedAt == undefined) {
-            return FakeEBilanzBackend.refuse(409, 'ConflictError', 'The E-Bilanz states a closed fiscal year: close the fiscal year first.');
+            return FakeEBilanzBackend.refuse(
+                409,
+                'ConflictError',
+                'The E-Bilanz states a closed fiscal year: close the fiscal year first.'
+            );
         }
         const value: (key: string) => unknown = key => typeof body === 'object' && body != undefined ? Reflect.get(body, key) : undefined;
-        const accountingStandard: EBilanzAccountingStandard | undefined = Object.values(EBilanzAccountingStandard).find(standard => standard === value('accountingStandard'));
+        const accountingStandard: EBilanzAccountingStandard | undefined = Object.values(EBilanzAccountingStandard)
+            .find(standard => standard === value('accountingStandard'));
         if (accountingStandard == undefined) {
             return FakeEBilanzBackend.refuse(400, 'ValidationError', 'accountingStandard needs to be one of unified, tax');
         }
-        const revisionStatus: EBilanzRevisionStatus | undefined = Object.values(EBilanzRevisionStatus).find(status => status === value('revisionStatus'));
+        const revisionStatus: EBilanzRevisionStatus | undefined = Object.values(EBilanzRevisionStatus)
+            .find(status => status === value('revisionStatus'));
         if (value('revisionStatus') != undefined && revisionStatus == undefined) {
-            return FakeEBilanzBackend.refuse(400, 'ValidationError', `revisionStatus needs to be one of ${Object.values(EBilanzRevisionStatus).join(', ')}`);
+            const statuses: string = Object.values(EBilanzRevisionStatus).join(', ');
+            return FakeEBilanzBackend.refuse(400, 'ValidationError', `revisionStatus needs to be one of ${statuses}`);
         }
         const fixedAssets: unknown = value('fixedAssets');
         return {
@@ -593,12 +665,17 @@ export class FakeEBilanzBackend {
         }
         return this.isCurrent(preparation)
             ? undefined
-            : FakeEBilanzBackend.refuse(409, 'ConflictError', 'The books state the E-Bilanz otherwise than it was prepared: prepare it again.');
+            : FakeEBilanzBackend.refuse(
+                409,
+                'ConflictError',
+                'The books state the E-Bilanz otherwise than it was prepared: prepare it again.'
+            );
     }
 
     private findFiledRefusal(fiscalYearId: string): FakeAnswer | undefined {
         const preparation: EBilanzFilingModel | undefined = this.findPreparation(fiscalYearId);
-        const filed: boolean = this.filings.some(filing => filing.contentHash === preparation?.contentHash && FakeEBilanzBackend.isFiling(filing));
+        const filed: boolean = this.filings
+            .some(filing => filing.contentHash === preparation?.contentHash && FakeEBilanzBackend.isFiling(filing));
         return filed ? FakeEBilanzBackend.refuse(409, 'ConflictError', 'The E-Bilanz of the fiscal year is filed as prepared.') : undefined;
     }
 
@@ -614,23 +691,32 @@ export class FakeEBilanzBackend {
     }
 
     private findPreparation(fiscalYearId: string): EBilanzFilingModel | undefined {
-        return this.findFilings(fiscalYearId).filter(filing => filing.kind === EBilanzFilingKind.PREPARED).at(-1);
+        return this.findFilings(fiscalYearId).filter(filing => filing.kind === EBilanzFilingKind.PREPARED)
+            .at(-1);
     }
 
     // an open fiscal year states no E-Bilanz, like once it is reopened
     private isCurrent(preparation: EBilanzFilingModel): boolean {
         const fiscalYear: FiscalYearModel | undefined = this.fiscalYears.find(candidate => candidate.id === preparation.fiscalYearId);
-        if (this.stalePreparationIds.has(preparation.id) || preparation.input == undefined || fiscalYear?.closedAt == undefined) {
-            return false;
-        }
-        return FakeEBilanzBackend.resolveHash(this.resolvePreview(preparation.input)) === preparation.contentHash;
+        const stale: boolean = this.stalePreparationIds.has(preparation.id) || fiscalYear?.closedAt == undefined;
+        return !stale
+            && preparation.input != undefined
+            && FakeEBilanzBackend.resolveHash(this.resolvePreview(preparation.input)) === preparation.contentHash;
     }
 
     private getSettings(): EBilanzCertificateSettingsModel {
-        return { certificateUploadedAt: this.certificateUploadedAt, certificateUploadedBy: this.certificateUploadedAt == undefined ? null : USER_ID };
+        return {
+            certificateUploadedAt: this.certificateUploadedAt,
+            certificateUploadedBy: this.certificateUploadedAt == undefined ? null : USER_ID
+        };
     }
 
-    private createFiling(fiscalYearId: string, kind: EBilanzFilingKind, values: Partial<EBilanzFilingModel>, protocol?: string): EBilanzFilingModel {
+    private createFiling(
+        fiscalYearId: string,
+        kind: EBilanzFilingKind,
+        values: Partial<EBilanzFilingModel>,
+        protocol?: string
+    ): EBilanzFilingModel {
         const id: string = this.resolveId();
         const filing: EBilanzFilingModel = {
             id,
@@ -655,7 +741,9 @@ export class FakeEBilanzBackend {
             ticket: null,
             messages: [],
             // the download route of the api, below its baseUrl
-            protocol: protocol == undefined ? null : { name: protocol, mimeType: 'application/pdf', size: 8, url: `${E_BILANZ_BASE_URL}/${id}/files/protocol` },
+            protocol: protocol == undefined
+                ? null
+                : { name: protocol, mimeType: 'application/pdf', size: 8, url: `${E_BILANZ_BASE_URL}/${id}/files/protocol` },
             createdBy: USER_ID,
             createdAt: this.resolveMoment(),
             ...values
@@ -669,8 +757,19 @@ export class FakeEBilanzBackend {
         if (stage === 'unprepared') {
             return;
         }
-        this.mappings = [{ id: this.resolveId(), tenantId: TENANT_ID, accountId: ACCOUNT_IDS.transit, position: TRANSIT_POSITION, creditPosition: null }];
-        const figures: EBilanzFixedAssetInputModel[] = [{ position: OFFICE_EQUIPMENT_POSITION, values: [{ column: DEPRECIATION_COLUMN, amount: '200.00' }] }];
+        const transitMapping: EBilanzAccountMappingModel = {
+            id: this.resolveId(),
+            tenantId: TENANT_ID,
+            accountId: ACCOUNT_IDS.transit,
+            position: TRANSIT_POSITION,
+            creditPosition: null
+        };
+        this.mappings = [transitMapping];
+        const depreciation: EBilanzFixedAssetInputModel = {
+            position: OFFICE_EQUIPMENT_POSITION,
+            values: [{ column: DEPRECIATION_COLUMN, amount: '200.00' }]
+        };
+        const figures: EBilanzFixedAssetInputModel[] = [depreciation];
         this.prepare(FISCAL_YEAR_IDS.year2025, { accountingStandard: EBilanzAccountingStandard.UNIFIED, fixedAssets: figures });
         if (stage !== 'prepared') {
             this.recordResult(this.startTransmission(FISCAL_YEAR_IDS.year2025, true), 'accepted');
@@ -744,7 +843,10 @@ export class FakeEBilanzBackend {
     }
 
     private static isFigureRow(row: unknown): row is EBilanzFixedAssetInputModel {
-        return typeof row === 'object' && row != undefined && typeof Reflect.get(row, 'position') === 'string' && Array.isArray(Reflect.get(row, 'values'));
+        return typeof row === 'object'
+            && row != undefined
+            && typeof Reflect.get(row, 'position') === 'string'
+            && Array.isArray(Reflect.get(row, 'values'));
     }
 
     // stands for the SHA-256 of the api: the same content has the same hash

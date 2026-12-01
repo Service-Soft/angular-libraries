@@ -119,7 +119,7 @@ export const MISSING_MIRRORED_FILE: MirroredFileModel = {
     connectionId: WEB_DAV_IDS.officeServer,
     path: 'Reports/2026/Q3.pdf',
     currentPath: 'Reports/2026/Q3.pdf',
-    fileId: null,
+    fileId: undefined,
     etag: '"e4d909"',
     contentHash: '45c48cce2e2d7fbdea1afc51c7c6ad26',
     mirroredAt: new Date('2026-10-01T06:00:00Z'),

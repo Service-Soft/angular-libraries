@@ -1,7 +1,6 @@
 import { Component, computed, input, InputSignal, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
-import { ProjectSharingLabels, ProjectsViewDirective } from '@service-soft/ngx-projects/api';
+import { ProjectsAlertsComponent, ProjectSharingLabels, ProjectsViewDirective } from '@service-soft/ngx-projects/api';
 import { ButtonComponent } from '@service-soft/ui/button';
-import { CalloutComponent } from '@service-soft/ui/callout';
 import { FormComponent } from '@service-soft/ui/form';
 import { HeadingComponent } from '@service-soft/ui/heading';
 import { InputOption } from '@service-soft/ui/input';
@@ -26,13 +25,13 @@ import { ProjectShareView } from './project-share-view.model';
     templateUrl: './project-sharing.component.html',
     imports: [
         ButtonComponent,
-        CalloutComponent,
         FormComponent,
         HeadingComponent,
         InputBooleanComponent,
         InputSelectComponent,
         InputStringComponent,
-        LoadingDirective
+        LoadingDirective,
+        ProjectsAlertsComponent
     ],
     host: { class: 'block' }
 })
@@ -56,7 +55,10 @@ export class ProjectSharingComponent extends ProjectsViewDirective {
     /**
      * The roles a project is shared in.
      */
-    protected readonly roleOptions: InputOption<ProjectRole>[] = PROJECT_ROLES.map(role => ({ label: this.commonLabels.roles[role], value: role }));
+    protected readonly roleOptions: InputOption<ProjectRole>[] = PROJECT_ROLES.map(role => ({
+        label: this.commonLabels.roles[role],
+        value: role
+    }));
 
     /**
      * The email to share the project with.
@@ -199,7 +201,8 @@ export class ProjectSharingComponent extends ProjectsViewDirective {
             return;
         }
         await this.change(async () => {
-            const share: ProjectShareModel = await this.projectsService.shareWithMember(this.projectId(), memberId, this.memberRole() ?? 'viewer');
+            const role: ProjectRole = this.memberRole() ?? 'viewer';
+            const share: ProjectShareModel = await this.projectsService.shareWithMember(this.projectId(), memberId, role);
             this.memberId.set(undefined);
             return this.labels.shared(share.user.name);
         });

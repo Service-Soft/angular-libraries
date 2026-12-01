@@ -1,13 +1,11 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-    afterNextRender,
+import { afterNextRender,
     booleanAttribute,
     Component,
     computed,
     DestroyRef,
     effect,
-    ElementRef,
     inject,
     Injector,
     input,
@@ -19,55 +17,43 @@ import {
     signal,
     untracked,
     viewChild,
-    WritableSignal
-} from '@angular/core';
-import {
-    BookkeepingDayUtilities,
+    WritableSignal } from '@angular/core';
+import { BookkeepingDayUtilities,
     BookkeepingFiscalYearUtilities,
     BookkeepingViewDirective,
     E_BILANZ_CONFIG,
     EBilanzConfig,
     EBilanzLabels,
-    EBilanzService
-} from '@service-soft/ngx-bookkeeping/api';
-import { BadgeColor, BadgeComponent } from '@service-soft/ui/badge';
-import { CalloutComponent } from '@service-soft/ui/callout';
+    EBilanzService } from '@service-soft/ngx-bookkeeping/api';
 import { DataListComponent, DataListItem } from '@service-soft/ui/data-list';
 import { EmptyStateComponent } from '@service-soft/ui/empty-state';
 import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
 import { InputOption } from '@service-soft/ui/input';
 import { InputSelectComponent } from '@service-soft/ui/input-select';
 import { LoadingDirective } from '@service-soft/ui/loading';
-import { STEPPER_CONFIG, StepComponent, StepperBeforeNext, StepperComponent, StepperConfig } from '@service-soft/ui/stepper';
+import { STEPPER_CONFIG, StepperConfig } from '@service-soft/ui/stepper';
 import { TabComponent, TabsComponent } from '@service-soft/ui/tabs';
-import {
-    BookkeepingAccountModel,
+import { BookkeepingAccountModel,
     EBilanzCertificateSettingsModel,
     EBilanzContentModel,
-    EBilanzFilingKind,
     EBilanzFilingModel,
     EBilanzFindingModel,
     EBilanzPreviewModel,
     EBilanzStateModel,
     EBilanzTransmissionModel,
     EBilanzTransmissionStatus,
-    FiscalYearModel
-} from 'zibri-contract';
+    FiscalYearModel } from 'zibri-contract';
 
 import { EBilanzAccountMappingsComponent } from './e-bilanz-account-mappings.component';
 import { EBilanzCertificateComponent } from './e-bilanz-certificate.component';
 import { EBilanzContentTab } from './e-bilanz-content-tab.type';
-import { EBilanzContentComponent } from './e-bilanz-content.component';
-import { EBilanzFilingComponent } from './e-bilanz-filing.component';
 import { EBilanzFilingsComponent } from './e-bilanz-filings.component';
 import { EBilanzFindingTarget } from './e-bilanz-finding-target.model';
-import { EBilanzFindingsComponent } from './e-bilanz-findings.component';
 import { EBilanzOutcome } from './e-bilanz-outcome.model';
 import { EBilanzPhase } from './e-bilanz-phase.type';
-import { EBilanzPreparationComponent } from './e-bilanz-preparation.component';
+import { EBilanzStatusComponent } from './e-bilanz-status.component';
+import { EBilanzStepsComponent } from './e-bilanz-steps.component';
 import { EBilanzTab } from './e-bilanz-tab.type';
-import { EBilanzTestComponent } from './e-bilanz-test.component';
-import { EBilanzTransmissionComponent } from './e-bilanz-transmission.component';
 import { EBilanzViewUtilities } from './e-bilanz-view.utilities';
 
 // the parts of the E-Bilanz of a fiscal year are headed one level below it, and a heading of level 6 has no level
@@ -78,9 +64,6 @@ const SECTION_LEVELS: Record<HeadingLevel, HeadingLevel> = { 1: 2, 2: 3, 3: 4, 4
 // it was accepted. Filed, every step is done, which the stepper shows by a step after the last.
 const STEP_OF_PHASE: Record<EBilanzPhase, number> = { unprepared: 0, outdated: 0, prepared: 1, tested: 3, filed: 4 };
 
-// the steps after the review need what was reviewed to be prepared, as the books state it now.
-const PREPARED_PHASES: Set<EBilanzPhase> = new Set(['prepared', 'tested', 'filed']);
-
 const TABS: EBilanzTab[] = ['filing', 'records', 'accountMappings', 'certificate'];
 
 // how long the E-Bilanz waits before it loads again while a transmission runs: every few seconds at first, then less
@@ -90,20 +73,6 @@ const POLL_BACKOFF: number = 1.5;
 const MAX_POLL_DELAY_IN_MS: number = 20_000;
 
 let nextId: number = 0;
-
-/**
- * What the status badge of the E-Bilanz says.
- */
-type EBilanzStatusView = {
-    /**
-     * The status.
-     */
-    label: string,
-    /**
-     * The color of the badge.
-     */
-    color: BadgeColor
-};
 
 /**
  * The config of the steppers of the E-Bilanz: the one of the app, whose "Step 5 of 4" of a filed E-Bilanz, whose
@@ -143,24 +112,16 @@ function resolveStepperConfig(): StepperConfig {
     selector: 'ngx-e-bilanz',
     templateUrl: './e-bilanz.component.html',
     imports: [
-        BadgeComponent,
-        CalloutComponent,
         DataListComponent,
         EBilanzAccountMappingsComponent,
         EBilanzCertificateComponent,
-        EBilanzContentComponent,
-        EBilanzFilingComponent,
         EBilanzFilingsComponent,
-        EBilanzFindingsComponent,
-        EBilanzPreparationComponent,
-        EBilanzTestComponent,
-        EBilanzTransmissionComponent,
+        EBilanzStatusComponent,
+        EBilanzStepsComponent,
         EmptyStateComponent,
         HeadingComponent,
         InputSelectComponent,
         LoadingDirective,
-        StepComponent,
-        StepperComponent,
         TabComponent,
         TabsComponent
     ],
@@ -178,7 +139,7 @@ export class EBilanzComponent extends BookkeepingViewDirective {
 
     private readonly destroyRef: DestroyRef = inject(DestroyRef);
 
-    private readonly message: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>('message');
+    private readonly steps: Signal<EBilanzStepsComponent | undefined> = viewChild(EBilanzStepsComponent);
 
     // the next time the E-Bilanz loads again while a transmission runs, and how often it did since that one started
     private pollTimer: ReturnType<typeof setTimeout> | undefined = undefined;
@@ -200,7 +161,10 @@ export class EBilanzComponent extends BookkeepingViewDirective {
     /**
      * Whether the user may send the E-Bilanz and mark it as filed by hand, like with `bookkeeping.e-bilanz.transmit`.
      */
-    readonly canTransmit: InputSignalWithTransform<boolean, unknown> = input(this.eBilanzConfig.canTransmit, { transform: booleanAttribute });
+    readonly canTransmit: InputSignalWithTransform<boolean, unknown> = input(
+        this.eBilanzConfig.canTransmit,
+        { transform: booleanAttribute }
+    );
 
     /**
      * Whether the user may map accounts and upload the certificate, like with `bookkeeping.e-bilanz.manage`, which
@@ -224,11 +188,6 @@ export class EBilanzComponent extends BookkeepingViewDirective {
     protected readonly sectionLevel: HeadingLevel = SECTION_LEVELS[this.config.headingLevel];
 
     /**
-     * The level of the headings inside a step, one below the step.
-     */
-    protected readonly stepContentLevel: HeadingLevel = SECTION_LEVELS[SECTION_LEVELS[this.config.headingLevel]];
-
-    /**
      * What the ids of its elements start with, unique on the page.
      */
     protected readonly idPrefix: string = `ngx-e-bilanz-${nextId++}`;
@@ -240,7 +199,9 @@ export class EBilanzComponent extends BookkeepingViewDirective {
     /**
      * The accounts of the books, which the findings and the mappings name.
      */
-    protected readonly accountList: Signal<BookkeepingAccountModel[]> = computed(() => this.accounts.hasValue() ? this.accounts.value() ?? [] : []);
+    protected readonly accountList: Signal<BookkeepingAccountModel[]> = computed(() => {
+        return this.accounts.hasValue() ? this.accounts.value() ?? [] : [];
+    });
 
     /**
      * The numbers of the accounts a finding about an account links to: none while the user may not map them, as the
@@ -275,10 +236,9 @@ export class EBilanzComponent extends BookkeepingViewDirective {
     protected readonly eBilanzFiscalYearId: WritableSignal<string | undefined> = linkedSignal<FiscalYearModel[], string | undefined>({
         source: this.closedFiscalYears,
         computation: (fiscalYears, previous) => {
-            if (previous?.value != undefined && fiscalYears.some(fiscalYear => fiscalYear.id === previous.value)) {
-                return previous.value;
-            }
-            return fiscalYears[0]?.id;
+            return previous?.value != undefined && fiscalYears.some(fiscalYear => fiscalYear.id === previous.value)
+                ? previous.value
+                : fiscalYears[0]?.id;
         }
     });
 
@@ -356,11 +316,6 @@ export class EBilanzComponent extends BookkeepingViewDirective {
     });
 
     /**
-     * Why the step after the review didn't open, or an empty string. It starts over at every step.
-     */
-    protected readonly stepReason: WritableSignal<string> = linkedSignal({ source: this.step, computation: () => '' });
-
-    /**
      * The tab that shows.
      */
     protected readonly tab: WritableSignal<EBilanzTab> = signal('filing');
@@ -378,19 +333,6 @@ export class EBilanzComponent extends BookkeepingViewDirective {
         source: this.eBilanzFiscalYearId,
         computation: () => undefined
     });
-
-    /**
-     * What the steps last announced, or an empty string, in a live region that always exists.
-     */
-    protected readonly announcement: Signal<string> = computed(() => {
-        const outcome: EBilanzOutcome | undefined = this.outcome();
-        return outcome?.kind === 'announcement' ? outcome.message : '';
-    });
-
-    /**
-     * Whether the user may neither download nor send the E-Bilanz, which the last step says.
-     */
-    protected readonly mayNotFile: Signal<boolean> = computed(() => !this.canPrepare() && !this.canTransmit());
 
     /**
      * The last preview, which shows in place of the latest preparation. It starts over with another fiscal year, and
@@ -411,7 +353,9 @@ export class EBilanzComponent extends BookkeepingViewDirective {
     /**
      * What the E-Bilanz needs: as the preview states it, or as the books state it with what the latest preparation took.
      */
-    protected readonly findings: Signal<EBilanzFindingModel[]> = computed(() => this.preview()?.findings ?? this.stateValue()?.findings ?? []);
+    protected readonly findings: Signal<EBilanzFindingModel[]> = computed(() => {
+        return this.preview()?.findings ?? this.stateValue()?.findings ?? [];
+    });
 
     /**
      * What the content that shows is: a preview, or the latest preparation and when it was prepared.
@@ -422,22 +366,9 @@ export class EBilanzComponent extends BookkeepingViewDirective {
         }
         const state: EBilanzStateModel | undefined = this.stateValue();
         const preparation: EBilanzFilingModel | undefined = state == undefined ? undefined : EBilanzViewUtilities.findPreparation(state);
-        return preparation == undefined ? this.labels.review.noContent : this.labels.review.preparationNote(this.formatMoment(preparation.createdAt));
-    });
-
-    /**
-     * How the E-Bilanz was filed, or undefined while it isn't.
-     */
-    protected readonly filedSummary: Signal<string | undefined> = computed(() => {
-        const state: EBilanzStateModel | undefined = this.stateValue();
-        const filing: EBilanzFilingModel | undefined = state == undefined ? undefined : EBilanzViewUtilities.findFiling(state);
-        if (filing == undefined) {
-            return undefined;
-        }
-        const moment: string = this.formatMoment(filing.createdAt);
-        return filing.kind === EBilanzFilingKind.TRANSMISSION
-            ? this.labels.common.transmittedSummary(moment, filing.ticket ?? '')
-            : this.labels.common.manuallyFiledSummary(moment);
+        return preparation == undefined
+            ? this.labels.review.noContent
+            : this.labels.review.preparationNote(this.formatMoment(preparation.createdAt));
     });
 
     /**
@@ -465,35 +396,6 @@ export class EBilanzComponent extends BookkeepingViewDirective {
     });
 
     /**
-     * The status of the E-Bilanz: filed, filed while it is being corrected, prepared, prepared before the books changed,
-     * or not prepared.
-     */
-    protected readonly status: Signal<EBilanzStatusView | undefined> = computed(() => {
-        const phase: EBilanzPhase | undefined = this.phase();
-        if (phase !== 'filed' && this.stateValue()?.filed === true) {
-            return { label: this.labels.common.correcting, color: 'secondary' };
-        }
-        switch (phase) {
-            case undefined: {
-                return undefined;
-            }
-            case 'filed': {
-                return { label: this.labels.common.filed, color: 'success' };
-            }
-            case 'unprepared': {
-                return { label: this.labels.common.notPrepared, color: 'neutral' };
-            }
-            case 'outdated': {
-                return { label: this.labels.common.outdated, color: 'error' };
-            }
-            case 'prepared':
-            case 'tested': {
-                return { label: this.labels.common.prepared, color: 'primary' };
-            }
-        }
-    });
-
-    /**
      * The deadline of the E-Bilanz.
      */
     protected readonly summary: Signal<DataListItem[]> = computed(() => {
@@ -507,8 +409,23 @@ export class EBilanzComponent extends BookkeepingViewDirective {
     protected readonly isLoading: Signal<boolean> = computed(() => {
         // not while the E-Bilanz loads again, which keeps what shows: the indicator makes its content inert, which would
         // take the focus from the message a request moved it to
-        return this.fiscalYears.isLoading() || this.settings.isLoading() || this.accounts.isLoading() || this.state.status() === 'loading';
+        return this.fiscalYears.isLoading()
+            || this.settings.isLoading()
+            || this.accounts.isLoading()
+            || this.state.status() === 'loading';
     });
+
+    /**
+     * Whether the books couldn't be loaded.
+     */
+    protected readonly loadingFailed: Signal<boolean> = computed(() => {
+        return [this.fiscalYears, this.settings, this.accounts].some(loaded => loaded.error() != undefined);
+    });
+
+    /**
+     * Whether the E-Bilanz of the fiscal year couldn't be loaded.
+     */
+    protected readonly stateFailed: Signal<boolean> = computed(() => this.state.error() != undefined);
 
     constructor() {
         super();
@@ -536,33 +453,6 @@ export class EBilanzComponent extends BookkeepingViewDirective {
             this.stopPolling();
         });
     }
-
-    /**
-     * Whether the books couldn't be loaded.
-     */
-    protected readonly loadingFailed: Signal<boolean> = computed(() => {
-        return [this.fiscalYears, this.settings, this.accounts].some(loaded => loaded.error() != undefined);
-    });
-
-    /**
-     * Whether the E-Bilanz of the fiscal year couldn't be loaded.
-     */
-    protected readonly stateFailed: Signal<boolean> = computed(() => this.state.error() != undefined);
-
-    /**
-     * Opens the step after the preparation and the review only once the E-Bilanz is prepared as the books state it,
-     * and says why otherwise. The test opens the last step without being sent, for whoever files it by hand.
-     * @param index - The index of the current step.
-     * @returns Whether the stepper goes on.
-     */
-    protected readonly beforeNext: StepperBeforeNext = index => {
-        const phase: EBilanzPhase | undefined = this.phase();
-        if (index > 1 || (phase != undefined && PREPARED_PHASES.has(phase))) {
-            return true;
-        }
-        this.stepReason.set(phase === 'outdated' ? this.labels.common.outdatedReason : this.labels.common.notPreparedReason);
-        return false;
-    };
 
     /**
      * Shows a tab, which ui-tabs names by its value.
@@ -621,7 +511,7 @@ export class EBilanzComponent extends BookkeepingViewDirective {
         if (outcome.recorded) {
             this.reload();
         }
-        afterNextRender(() => this.message()?.nativeElement.focus(), { injector: this.injector });
+        afterNextRender(() => this.steps()?.focusMessage(), { injector: this.injector });
     }
 
     /**
@@ -650,7 +540,7 @@ export class EBilanzComponent extends BookkeepingViewDirective {
     }
 
     private schedulePoll(fiscalYearId: string): void {
-        const delay: number = Math.min(POLL_DELAY_IN_MS * POLL_BACKOFF ** this.pollCount, MAX_POLL_DELAY_IN_MS);
+        const delay: number = Math.min(POLL_DELAY_IN_MS * (POLL_BACKOFF ** this.pollCount), MAX_POLL_DELAY_IN_MS);
         this.pollTimer = setTimeout(() => void this.poll(fiscalYearId), delay);
     }
 
@@ -677,7 +567,12 @@ export class EBilanzComponent extends BookkeepingViewDirective {
             }
         }
         // the effect only starts polling for another transmission, so the same one is polled on from here
-        if (!this.destroyed && this.pollTimer == undefined && this.runningTransmissionId() != undefined && fiscalYearId === this.eBilanzFiscalYearId()) {
+        if (
+            !this.destroyed
+            && this.pollTimer == undefined
+            && this.runningTransmissionId() != undefined
+            && fiscalYearId === this.eBilanzFiscalYearId()
+        ) {
             this.schedulePoll(fiscalYearId);
         }
     }

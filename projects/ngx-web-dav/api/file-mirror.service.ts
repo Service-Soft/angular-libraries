@@ -55,7 +55,9 @@ export class FileMirrorService {
      * @returns The link.
      */
     async resolveShareLink(input: FileMirrorShareLinkInputModel): Promise<FileMirrorShareLinkModel> {
-        const link: FileMirrorShareLinkModel = await firstValueFrom(this.http.post<FileMirrorShareLinkModel>(this.resolveUrl('share-links'), input));
+        const link: FileMirrorShareLinkModel = await firstValueFrom(
+            this.http.post<FileMirrorShareLinkModel>(this.resolveUrl('share-links'), input)
+        );
         return { ...link, createdAt: new Date(link.createdAt) };
     }
 
@@ -72,8 +74,8 @@ export class FileMirrorService {
     private static toMirroredFile(file: MirroredFileModel): MirroredFileModel {
         return {
             ...file,
-            mirroredAt: file.mirroredAt == undefined ? null : new Date(file.mirroredAt),
-            conflictAt: file.conflictAt == undefined ? null : new Date(file.conflictAt)
+            mirroredAt: file.mirroredAt == undefined ? undefined : new Date(file.mirroredAt),
+            conflictAt: file.conflictAt == undefined ? undefined : new Date(file.conflictAt)
         };
     }
 

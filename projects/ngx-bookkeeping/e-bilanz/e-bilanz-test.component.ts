@@ -85,7 +85,8 @@ export class EBilanzTestComponent {
             if (!(error instanceof HttpErrorResponse)) {
                 throw error;
             }
-            this.outcome.emit({ kind: 'error', message: ErrorResponseUtilities.findMessage(error) ?? this.commonLabels.requestFailed, messages: [], recorded: false });
+            const message: string = ErrorResponseUtilities.findMessage(error) ?? this.commonLabels.requestFailed;
+            this.outcome.emit({ kind: 'error', message, messages: [], recorded: false });
         }
         finally {
             this.sending.set(false);

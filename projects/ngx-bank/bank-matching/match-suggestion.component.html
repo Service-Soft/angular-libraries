@@ -27,14 +27,7 @@
     </dl>
 }
 @if (suggestion().reasons.length) {
-    <div class="text-body-sm text-on-surface-variant">
-        <span class="text-label">{{ labels.reasons }}</span>
-        <ul class="list-disc ps-5">
-            @for (reason of suggestion().reasons; track reason) {
-                <li>{{ reason }}</li>
-            }
-        </ul>
-    </div>
+    <ngx-bank-match-reasons [reasons]="suggestion().reasons" />
 }
 @if (suggestion().needsPerson) {
     <p class="text-body-sm text-on-surface-variant">{{ labels.needsPersonHint }}</p>

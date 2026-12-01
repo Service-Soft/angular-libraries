@@ -25,9 +25,17 @@ export const GuestViewer: Story = {
 };
 
 export const Empty: Story = {
-    decorators: [ProjectsStoryUtilities.provideBackend({ answers: { [`GET ${PROJECTS_BASE_URL}/${IDS.website}/recurring-tasks`]: { status: 200, body: [] } } })]
+    decorators: [
+        ProjectsStoryUtilities.provideBackend({
+            answers: { [`GET ${PROJECTS_BASE_URL}/${IDS.website}/recurring-tasks`]: { status: 200, body: [] } }
+        })
+    ]
 };
 
 export const LoadingFailed: Story = {
-    decorators: [ProjectsStoryUtilities.provideBackend({ answers: { [`GET ${PROJECTS_BASE_URL}/${IDS.website}/recurring-tasks`]: { status: 503 } } })]
+    decorators: [
+        ProjectsStoryUtilities.provideBackend({
+            answers: { [`GET ${PROJECTS_BASE_URL}/${IDS.website}/recurring-tasks`]: { status: 503 } }
+        })
+    ]
 };

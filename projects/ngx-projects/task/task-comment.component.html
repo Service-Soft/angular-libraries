@@ -1,0 +1,27 @@
+<p class="text-body-sm text-on-surface-variant">
+    {{ comment().byline }}
+    @if (comment().edited) {
+        {{ labels.edited }}
+    }
+</p>
+@if (editing()) {
+    <ui-form class="grid gap-2" (submit)="save.emit()">
+        <ui-input-textarea name="editedComment" [label]="labels.comment" [hint]="labels.markdownHint" [maxLength]="commentMaxLength" [(value)]="text" />
+        <div class="flex flex-wrap gap-2">
+            <button ui-button type="submit" size="sm">{{ commonLabels.save }}</button>
+            <button ui-button type="button" size="sm" variant="outlined" (click)="stopEditing.emit()">{{ commonLabels.cancel }}</button>
+        </div>
+    </ui-form>
+} @else {
+    <ui-markdown [markdown]="comment().text" />
+    @if (comment().editable || comment().deletable) {
+        <div class="flex flex-wrap gap-2">
+            @if (comment().editable) {
+                <button ui-button type="button" size="sm" variant="text" (click)="startEditing.emit()">{{ commonLabels.edit }}</button>
+            }
+            @if (comment().deletable) {
+                <button ui-button type="button" size="sm" variant="text" color="error" (click)="remove.emit()">{{ commonLabels.delete }}</button>
+            }
+        </div>
+    }
+}

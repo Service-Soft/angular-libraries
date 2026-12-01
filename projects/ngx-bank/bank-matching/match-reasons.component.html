@@ -1,0 +1,6 @@
+<span class="text-label">{{ labels.reasons }}</span>
+<ul class="list-disc ps-5">
+    @for (reason of reasons(); track reason) {
+        <li>{{ reason }}</li>
+    }
+</ul>

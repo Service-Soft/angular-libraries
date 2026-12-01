@@ -27,7 +27,11 @@ const meta: Meta<IdentitiesComponent> = {
                 provideAuth(StoryAuthService, { apiUrl: '/api/auth', strategy: 'cookie' }),
                 provideIdentitiesConfig({
                     providers: [
-                        { authenticator: 'google', name: 'Google', apiAccess: [{ label: 'Allow access to your calendar', scopes: ['calendar'] }] },
+                        {
+                            authenticator: 'google',
+                            name: 'Google',
+                            apiAccess: [{ label: 'Allow access to your calendar', scopes: ['calendar'] }]
+                        },
                         { authenticator: 'github', name: 'GitHub' }
                     ],
                     passkeyAuthenticator: 'passkey'

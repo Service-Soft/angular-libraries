@@ -20,10 +20,9 @@ export abstract class BookkeepingFiscalYearUtilities {
         const isCalendarYear: boolean = start.getUTCFullYear() === end.getUTCFullYear()
             && start.getUTCMonth() === 0 && start.getUTCDate() === 1
             && end.getUTCMonth() === 11 && end.getUTCDate() === 31;
-        if (isCalendarYear) {
-            return String(start.getUTCFullYear());
-        }
-        return `${BookkeepingDayUtilities.format(start, dateFormat, locale)} – ${BookkeepingDayUtilities.format(end, dateFormat, locale)}`;
+        return isCalendarYear
+            ? String(start.getUTCFullYear())
+            : `${BookkeepingDayUtilities.format(start, dateFormat, locale)} – ${BookkeepingDayUtilities.format(end, dateFormat, locale)}`;
     }
 
     /**

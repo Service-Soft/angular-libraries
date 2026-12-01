@@ -21,7 +21,12 @@ async function openReopening(canvasElement: HTMLElement): Promise<HTMLDialogElem
     (await BookkeepingStoryUtilities.waitForElement<HTMLButtonElement>(table, 'button', '2025')).click();
     // the fiscal year of today shows first, which can be closed as well
     await BookkeepingStoryUtilities.waitForElement(canvasElement, 'ui-heading', 'Fiscal year 2025');
-    (await BookkeepingStoryUtilities.waitForElement<HTMLButtonElement>(canvasElement, 'ngx-fiscal-year-closing button', 'Reopen fiscal year')).click();
+    const reopenButton: HTMLButtonElement = await BookkeepingStoryUtilities.waitForElement<HTMLButtonElement>(
+        canvasElement,
+        'ngx-fiscal-year-closing button',
+        'Reopen fiscal year'
+    );
+    reopenButton.click();
     const dialog: HTMLDialogElement = await BookkeepingStoryUtilities.waitForElement(document, 'dialog[open]');
     await BookkeepingStoryUtilities.waitForElement(dialog, 'textarea');
     return dialog;

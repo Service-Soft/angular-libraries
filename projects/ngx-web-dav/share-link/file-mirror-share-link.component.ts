@@ -71,7 +71,8 @@ export class FileMirrorShareLinkComponent {
             return undefined;
         }
         // a day, which has no time zone: formatted at midnight UTC, in UTC
-        const formatted: string = new Intl.DateTimeFormat(this.locale, { ...this.config.dateFormat, timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+        const formatted: string = new Intl.DateTimeFormat(this.locale, { ...this.config.dateFormat, timeZone: 'UTC' })
+            .format(new Date(`${day}T00:00:00Z`));
         return this.labels.expiresOn(formatted);
     });
 
@@ -180,7 +181,10 @@ export class FileMirrorShareLinkComponent {
 
     // the button that was focused is gone once the link shows or is revoked
     private focusAfterRender(button: 'copy' | 'share'): void {
-        afterNextRender({ write: () => this.element.querySelector<HTMLButtonElement>(`button[data-action="${button}"]`)?.focus() }, { injector: this.injector });
+        afterNextRender(
+            { write: () => this.element.querySelector<HTMLButtonElement>(`button[data-action="${button}"]`)?.focus() },
+            { injector: this.injector }
+        );
     }
 
     // the paragraphs of the message of the api, all of them

@@ -1,7 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, ElementRef, inject, input, InputSignal, LOCALE_ID, Signal, signal, viewChild, WritableSignal } from '@angular/core';
-import {
-    BOOKKEEPING_CONFIG,
+import { BOOKKEEPING_CONFIG,
     BookkeepingCommonLabels,
     BookkeepingConfig,
     BookkeepingDayUtilities,
@@ -9,8 +8,7 @@ import {
     E_BILANZ_CONFIG,
     EBilanzPreparationLabels,
     EBilanzRecordsLabels,
-    EBilanzService
-} from '@service-soft/ngx-bookkeeping/api';
+    EBilanzService } from '@service-soft/ngx-bookkeeping/api';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
 import { ScrollRegionDirective } from '@service-soft/ui/scroll-region';
@@ -122,7 +120,9 @@ export class EBilanzFilingsComponent {
             return '';
         }
         const revisionStatus: EBilanzRevisionStatus | null | undefined = filing.input?.revisionStatus;
-        const status: string = EBilanzViewUtilities.isCorrectionStatus(revisionStatus) ? this.preparationLabels.revisionStatuses[revisionStatus] : revisionStatus ?? '';
+        const status: string = EBilanzViewUtilities.isCorrectionStatus(revisionStatus)
+            ? this.preparationLabels.revisionStatuses[revisionStatus]
+            : revisionStatus ?? '';
         return this.labels.corrects(this.labels.kinds[corrected.kind], this.formatMoment(corrected.createdAt), status);
     }
 

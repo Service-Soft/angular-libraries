@@ -32,94 +32,22 @@
                     [maxLength]="limits.PASSWORD_MAX_LENGTH"
                     [(value)]="password"
                 />
-                <ng-container [ngTemplateOutlet]="formEnd" />
+                <ngx-web-dav-connection-form-end [error]="formError()" [saving]="saving()" (cancelled)="closeForm()" />
             </ui-form>
         </section>
     }
 
-    @if (rows().length) {
-        <ul class="divide-y divide-outline-variant rounded-table border border-outline-variant">
-            @for (row of rows(); track row.connection.id) {
-                <li class="grid gap-3 px-4 py-3">
-                    <div class="flex flex-wrap items-start gap-x-4 gap-y-2">
-                        <div class="grid min-w-48 grow basis-64 gap-1">
-                            <ui-heading class="font-heading text-title wrap-break-word" [id]="row.headingId" [level]="sectionLevel">
-                                {{ row.connection.name }}
-                            </ui-heading>
-                            <dl class="grid gap-x-4 gap-y-1 text-body sm:grid-cols-[auto_1fr]">
-                                <dt class="text-on-surface-variant">{{ labels.kind }}</dt>
-                                <dd class="wrap-break-word">{{ row.kind }}</dd>
-                                <dt class="text-on-surface-variant">{{ labels.url }}</dt>
-                                <dd class="wrap-break-word">{{ row.connection.url }}</dd>
-                                <dt class="text-on-surface-variant">{{ labels.username }}</dt>
-                                <dd class="wrap-break-word">{{ row.connection.username }}</dd>
-                            </dl>
-                        </div>
-                        @if (canManage()) {
-                            <div class="flex flex-wrap gap-2">
-                                <button
-                                    ui-button
-                                    type="button"
-                                    variant="text"
-                                    size="sm"
-                                    [attr.aria-expanded]="row.editing"
-                                    [attr.aria-describedby]="row.headingId"
-                                    (click)="toggleEdit(row.connection, $event)"
-                                >
-                                    {{ labels.edit }}
-                                </button>
-                                <button
-                                    ui-button
-                                    type="button"
-                                    variant="text"
-                                    size="sm"
-                                    [attr.aria-expanded]="row.changingPassword"
-                                    [attr.aria-describedby]="row.headingId"
-                                    (click)="togglePassword(row.connection, $event)"
-                                >
-                                    {{ labels.changePassword }}
-                                </button>
-                                <button
-                                    ui-button
-                                    type="button"
-                                    variant="text"
-                                    size="sm"
-                                    color="error"
-                                    [attr.aria-describedby]="row.headingId"
-                                    (click)="delete(row.connection)"
-                                >
-                                    {{ labels.delete }}
-                                </button>
-                            </div>
-                        }
-                    </div>
-                    @if (row.editing) {
-                        <ui-form class="grid gap-x-4 gap-y-2 sm:grid-cols-2" (submit)="save(row.connection)">
-                            <ng-container [ngTemplateOutlet]="connectionInputs" />
-                            <ng-container [ngTemplateOutlet]="formEnd" />
-                        </ui-form>
-                    }
-                    @if (row.changingPassword) {
-                        <!-- write only: the api never answers the password, so the form starts empty -->
-                        <ui-form class="grid gap-x-4 gap-y-2 sm:grid-cols-2" (submit)="savePassword(row.connection)">
-                            <ui-input-string
-                                name="password"
-                                type="password"
-                                autocomplete="new-password"
-                                [label]="labels.newPassword"
-                                [maxLength]="limits.PASSWORD_MAX_LENGTH"
-                                [(value)]="password"
-                            />
-                            <ng-container [ngTemplateOutlet]="formEnd" />
-                        </ui-form>
-                    }
-                </li>
-            }
-        </ul>
-    }
-    @if (isEmpty()) {
-        <p class="text-body text-on-surface-variant">{{ labels.noConnections }}</p>
-    }
+    <ngx-web-dav-connection-list
+        [rows]="rows()"
+        [empty]="isEmpty()"
+        [canManage]="canManage()"
+        [headingLevel]="sectionLevel"
+        [editForm]="editForm"
+        [passwordForm]="passwordForm"
+        (editToggled)="toggleEdit($event.connection, $event.event)"
+        (passwordToggled)="togglePassword($event.connection, $event.event)"
+        (deleteRequested)="delete($event)"
+    />
     <!-- always rendered, screen readers only announce changes of live regions that already exist -->
     <p class="sr-only" role="status">{{ announcement() }}</p>
 </div>
@@ -155,22 +83,25 @@
     />
 </ng-template>
 
-<!-- why the api refused the form, what it waits for, and its buttons -->
-<ng-template #formEnd>
-    @if (formError().length) {
-        <div class="sm:col-span-2" role="alert">
-            <ui-callout tone="error">
-                @for (paragraph of formError(); track $index) {
-                    <p class="text-body wrap-break-word">{{ paragraph }}</p>
-                }
-            </ui-callout>
-        </div>
-    }
-    <div class="flex flex-wrap items-center gap-2 sm:col-span-2">
-        <button ui-button type="submit">{{ labels.save }}</button>
-        <button ui-button type="button" variant="outlined" (click)="closeForm()">{{ labels.cancel }}</button>
-        @if (saving()) {
-            <span class="text-body-sm text-on-surface-variant">{{ labels.testing }}</span>
-        }
-    </div>
+<!-- the form changing a connection, which shows below it -->
+<ng-template #editForm let-connection>
+    <ui-form class="grid gap-x-4 gap-y-2 sm:grid-cols-2" (submit)="save(connection)">
+        <ng-container [ngTemplateOutlet]="connectionInputs" />
+        <ngx-web-dav-connection-form-end [error]="formError()" [saving]="saving()" (cancelled)="closeForm()" />
+    </ui-form>
+</ng-template>
+
+<!-- write only: the api never answers the password, so the form starts empty -->
+<ng-template #passwordForm let-connection>
+    <ui-form class="grid gap-x-4 gap-y-2 sm:grid-cols-2" (submit)="savePassword(connection)">
+        <ui-input-string
+            name="password"
+            type="password"
+            autocomplete="new-password"
+            [label]="labels.newPassword"
+            [maxLength]="limits.PASSWORD_MAX_LENGTH"
+            [(value)]="password"
+        />
+        <ngx-web-dav-connection-form-end [error]="formError()" [saving]="saving()" (cancelled)="closeForm()" />
+    </ui-form>
 </ng-template>

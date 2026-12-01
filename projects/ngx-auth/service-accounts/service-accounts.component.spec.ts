@@ -44,29 +44,33 @@ const SERVICE_ACCOUNTS: ServiceAccountModel[] = [
         name: 'assistant',
         roles: [],
         tenantRoles: ['member'],
-        apiKeys: [{
-            id: 'key-1',
-            name: 'Claude',
-            permissions: ['tasks.read'],
-            tenantId: TENANT_ID,
-            createdAt: '2026-11-01T10:00:00.000Z',
-            requireDpop: false
-        }]
+        apiKeys: [
+            {
+                id: 'key-1',
+                name: 'Claude',
+                permissions: ['tasks.read'],
+                tenantId: TENANT_ID,
+                createdAt: '2026-11-01T10:00:00.000Z',
+                requireDpop: false
+            }
+        ]
     },
     {
         id: 'importer-id',
         name: 'importer',
         roles: ['user'],
         tenantRoles: [],
-        apiKeys: [{
-            id: 'key-2',
-            name: 'Nightly import',
-            permissions: ['tasks.read', 'tasks.write'],
-            expiresAt: '2027-01-01T00:00:00.000Z',
-            lastUsedAt: '2026-11-20T03:00:00.000Z',
-            createdAt: '2026-10-01T10:00:00.000Z',
-            requireDpop: false
-        }]
+        apiKeys: [
+            {
+                id: 'key-2',
+                name: 'Nightly import',
+                permissions: ['tasks.read', 'tasks.write'],
+                expiresAt: '2027-01-01T00:00:00.000Z',
+                lastUsedAt: '2026-11-20T03:00:00.000Z',
+                createdAt: '2026-10-01T10:00:00.000Z',
+                requireDpop: false
+            }
+        ]
     }
 ];
 
@@ -152,7 +156,8 @@ function getText(element: Element | null): string {
     for (let node: Node | null = walker.nextNode(); node != undefined; node = walker.nextNode()) {
         texts.push(node.textContent ?? '');
     }
-    return texts.join(' ').replaceAll(/\s+/g, ' ').trim();
+    return texts.join(' ').replaceAll(/\s+/g, ' ')
+        .trim();
 }
 
 async function chooseChip(fixture: ComponentFixture<unknown>, root: HTMLElement, name: string, text: string): Promise<void> {

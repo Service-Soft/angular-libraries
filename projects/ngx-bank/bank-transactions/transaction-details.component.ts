@@ -2,8 +2,6 @@ import { Component, computed, inject, input, InputSignal, resource, ResourceRef,
 import { ApprovalRequestService } from '@service-soft/ngx-approval-requests/api';
 import { BankAmountUtilities, BankMatchUtilities, BankTransactionsLabels, BankViewDirective } from '@service-soft/ngx-bank/api';
 import { BankMatchingComponent } from '@service-soft/ngx-bank/bank-matching';
-import { BadgeComponent } from '@service-soft/ui/badge';
-import { ButtonComponent } from '@service-soft/ui/button';
 import { CalloutComponent } from '@service-soft/ui/callout';
 import { DataListComponent, DataListItem } from '@service-soft/ui/data-list';
 import { ConfirmDialogComponent, DialogService } from '@service-soft/ui/dialog';
@@ -12,6 +10,7 @@ import { LoadingDirective } from '@service-soft/ui/loading';
 import { ApprovalRequestDetailsModel, BankMatchModel, BankTransactionModel } from 'zibri-contract';
 
 import { TransactionMatchView } from './transaction-match-view.model';
+import { TransactionMatchComponent } from './transaction-match.component';
 
 /**
  * What the matches of the transaction load for: the transaction, and the changes and decisions of the app, after which
@@ -59,13 +58,12 @@ type MatchName = {
     selector: 'ngx-bank-transaction-details',
     templateUrl: './transaction-details.component.html',
     imports: [
-        BadgeComponent,
         BankMatchingComponent,
-        ButtonComponent,
         CalloutComponent,
         DataListComponent,
         HeadingComponent,
-        LoadingDirective
+        LoadingDirective,
+        TransactionMatchComponent
     ],
     host: { class: 'grid gap-6' }
 })
@@ -192,7 +190,9 @@ export class TransactionDetailsComponent extends BankViewDirective {
     private async resolveNames(matches: BankMatchModel[]): Promise<MatchNames> {
         const [targets, people] = await Promise.all([
             this.bankService.resolveTargetNames(matches),
-            Promise.all(matches.map(async match => await this.approvalRequestService.resolveActorName(match.confirmedBy, match.confirmedByKind)))
+            Promise.all(matches.map(
+                async match => await this.approvalRequestService.resolveActorName(match.confirmedBy, match.confirmedByKind)
+            ))
         ]);
         return new Map(matches.map((match, index): [string, MatchName] => [
             match.id,

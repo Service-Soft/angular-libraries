@@ -1,13 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
-import {
-    BOOKKEEPING_CONFIG,
+import { BOOKKEEPING_CONFIG,
     BookkeepingCommonLabels,
     BookkeepingFiscalYearsLabels,
     BookkeepingService,
     FISCAL_YEAR_FILING_RESOLVER,
-    FiscalYearFilingResolver
-} from '@service-soft/ngx-bookkeeping/api';
+    FiscalYearFilingResolver } from '@service-soft/ngx-bookkeeping/api';
 import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { CalloutComponent } from '@service-soft/ui/callout';
@@ -115,7 +113,11 @@ export class FiscalYearReopeningDialogComponent {
             // the api asks for the second factor of the user, which the interceptor of the auth of the app asks for.
             // Not filed, it is reopened without forCorrection, which the api refuses then.
             const forCorrection: boolean = this.filed() === false ? false : this.forCorrection();
-            this.dialogRef.close(await this.bookkeepingService.reopenFiscalYear(this.data.fiscalYear.id, { reason: this.reason().trim(), forCorrection }));
+            const reopening: FiscalYearReopeningResultModel = await this.bookkeepingService.reopenFiscalYear(
+                this.data.fiscalYear.id,
+                { reason: this.reason().trim(), forCorrection }
+            );
+            this.dialogRef.close(reopening);
         }
         catch (error) {
             // a refusal of the api is the answer, like while a later fiscal year is closed. Anything else is a mistake,

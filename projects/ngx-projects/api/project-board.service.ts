@@ -146,9 +146,18 @@ export class ProjectBoardService {
         this.subscription = undefined;
         const projectId: string | undefined = this.projectId;
         if (projectId != undefined && this.config.liveUpdates) {
-            void this.projectsService.unsubscribeFromBoard(projectId).catch(() => undefined);
+            void this.unsubscribeFromBoard(projectId);
         }
         this.projectId = undefined;
+    }
+
+    private async unsubscribeFromBoard(projectId: string): Promise<void> {
+        try {
+            await this.projectsService.unsubscribeFromBoard(projectId);
+        }
+        catch {
+            // the board is closed either way, and nothing waits for the answer
+        }
     }
 
     private endLoading(): void {

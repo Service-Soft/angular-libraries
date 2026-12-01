@@ -1,14 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, InputSignal, LOCALE_ID, output, OutputEmitterRef, Signal, signal, viewChild, WritableSignal } from '@angular/core';
-import {
-    BOOKKEEPING_CONFIG,
+import { BOOKKEEPING_CONFIG,
     BookkeepingCommonLabels,
     BookkeepingConfig,
     BookkeepingDayUtilities,
     E_BILANZ_CONFIG,
     EBilanzCertificateLabels,
-    EBilanzService
-} from '@service-soft/ngx-bookkeeping/api';
+    EBilanzService } from '@service-soft/ngx-bookkeeping/api';
 import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { CalloutComponent } from '@service-soft/ui/callout';
@@ -43,7 +41,8 @@ export class EBilanzCertificateComponent {
     /**
      * Whether a certificate is uploaded, undefined while it loads.
      */
-    readonly settings: InputSignal<EBilanzCertificateSettingsModel | undefined> = input.required<EBilanzCertificateSettingsModel | undefined>();
+    readonly settings: InputSignal<EBilanzCertificateSettingsModel | undefined>
+        = input.required<EBilanzCertificateSettingsModel | undefined>();
 
     /**
      * Whether it couldn't be loaded whether a certificate is uploaded.
@@ -86,7 +85,9 @@ export class EBilanzCertificateComponent {
         }
         return settings.certificateUploadedAt == undefined
             ? this.labels.noCertificate
-            : this.labels.uploadedAt(BookkeepingDayUtilities.formatMoment(new Date(settings.certificateUploadedAt), this.config.dateFormat, this.locale));
+            : this.labels.uploadedAt(
+                BookkeepingDayUtilities.formatMoment(new Date(settings.certificateUploadedAt), this.config.dateFormat, this.locale)
+            );
     });
 
     /**

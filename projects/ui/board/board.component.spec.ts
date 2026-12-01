@@ -39,19 +39,8 @@ function getColumns(): BoardColumn<Card>[] {
 
 @Component({
     selector: 'ui-host',
-    template: `
-        <ui-board
-            label="Blog"
-            [movable]="movable()"
-            [card]="card"
-            [itemKey]="getKey"
-            [itemLabel]="getTitle"
-            [(columns)]="columns"
-            (move)="moves.push($event)"
-        />
-        <ng-template #card let-item><a href="#{{ item.id }}">{{ item.title }}</a></ng-template>
-        <button type="button">Outside</button>
-    `,
+    // the board takes more bindings than an inline template has room for.
+    templateUrl: './board.component.spec.html',
     imports: [BoardComponent]
 })
 class HostComponent {

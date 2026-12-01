@@ -56,6 +56,20 @@ export const GERMAN_COMPANY: GermanBookkeepingCompanyModel = {
  */
 export const DEADLINE_2025: string = '2026-07-31T00:00:00.000Z';
 
+// the element names of the positions the books state, which the positions below them name as their parent.
+const ASSETS: string = 'bs.ass';
+const FIXED_ASSETS: string = 'bs.ass.fixAss';
+const TANGIBLE_ASSETS: string = 'bs.ass.fixAss.tan';
+const OTHER_EQUIPMENT: string = 'bs.ass.fixAss.tan.otherEquipm';
+const CURRENT_ASSETS: string = 'bs.ass.currAss';
+const CASH: string = 'bs.ass.currAss.cashEquiv';
+const EQUITY_AND_LIABILITIES: string = 'bs.eqLiab';
+const EQUITY: string = 'bs.eqLiab.equity';
+const NET_INCOME: string = 'is.netIncome';
+const OPERATING: string = 'is.netIncome.regular.operatingTC';
+
+const OTHER_EQUIPMENT_LABEL: string = 'andere Anlagen, Betriebs- und Geschäftsausstattung';
+
 const OFFICE_EQUIPMENT: BookkeepingAccountModel = {
     id: 'b6181a2b-1c5f-47da-88b9-04d637c92540',
     tenantId: SETTINGS.tenantId,
@@ -81,9 +95,11 @@ const DEPRECIATION: BookkeepingAccountModel = {
  * Finds an account of the fixtures.
  * @param id - Its id.
  * @returns The account.
+ * @throws {Error} When the fixtures have no account of the id.
  */
 function getAccount(id: string): BookkeepingAccountModel {
-    const account: BookkeepingAccountModel | undefined = [...ACCOUNTS, OFFICE_EQUIPMENT, DEPRECIATION].find(candidate => candidate.id === id);
+    const account: BookkeepingAccountModel | undefined = [...ACCOUNTS, OFFICE_EQUIPMENT, DEPRECIATION]
+        .find(candidate => candidate.id === id);
     if (account == undefined) {
         throw new Error(`The fixtures have no account ${id}.`);
     }
@@ -201,48 +217,76 @@ export function resolveEBilanzContent(
         incomeStatementForm: 'total-cost',
         company: GERMAN_COMPANY,
         positions: [
-            createPosition('bs.ass', null, 'Bilanzsumme, Summe Aktiva', assets),
-            createPosition('bs.ass.fixAss', 'bs.ass', 'Anlagevermögen', '1800'),
-            createPosition('bs.ass.fixAss.intan', 'bs.ass.fixAss', 'Immaterielle Vermögensgegenstände', null),
-            createPosition('bs.ass.fixAss.tan', 'bs.ass.fixAss', 'Sachanlagen', '1800'),
-            createPosition('bs.ass.fixAss.tan.otherEquipm', 'bs.ass.fixAss.tan', 'andere Anlagen, Betriebs- und Geschäftsausstattung', '1800'),
-            createPosition(OFFICE_EQUIPMENT_POSITION, 'bs.ass.fixAss.tan.otherEquipm', 'Büroeinrichtung', '1800', [
-                createAccount(OFFICE_EQUIPMENT, '1800')
-            ]),
-            createPosition('bs.ass.currAss', 'bs.ass', 'Umlaufvermögen', cash),
-            createPosition('bs.ass.currAss.receiv', 'bs.ass.currAss', 'Forderungen und sonstige Vermögensgegenstände', null),
-            createPosition('bs.ass.currAss.cashEquiv', 'bs.ass.currAss', 'Kassenbestand, Bundesbankguthaben, Guthaben bei Kreditinstituten und Schecks', cash),
-            createPosition('bs.ass.currAss.cashEquiv.bank', 'bs.ass.currAss.cashEquiv', 'Guthaben bei Kreditinstituten', '11400', [
-                createAccount(getAccount(ACCOUNT_IDS.bank), '11400')
-            ]),
+            createPosition(ASSETS, null, 'Bilanzsumme, Summe Aktiva', assets),
+            createPosition(FIXED_ASSETS, ASSETS, 'Anlagevermögen', '1800'),
+            createPosition(`${FIXED_ASSETS}.intan`, FIXED_ASSETS, 'Immaterielle Vermögensgegenstände', null),
+            createPosition(TANGIBLE_ASSETS, FIXED_ASSETS, 'Sachanlagen', '1800'),
+            createPosition(OTHER_EQUIPMENT, TANGIBLE_ASSETS, OTHER_EQUIPMENT_LABEL, '1800'),
+            createPosition(
+                OFFICE_EQUIPMENT_POSITION,
+                OTHER_EQUIPMENT,
+                'Büroeinrichtung',
+                '1800',
+                [createAccount(OFFICE_EQUIPMENT, '1800')]
+            ),
+            createPosition(CURRENT_ASSETS, ASSETS, 'Umlaufvermögen', cash),
+            createPosition(`${CURRENT_ASSETS}.receiv`, CURRENT_ASSETS, 'Forderungen und sonstige Vermögensgegenstände', null),
+            createPosition(CASH, CURRENT_ASSETS, 'Kassenbestand, Bundesbankguthaben, Guthaben bei Kreditinstituten und Schecks', cash),
+            createPosition(
+                `${CASH}.bank`,
+                CASH,
+                'Guthaben bei Kreditinstituten',
+                '11400',
+                [createAccount(getAccount(ACCOUNT_IDS.bank), '11400')]
+            ),
             ...transitMapped
-                ? [createPosition(TRANSIT_POSITION, 'bs.ass.currAss.cashEquiv', 'übrige / nicht zuordenbare Zahlungsmittel', '250', [transit])]
+                ? [createPosition(TRANSIT_POSITION, CASH, 'übrige / nicht zuordenbare Zahlungsmittel', '250', [transit])]
                 : [],
-            createPosition('bs.eqLiab', null, 'Bilanzsumme, Summe Passiva', '13450'),
-            createPosition('bs.eqLiab.equity', 'bs.eqLiab', 'Eigenkapital', '13450'),
-            createPosition('bs.eqLiab.equity.subscribed', 'bs.eqLiab.equity', 'Gezeichnetes Kapital', '12500', [
-                createAccount(getAccount(ACCOUNT_IDS.capital), '12500')
-            ]),
-            createPosition('bs.eqLiab.equity.netIncome', 'bs.eqLiab.equity', 'Jahresüberschuss/-fehlbetrag', '950', [
-                createAccount(getAccount(ACCOUNT_IDS.carriedForward), '950')
-            ]),
-            createPosition('bs.eqLiab.liab', 'bs.eqLiab', 'Verbindlichkeiten', null),
-            createPosition('is.netIncome', null, 'Jahresüberschuss/Jahresfehlbetrag', '950'),
-            createPosition('is.netIncome.regular.operatingTC.grossTradingProfit.totalOutput.netSales', 'is.netIncome', 'Umsatzerlöse', '3000', [
-                createAccount(getAccount(ACCOUNT_IDS.revenue), '3000')
-            ]),
-            createPosition('is.netIncome.regular.operatingTC.deprAmort.fixAss.tan', 'is.netIncome', 'Abschreibungen auf Sachanlagen', '200', [
-                createAccount(DEPRECIATION, '200')
-            ]),
-            createPosition('is.netIncome.regular.operatingTC.otherCost.fixingLandBuildings', 'is.netIncome', 'Raumkosten', '1850', [
-                createAccount(getAccount(ACCOUNT_IDS.oldRent), '1850')
-            ])
+            createPosition(EQUITY_AND_LIABILITIES, null, 'Bilanzsumme, Summe Passiva', '13450'),
+            createPosition(EQUITY, EQUITY_AND_LIABILITIES, 'Eigenkapital', '13450'),
+            createPosition(
+                `${EQUITY}.subscribed`,
+                EQUITY,
+                'Gezeichnetes Kapital',
+                '12500',
+                [createAccount(getAccount(ACCOUNT_IDS.capital), '12500')]
+            ),
+            createPosition(
+                `${EQUITY}.netIncome`,
+                EQUITY,
+                'Jahresüberschuss/-fehlbetrag',
+                '950',
+                [createAccount(getAccount(ACCOUNT_IDS.carriedForward), '950')]
+            ),
+            createPosition(`${EQUITY_AND_LIABILITIES}.liab`, EQUITY_AND_LIABILITIES, 'Verbindlichkeiten', null),
+            createPosition(NET_INCOME, null, 'Jahresüberschuss/Jahresfehlbetrag', '950'),
+            createPosition(
+                `${OPERATING}.grossTradingProfit.totalOutput.netSales`,
+                NET_INCOME,
+                'Umsatzerlöse',
+                '3000',
+                [createAccount(getAccount(ACCOUNT_IDS.revenue), '3000')]
+            ),
+            createPosition(
+                `${OPERATING}.deprAmort.fixAss.tan`,
+                NET_INCOME,
+                'Abschreibungen auf Sachanlagen',
+                '200',
+                [createAccount(DEPRECIATION, '200')]
+            ),
+            createPosition(
+                `${OPERATING}.otherCost.fixingLandBuildings`,
+                NET_INCOME,
+                'Raumkosten',
+                '1850',
+                [createAccount(getAccount(ACCOUNT_IDS.oldRent), '1850')]
+            )
         ],
         fixedAssets: [
-            createFixedAsset('bs.ass.fixAss', null, 'Anlagevermögen', depreciation ?? null),
-            createFixedAsset('bs.ass.fixAss.tan', 'bs.ass.fixAss', 'Sachanlagen', depreciation ?? null),
-            createFixedAsset('bs.ass.fixAss.tan.otherEquipm', 'bs.ass.fixAss.tan', 'andere Anlagen, Betriebs- und Geschäftsausstattung', depreciation ?? null),
-            createFixedAsset(OFFICE_EQUIPMENT_POSITION, 'bs.ass.fixAss.tan.otherEquipm', 'Büroeinrichtung', depreciation ?? null)
+            createFixedAsset(FIXED_ASSETS, null, 'Anlagevermögen', depreciation ?? null),
+            createFixedAsset(TANGIBLE_ASSETS, FIXED_ASSETS, 'Sachanlagen', depreciation ?? null),
+            createFixedAsset(OTHER_EQUIPMENT, TANGIBLE_ASSETS, OTHER_EQUIPMENT_LABEL, depreciation ?? null),
+            createFixedAsset(OFFICE_EQUIPMENT_POSITION, OTHER_EQUIPMENT, 'Büroeinrichtung', depreciation ?? null)
         ],
         fields: [
             { name: 'genInfo.company.id.name', label: 'Firmenname', value: GERMAN_COMPANY.name, occurrence: 0 },
@@ -255,11 +299,11 @@ export function resolveEBilanzContent(
 /**
  * Resolves what the E-Bilanz 2025 needs, in the words of the api.
  * @param transitMapped - Whether money in transit is mapped to a position of its own.
- * @param depreciation - The depreciation of the year the figures name, or undefined for none.
+ * @param depreciation - The depreciation of the year the figures name, 0 for none.
  * @returns The findings.
  */
-export function resolveEBilanzFindings(transitMapped: boolean, depreciation: string | undefined): EBilanzFindingModel[] {
-    const bookValue: string = String(2000 - Number(depreciation ?? '0'));
+export function resolveEBilanzFindings(transitMapped: boolean, depreciation: string = '0'): EBilanzFindingModel[] {
+    const bookValue: string = String(2000 - Number(depreciation));
     return [
         ...transitMapped
             ? []
@@ -269,21 +313,22 @@ export function resolveEBilanzFindings(transitMapped: boolean, depreciation: str
                     message: 'The account 1360 Money in transit has a balance and needs a position of the taxonomy 6.9 of the E-Bilanz: '
                         + 'a mapping of its own, or a statement position the taxonomy maps.'
                 },
-                { position: 'bs.ass', message: 'The balance sheet needs to balance: bs.ass states 13200 and bs.eqLiab states 13450.' }
+                { position: ASSETS, message: 'The balance sheet needs to balance: bs.ass states 13200 and bs.eqLiab states 13450.' }
             ],
         ...bookValue === '1800'
             ? []
             : [
                 {
                     position: OFFICE_EQUIPMENT_POSITION,
-                    message: `The statement of changes in fixed assets of ${OFFICE_EQUIPMENT_POSITION} states the book value ${bookValue} at the end `
-                        + 'of the year, all, and needs to equal the balance sheet, 1800: name the figures the books do not hold, such as the '
-                        + 'depreciation of the year.'
+                    message: `The statement of changes in fixed assets of ${OFFICE_EQUIPMENT_POSITION} states the book value `
+                        + `${bookValue} at the end of the year, all, and needs to equal the balance sheet, 1800: name the figures the `
+                        + 'books do not hold, such as the depreciation of the year.'
                 },
                 {
-                    position: 'bs.ass.fixAss',
-                    message: `The statement of changes in fixed assets of bs.ass.fixAss states the book value ${bookValue} at the end of the year, `
-                        + 'all, and needs to equal the balance sheet, 1800: name the figures the books do not hold of the positions below it.'
+                    position: FIXED_ASSETS,
+                    message: `The statement of changes in fixed assets of bs.ass.fixAss states the book value ${bookValue} at the end `
+                        + 'of the year, all, and needs to equal the balance sheet, 1800: name the figures the books do not hold of the '
+                        + 'positions below it.'
                 }
             ]
     ];

@@ -10,16 +10,14 @@ import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
 import { InputOption } from '@service-soft/ui/input';
 import { InputSelectComponent } from '@service-soft/ui/input-select';
 import { LoadingDirective } from '@service-soft/ui/loading';
-import {
-    BookkeepingAccountModel,
+import { BookkeepingAccountModel,
     BookkeepingAccountType,
     BookkeepingClosingProposalModel,
     FiscalYearClosingResultModel,
     FiscalYearModel,
     FiscalYearReopeningResultModel,
     JournalEntryDetailsModel,
-    NewJournalEntryLineModel
-} from 'zibri-contract';
+    NewJournalEntryLineModel } from 'zibri-contract';
 
 import { ClosingProposalLineView } from './closing-proposal-line-view.model';
 import { ClosingProposalView } from './closing-proposal-view.model';
@@ -136,10 +134,9 @@ export class FiscalYearClosingComponent {
      */
     protected readonly closedNote: Signal<string> = computed(() => {
         const closedAt: Date | null | undefined = this.fiscalYear().closedAt;
-        if (closedAt == undefined) {
-            return '';
-        }
-        return this.labels.closedNote(BookkeepingDayUtilities.format(closedAt, this.config.dateFormat, this.locale));
+        return closedAt == undefined
+            ? ''
+            : this.labels.closedNote(BookkeepingDayUtilities.format(closedAt, this.config.dateFormat, this.locale));
     });
 
     private readonly proposals: ResourceRef<BookkeepingClosingProposalModel[] | undefined> = resource({
@@ -259,7 +256,10 @@ export class FiscalYearClosingComponent {
      * Opens the dialog that reopens the fiscal year, which asks why, and says once it did.
      */
     protected async reopen(): Promise<void> {
-        const data: FiscalYearReopeningDialogData = { fiscalYear: this.fiscalYear(), fiscalYearLabel: this.resolveLabel(this.fiscalYear()) };
+        const data: FiscalYearReopeningDialogData = {
+            fiscalYear: this.fiscalYear(),
+            fiscalYearLabel: this.resolveLabel(this.fiscalYear())
+        };
         const result: FiscalYearReopeningResultModel | undefined = await this.dialogService
             .open<FiscalYearReopeningResultModel>(FiscalYearReopeningDialogComponent, data)
             .closed;

@@ -30,20 +30,22 @@ describe('TaskChangeSetService', () => {
         let name: string | undefined;
 
         // the history asks before the users of the project loaded
-        void service.resolveCreatedByName(getChangeSet()).then(resolved => {
-            name = resolved;
-        });
+        const resolving: Promise<void> = (async () => {
+            name = await service.resolveCreatedByName(getChangeSet());
+        })();
         await Promise.resolve();
         expect(name).toBeUndefined();
 
         service.setUsers(USERS);
         await expect(service.resolveCreatedByName(getChangeSet())).resolves.toBe('Jane Doe');
+        await resolving;
         expect(name).toBe('Jane Doe');
     });
 
     test('names a user who doesn\'t see the project anymore by the id, and the system without waiting for the users', async () => {
         const service: TaskChangeSetService = setup();
 
+        // eslint-disable-next-line unicorn/no-null -- what the api answers for a change set the system made
         await expect(service.resolveCreatedByName({ ...getChangeSet(), createdBy: null })).resolves.toBe('System');
         await expect(service.resolveCreatedByName({ ...getChangeSet(), createdBy: undefined })).resolves.toBe('System');
 
@@ -63,6 +65,6 @@ describe('TaskChangeSetService', () => {
     test('names the system by the label of the config', async () => {
         const service: TaskChangeSetService = setup(provideProjectsConfig({ labels: { task: { system: 'Automation' } } }));
 
-        await expect(service.resolveCreatedByName({ ...getChangeSet(), createdBy: null })).resolves.toBe('Automation');
+        await expect(service.resolveCreatedByName({ ...getChangeSet(), createdBy: undefined })).resolves.toBe('Automation');
     });
 });

@@ -3,9 +3,9 @@ import { Provider } from '@angular/core';
 import { FakeAnswer, HttpTestingUtilities } from 'testing/http';
 import { ErrorResponseBody, TenantBackupTransportKindModel, TenantBackupTransportModel, ZIBRI_BACKUP_TRANSPORT_KINDS } from 'zibri-contract';
 
+import { WEB_DAV_TENANT_ID } from '../../ngx-web-dav/fixtures/web-dav.fixtures';
 import { BACKUP_TRANSPORT_KINDS, BACKUP_TRANSPORT_SECRET, BACKUP_TRANSPORTS, BACKUP_TRANSPORTS_BASE_URL } from './backup.fixtures';
 import { FakeBackupTransportsBackendOptions } from './fake-backup-transports-backend-options.model';
-import { WEB_DAV_TENANT_ID } from '../../ngx-web-dav/fixtures/web-dav.fixtures';
 
 /**
  * A transport as the fake keeps it, with the secret it logs in with.
@@ -159,9 +159,8 @@ export class FakeBackupTransportsBackend {
 
     private create(body: FakeTransportBody): FakeAnswer {
         if (body.kind == undefined || !this.kinds.some(kind => kind.name === body.kind)) {
-            return FakeBackupTransportsBackend.refuse(400, 'BadRequestError', [
-                `A transport needs to be one of ${this.kinds.map(kind => kind.name).join(', ')}.`
-            ]);
+            const message: string = `A transport needs to be one of ${this.kinds.map(kind => kind.name).join(', ')}.`;
+            return FakeBackupTransportsBackend.refuse(400, 'BadRequestError', [message]);
         }
         const transport: FakeStoredTransport = {
             // apart from the ids of the fixtures, which start with c8
@@ -190,9 +189,9 @@ export class FakeBackupTransportsBackend {
         const backups: string[] = this.backups[stored.id] ?? [];
         // like the api: the backups stored on it are where its settings lead, so they can't change while there are any
         if (body.settings != undefined && backups.length) {
-            return FakeBackupTransportsBackend.refuse(409, 'ConflictError', [
-                `The settings of the transport are kept while backups are stored on it: ${backups.join(', ')}. Delete those first.`
-            ]);
+            const message: string = `The settings of the transport are kept while backups are stored on it: ${backups.join(', ')}. `
+                + 'Delete those first.';
+            return FakeBackupTransportsBackend.refuse(409, 'ConflictError', [message]);
         }
         const tested: boolean = body.settings != undefined || body.secret != undefined;
         const refusal: FakeAnswer | undefined = (tested ? this.findTestRefusal(changed) : undefined) ?? this.findNameRefusal(changed);
@@ -206,9 +205,8 @@ export class FakeBackupTransportsBackend {
     private delete(stored: FakeStoredTransport): FakeAnswer {
         const backups: string[] = this.backups[stored.id] ?? [];
         if (backups.length) {
-            return FakeBackupTransportsBackend.refuse(409, 'ConflictError', [
-                `The transport is stored on by backups: ${backups.join(', ')}. Delete those first.`
-            ]);
+            const message: string = `The transport is stored on by backups: ${backups.join(', ')}. Delete those first.`;
+            return FakeBackupTransportsBackend.refuse(409, 'ConflictError', [message]);
         }
         this.stored = this.stored.filter(transport => transport.id !== stored.id);
         return { status: 204 };
@@ -217,21 +215,21 @@ export class FakeBackupTransportsBackend {
     // the test of the api: what the kind needs, then writing a small file with the secret
     private findTestRefusal(transport: FakeStoredTransport): FakeAnswer | undefined {
         const secret: unknown = this.resolveLogin(transport);
-        if (transport.kind === ZIBRI_BACKUP_TRANSPORT_KINDS.SFTP && (transport.secret['password'] == undefined) === (transport.secret['privateKey'] == undefined)) {
-            return FakeBackupTransportsBackend.refuse(400, 'BadRequestError', [
-                'The secret of an SFTP server needs to be a password or a private key, exactly one of them.'
-            ]);
+        const hasPassword: boolean = transport.secret['password'] != undefined;
+        const hasPrivateKey: boolean = transport.secret['privateKey'] != undefined;
+        if (transport.kind === ZIBRI_BACKUP_TRANSPORT_KINDS.SFTP && hasPassword === hasPrivateKey) {
+            const message: string = 'The secret of an SFTP server needs to be a password or a private key, exactly one of them.';
+            return FakeBackupTransportsBackend.refuse(400, 'BadRequestError', [message]);
         }
         if ((transport.kind === ZIBRI_BACKUP_TRANSPORT_KINDS.WEB_DAV || transport.kind === ZIBRI_BACKUP_TRANSPORT_KINDS.NEXTCLOUD)
             && typeof transport.settings['connectionId'] !== 'string') {
             return FakeBackupTransportsBackend.refuse(400, 'ValidationError', ['connectionId is required']);
         }
-        if (this.secret != undefined && secret !== undefined && secret !== this.secret) {
-            return FakeBackupTransportsBackend.refuse(400, 'BadRequestError', [
-                `The transport ${transport.name} could not be written to: The storage refused the secret.`
-            ]);
+        if (this.secret == undefined || secret === undefined || secret === this.secret) {
+            return undefined;
         }
-        return undefined;
+        const message: string = `The transport ${transport.name} could not be written to: The storage refused the secret.`;
+        return FakeBackupTransportsBackend.refuse(400, 'BadRequestError', [message]);
     }
 
     // what logs in of the secret of a bucket or an SFTP server, undefined for a kind whose secret is the connection's
@@ -290,7 +288,9 @@ export class FakeBackupTransportsBackend {
         };
         const readObject: (key: string) => Record<string, unknown> | undefined = key => {
             const value: unknown = Reflect.get(body, key);
-            return typeof value === 'object' && value != undefined && !Array.isArray(value) ? Object.fromEntries(Object.entries(value)) : undefined;
+            return typeof value === 'object' && value != undefined && !Array.isArray(value)
+                ? Object.fromEntries(Object.entries(value))
+                : undefined;
         };
         return { name: readString('name'), kind: readString('kind'), settings: readObject('settings'), secret: readObject('secret') };
     }

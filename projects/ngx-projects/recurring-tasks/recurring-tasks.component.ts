@@ -1,8 +1,11 @@
 import { Component, computed, input, InputSignal, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
-import { ProjectDayUtilities, ProjectRoleUtilities, ProjectsViewDirective, RecurringTasksLabels } from '@service-soft/ngx-projects/api';
-import { BadgeComponent } from '@service-soft/ui/badge';
+import { ProjectDayUtilities,
+    ProjectRoleUtilities,
+    ProjectsAlertsComponent,
+    ProjectsViewDirective,
+    ProjectWeekdaysComponent,
+    RecurringTasksLabels } from '@service-soft/ngx-projects/api';
 import { ButtonComponent } from '@service-soft/ui/button';
-import { CalloutComponent } from '@service-soft/ui/callout';
 import { FormComponent } from '@service-soft/ui/form';
 import { HeadingComponent } from '@service-soft/ui/heading';
 import { InputOption } from '@service-soft/ui/input';
@@ -13,24 +16,19 @@ import { InputSelectComponent } from '@service-soft/ui/input-select';
 import { InputStringComponent } from '@service-soft/ui/input-string';
 import { InputTextareaComponent } from '@service-soft/ui/input-textarea';
 import { LoadingDirective } from '@service-soft/ui/loading';
-import { NewRecurringTaskModel, NON_WORKING_DAY_RULES, NonWorkingDayRule, ProjectWithAccessModel, RECURRENCE_UNITS, RecurrenceUnit, RecurringTaskModel, TaskRecurrenceModel, ZIBRI_PROJECTS_LIMITS } from 'zibri-contract';
+import { NewRecurringTaskModel,
+    NON_WORKING_DAY_RULES,
+    NonWorkingDayRule,
+    ProjectWithAccessModel,
+    RECURRENCE_UNITS,
+    RecurrenceUnit,
+    RecurringTaskModel,
+    TaskRecurrenceModel,
+    ZIBRI_PROJECTS_LIMITS } from 'zibri-contract';
 
+import { RecurringTaskListComponent } from './recurring-task-list.component';
 import { RecurringTaskView } from './recurring-task-view.model';
 import { RecurringTaskUtilities } from './recurring-task.utilities';
-
-/**
- * A weekday of the form, with whether it is chosen.
- */
-type WeekdayOption = {
-    /**
-     * The weekday, 0 for Sunday to 6 for Saturday.
-     */
-    weekday: number,
-    /**
-     * Its name.
-     */
-    label: string
-};
 
 /**
  * The recurring tasks of a project of the api of provideProjectsConfig:
@@ -45,9 +43,7 @@ type WeekdayOption = {
     selector: 'ngx-project-recurring-tasks',
     templateUrl: './recurring-tasks.component.html',
     imports: [
-        BadgeComponent,
         ButtonComponent,
-        CalloutComponent,
         FormComponent,
         HeadingComponent,
         InputBooleanComponent,
@@ -56,7 +52,10 @@ type WeekdayOption = {
         InputSelectComponent,
         InputStringComponent,
         InputTextareaComponent,
-        LoadingDirective
+        LoadingDirective,
+        ProjectsAlertsComponent,
+        ProjectWeekdaysComponent,
+        RecurringTaskListComponent
     ],
     host: { class: 'block' }
 })
@@ -79,12 +78,18 @@ export class RecurringTasksComponent extends ProjectsViewDirective {
     /**
      * The units a recurrence repeats in.
      */
-    protected readonly unitOptions: InputOption<RecurrenceUnit>[] = RECURRENCE_UNITS.map(unit => ({ label: this.labels.units[unit], value: unit }));
+    protected readonly unitOptions: InputOption<RecurrenceUnit>[] = RECURRENCE_UNITS.map(unit => ({
+        label: this.labels.units[unit],
+        value: unit
+    }));
 
     /**
      * The rules of a due date on a day off.
      */
-    protected readonly ruleOptions: InputOption<NonWorkingDayRule>[] = NON_WORKING_DAY_RULES.map(rule => ({ label: this.labels.rules[rule], value: rule }));
+    protected readonly ruleOptions: InputOption<NonWorkingDayRule>[] = NON_WORKING_DAY_RULES.map(rule => ({
+        label: this.labels.rules[rule],
+        value: rule
+    }));
 
     /**
      * The months of a yearly recurrence.
@@ -92,14 +97,6 @@ export class RecurringTasksComponent extends ProjectsViewDirective {
     protected readonly monthOptions: InputOption<number>[] = Array.from({ length: 12 }, (_, index) => ({
         label: ProjectDayUtilities.getMonthName(index + 1, this.locale),
         value: index + 1
-    }));
-
-    /**
-     * The weekdays of a weekly recurrence, from Monday.
-     */
-    protected readonly weekdayOptions: WeekdayOption[] = ProjectDayUtilities.getWeekdays().map(weekday => ({
-        weekday,
-        label: ProjectDayUtilities.getWeekdayName(weekday, this.locale)
     }));
 
     /**
@@ -170,7 +167,7 @@ export class RecurringTasksComponent extends ProjectsViewDirective {
     /**
      * The time zone whose day decides when an occurrence is created.
      */
-    protected readonly timezone: WritableSignal<string> = signal(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    protected readonly timezone: WritableSignal<string> = signal(new Intl.DateTimeFormat().resolvedOptions().timeZone);
 
     /**
      * How many days ahead an occurrence is created.
@@ -243,24 +240,6 @@ export class RecurringTasksComponent extends ProjectsViewDirective {
     });
 
     /**
-     * Whether a weekday is chosen.
-     * @param weekday - The weekday.
-     * @returns Whether it is.
-     */
-    protected isWeekday(weekday: number): boolean {
-        return this.weekdays().includes(weekday);
-    }
-
-    /**
-     * Chooses a weekday, or not.
-     * @param weekday - The weekday.
-     * @param chosen - Whether it is chosen.
-     */
-    protected setWeekday(weekday: number, chosen: boolean): void {
-        this.weekdays.update(weekdays => chosen ? [...new Set([...weekdays, weekday])] : weekdays.filter(candidate => candidate !== weekday));
-    }
-
-    /**
      * Shows the form, empty for a new recurring task, or with the values of one to change.
      * @param recurringTask - The recurring task to change, or undefined for a new one.
      */
@@ -278,7 +257,7 @@ export class RecurringTasksComponent extends ProjectsViewDirective {
         this.startsOn.set(recurringTask == undefined ? undefined : ProjectDayUtilities.getDate(recurringTask.startsOn));
         this.until.set(recurrence?.until == undefined ? undefined : ProjectDayUtilities.getDate(recurrence.until));
         this.count.set(recurrence?.count ?? undefined);
-        this.timezone.set(recurringTask?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
+        this.timezone.set(recurringTask?.timezone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone);
         this.leadTimeInDays.set(recurringTask?.leadTimeInDays ?? 14);
         this.nonWorkingDay.set(recurringTask?.nonWorkingDay ?? undefined);
         this.formOpen.set(true);
@@ -300,16 +279,7 @@ export class RecurringTasksComponent extends ProjectsViewDirective {
         if (startsOn == undefined) {
             return;
         }
-        const description: string = this.description().trim();
-        const recurringTask: NewRecurringTaskModel = {
-            title: this.title().trim(),
-            description: description === '' ? null : description,
-            recurrence: this.resolveRecurrence(),
-            startsOn: ProjectDayUtilities.getDay(startsOn),
-            timezone: this.timezone().trim(),
-            leadTimeInDays: this.leadTimeInDays() ?? 14,
-            nonWorkingDay: this.nonWorkingDay() ?? null
-        };
+        const recurringTask: NewRecurringTaskModel = this.resolveRecurringTask(startsOn);
         const changed: RecurringTaskModel | undefined = this.changed();
         await this.change(async () => {
             const saved: RecurringTaskModel = changed == undefined
@@ -345,6 +315,22 @@ export class RecurringTasksComponent extends ProjectsViewDirective {
         });
     }
 
+    /* eslint-disable unicorn/no-null -- the form also changes recurring tasks, where the api clears what is null and keeps what is absent */
+
+    // the recurring task of the form
+    private resolveRecurringTask(startsOn: Date): NewRecurringTaskModel {
+        const description: string = this.description().trim();
+        return {
+            title: this.title().trim(),
+            description: description === '' ? null : description,
+            recurrence: this.resolveRecurrence(),
+            startsOn: ProjectDayUtilities.getDay(startsOn),
+            timezone: this.timezone().trim(),
+            leadTimeInDays: this.leadTimeInDays() ?? 14,
+            nonWorkingDay: this.nonWorkingDay() ?? null
+        };
+    }
+
     // the recurrence of the form, with only the values its unit takes
     private resolveRecurrence(): TaskRecurrenceModel {
         const unit: RecurrenceUnit = this.unit() ?? 'year';
@@ -354,12 +340,14 @@ export class RecurringTasksComponent extends ProjectsViewDirective {
             every: this.every() ?? 1,
             unit,
             weekdays: unit === 'week' && this.weekdays().length ? this.weekdays() : null,
-            dayOfMonth: monthly ? (this.lastDayOfMonth() ? -1 : this.dayOfMonth() ?? null) : null,
+            dayOfMonth: monthly ? this.lastDayOfMonth() ? -1 : this.dayOfMonth() ?? null : null,
             month: unit === 'year' ? this.month() ?? null : null,
             until: until == undefined ? null : ProjectDayUtilities.getDay(until),
             count: this.count() ?? null
         };
     }
+
+    /* eslint-enable unicorn/no-null */
 
     // a change of the recurring tasks: what the api refuses shows its message, what it does is announced, and the
     // list loads again

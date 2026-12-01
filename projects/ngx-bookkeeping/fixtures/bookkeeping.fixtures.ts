@@ -25,6 +25,8 @@ const OPENING_TEXT: string = 'Opening balances';
 const RENT_TEXT: string = 'Rent March';
 const REVERSAL_TEXT: string = 'Booked on the wrong account';
 const RETAIN_UNTIL: Date = new Date('2036-12-31T23:00:00.000Z');
+const MICRO_BALANCE_SHEET_FORM: string = 'hgb.balance-sheet.micro';
+const MICRO_INCOME_STATEMENT_FORM: string = 'hgb.income-statement.micro';
 
 /**
  * What the accounts of the fixtures hold.
@@ -228,6 +230,9 @@ let lineCount: number = 0;
  * Creates a line of an entry of 2026, the next of the chain of the lines.
  * @param entryId - The id of the entry.
  * @param line - The account, the side and the amount of the line.
+ * @param line."0" - The id of the account.
+ * @param line."1" - The side the amount is on.
+ * @param line."2" - The amount.
  * @returns The line.
  */
 function createLine(entryId: string, [accountId, side, amount]: LineData): JournalEntryLineModel {
@@ -420,6 +425,8 @@ export const TRIAL_BALANCE_2026: BookkeepingTrialBalanceModel = {
  * @param parentId - The id of the position it is below, or null for one at the top.
  * @param label - What it is called.
  * @param amounts - Its amount and the one of the year before.
+ * @param amounts."0" - Its amount.
+ * @param amounts."1" - Its amount of the year before.
  * @param accounts - The accounts it holds.
  * @returns The position.
  */
@@ -458,7 +465,7 @@ export const BALANCE_SHEET_2026: BookkeepingStatementModel = {
     previousEnd: day(END_2025),
     closed: false,
     type: BookkeepingStatementType.BALANCE_SHEET,
-    form: 'hgb.balance-sheet.micro',
+    form: MICRO_BALANCE_SHEET_FORM,
     label: 'Balance sheet',
     positions: [
         createPosition(ASSETS, null, 'Assets', ['14640', '13450']),
@@ -509,7 +516,7 @@ export const INCOME_STATEMENT_2026: BookkeepingStatementModel = {
     previousEnd: day(END_2025),
     closed: false,
     type: BookkeepingStatementType.INCOME_STATEMENT,
-    form: 'hgb.income-statement.micro',
+    form: MICRO_INCOME_STATEMENT_FORM,
     label: 'Income statement',
     positions: [
         createPosition('micro-income-statement.1', null, 'Revenue', ['1000', '2000'], [getAmount(REVENUE, '1000')]),
@@ -531,18 +538,18 @@ export const INCOME_STATEMENT_2026: BookkeepingStatementModel = {
 export const STATEMENT_FORMS_2026: BookkeepingStatementFormChoicesModel = {
     fiscalYearId: FISCAL_YEAR_IDS.year2026,
     balanceSheet: {
-        applies: 'hgb.balance-sheet.micro',
+        applies: MICRO_BALANCE_SHEET_FORM,
         forms: [
             { id: 'hgb.balance-sheet', name: 'Balance sheet (§ 266 HGB)' },
             { id: 'hgb.balance-sheet.small', name: 'Shortened balance sheet of a small corporation (§ 266 (1) sentence 3 HGB)' },
-            { id: 'hgb.balance-sheet.micro', name: 'Shortened balance sheet of a micro corporation (§ 266 (1) sentence 4 HGB)' }
+            { id: MICRO_BALANCE_SHEET_FORM, name: 'Shortened balance sheet of a micro corporation (§ 266 (1) sentence 4 HGB)' }
         ]
     },
     incomeStatement: {
-        applies: 'hgb.income-statement.micro',
+        applies: MICRO_INCOME_STATEMENT_FORM,
         forms: [
             { id: 'hgb.income-statement', name: 'Income statement by the nature of expense method (§ 275 (2) HGB)' },
-            { id: 'hgb.income-statement.micro', name: 'Shortened income statement of a micro corporation (§ 275 (5) HGB)' }
+            { id: MICRO_INCOME_STATEMENT_FORM, name: 'Shortened income statement of a micro corporation (§ 275 (5) HGB)' }
         ]
     }
 };

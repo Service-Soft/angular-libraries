@@ -1,48 +1,38 @@
-import { booleanAttribute, Component, computed, effect, inject, input, InputSignal, InputSignalWithTransform, resource, ResourceRef, Signal, signal, untracked, WritableSignal } from '@angular/core';
-import { ProjectCalendarLabels, ProjectDayUtilities, ProjectsViewDirective } from '@service-soft/ngx-projects/api';
+import { booleanAttribute,
+    Component,
+    computed,
+    effect,
+    inject,
+    input,
+    InputSignal,
+    InputSignalWithTransform,
+    resource,
+    ResourceRef,
+    Signal,
+    signal,
+    untracked,
+    WritableSignal } from '@angular/core';
+import { ProjectCalendarLabels, ProjectDayUtilities, ProjectsAlertsComponent, ProjectsViewDirective, ProjectWeekdaysComponent } from '@service-soft/ngx-projects/api';
 import { WEB_DAV_CONFIG, WebDavConfig, WebDavConnectionsService } from '@service-soft/ngx-web-dav/api';
 import { ButtonComponent } from '@service-soft/ui/button';
-import { CalloutComponent } from '@service-soft/ui/callout';
 import { FormComponent } from '@service-soft/ui/form';
 import { HeadingComponent } from '@service-soft/ui/heading';
 import { InputOption } from '@service-soft/ui/input';
-import { InputBooleanComponent } from '@service-soft/ui/input-boolean';
 import { InputSelectComponent } from '@service-soft/ui/input-select';
 import { InputStringComponent } from '@service-soft/ui/input-string';
 import { LoadingDirective } from '@service-soft/ui/loading';
-import { NON_WORKING_DAY_RULES, NonWorkingDayRule, ProjectCalendarModel, ProjectCalendarSyncModel, ProjectCalendarSyncTargetModel, TenantWebDavConnectionModel, WorkingCalendarModel } from 'zibri-contract';
+import { NON_WORKING_DAY_RULES,
+    NonWorkingDayRule,
+    ProjectCalendarModel,
+    ProjectCalendarSyncModel,
+    ProjectCalendarSyncTargetModel,
+    TenantWebDavConnectionModel,
+    WorkingCalendarChangeModel,
+    WorkingCalendarModel } from 'zibri-contract';
 
-/**
- * A weekday of the form.
- */
-type CalendarWeekdayOption = {
-    /**
-     * The weekday, 0 for Sunday to 6 for Saturday.
-     */
-    weekday: number,
-    /**
-     * Its name.
-     */
-    label: string
-};
-
-/**
- * A value of the calendar as it shows to a user who reads it.
- */
-type CalendarValueView = {
-    /**
-     * What the value is.
-     */
-    label: string,
-    /**
-     * The value that applies.
-     */
-    value: string,
-    /**
-     * Whether it is taken from above.
-     */
-    inherited: boolean
-};
+import { ProjectCalendarFieldsetComponent } from './project-calendar-fieldset.component';
+import { ProjectCalendarValueView } from './project-calendar-value-view.model';
+import { ProjectCalendarValuesComponent } from './project-calendar-values.component';
 
 /**
  * The working calendar of a project or of the tenant of the api of provideProjectsConfig, which keeps the due dates of
@@ -57,7 +47,18 @@ type CalendarValueView = {
 @Component({
     selector: 'ngx-project-calendar',
     templateUrl: './project-calendar.component.html',
-    imports: [ButtonComponent, CalloutComponent, FormComponent, HeadingComponent, InputBooleanComponent, InputSelectComponent, InputStringComponent, LoadingDirective],
+    imports: [
+        ButtonComponent,
+        FormComponent,
+        HeadingComponent,
+        InputSelectComponent,
+        InputStringComponent,
+        LoadingDirective,
+        ProjectCalendarFieldsetComponent,
+        ProjectCalendarValuesComponent,
+        ProjectsAlertsComponent,
+        ProjectWeekdaysComponent
+    ],
     host: { class: 'block' }
 })
 export class ProjectCalendarComponent extends ProjectsViewDirective {
@@ -97,17 +98,12 @@ export class ProjectCalendarComponent extends ProjectsViewDirective {
     });
 
     /**
-     * The weekdays, from Monday.
-     */
-    protected readonly weekdayOptions: CalendarWeekdayOption[] = ProjectDayUtilities.getWeekdays().map(weekday => ({
-        weekday,
-        label: ProjectDayUtilities.getWeekdayName(weekday, this.locale)
-    }));
-
-    /**
      * The rules of a due date on a day off.
      */
-    protected readonly ruleOptions: InputOption<NonWorkingDayRule>[] = NON_WORKING_DAY_RULES.map(rule => ({ label: this.labels.rules[rule], value: rule }));
+    protected readonly ruleOptions: InputOption<NonWorkingDayRule>[] = NON_WORKING_DAY_RULES.map(rule => ({
+        label: this.labels.rules[rule],
+        value: rule
+    }));
 
     /**
      * Whether the working weekdays are taken from above.
@@ -152,6 +148,7 @@ export class ProjectCalendarComponent extends ProjectsViewDirective {
     /**
      * The connection of the calendar of the due dates set here, or null for none.
      */
+    // eslint-disable-next-line unicorn/no-null -- the option of no calendar, which the select tells apart from undefined
     protected readonly connectionId: WritableSignal<string | null | undefined> = signal(null);
 
     /**
@@ -163,6 +160,7 @@ export class ProjectCalendarComponent extends ProjectsViewDirective {
      * The connections to choose from, after none.
      */
     protected readonly connectionOptions: Signal<InputOption<string | null>[]> = computed(() => [
+        // eslint-disable-next-line unicorn/no-null -- the option of no calendar, see connectionId
         { label: this.labels.noCalendarSync, value: null },
         ...this.connections().map(connection => ({ label: connection.name, value: connection.id }))
     ]);
@@ -195,7 +193,9 @@ export class ProjectCalendarComponent extends ProjectsViewDirective {
     /**
      * The heading, which says whose calendar it is.
      */
-    protected readonly heading: Signal<string> = computed(() => this.projectId() == undefined ? this.labels.tenantCalendar : this.labels.projectCalendar);
+    protected readonly heading: Signal<string> = computed(() => {
+        return this.projectId() == undefined ? this.labels.tenantCalendar : this.labels.projectCalendar;
+    });
 
     /**
      * What applies, with what is taken from above.
@@ -207,20 +207,32 @@ export class ProjectCalendarComponent extends ProjectsViewDirective {
     /**
      * The values as they show to a user who reads them.
      */
-    protected readonly values: Signal<CalendarValueView[]> = computed(() => {
+    protected readonly values: Signal<ProjectCalendarValueView[]> = computed(() => {
         const calendar: ProjectCalendarModel | undefined = this.calendar.hasValue() ? this.calendar.value() : undefined;
         if (calendar == undefined) {
             return [];
         }
-        const calendarSync: CalendarValueView = {
+        const calendarSync: ProjectCalendarValueView = {
             label: this.labels.calendarSync,
             value: this.formatCalendarSync(calendar.effective.calendarSync),
             inherited: calendar.own.calendarSync == undefined
         };
         return [
-            { label: this.labels.workingWeekdays, value: this.formatWeekdays(calendar.effective.workingWeekdays), inherited: calendar.own.workingWeekdays == undefined },
-            { label: this.labels.holidayCalendar, value: calendar.effective.holidayCalendarId ?? this.labels.noHolidayCalendar, inherited: calendar.own.holidayCalendarId == undefined },
-            { label: this.labels.nonWorkingDay, value: this.labels.rules[calendar.effective.nonWorkingDay], inherited: calendar.own.nonWorkingDay == undefined },
+            {
+                label: this.labels.workingWeekdays,
+                value: this.formatWeekdays(calendar.effective.workingWeekdays),
+                inherited: calendar.own.workingWeekdays == undefined
+            },
+            {
+                label: this.labels.holidayCalendar,
+                value: calendar.effective.holidayCalendarId ?? this.labels.noHolidayCalendar,
+                inherited: calendar.own.holidayCalendarId == undefined
+            },
+            {
+                label: this.labels.nonWorkingDay,
+                value: this.labels.rules[calendar.effective.nonWorkingDay],
+                inherited: calendar.own.nonWorkingDay == undefined
+            },
             // left out for an app that writes no due dates into calendars, which has no connections
             ...this.showsCalendarSync() || calendar.effective.calendarSync != undefined ? [calendarSync] : []
         ];
@@ -229,7 +241,9 @@ export class ProjectCalendarComponent extends ProjectsViewDirective {
     /**
      * The working weekdays from above, as they show next to their checkbox.
      */
-    protected readonly inheritedWeekdays: Signal<string> = computed(() => this.labels.inherited(this.formatWeekdays(this.effective()?.workingWeekdays ?? [])));
+    protected readonly inheritedWeekdays: Signal<string> = computed(() => {
+        return this.labels.inherited(this.formatWeekdays(this.effective()?.workingWeekdays ?? []));
+    });
 
     /**
      * The holiday calendar from above.
@@ -250,7 +264,7 @@ export class ProjectCalendarComponent extends ProjectsViewDirective {
      * The calendar of the due dates from above.
      */
     protected readonly inheritedCalendarSync: Signal<string> = computed(() => {
-        return this.labels.inherited(this.formatCalendarSync(this.effective()?.calendarSync ?? null));
+        return this.labels.inherited(this.formatCalendarSync(this.effective()?.calendarSync));
     });
 
     constructor() {
@@ -265,38 +279,13 @@ export class ProjectCalendarComponent extends ProjectsViewDirective {
     }
 
     /**
-     * Whether a weekday is a working day of the form.
-     * @param weekday - The weekday.
-     * @returns Whether it is.
-     */
-    protected isWeekday(weekday: number): boolean {
-        return this.weekdays().includes(weekday);
-    }
-
-    /**
-     * Makes a weekday a working day of the form, or not.
-     * @param weekday - The weekday.
-     * @param chosen - Whether it is one.
-     */
-    protected setWeekday(weekday: number, chosen: boolean): void {
-        this.weekdays.update(weekdays => chosen ? [...new Set([...weekdays, weekday])] : weekdays.filter(candidate => candidate !== weekday));
-    }
-
-    /**
      * Saves the form: each value set here, or null to take it from above.
      */
     protected async save(): Promise<void> {
         this.error.set(undefined);
         this.announcement.set('');
         try {
-            const holidayCalendarId: string = this.holidayCalendarId().trim();
-            const saved: ProjectCalendarModel = await this.projectsService.updateCalendar(this.projectId(), {
-                workingWeekdays: this.inheritWeekdays() ? null : [...this.weekdays()].sort((a, b) => a - b),
-                holidayCalendarId: this.inheritHolidays() || holidayCalendarId === '' ? null : holidayCalendarId,
-                nonWorkingDay: this.inheritRule() ? null : this.rule() ?? null,
-                // unchanged where it isn't shown
-                ...this.showsCalendarSync() ? { calendarSync: this.getCalendarSyncChange() } : {}
-            });
+            const saved: ProjectCalendarModel = await this.projectsService.updateCalendar(this.projectId(), this.resolveChange());
             this.calendar.set(saved);
             this.announcement.set(this.labels.saved);
         }
@@ -316,8 +305,23 @@ export class ProjectCalendarComponent extends ProjectsViewDirective {
         const target: ProjectCalendarSyncTargetModel | null = calendar.own.calendarSync == undefined
             ? calendar.effective.calendarSync
             : calendar.own.calendarSync.target;
+        // eslint-disable-next-line unicorn/no-null -- the option of no calendar, see connectionId
         this.connectionId.set(target?.connectionId ?? null);
         this.calendarPath.set(target?.calendarPath ?? '');
+    }
+
+    /* eslint-disable unicorn/no-null -- the api takes a value from above when it is null, and keeps it when it is absent */
+
+    // the change of the form: each value set here, or null to take it from above
+    private resolveChange(): WorkingCalendarChangeModel {
+        const holidayCalendarId: string = this.holidayCalendarId().trim();
+        return {
+            workingWeekdays: this.inheritWeekdays() ? null : [...this.weekdays()].sort((a, b) => a - b),
+            holidayCalendarId: this.inheritHolidays() || holidayCalendarId === '' ? null : holidayCalendarId,
+            nonWorkingDay: this.inheritRule() ? null : this.rule() ?? null,
+            // unchanged where it isn't shown
+            ...this.showsCalendarSync() ? { calendarSync: this.getCalendarSyncChange() } : {}
+        };
     }
 
     /**
@@ -332,11 +336,13 @@ export class ProjectCalendarComponent extends ProjectsViewDirective {
         return { target: connectionId == undefined ? null : { connectionId, calendarPath: this.calendarPath().trim() } };
     }
 
+    /* eslint-enable unicorn/no-null */
+
     private formatWeekdays(weekdays: number[]): string {
         return ProjectDayUtilities.formatWeekdays(weekdays, this.locale);
     }
 
-    private formatCalendarSync(target: ProjectCalendarSyncTargetModel | null): string {
+    private formatCalendarSync(target: ProjectCalendarSyncTargetModel | null | undefined): string {
         if (target == undefined) {
             return this.labels.noCalendarSync;
         }

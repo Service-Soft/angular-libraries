@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { afterNextRender, Component, computed, DestroyRef, inject, Injector, input, InputSignal, linkedSignal, Signal, signal, viewChild, WritableSignal } from '@angular/core';
-import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Params, Router } from '@angular/router';
 import { AUTH_CONFIG, AuthConfig, AuthErrorUtilities, AuthService, LoginResult, PasskeyUtilities, SecondFactor } from '@service-soft/ngx-auth/auth';
 import { SECOND_FACTOR_CONFIG, SecondFactorCodeRequest, SecondFactorFormComponent, SecondFactorLabels } from '@service-soft/ngx-auth/second-factor';
 import { ButtonComponent } from '@service-soft/ui/button';
@@ -11,6 +11,7 @@ import { LoginMethods } from 'zibri-contract';
 
 import { LoginConfig, LoginLabels } from './login-config.model';
 import { LOGIN_CONFIG } from './login-config.provider';
+import { LoginCredentialsActionsComponent } from './login-credentials-actions.component';
 import { LoginEnrollmentComponent } from './login-enrollment.component';
 import { EnrollmentStep, LoginStep, PasswordChangeStep, SecondFactorStep } from './login-step.model';
 import { OtherLogin } from './other-login.model';
@@ -33,9 +34,9 @@ import { PendingLogin } from './pending-login.model';
         InputStringComponent,
         ButtonComponent,
         LinkComponent,
-        RouterLink,
         SecondFactorFormComponent,
-        LoginEnrollmentComponent
+        LoginEnrollmentComponent,
+        LoginCredentialsActionsComponent
     ],
     host: {
         class: 'block'

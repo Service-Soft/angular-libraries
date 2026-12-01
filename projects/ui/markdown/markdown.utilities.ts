@@ -32,7 +32,8 @@ export abstract class MarkdownUtilities {
                         return text;
                     }
                     const titleAttribute: string = title ? ` title="${MarkdownUtilities.escape(title)}"` : '';
-                    return `<a href="${MarkdownUtilities.escape(url)}"${titleAttribute} target="_blank" rel="noopener noreferrer">${text}</a>`;
+                    const hrefAttribute: string = ` href="${MarkdownUtilities.escape(url)}"`;
+                    return `<a${hrefAttribute}${titleAttribute} target="_blank" rel="noopener noreferrer">${text}</a>`;
                 }
             }
         });

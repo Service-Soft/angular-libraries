@@ -25,7 +25,9 @@ export const NoAccount: Story = {
 
 export const NoLines: Story = {
     decorators: [
-        BookkeepingStoryUtilities.provideBackend({ [LEDGER]: BookkeepingStoryUtilities.getAnswer({ ...BANK_LEDGER_2026, lines: [] }) })
+        BookkeepingStoryUtilities.provideBackend({
+            [LEDGER]: BookkeepingStoryUtilities.getAnswer({ ...BANK_LEDGER_2026, lines: [] })
+        })
     ],
     render: () => ({ template: `<ngx-ledger class="max-w-4xl" accountId="${ACCOUNT_IDS.bank}" />` })
 };

@@ -3,7 +3,7 @@ import { LoginResult } from '@service-soft/ngx-auth/auth';
 /**
  * What a login waits for: a second factor, or a new password.
  */
-type PendingLoginResult = Exclude<LoginResult, { type: 'loggedIn' }>;
+type PendingLoginResult = Exclude<LoginResult, Record<'type', 'loggedIn'>>;
 
 /**
  * A login that waits for a step, which the LoginComponent continues with instead of asking for the email, like one

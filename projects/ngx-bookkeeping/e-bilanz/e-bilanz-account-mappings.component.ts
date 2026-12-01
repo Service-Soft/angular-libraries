@@ -1,14 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, InputSignal, output, OutputEmitterRef, resource, ResourceRef, Signal, signal, viewChild, WritableSignal } from '@angular/core';
-import {
-    BOOKKEEPING_CONFIG,
+import { BOOKKEEPING_CONFIG,
     BookkeepingAmountUtilities,
     BookkeepingCommonLabels,
     BookkeepingService,
     E_BILANZ_CONFIG,
     EBilanzAccountMappingsLabels,
-    EBilanzService
-} from '@service-soft/ngx-bookkeeping/api';
+    EBilanzService } from '@service-soft/ngx-bookkeeping/api';
 import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { CalloutComponent } from '@service-soft/ui/callout';
@@ -17,11 +15,12 @@ import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
 import { InputOption } from '@service-soft/ui/input';
 import { InputSelectComponent } from '@service-soft/ui/input-select';
 import { InputStringComponent } from '@service-soft/ui/input-string';
-import { ScrollRegionDirective } from '@service-soft/ui/scroll-region';
 import { BookkeepingAccountModel, BookkeepingTrialBalanceModel, EBilanzAccountMappingModel, EBilanzFindingModel } from 'zibri-contract';
 
 import { EBilanzMappingView } from './e-bilanz-mapping-view.model';
+import { EBilanzMappingsTableComponent } from './e-bilanz-mappings-table.component';
 import { EBilanzUnmappedAccountView } from './e-bilanz-unmapped-account-view.model';
+import { EBilanzUnmappedAccountsComponent } from './e-bilanz-unmapped-accounts.component';
 import { EBilanzViewUtilities } from './e-bilanz-view.utilities';
 
 // the form is headed one level below the mappings, and a heading of level 6 has no level below.
@@ -35,7 +34,16 @@ const SUB_LEVELS: Record<HeadingLevel, HeadingLevel> = { 1: 2, 2: 3, 3: 4, 4: 5,
 @Component({
     selector: 'ngx-e-bilanz-account-mappings',
     templateUrl: './e-bilanz-account-mappings.component.html',
-    imports: [ButtonComponent, CalloutComponent, FormComponent, HeadingComponent, InputSelectComponent, InputStringComponent, ScrollRegionDirective],
+    imports: [
+        ButtonComponent,
+        CalloutComponent,
+        EBilanzMappingsTableComponent,
+        EBilanzUnmappedAccountsComponent,
+        FormComponent,
+        HeadingComponent,
+        InputSelectComponent,
+        InputStringComponent
+    ],
     host: { class: 'grid gap-3' }
 })
 export class EBilanzAccountMappingsComponent {
@@ -217,7 +225,10 @@ export class EBilanzAccountMappingsComponent {
         this.accountId.set(accountId);
         this.position.set(mapping?.position ?? '');
         this.creditPosition.set(mapping?.creditPosition ?? '');
-        afterNextRender(() => this.form()?.nativeElement.querySelector<HTMLInputElement>('input[name="position"]')?.focus(), { injector: this.injector });
+        afterNextRender(
+            () => this.form()?.nativeElement.querySelector<HTMLInputElement>('input[name="position"]')?.focus(),
+            { injector: this.injector }
+        );
     }
 
     /**

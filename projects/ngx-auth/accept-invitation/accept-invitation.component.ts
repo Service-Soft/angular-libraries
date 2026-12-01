@@ -1,11 +1,11 @@
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, Signal, signal, viewChild, viewChildren, WritableSignal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { afterNextRender, Component, computed, ElementRef, inject, Injector, Signal, signal, viewChild, WritableSignal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AUTH_CONFIG, AuthConfig, AuthErrorUtilities, AuthService, LoginResult } from '@service-soft/ngx-auth/auth';
 import { LoginComponent, type PendingLogin } from '@service-soft/ngx-auth/login';
-import { ButtonComponent } from '@service-soft/ui/button';
 import { InvitationTokenValidity } from 'zibri-contract';
 
 import { AcceptInvitationActionView } from './accept-invitation-action-view.model';
+import { AcceptInvitationActionsComponent } from './accept-invitation-actions.component';
 import { AcceptInvitationConfig, AcceptInvitationLabels } from './accept-invitation-config.model';
 import { ACCEPT_INVITATION_CONFIG } from './accept-invitation-config.provider';
 import { AcceptInvitationPasswordComponent } from './accept-invitation-password.component';
@@ -25,7 +25,7 @@ import { AcceptInvitationState } from './accept-invitation-state.type';
 @Component({
     selector: 'ngx-accept-invitation',
     templateUrl: './accept-invitation.component.html',
-    imports: [AcceptInvitationPasswordComponent, ButtonComponent, RouterLink, LoginComponent],
+    imports: [AcceptInvitationActionsComponent, AcceptInvitationPasswordComponent, LoginComponent],
     host: {
         class: 'block'
     }
@@ -37,9 +37,8 @@ export class AcceptInvitationComponent {
 
     private readonly injector: Injector = inject(Injector);
 
-    // the elements, not the button components on them
-    private readonly actionLinks: Signal<readonly ElementRef<HTMLElement>[]>
-        = viewChildren('actionLink', { read: ElementRef<HTMLElement> });
+    // undefined while the login of an invitation without a password shows in place of the page
+    private readonly actionsComponent: Signal<AcceptInvitationActionsComponent | undefined> = viewChild(AcceptInvitationActionsComponent);
 
     private readonly heading: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>('heading');
 
@@ -87,7 +86,7 @@ export class AcceptInvitationComponent {
             return 'invalid';
         }
         if (!validity.requiresLogin) {
-            return validity.withoutPassword ? 'withoutPassword' : 'password';
+            return validity.withoutPassword === true ? 'withoutPassword' : 'password';
         }
         if (!this.authService.loggedIn()) {
             return 'loginRequired';
@@ -286,7 +285,10 @@ export class AcceptInvitationComponent {
             this.status.set(await request());
             this.outcome.set(outcome);
             // the button the user pressed is gone, and the focus with it: to the link on, or to the heading
-            afterNextRender(() => (this.actionLinks().at(0) ?? this.heading()).nativeElement.focus(), { injector: this.injector });
+            afterNextRender(() => {
+                const links: readonly ElementRef<HTMLElement>[] = this.actionsComponent()?.links() ?? [];
+                (links.at(0) ?? this.heading()).nativeElement.focus();
+            }, { injector: this.injector });
         }
         catch (error) {
             this.errorParagraphs.set(AuthErrorUtilities.findErrorParagraphs(error) ?? [this.labels.failed]);

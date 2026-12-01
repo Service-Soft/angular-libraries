@@ -483,13 +483,15 @@ function createInvoice(id: string, number: string, companyName: string, price: n
         id,
         tenantId: TENANT_ID,
         number,
-        items: [{
-            name: 'Consulting',
-            amount: 1,
-            amountUnit: { displayName: 'Flat rate', code: 'C62' },
-            vat: { rate: 19, categoryCode: 'S' },
-            price
-        }],
+        items: [
+            {
+                name: 'Consulting',
+                amount: 1,
+                amountUnit: { displayName: 'Flat rate', code: 'C62' },
+                vat: { rate: 19, categoryCode: 'S' },
+                price
+            }
+        ],
         date: day('2026-10-28'),
         performanceDate: day('2026-10-28'),
         dueDate: day('2026-11-11'),

@@ -2,13 +2,15 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { afterNextRender, booleanAttribute, Component, computed, ElementRef, inject, Injector, input, InputSignalWithTransform, LOCALE_ID, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
 import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
 import { FileMirrorConflictsLabels, FileMirrorService, WEB_DAV_CONFIG, WebDavConfig } from '@service-soft/ngx-web-dav/api';
-import { ButtonComponent } from '@service-soft/ui/button';
 import { CalloutComponent } from '@service-soft/ui/callout';
 import { ConfirmDialogComponent, ConfirmDialogData, DialogService } from '@service-soft/ui/dialog';
 import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
 import { LoadingDirective } from '@service-soft/ui/loading';
 import { PaginationComponent } from '@service-soft/ui/pagination';
 import { MirroredFileConflictResolution, MirroredFileModel, PaginationResult } from 'zibri-contract';
+
+import { FileMirrorConflictListComponent } from './file-mirror-conflict-list.component';
+import { FileMirrorConflictRow } from './file-mirror-conflict-row.model';
 
 // the sections of a view are headed one level below it, and a heading of level 6 has no level below.
 const SECTION_LEVELS: Record<HeadingLevel, HeadingLevel> = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 6 };
@@ -17,44 +19,6 @@ const EMPTY_PAGE: PaginationResult<MirroredFileModel> = { items: [], totalAmount
 
 // tells the ids of several views on one page apart
 let nextId: number = 0;
-
-/**
- * A mirrored file in conflict as it shows in the list.
- */
-type ConflictRow = {
-    /**
-     * The mirrored file.
-     */
-    file: MirroredFileModel,
-    /**
-     * The name of the file, the last segment of its path, which heads it.
-     */
-    name: string,
-    /**
-     * The id of its heading, which describes its buttons.
-     */
-    headingId: string,
-    /**
-     * The conflict in words.
-     */
-    conflict: string,
-    /**
-     * Where the file is now, when somebody moved it, or undefined while it is where it was mirrored to.
-     */
-    currentPath: string | undefined,
-    /**
-     * When the conflict was found, as it shows.
-     */
-    conflictAt: string,
-    /**
-     * When the conflict was found, as an ISO string for the time element.
-     */
-    conflictAtIso: string,
-    /**
-     * What the file is of, like an invoice and its id.
-     */
-    source: string
-};
 
 /**
  * The files the file mirror of the tenant didn't write, for a conflict, at the api of provideWebDavConfig, the latest
@@ -67,7 +31,7 @@ type ConflictRow = {
 @Component({
     selector: 'ngx-web-dav-conflicts',
     templateUrl: './file-mirror-conflicts.component.html',
-    imports: [ButtonComponent, CalloutComponent, HeadingComponent, LoadingDirective, PaginationComponent],
+    imports: [CalloutComponent, FileMirrorConflictListComponent, HeadingComponent, LoadingDirective, PaginationComponent],
     host: { class: 'block' }
 })
 export class FileMirrorConflictsComponent {
@@ -79,7 +43,10 @@ export class FileMirrorConflictsComponent {
     /**
      * Whether the user resolves conflicts, like with `file-mirror.manage`. The default comes from provideWebDavConfig.
      */
-    readonly canManage: InputSignalWithTransform<boolean, unknown> = input(this.config.canManageFileMirror, { transform: booleanAttribute });
+    readonly canManage: InputSignalWithTransform<boolean, unknown> = input(
+        this.config.canManageFileMirror,
+        { transform: booleanAttribute }
+    );
 
     /**
      * The texts of the conflicts.
@@ -158,7 +125,7 @@ export class FileMirrorConflictsComponent {
     /**
      * The conflicts of the page as they show.
      */
-    protected readonly rows: Signal<ConflictRow[]> = computed(() => this.result().items.map(file => this.toRow(file)));
+    protected readonly rows: Signal<FileMirrorConflictRow[]> = computed(() => this.result().items.map(file => this.toRow(file)));
 
     /**
      * How many files are in conflict on all pages together.
@@ -174,7 +141,7 @@ export class FileMirrorConflictsComponent {
      * Overwrites a file with the last version mirrored, after asking.
      * @param row - The file.
      */
-    protected async overwrite(row: ConflictRow): Promise<void> {
+    protected async overwrite(row: FileMirrorConflictRow): Promise<void> {
         await this.resolve(row, MirroredFileConflictResolution.OVERWRITE, {
             title: this.labels.overwriteQuestion(row.file.path),
             paragraphs: [this.labels.overwriteWarning],
@@ -186,7 +153,7 @@ export class FileMirrorConflictsComponent {
      * Stops mirroring a file, after asking.
      * @param row - The file.
      */
-    protected async stopMirroring(row: ConflictRow): Promise<void> {
+    protected async stopMirroring(row: FileMirrorConflictRow): Promise<void> {
         await this.resolve(row, MirroredFileConflictResolution.STOP_MIRRORING, {
             title: this.labels.stopMirroringQuestion(row.file.path),
             paragraphs: [this.labels.stopMirroringWarning],
@@ -195,7 +162,7 @@ export class FileMirrorConflictsComponent {
     }
 
     private async resolve(
-        row: ConflictRow,
+        row: FileMirrorConflictRow,
         resolution: MirroredFileConflictResolution,
         question: Pick<ConfirmDialogData, 'title' | 'paragraphs' | 'confirmButtonLabel'>,
         announcement: string
@@ -240,7 +207,7 @@ export class FileMirrorConflictsComponent {
         afterNextRender({ write: () => this.element.querySelector<HTMLButtonElement>('ul button')?.focus() }, { injector: this.injector });
     }
 
-    private toRow(file: MirroredFileModel): ConflictRow {
+    private toRow(file: MirroredFileModel): FileMirrorConflictRow {
         const conflictAt: Date | undefined = file.conflictAt ?? undefined;
         return {
             file,

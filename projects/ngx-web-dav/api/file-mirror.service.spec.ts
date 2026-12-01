@@ -70,7 +70,8 @@ describe('FileMirrorService', () => {
         const again: FileMirrorShareLinkModel = await service.resolveShareLink({ connectionId: WEB_DAV_IDS.nextcloud, path: SHARED_FOLDER_PATH });
         await service.revokeShareLink(WEB_DAV_IDS.nextcloud, SHARED_FOLDER_PATH);
 
-        expect(link).toMatchObject({ path: SHARED_FOLDER_PATH, expiresOn: '2027-01-31', createdAt: expect.any(Date) });
+        expect(link).toMatchObject({ path: SHARED_FOLDER_PATH, expiresOn: '2027-01-31' });
+        expect(link.createdAt).toBeInstanceOf(Date);
         expect(again).toEqual(link);
         expect(backend.requests.at(-1)?.method).toBe('DELETE');
         expect(backend.requests.at(-1)?.url).toBe(`${FILE_MIRROR_BASE_URL}/share-links`);

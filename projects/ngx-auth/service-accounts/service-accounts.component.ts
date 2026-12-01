@@ -1,22 +1,25 @@
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
 import { afterNextRender, booleanAttribute, Component, computed, ElementRef, inject, Injector, input, InputSignalWithTransform, LOCALE_ID, resource, ResourceRef, Signal, signal, viewChild, WritableSignal } from '@angular/core';
 import { AuthErrorUtilities, AuthService } from '@service-soft/ngx-auth/auth';
-import { BadgeColor, BadgeComponent } from '@service-soft/ui/badge';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { CalloutComponent } from '@service-soft/ui/callout';
 import { ConfirmDialogComponent, DialogService } from '@service-soft/ui/dialog';
 import { FormComponent } from '@service-soft/ui/form';
 import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
 import { InputOption } from '@service-soft/ui/input';
-import { InputBooleanComponent } from '@service-soft/ui/input-boolean';
-import { InputChipsComponent } from '@service-soft/ui/input-chips';
-import { InputDateComponent } from '@service-soft/ui/input-date';
 import { InputStringComponent } from '@service-soft/ui/input-string';
 import { LoadingDirective } from '@service-soft/ui/loading';
 import { CreatedServiceAccountApiKeyModel, McpToolSummaryModel, ServiceAccountApiKeyModel, ServiceAccountModel, ZIBRI_SERVICE_ACCOUNT_LIMITS } from 'zibri-contract';
 
+import { ServiceAccountApiKeyInputsComponent } from './service-account-api-key-inputs.component';
+import { ServiceAccountApiKeyRow } from './service-account-api-key-row.model';
+import { ServiceAccountListComponent } from './service-account-list.component';
+import { ServiceAccountRoleInputsComponent } from './service-account-role-inputs.component';
+import { ServiceAccountRow } from './service-account-row.model';
+import { ServiceAccountSecret } from './service-account-secret.model';
 import { ServiceAccountsConfig } from './service-accounts-config.model';
 import { SERVICE_ACCOUNTS_CONFIG } from './service-accounts-config.provider';
+import { ServiceAccountsFormEndComponent } from './service-accounts-form-end.component';
 import { ServiceAccountsLabels } from './service-accounts-labels.model';
 import { ServiceAccountsService } from './service-accounts.service';
 
@@ -56,118 +59,6 @@ type AccountForm = {
 type ServiceAccountForm = CreateForm | AccountForm;
 
 /**
- * A key that was just created, shown until the user is done with it.
- */
-type ShownSecret = {
-    /**
-     * The service account it belongs to.
-     */
-    serviceAccountId: string,
-    /**
-     * The name of the key.
-     */
-    name: string,
-    /**
-     * The key itself.
-     */
-    key: string
-};
-
-/**
- * An API key as it shows in the list.
- */
-type ApiKeyRow = {
-    /**
-     * The key.
-     */
-    apiKey: ServiceAccountApiKeyModel,
-    /**
-     * The id of its name, which describes its button.
-     */
-    nameId: string,
-    /**
-     * Its permissions, in words.
-     */
-    permissions: string,
-    /**
-     * Where it acts, in words.
-     */
-    actsIn: string,
-    /**
-     * When it expires, in words.
-     */
-    expiresAt: string,
-    /**
-     * When it was last used, in words.
-     */
-    lastUsedAt: string,
-    /**
-     * When it was created, in words.
-     */
-    createdAt: string
-};
-
-/**
- * A tool of the MCP server as it shows in the list.
- */
-type McpToolRow = {
-    /**
-     * The tool.
-     */
-    tool: McpToolSummaryModel,
-    /**
-     * Whether the tool reads, in words.
-     */
-    kind: string,
-    /**
-     * The color of its badge, which tells a tool that proposes changes apart.
-     */
-    color: BadgeColor
-};
-
-/**
- * A service account as it shows in the list.
- */
-type ServiceAccountRow = {
-    /**
-     * The service account.
-     */
-    serviceAccount: ServiceAccountModel,
-    /**
-     * The id of its heading, which describes its buttons.
-     */
-    headingId: string,
-    /**
-     * Its platform roles, in words.
-     */
-    roles: string,
-    /**
-     * Its roles in the tenant the user acts in, in words.
-     */
-    tenantRoles: string,
-    /**
-     * Its keys, oldest first.
-     */
-    apiKeys: ApiKeyRow[],
-    /**
-     * Whether the form changing its roles shows.
-     */
-    changingRoles: boolean,
-    /**
-     * Whether the form adding a key shows.
-     */
-    addingApiKey: boolean,
-    /**
-     * The key just created for it, or undefined.
-     */
-    secret: ShownSecret | undefined,
-    /**
-     * The tools its roles open, or undefined while they load or when the app shows none.
-     */
-    mcpTools: McpToolRow[] | undefined
-};
-
-/**
  * The service accounts of the api, like those of AI assistants, at the api of provideServiceAccountsConfig:
  * `<ngx-service-accounts canManage />`. Each shows its roles, its roles in the tenant the user acts in, its API keys
  * with their permissions, where they act and when they expire, never their secret, and the MCP tools it can use when
@@ -180,17 +71,16 @@ type ServiceAccountRow = {
     selector: 'ngx-service-accounts',
     templateUrl: './service-accounts.component.html',
     imports: [
-        BadgeComponent,
         ButtonComponent,
         CalloutComponent,
         FormComponent,
         HeadingComponent,
-        InputBooleanComponent,
-        InputChipsComponent,
-        InputDateComponent,
         InputStringComponent,
         LoadingDirective,
-        NgTemplateOutlet
+        ServiceAccountApiKeyInputsComponent,
+        ServiceAccountListComponent,
+        ServiceAccountRoleInputsComponent,
+        ServiceAccountsFormEndComponent
     ],
     host: { class: 'block' }
 })
@@ -313,7 +203,7 @@ export class ServiceAccountsComponent {
 
     private readonly serviceAccountsService: ServiceAccountsService = inject(ServiceAccountsService);
 
-    private readonly authService: AuthService = inject(AuthService);
+    private readonly authService: AuthService = inject<AuthService>(AuthService);
 
     private readonly dialogService: DialogService = inject(DialogService);
 
@@ -332,7 +222,7 @@ export class ServiceAccountsComponent {
     /**
      * The key that was just created, or undefined.
      */
-    private readonly secret: WritableSignal<ShownSecret | undefined> = signal(undefined);
+    private readonly secret: WritableSignal<ServiceAccountSecret | undefined> = signal(undefined);
 
     // the button that opened the form, which gets the focus back once it closes
     private opener: HTMLElement | undefined;
@@ -346,16 +236,16 @@ export class ServiceAccountsComponent {
     // key added or revoked
     private readonly mcpTools: ResourceRef<Map<string, McpToolSummaryModel[]> | undefined> = resource({
         params: () => {
-            if (!this.showsMcpTools || !this.serviceAccounts.hasValue()) {
-                return undefined;
-            }
-            return JSON.stringify((this.serviceAccounts.value() ?? [])
-                .map(serviceAccount => [serviceAccount.id, serviceAccount.roles, serviceAccount.tenantRoles]));
+            return !this.showsMcpTools || !this.serviceAccounts.hasValue()
+                ? undefined
+                : JSON.stringify((this.serviceAccounts.value() ?? [])
+                    .map(serviceAccount => [serviceAccount.id, serviceAccount.roles, serviceAccount.tenantRoles]));
         },
         loader: async () => {
             const serviceAccounts: ServiceAccountModel[] = this.serviceAccounts.hasValue() ? this.serviceAccounts.value() ?? [] : [];
             return new Map(await Promise.all(serviceAccounts.map(async serviceAccount => {
-                const entry: [string, McpToolSummaryModel[]] = [serviceAccount.id, await this.serviceAccountsService.resolveMcpTools(serviceAccount.id)];
+                const tools: McpToolSummaryModel[] = await this.serviceAccountsService.resolveMcpTools(serviceAccount.id);
+                const entry: [string, McpToolSummaryModel[]] = [serviceAccount.id, tools];
                 return entry;
             })));
         }
@@ -397,7 +287,7 @@ export class ServiceAccountsComponent {
     protected readonly rows: Signal<ServiceAccountRow[]> = computed(() => {
         const serviceAccounts: ServiceAccountModel[] = this.serviceAccounts.hasValue() ? this.serviceAccounts.value() ?? [] : [];
         const form: ServiceAccountForm | undefined = this.form();
-        const secret: ShownSecret | undefined = this.secret();
+        const secret: ServiceAccountSecret | undefined = this.secret();
         const tools: Map<string, McpToolSummaryModel[]> | undefined = this.mcpTools.hasValue() ? this.mcpTools.value() : undefined;
         return serviceAccounts.map(serviceAccount => ({
             serviceAccount,
@@ -543,7 +433,11 @@ export class ServiceAccountsComponent {
      * @param apiKey - The key.
      */
     protected async revoke(serviceAccount: ServiceAccountModel, apiKey: ServiceAccountApiKeyModel): Promise<void> {
-        const confirmed: boolean = await this.confirm(this.labels.revokeQuestion(apiKey.name), this.labels.revokeWarning, this.labels.revoke);
+        const confirmed: boolean = await this.confirm(
+            this.labels.revokeQuestion(apiKey.name),
+            this.labels.revokeWarning,
+            this.labels.revoke
+        );
         if (!confirmed || !await this.run(async () => await this.serviceAccountsService.revokeApiKey(serviceAccount.id, apiKey.id))) {
             return;
         }
@@ -654,10 +548,8 @@ export class ServiceAccountsComponent {
 
     private isOpen(form: ServiceAccountForm): boolean {
         const current: ServiceAccountForm | undefined = this.form();
-        if (current == undefined || current.kind !== form.kind) {
-            return false;
-        }
-        return current.kind === 'create' || form.kind === 'create' || current.serviceAccountId === form.serviceAccountId;
+        return current?.kind === form.kind
+            && (current.kind === 'create' || form.kind === 'create' || current.serviceAccountId === form.serviceAccountId);
     }
 
     private replace(serviceAccount: ServiceAccountModel): void {
@@ -669,7 +561,7 @@ export class ServiceAccountsComponent {
         return serviceAccounts.sort((a, b) => a.name.localeCompare(b.name));
     }
 
-    private toApiKeyRow(apiKey: ServiceAccountApiKeyModel): ApiKeyRow {
+    private toApiKeyRow(apiKey: ServiceAccountApiKeyModel): ServiceAccountApiKeyRow {
         return {
             apiKey,
             nameId: `${this.idPrefix}-key-${apiKey.id}`,
@@ -690,10 +582,9 @@ export class ServiceAccountsComponent {
 
     // the labels the app gave the values, and a value it gave none as it is
     private describe(values: string[], options: InputOption<string>[]): string {
-        if (!values.length) {
-            return this.labels.none;
-        }
-        return values.map(value => options.find(option => option.value === value)?.label ?? value).join(', ');
+        return !values.length
+            ? this.labels.none
+            : values.map(value => options.find(option => option.value === value)?.label ?? value).join(', ');
     }
 
     private focusAddApiKey(serviceAccountId: string): void {

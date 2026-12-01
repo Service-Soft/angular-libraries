@@ -53,9 +53,12 @@ describe('FileMirrorShareLinkComponent', () => {
         // jsdom has no clipboard, which is a boundary of the browser
         Object.defineProperty(navigator, 'clipboard', {
             configurable: true,
-            value: { writeText: async (text: string) => {
-                copied.push(text);
-            } }
+            value: {
+                writeText: (text: string): Promise<void> => {
+                    copied.push(text);
+                    return Promise.resolve();
+                }
+            }
         });
     });
 

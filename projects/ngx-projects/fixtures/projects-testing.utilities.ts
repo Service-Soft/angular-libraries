@@ -93,7 +93,11 @@ export abstract class ProjectsTestingUtilities {
      * @param input - The input or textarea.
      * @param text - What to type.
      */
-    static async type(fixture: ComponentFixture<unknown>, input: HTMLInputElement | HTMLTextAreaElement | null | undefined, text: string): Promise<void> {
+    static async type(
+        fixture: ComponentFixture<unknown>,
+        input: HTMLInputElement | HTMLTextAreaElement | null | undefined,
+        text: string
+    ): Promise<void> {
         if (input == undefined) {
             throw new Error('There is no such input.');
         }
@@ -120,7 +124,8 @@ export abstract class ProjectsTestingUtilities {
         }
         combobox.click();
         await this.render(fixture);
-        const options: HTMLElement[] = [...document.querySelectorAll<HTMLElement>(`#${combobox.getAttribute('aria-controls') ?? ''} [role="option"]`)];
+        const listboxId: string = combobox.getAttribute('aria-controls') ?? '';
+        const options: HTMLElement[] = [...document.querySelectorAll<HTMLElement>(`#${listboxId} [role="option"]`)];
         const chosen: HTMLElement | undefined = options.find(candidate => candidate.textContent.trim() === option);
         if (chosen == undefined) {
             throw new Error(`There is no option "${option}".`);

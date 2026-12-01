@@ -19,34 +19,7 @@
         <ul class="divide-y divide-outline-variant overflow-hidden rounded-table border border-outline-variant">
             @for (match of matches(); track match.id) {
                 <li class="grid gap-1 px-4 py-3">
-                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <ui-badge color="neutral">{{ match.targetType }}</ui-badge>
-                        <span class="text-body wrap-break-word">{{ match.target }}</span>
-                        <span class="text-label tabular-nums">{{ match.amount }}</span>
-                        @if (match.badge; as badge) {
-                            <ui-badge color="neutral">{{ badge }}</ui-badge>
-                        }
-                        @if (match.canReverse) {
-                            <button
-                                ui-button
-                                class="ms-auto"
-                                type="button"
-                                variant="text"
-                                size="sm"
-                                [attr.aria-label]="match.reverseLabel"
-                                (click)="reverse(match)"
-                            >
-                                {{ labels.reverse }}
-                            </button>
-                        }
-                    </div>
-                    @if (match.difference; as difference) {
-                        <dl class="flex gap-1 text-body-sm text-on-surface-variant">
-                            <dt>{{ labels.difference }}</dt>
-                            <dd class="tabular-nums">{{ difference }}</dd>
-                        </dl>
-                    }
-                    <p class="text-body-sm text-on-surface-variant">{{ match.confirmed }}</p>
+                    <ngx-bank-transaction-match [match]="match" (reversing)="reverse(match)" />
                 </li>
             } @empty {
                 <li class="px-4 py-3 text-body text-on-surface-variant">{{ labels.noMatches }}</li>

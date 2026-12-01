@@ -64,7 +64,12 @@ export const Refused: Story = {
             providers: [
                 answerChangeWith({
                     status: 403,
-                    body: { status: 403, name: 'ForbiddenError', message: 'Wrong password.', paragraphs: ['The current password is wrong.'] }
+                    body: {
+                        status: 403,
+                        name: 'ForbiddenError',
+                        message: 'Wrong password.',
+                        paragraphs: ['The current password is wrong.']
+                    }
                 })
             ]
         })

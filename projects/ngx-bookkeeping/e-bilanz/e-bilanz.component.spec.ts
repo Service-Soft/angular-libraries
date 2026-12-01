@@ -252,10 +252,10 @@ describe('EBilanzComponent', () => {
 
     test('has no default balance sheet: the preview waits until the user chose one', async () => {
         const [fixture, root] = await render();
-        const preview: HTMLButtonElement = findButton(getShownStep(root), 'Preview');
+        const previewButton: HTMLButtonElement = findButton(getShownStep(root), 'Preview');
 
-        expect(preview.disabled).toBe(true);
-        expect(getDescription(preview)).toBe('Choose the balance sheet first.');
+        expect(previewButton.disabled).toBe(true);
+        expect(getDescription(previewButton)).toBe('Choose the balance sheet first.');
         // the button that goes on asks for it as well, and stays on the step
         await click(fixture, getShownStep(root), 'Next');
 
@@ -378,6 +378,7 @@ describe('EBilanzComponent', () => {
         expect(document.activeElement).toBe(FormTestingUtilities.findInput(mappings, 'position'));
         await BookkeepingTestingUtilities.type(fixture, FormTestingUtilities.findInput(mappings, 'position'), TRANSIT_POSITION);
         await click(fixture, mappings, 'Save the mapping');
+        // eslint-disable-next-line unicorn/no-null -- the api takes null for a mapping without a credit position
         expect(backend.requests.find(request => request.method === 'PUT')?.body).toEqual({ position: TRANSIT_POSITION, creditPosition: null });
         expect(mappings.querySelector('p[role="status"]')?.textContent.trim())
             .toBe('1360 Money in transit was mapped. Preview the E-Bilanz again to see what it states now.');
@@ -454,9 +455,9 @@ describe('EBilanzComponent', () => {
         await BookkeepingTestingUtilities.renderAnswered(fixture);
 
         await goToStep(fixture, root, 'Test');
-        const test: HTMLButtonElement = findButton(getShownStep(root), 'Send as a test');
-        expect(test.disabled).toBe(true);
-        expect(getDescription(test)).toBe(NO_TRANSMITTER);
+        const testButton: HTMLButtonElement = findButton(getShownStep(root), 'Send as a test');
+        expect(testButton.disabled).toBe(true);
+        expect(getDescription(testButton)).toBe(NO_TRANSMITTER);
         await goToStep(fixture, root, 'Send or file by hand');
         const transmit: HTMLButtonElement = findButton(getShownStep(root), 'Send to the tax administration');
         expect(transmit.disabled).toBe(true);

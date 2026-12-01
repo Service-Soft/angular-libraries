@@ -3,12 +3,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormTestingUtilities } from 'testing/form';
 import { beforeEach, describe, expect, test } from 'vitest';
 
+import { FakeWebDavConnectionsBackend } from '../../ngx-web-dav/fixtures/fake-web-dav-connections-backend.model';
+import { OFFICE_SERVER_CONNECTION, WEB_DAV_IDS } from '../../ngx-web-dav/fixtures/web-dav.fixtures';
 import { BackupTestingUtilities } from '../fixtures/backup-testing.utilities';
 import { ARCHIVE_TRANSPORT, BACKUP_TRANSPORT_IDS, BACKUP_TRANSPORT_SECRET, BUCKET_BACKUPS, TAPE_TRANSPORT } from '../fixtures/backup.fixtures';
 import { FakeBackupTransportsBackendOptions } from '../fixtures/fake-backup-transports-backend-options.model';
 import { FakeBackupTransportsBackend } from '../fixtures/fake-backup-transports-backend.model';
-import { FakeWebDavConnectionsBackend } from '../../ngx-web-dav/fixtures/fake-web-dav-connections-backend.model';
-import { OFFICE_SERVER_CONNECTION, WEB_DAV_IDS } from '../../ngx-web-dav/fixtures/web-dav.fixtures';
 import { TenantTransportsComponent } from './tenant-transports.component';
 
 @Component({
@@ -156,6 +156,7 @@ describe('TenantTransportsComponent', () => {
                 bucket: 'agency-copies',
                 region: 'eu-west-1',
                 accessKeyId: 'AKIAI44QH8DHBEXAMPLE',
+                // eslint-disable-next-line unicorn/no-null -- the api clears the folder of a bucket with null
                 prefix: null,
                 addressingStyle: 'virtual-hosted'
             },
@@ -224,6 +225,7 @@ describe('TenantTransportsComponent', () => {
         expect(backend.requests.at(-1)?.body).toEqual({
             name: 'Second archive',
             kind: 'sftp',
+            // eslint-disable-next-line unicorn/no-null -- the api clears the port of an SFTP server with null
             settings: { host: 'second.example.com', port: null, username: 'backup', hostKeyFingerprint: 'SHA256:abc', path: '/srv/backups' },
             secret: { privateKey: '-----BEGIN OPENSSH PRIVATE KEY-----', passphrase: 'correct horse' }
         });
@@ -380,9 +382,7 @@ describe('TenantTransportsComponent', () => {
         BackupTestingUtilities.findButton(document.querySelector('dialog[open]') ?? document, 'Remove').click();
         await BackupTestingUtilities.render(fixture);
 
-        expect([...root.querySelectorAll('[role="alert"] p')].map(paragraph => BackupTestingUtilities.getText(paragraph))).toEqual([
-            `The transport is stored on by backups: ${BUCKET_BACKUPS.join(', ')}. Delete those first.`
-        ]);
+        expect([...root.querySelectorAll('[role="alert"] p')].map(paragraph => BackupTestingUtilities.getText(paragraph))).toEqual([`The transport is stored on by backups: ${BUCKET_BACKUPS.join(', ')}. Delete those first.`]);
         expect(findRows(root)).toHaveLength(4);
     });
 

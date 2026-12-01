@@ -34,11 +34,11 @@ describe('board in the browser', () => {
         const from: { x: number, y: number, width: number, height: number } | null = await handle.boundingBox();
         const to: { x: number, y: number, width: number, height: number } | null = await target.boundingBox();
 
-        await page.mouse.move((from?.x ?? 0) + (from?.width ?? 0) / 2, (from?.y ?? 0) + (from?.height ?? 0) / 2);
+        await page.mouse.move((from?.x ?? 0) + ((from?.width ?? 0) / 2), (from?.y ?? 0) + ((from?.height ?? 0) / 2));
         await page.mouse.down();
         // the cdk starts a drag after the pointer moved a few pixels, and sorts by where it is on each move
         await page.mouse.move((from?.x ?? 0) + 20, (from?.y ?? 0) + 20, { steps: 5 });
-        await page.mouse.move((to?.x ?? 0) + (to?.width ?? 0) / 2, (to?.y ?? 0) + 20, { steps: 10 });
+        await page.mouse.move((to?.x ?? 0) + ((to?.width ?? 0) / 2), (to?.y ?? 0) + 20, { steps: 10 });
         await page.mouse.up();
 
         await expect.poll(() => findCards(page, 'Won')).toEqual(['Sample Corp']);

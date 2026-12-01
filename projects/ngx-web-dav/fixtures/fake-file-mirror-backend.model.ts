@@ -1,7 +1,7 @@
 import { HttpParams, HttpRequest } from '@angular/common/http';
 import { Provider } from '@angular/core';
 import { FakeAnswer, HttpTestingUtilities } from 'testing/http';
-import { ErrorResponseBody, FileMirrorShareLinkModel, MirroredFileConflictResolution, MirroredFileModel, PaginationResult, WebDavConnectionKind } from 'zibri-contract';
+import { ErrorResponseBody, FileMirrorShareLinkModel, MirroredFileConflictResolution, MirroredFileModel, PaginationResult, TenantWebDavConnectionModel, WebDavConnectionKind } from 'zibri-contract';
 
 import { FakeFileMirrorBackendOptions } from './fake-file-mirror-backend-options.model';
 import { FILE_MIRROR_BASE_URL, MIRRORED_FILE_CONFLICTS, WEB_DAV_CONNECTIONS, WEB_DAV_TENANT_ID } from './web-dav.fixtures';
@@ -82,7 +82,9 @@ export class FakeFileMirrorBackend {
                 return this.findPage(request.params);
             }
             case 'POST conflicts': {
-                return segments[2] === 'resolution' ? this.resolve(segments[1] ?? '', request.body) : FakeFileMirrorBackend.refuseRoute(request, path);
+                return segments[2] === 'resolution'
+                    ? this.resolve(segments[1] ?? '', request.body)
+                    : FakeFileMirrorBackend.refuseRoute(request, path);
             }
             case 'POST share-links': {
                 return this.share(request.body);
@@ -157,7 +159,7 @@ export class FakeFileMirrorBackend {
             path,
             shareId: String(400 + id),
             url: `https://cloud.example.com/s/Lk${String(id).padStart(4, '0')}qWm7Zr`,
-            expiresOn: read('expiresOn') ?? null,
+            expiresOn: read('expiresOn'),
             createdAt: new Date('2026-11-26T10:00:00Z')
         };
         this.links.set(key, link);
@@ -174,14 +176,14 @@ export class FakeFileMirrorBackend {
     }
 
     private findShareRefusal(connectionId: string): FakeAnswer | undefined {
-        const connection: { name: string, kind: WebDavConnectionKind } | undefined = WEB_DAV_CONNECTIONS.find(candidate => candidate.id === connectionId);
+        const connection: TenantWebDavConnectionModel | undefined = WEB_DAV_CONNECTIONS.find(candidate => candidate.id === connectionId);
         if (connection == undefined) {
             return FakeFileMirrorBackend.refuse(404, 'NotFoundError', [`There is no WebDAV connection ${connectionId}.`]);
         }
         if (connection.kind !== WebDavConnectionKind.NEXTCLOUD) {
-            return FakeFileMirrorBackend.refuse(400, 'BadRequestError', [
-                `A share link needs a connection to a Nextcloud, and the WebDAV connection "${connection.name}" is to another server.`
-            ]);
+            const message: string = 'A share link needs a connection to a Nextcloud, and the WebDAV connection '
+                + `"${connection.name}" is to another server.`;
+            return FakeFileMirrorBackend.refuse(400, 'BadRequestError', [message]);
         }
         return this.serverDown ? FakeFileMirrorBackend.refuseServerDown() : undefined;
     }

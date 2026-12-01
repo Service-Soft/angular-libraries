@@ -1,0 +1,11 @@
+<ui-board
+    label="Blog"
+    [movable]="movable()"
+    [card]="card"
+    [itemKey]="getKey"
+    [itemLabel]="getTitle"
+    [(columns)]="columns"
+    (move)="moves.push($event)"
+/>
+<ng-template #card let-item><a [href]="'#' + item.id">{{ item.title }}</a></ng-template>
+<button type="button">Outside</button>

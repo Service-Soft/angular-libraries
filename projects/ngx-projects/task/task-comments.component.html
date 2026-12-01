@@ -1,0 +1,31 @@
+<section class="grid gap-3">
+    <ui-heading class="font-heading text-title" [level]="headingLevel()">{{ labels.comments }}</ui-heading>
+    @if (comments().length) {
+        <ul class="grid gap-4">
+            @for (item of comments(); track item.id) {
+                <li class="grid gap-2 rounded-card border border-outline-variant p-4">
+                    <ngx-task-comment
+                        [comment]="item"
+                        [editing]="editedCommentId() === item.id"
+                        [(text)]="editedCommentText"
+                        (startEditing)="startEditing.emit(item)"
+                        (stopEditing)="stopEditing.emit()"
+                        (save)="save.emit()"
+                        (remove)="remove.emit(item)"
+                    />
+                </li>
+            }
+        </ul>
+    } @else {
+        <p class="text-body text-on-surface-variant">{{ labels.noComments }}</p>
+    }
+    @if (hasMore()) {
+        <button ui-button type="button" variant="outlined" class="justify-self-start" (click)="loadMore.emit()">{{ labels.moreComments }}</button>
+    }
+    @if (commentable()) {
+        <ui-form class="grid max-w-3xl gap-2" (submit)="comment.emit()">
+            <ui-input-textarea name="comment" [label]="labels.comment" [hint]="labels.markdownHint" [maxLength]="commentMaxLength" [(value)]="newComment" />
+            <button ui-button type="submit" class="justify-self-start">{{ labels.comment }}</button>
+        </ui-form>
+    }
+</section>

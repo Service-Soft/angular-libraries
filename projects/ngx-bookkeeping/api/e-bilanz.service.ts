@@ -1,8 +1,7 @@
 import { HttpClient, HttpResponse } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import {
-    EBilanzAccountMappingChangeModel,
+import { EBilanzAccountMappingChangeModel,
     EBilanzAccountMappingModel,
     EBilanzCertificateSettingsModel,
     EBilanzExporterModel,
@@ -10,8 +9,7 @@ import {
     EBilanzPreparationInputModel,
     EBilanzPreviewModel,
     EBilanzStateModel,
-    FileReference
-} from 'zibri-contract';
+    FileReference } from 'zibri-contract';
 
 import { BookkeepingFile } from './bookkeeping-file.model';
 import { BookkeepingFileUtilities } from './bookkeeping-file.utilities';
@@ -56,7 +54,8 @@ export class EBilanzService implements FiscalYearFilingResolver {
      * @returns The content, and what it needs before it can be prepared.
      */
     async resolvePreview(fiscalYearId: string, input: EBilanzPreparationInputModel): Promise<EBilanzPreviewModel> {
-        return await firstValueFrom(this.http.post<EBilanzPreviewModel>(this.resolveFiscalYearUrl(fiscalYearId, this.config.paths.preview), input));
+        const url: string = this.resolveFiscalYearUrl(fiscalYearId, this.config.paths.preview);
+        return await firstValueFrom(this.http.post<EBilanzPreviewModel>(url, input));
     }
 
     /**

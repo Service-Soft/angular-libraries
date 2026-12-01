@@ -87,6 +87,7 @@ describe('ProjectCalendarComponent', () => {
         expect(root.querySelectorAll('form')).toHaveLength(0);
     });
 
+    /* eslint-disable unicorn/no-null -- the api takes a value from above when it is null, which the requests are checked for */
     test('changes what a project sets itself, with null for what it takes from above', async () => {
         const [fixture, root] = await render(IDS.website, true);
 
@@ -145,9 +146,10 @@ describe('ProjectCalendarComponent', () => {
         expect(root.querySelector<HTMLInputElement>('input[name="inheritCalendarSync"]')?.checked).toBe(true);
         expect(await save(fixture, root)).toEqual(expect.objectContaining({ calendarSync: null }));
     });
+    /* eslint-enable unicorn/no-null */
 
     test('shows the calendar of the tenant without a project', async () => {
-        const [, root, ] = await render(undefined, false, CONNECTIONS);
+        const [, root] = await render(undefined, false, CONNECTIONS);
 
         expect(ProjectsTestingUtilities.getText(root.querySelector('h2'))).toBe('Working calendar of all projects');
         expect(ProjectsTestingUtilities.getText(root.querySelectorAll('dd')[1])).toBe('None (As above)');

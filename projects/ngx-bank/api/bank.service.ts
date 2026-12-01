@@ -139,8 +139,9 @@ export class BankService {
             ...until == undefined ? {} : { until: BankDayUtilities.getQueryValue(until) },
             ...status == undefined ? {} : { status }
         };
+        const url: string = this.resolveUrl('baseUrl', this.config.paths.transactions);
         const transactions: PaginationResult<BankTransactionDetailsModel> = await firstValueFrom(
-            this.http.get<PaginationResult<BankTransactionDetailsModel>>(this.resolveUrl('baseUrl', this.config.paths.transactions), { params })
+            this.http.get<PaginationResult<BankTransactionDetailsModel>>(url, { params })
         );
         return { ...transactions, items: transactions.items.map(details => BankJsonUtilities.toTransactionDetails(details)) };
     }
@@ -193,7 +194,12 @@ export class BankService {
      * @returns The suggestions, the most confident first.
      */
     async resolveSuggestions(transactionId: string): Promise<BankTransactionSuggestionModel[]> {
-        const url: string = this.resolveUrl('baseUrl', this.config.paths.transactions, transactionId, this.config.paths.transactionSuggestions);
+        const url: string = this.resolveUrl(
+            'baseUrl',
+            this.config.paths.transactions,
+            transactionId,
+            this.config.paths.transactionSuggestions
+        );
         return await firstValueFrom(this.http.get<BankTransactionSuggestionModel[]>(url));
     }
 

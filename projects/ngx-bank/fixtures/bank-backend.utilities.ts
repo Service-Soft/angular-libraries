@@ -2,7 +2,6 @@ import { HttpRequest } from '@angular/common/http';
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { Provider } from '@angular/core';
 import { FakeAnswer, HttpTestingUtilities } from 'testing/http';
-
 import { BankTransactionDetailsModel } from 'zibri-contract';
 
 import { ACCOUNTS, APPROVAL_REQUESTS_BASE_URL, BANK_BASE_URL, BOOKKEEPING_ACCOUNTS, BOOKKEEPING_BASE_URL, IDS, INVOICES, INVOICING_BASE_URL, MATCHES, OPEN_INVOICES, RENT_EXPENSE, STATEMENTS, SUGGESTIONS, toJson, TRANSACTION_DETAILS, TRANSACTION_SUGGESTIONS, TRANSACTIONS } from './bank.fixtures';
@@ -31,12 +30,13 @@ export abstract class BankBackendUtilities {
             { status: 200, body: toJson(TRANSACTION_SUGGESTIONS[transaction.id] ?? []) }
         ]);
         const matched: BankTransactionDetailsModel[] = TRANSACTION_DETAILS.filter(details => Number(details.openAmount) === 0);
+        const open: BankTransactionDetailsModel[] = TRANSACTION_DETAILS.filter(details => !matched.includes(details));
         return {
             [`GET ${BANK_BASE_URL}/accounts`]: { status: 200, body: toJson(ACCOUNTS) },
             [`GET ${BANK_BASE_URL}/statements`]: this.getPage(STATEMENTS),
             [`GET ${BANK_BASE_URL}/statements?accountId=${IDS.reserve}`]: this.getPage([]),
             [`GET ${BANK_BASE_URL}/transactions`]: this.getPage(TRANSACTION_DETAILS),
-            [`GET ${BANK_BASE_URL}/transactions?status=OPEN`]: this.getPage(TRANSACTION_DETAILS.filter(details => !matched.includes(details))),
+            [`GET ${BANK_BASE_URL}/transactions?status=OPEN`]: this.getPage(open),
             [`GET ${BANK_BASE_URL}/transactions?status=MATCHED`]: this.getPage(matched),
             [`GET ${BANK_BASE_URL}/transactions?statementId=${IDS.statement10}`]: this.getPage([]),
             [`GET ${BANK_BASE_URL}/transactions?accountId=${IDS.reserve}`]: this.getPage([]),

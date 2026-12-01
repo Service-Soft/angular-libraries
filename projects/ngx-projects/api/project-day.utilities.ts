@@ -43,7 +43,8 @@ export abstract class ProjectDayUtilities {
      * @returns Its midnight in the time zone of the browser.
      */
     static getDate(day: string): Date {
-        const [year = 0, month = 1, date = 1] = this.getDayOf(day).split('-').map(Number);
+        const [year = 0, month = 1, date = 1] = this.getDayOf(day).split('-')
+            .map(Number);
         return new Date(year, month - 1, date);
     }
 
@@ -94,7 +95,8 @@ export abstract class ProjectDayUtilities {
      * @returns The names as a list.
      */
     static formatWeekdays(weekdays: number[], locale: string): string {
-        const names: string[] = this.getWeekdays().filter(weekday => weekdays.includes(weekday)).map(weekday => this.getWeekdayName(weekday, locale));
+        const names: string[] = this.getWeekdays().filter(weekday => weekdays.includes(weekday))
+            .map(weekday => this.getWeekdayName(weekday, locale));
         return new Intl.ListFormat(locale).format(names);
     }
 }

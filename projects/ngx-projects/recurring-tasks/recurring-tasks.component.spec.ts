@@ -65,15 +65,18 @@ describe('RecurringTasksComponent', () => {
         await ProjectsTestingUtilities.render(fixture);
 
         const request: TestRequest = TestBed.inject(HttpTestingController).expectOne({ method: 'POST', url: `${PROJECTS_BASE_URL}/${IDS.website}/recurring-tasks` });
+        /* eslint-disable unicorn/no-null -- the api clears what is null, which the request is checked for */
         expect(request.request.body).toEqual({
             title: 'Pay the VAT',
             description: null,
             recurrence: { every: 3, unit: 'month', weekdays: null, dayOfMonth: 10, month: null, until: null, count: null },
             startsOn: '2027-01-10',
-            timezone: expect.any(String),
+            // the time zone of the browser, which the form starts with
+            timezone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
             leadTimeInDays: 7,
             nonWorkingDay: null
         });
+        /* eslint-enable unicorn/no-null */
     });
 
     test('pauses a recurring task and resumes a paused one', async () => {

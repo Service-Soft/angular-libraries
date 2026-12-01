@@ -339,7 +339,9 @@ export class BoardComponent<T> {
      */
     protected rememberFocus(event: FocusEvent): void {
         const target: EventTarget | null = event.target;
-        const scope: HTMLElement | null | undefined = target instanceof Element ? target.closest<HTMLElement>('[data-board-focus]') : undefined;
+        const scope: HTMLElement | null | undefined = target instanceof Element
+            ? target.closest<HTMLElement>('[data-board-focus]')
+            : undefined;
         if (!(target instanceof Element) || scope == undefined) {
             this.lastFocus = undefined;
             return;
@@ -384,7 +386,8 @@ export class BoardComponent<T> {
             return;
         }
         // a card that is gone hands the focus to the card at its place, or the last one of its column
-        const cards: HTMLElement[] = scopes.filter(candidate => focus.column != undefined && candidate.dataset['boardColumn'] === focus.column);
+        const cards: HTMLElement[] = scopes
+            .filter(candidate => focus.column != undefined && candidate.dataset['boardColumn'] === focus.column);
         cards[Math.min(focus.index, cards.length - 1)]?.querySelector<HTMLElement>('button, a[href], input')?.focus();
     }
 }

@@ -43,25 +43,12 @@
                 [(value)]="password"
             />
         }
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap gap-2">
-                @if (offersPassword()) {
-                    <button ui-button type="submit">{{ labels.login }}</button>
-                    @if (offersLoginLink()) {
-                        <!-- no submit: the form would ask for the password, so the button checks the email alone -->
-                        <button ui-button type="button" variant="outlined" (click)="requestLoginLinkInsteadOfPassword()">
-                            {{ labels.requestLoginLink }}
-                        </button>
-                    }
-                } @else if (offersLoginLink()) {
-                    <button ui-button type="submit">{{ labels.requestLoginLink }}</button>
-                }
-            </div>
-            @if (requestPasswordResetRoute(); as requestPasswordResetRoute) {
-                <!-- a link, which ends where the inputs end, unlike a text button with its padding -->
-                <a ui-link [routerLink]="requestPasswordResetRoute">{{ labels.forgotPassword }}</a>
-            }
-        </div>
+        <ngx-login-credentials-actions
+            [offersPassword]="offersPassword()"
+            [offersLoginLink]="offersLoginLink()"
+            [requestPasswordResetRoute]="requestPasswordResetRoute()"
+            (loginLinkRequested)="requestLoginLinkInsteadOfPassword()"
+        />
     </ui-form>
     <!-- empty:hidden: an app with passwords only offers nothing else -->
     <ul class="mt-4 flex flex-col items-stretch gap-2 empty:hidden">

@@ -106,9 +106,7 @@ describe('JournalComponent', () => {
         await BookkeepingTestingUtilities.settle(fixture, getAnswers(page));
         const root: HTMLElement = fixture.nativeElement as HTMLElement;
 
-        expect(getEntries(root).map(entry => BookkeepingTestingUtilities.getText(entry.querySelector('div')))).toEqual([
-            'Entry 4 Invoice RE-2026-0001 to Example Ltd. Reversed'
-        ]);
+        expect(getEntries(root).map(entry => BookkeepingTestingUtilities.getText(entry.querySelector('div')))).toEqual(['Entry 4 Invoice RE-2026-0001 to Example Ltd. Reversed']);
         expect(root.querySelector('button[aria-label="Reverse entry 4"]')).toBeNull();
     });
 
@@ -186,7 +184,8 @@ describe('JournalComponent', () => {
         TestBed.tick();
         const message: string = 'The posting day 2026-11-25 falls into no open fiscal year.';
         const body: ErrorResponseBody = { status: 409, name: 'ConflictError', message, paragraphs: [message] };
-        TestBed.inject(HttpTestingController).expectOne(({ method }) => method === 'POST').flush(body, { status: 409, statusText: 'Conflict' });
+        TestBed.inject(HttpTestingController).expectOne(({ method }) => method === 'POST')
+            .flush(body, { status: 409, statusText: 'Conflict' });
         await BookkeepingTestingUtilities.settle(fixture, {});
 
         expect(findDialog()).toBe(dialog);

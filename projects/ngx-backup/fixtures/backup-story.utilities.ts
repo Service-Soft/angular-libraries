@@ -6,11 +6,11 @@ import { applicationConfig } from '@storybook/angular';
 import { NEVER } from 'rxjs';
 import { HttpTestingUtilities } from 'testing/http';
 
+import { FakeWebDavConnectionsBackend } from '../../ngx-web-dav/fixtures/fake-web-dav-connections-backend.model';
+import { WEB_DAV_CONNECTIONS_BASE_URL } from '../../ngx-web-dav/fixtures/web-dav.fixtures';
 import { BACKUP_TRANSPORTS_BASE_URL } from './backup.fixtures';
 import { FakeBackupTransportsBackendOptions } from './fake-backup-transports-backend-options.model';
 import { FakeBackupTransportsBackend } from './fake-backup-transports-backend.model';
-import { FakeWebDavConnectionsBackend } from '../../ngx-web-dav/fixtures/fake-web-dav-connections-backend.model';
-import { WEB_DAV_CONNECTIONS_BASE_URL } from '../../ngx-web-dav/fixtures/web-dav.fixtures';
 
 /**
  * What a story of the backup transports renders against: the options of its fake backend, and its config.

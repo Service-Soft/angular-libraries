@@ -41,6 +41,7 @@ describe('RecurringTaskUtilities', () => {
 
     test('leaves out what the api answers as null or empty, and what doesn\'t belong to the unit', () => {
         expect(resolveSummary({ every: 1, unit: 'week', weekdays: [] })).toBe('Every week');
+        // eslint-disable-next-line unicorn/no-null -- what the api answers for a value a recurrence doesn't have
         expect(resolveSummary({ every: 1, unit: 'week', weekdays: null, dayOfMonth: null, month: null })).toBe('Every week');
         expect(resolveSummary({ every: 1, unit: 'day', weekdays: [1], dayOfMonth: 5, month: 7 })).toBe('Every day');
         expect(resolveSummary({ every: 1, unit: 'week', dayOfMonth: 5, month: 7 })).toBe('Every week');

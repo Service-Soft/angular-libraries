@@ -37,7 +37,7 @@ describe('ProjectBoardUtilities', () => {
         expect(withoutLabel.tasks.find(task => task.id === IDS.texts)?.labelIds).toEqual([]);
 
         const withoutTask: ProjectBoardModel = ProjectBoardUtilities.applyMessage(BOARD, { type: 'task-deleted', projectId: IDS.website, taskId: IDS.texts });
-        expect(withoutTask.tasks.find(task => task.id === IDS.imprint)?.parentTaskId).toBeNull();
+        expect(withoutTask.tasks.find(task => task.id === IDS.imprint)).toEqual(expect.objectContaining({ parentTaskId: undefined }));
         expect(withoutTask.tasks).toHaveLength(4);
     });
 

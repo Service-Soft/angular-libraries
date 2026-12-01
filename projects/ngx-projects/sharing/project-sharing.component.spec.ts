@@ -1,6 +1,7 @@
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { Component, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpTestingUtilities } from 'testing/http';
 import { FakeWebsocket } from 'testing/websocket';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { ProjectShareModel, ProjectUserModel } from 'zibri-contract';
@@ -100,8 +101,10 @@ describe('ProjectSharingComponent', () => {
         expect(ProjectsTestingUtilities.getText(dialog)).toContain('End the share with Grace Miller?');
         ProjectsTestingUtilities.findButton(dialog ?? document, 'End the share').click();
         await ProjectsTestingUtilities.render(fixture);
-        // eslint-disable-next-line unicorn/no-null -- the api answers without a body
-        TestBed.inject(HttpTestingController).expectOne({ method: 'DELETE', url: `${PROJECTS_BASE_URL}/${IDS.website}/shares/${IDS.grace}` }).flush(null);
+
+        HttpTestingUtilities.flushNoContent(
+            TestBed.inject(HttpTestingController).expectOne({ method: 'DELETE', url: `${PROJECTS_BASE_URL}/${IDS.website}/shares/${IDS.grace}` })
+        );
         const shares: ProjectShareModel[] = [];
         await ProjectsTestingUtilities.settle(fixture, { [`GET ${PROJECTS_BASE_URL}/${IDS.website}/shares`]: { status: 200, body: shares } });
 

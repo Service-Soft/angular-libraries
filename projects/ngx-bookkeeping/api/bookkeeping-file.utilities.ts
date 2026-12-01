@@ -31,9 +31,6 @@ export abstract class BookkeepingFileUtilities {
             return undefined;
         }
         const encoded: string | undefined = ENCODED_FILE_NAME.exec(contentDisposition)?.[1];
-        if (encoded != undefined) {
-            return decodeURIComponent(encoded.trim());
-        }
-        return FILE_NAME.exec(contentDisposition)?.[1]?.trim();
+        return encoded != undefined ? decodeURIComponent(encoded.trim()) : FILE_NAME.exec(contentDisposition)?.[1]?.trim();
     }
 }

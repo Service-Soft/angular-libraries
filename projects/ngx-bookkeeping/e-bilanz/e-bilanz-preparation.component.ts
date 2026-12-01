@@ -1,25 +1,34 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, input, InputSignal, linkedSignal, model, ModelSignal, output, OutputEmitterRef, Signal, signal, untracked, WritableSignal } from '@angular/core';
-import {
-    BOOKKEEPING_CONFIG,
+import { Component,
+    computed,
+    inject,
+    input,
+    InputSignal,
+    linkedSignal,
+    model,
+    ModelSignal,
+    output,
+    OutputEmitterRef,
+    Signal,
+    signal,
+    untracked,
+    WritableSignal } from '@angular/core';
+import { BOOKKEEPING_CONFIG,
     BookkeepingAmountUtilities,
     BookkeepingCommonLabels,
     E_BILANZ_CONFIG,
     EBilanzConfig,
     EBilanzCorrectionStatus,
     EBilanzPreparationLabels,
-    EBilanzService
-} from '@service-soft/ngx-bookkeeping/api';
+    EBilanzService } from '@service-soft/ngx-bookkeeping/api';
 import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { CalloutComponent } from '@service-soft/ui/callout';
-import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
+import { HeadingLevel } from '@service-soft/ui/heading';
 import { InputOption } from '@service-soft/ui/input';
 import { InputCardOption, InputCardsComponent } from '@service-soft/ui/input-cards';
-import { InputNumberComponent } from '@service-soft/ui/input-number';
 import { InputSelectComponent } from '@service-soft/ui/input-select';
-import {
-    EBilanzAccountingStandard,
+import { EBilanzAccountingStandard,
     EBilanzContentModel,
     EBilanzFilingModel,
     EBilanzFindingModel,
@@ -27,10 +36,10 @@ import {
     EBilanzPreparationInputModel,
     EBilanzPreviewModel,
     EBilanzRevisionStatus,
-    EBilanzStateModel
-} from 'zibri-contract';
+    EBilanzStateModel } from 'zibri-contract';
 
 import { EBilanzFigureRowView } from './e-bilanz-figure-row-view.model';
+import { EBilanzFiguresComponent } from './e-bilanz-figures.component';
 import { EBilanzFigures } from './e-bilanz-figures.type';
 import { EBilanzViewUtilities } from './e-bilanz-view.utilities';
 
@@ -46,7 +55,7 @@ import { EBilanzViewUtilities } from './e-bilanz-view.utilities';
 @Component({
     selector: 'ngx-e-bilanz-preparation',
     templateUrl: './e-bilanz-preparation.component.html',
-    imports: [ButtonComponent, CalloutComponent, HeadingComponent, InputCardsComponent, InputNumberComponent, InputSelectComponent],
+    imports: [ButtonComponent, CalloutComponent, EBilanzFiguresComponent, InputCardsComponent, InputSelectComponent],
     host: { class: 'grid gap-3' }
 })
 export class EBilanzPreparationComponent {
@@ -141,23 +150,27 @@ export class EBilanzPreparationComponent {
      * How a correction can correct the filed E-Bilanz, each with when it applies.
      */
     protected readonly revisionStatusOptions: InputCardOption<EBilanzCorrectionStatus>[] = EBilanzViewUtilities.getCorrectionStatuses()
-        .map(status => ({ label: this.labels.revisionStatuses[status], value: status, description: this.labels.revisionStatusDescriptions[status] }));
+        .map(status => ({
+            label: this.labels.revisionStatuses[status],
+            value: status,
+            description: this.labels.revisionStatusDescriptions[status]
+        }));
 
     /**
      * What a correction corrects. There is no default, as only the user knows: the books can't tell a fixed error from a
      * changed choice. Once a correction is prepared, it is the one the user chose for it.
      */
     // read untracked like the balance sheet, which would drop what the user chose.
-    protected readonly revisionStatus: WritableSignal<EBilanzCorrectionStatus | undefined> = linkedSignal<string, EBilanzCorrectionStatus | undefined>({
-        source: this.preparationKey,
-        computation: () => untracked(() => this.findPreparedRevisionStatus())
-    });
+    protected readonly revisionStatus: WritableSignal<EBilanzCorrectionStatus | undefined> = linkedSignal<
+        string,
+        EBilanzCorrectionStatus | undefined
+    >({ source: this.preparationKey, computation: () => untracked(() => this.findPreparedRevisionStatus()) });
 
     /**
      * The figures the user entered, those of the latest preparation at first.
      */
     // read untracked like the balance sheet, which would drop what the user entered.
-    private readonly figures: WritableSignal<EBilanzFigures> = linkedSignal<string, EBilanzFigures>({
+    protected readonly figures: WritableSignal<EBilanzFigures> = linkedSignal<string, EBilanzFigures>({
         source: this.preparationKey,
         computation: () => untracked(() => this.resolvePreparedFigures())
     });
@@ -167,7 +180,9 @@ export class EBilanzPreparationComponent {
      */
     protected readonly figureStep: Signal<number> = computed(() => 10 ** -BookkeepingAmountUtilities.resolveFractionDigits(this.format()));
 
-    private readonly content: Signal<EBilanzContentModel | undefined> = computed(() => this.preview()?.content ?? this.state().content ?? undefined);
+    private readonly content: Signal<EBilanzContentModel | undefined> = computed(() => {
+        return this.preview()?.content ?? this.state().content ?? undefined;
+    });
 
     private readonly findings: Signal<EBilanzFindingModel[]> = computed(() => this.preview()?.findings ?? this.state().findings);
 
@@ -214,7 +229,10 @@ export class EBilanzPreparationComponent {
             position,
             values: Object.entries(columns).map(([column, amount]) => ({
                 column,
-                amount: BookkeepingAmountUtilities.resolveDecimal(BookkeepingAmountUtilities.resolveMinorUnits(amount, fractionDigits), fractionDigits)
+                amount: BookkeepingAmountUtilities.resolveDecimal(
+                    BookkeepingAmountUtilities.resolveMinorUnits(amount, fractionDigits),
+                    fractionDigits
+                )
             }))
         }));
         return this.filed() ? { accountingStandard, fixedAssets, revisionStatus } : { accountingStandard, fixedAssets };
@@ -253,7 +271,8 @@ export class EBilanzPreparationComponent {
      */
     protected readonly prepareReason: Signal<string | undefined> = computed(() => {
         const preview: EBilanzPreviewModel | undefined = this.preview();
-        if (preview == undefined || this.previewedInput() == undefined || this.previewedInput() !== JSON.stringify(this.preparationInput())) {
+        const previewedInput: string | undefined = this.previewedInput();
+        if (preview == undefined || previewedInput == undefined || previewedInput !== JSON.stringify(this.preparationInput())) {
             return this.labels.previewMissing;
         }
         return preview.findings.length ? this.labels.previewHasFindings : undefined;
@@ -276,22 +295,6 @@ export class EBilanzPreparationComponent {
         source: this.fiscalYearId,
         computation: () => undefined
     });
-
-    /**
-     * Changes a figure the user entered.
-     * @param position - The position of its row.
-     * @param column - The name of its column.
-     * @param value - The figure, or undefined for none.
-     */
-    protected updateFigure(position: string, column: string, value: number | undefined): void {
-        this.figures.update(figures => {
-            const others: [string, number][] = Object.entries(figures[position] ?? {}).filter(([key]) => key !== column);
-            const columns: [string, number][] = value == undefined ? others : [...others, [column, value]];
-            const rows: [string, Record<string, number>][] = Object.entries(figures).filter(([key]) => key !== position);
-            // a row without figures is left out, so it only shows while a finding asks for it
-            return Object.fromEntries(columns.length ? [...rows, [position, Object.fromEntries(columns)]] : rows);
-        });
-    }
 
     /**
      * Previews the E-Bilanz with what the step holds, which the button only does with a balance sheet.
@@ -345,12 +348,15 @@ export class EBilanzPreparationComponent {
 
     private findPreparedAccountingStandard(): EBilanzAccountingStandard | undefined {
         const accountingStandard: string | undefined = EBilanzViewUtilities.findPreparation(this.state())?.input?.accountingStandard;
-        return accountingStandard != undefined && EBilanzViewUtilities.isAccountingStandard(accountingStandard) ? accountingStandard : undefined;
+        return accountingStandard != undefined && EBilanzViewUtilities.isAccountingStandard(accountingStandard)
+            ? accountingStandard
+            : undefined;
     }
 
     // the latest preparation states `original` until the E-Bilanz is filed, which a correction doesn't start from.
     private findPreparedRevisionStatus(): EBilanzCorrectionStatus | undefined {
-        const revisionStatus: EBilanzRevisionStatus | null | undefined = EBilanzViewUtilities.findPreparation(this.state())?.input?.revisionStatus;
+        const preparation: EBilanzFilingModel | undefined = EBilanzViewUtilities.findPreparation(this.state());
+        const revisionStatus: EBilanzRevisionStatus | null | undefined = preparation?.input?.revisionStatus;
         return EBilanzViewUtilities.isCorrectionStatus(revisionStatus) ? revisionStatus : undefined;
     }
 

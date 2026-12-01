@@ -110,7 +110,12 @@ export const TAPE_TRANSPORT: TenantBackupTransportModel = {
 /**
  * The storage of the tenant, by name.
  */
-export const BACKUP_TRANSPORTS: TenantBackupTransportModel[] = [ARCHIVE_TRANSPORT, NEXTCLOUD_TRANSPORT, BUCKET_TRANSPORT, OFFICE_SERVER_TRANSPORT];
+export const BACKUP_TRANSPORTS: TenantBackupTransportModel[] = [
+    ARCHIVE_TRANSPORT,
+    NEXTCLOUD_TRANSPORT,
+    BUCKET_TRANSPORT,
+    OFFICE_SERVER_TRANSPORT
+];
 
 /**
  * The kinds of storage the app offers, every kind zibri ships.

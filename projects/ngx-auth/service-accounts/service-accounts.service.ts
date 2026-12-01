@@ -60,7 +60,9 @@ export class ServiceAccountsService {
      * @returns The key as it is stored, and the key itself, which no request answers again.
      */
     async createApiKey(serviceAccountId: string, apiKey: NewServiceAccountApiKeyModel): Promise<CreatedServiceAccountApiKeyModel> {
-        return await firstValueFrom(this.http.post<CreatedServiceAccountApiKeyModel>(this.resolveUrl(serviceAccountId, 'api-keys'), apiKey));
+        return await firstValueFrom(
+            this.http.post<CreatedServiceAccountApiKeyModel>(this.resolveUrl(serviceAccountId, 'api-keys'), apiKey)
+        );
     }
 
     /**

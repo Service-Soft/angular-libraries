@@ -1,0 +1,10 @@
+<div class="mt-6 flex flex-wrap gap-2 empty:hidden">
+    @for (action of actions(); track action.label) {
+        @if (action.kind === 'link') {
+            <a #actionLink ui-button [variant]="action.variant" [routerLink]="action.route" [queryParams]="action.queryParams">{{ action.label }}</a>
+        }
+        @else {
+            <button ui-button type="button" [variant]="action.variant" (click)="action.run()">{{ action.label }}</button>
+        }
+    }
+</div>

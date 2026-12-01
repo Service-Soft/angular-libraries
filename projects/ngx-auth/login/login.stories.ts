@@ -11,6 +11,12 @@ import { LoginMethods } from 'zibri-contract';
 import { provideLoginConfig } from './login-config.provider';
 import { LoginComponent } from './login.component';
 
+// the login on its own, which most stories render.
+const LOGIN_TEMPLATE: string = '<ngx-login />';
+
+// the email the user of the stories logs in with.
+const EMAIL: string = 'ada@example.com';
+
 @Service()
 class StoryAuthService extends AuthService {}
 
@@ -35,7 +41,7 @@ function answerWithLoginMethods(loginMethods: LoginMethods): Provider {
 // asks for a link once the login offers one, like a user would, so the story shows what the login says then.
 @Component({
     selector: 'ngx-login-link-request',
-    template: '<ngx-login />',
+    template: LOGIN_TEMPLATE,
     imports: [LoginComponent]
 })
 class LoginLinkRequestComponent {
@@ -45,7 +51,7 @@ class LoginLinkRequestComponent {
         const observer: MutationObserver = new MutationObserver(() => {
             if ([...root.querySelectorAll('button')].some(button => button.textContent.trim() === 'Email me a link')) {
                 observer.disconnect();
-                FormTestingUtilities.type(root, 'email', 'ada@example.com');
+                FormTestingUtilities.type(root, 'email', EMAIL);
                 FormTestingUtilities.click(root, 'Email me a link');
             }
         });
@@ -58,7 +64,7 @@ class LoginLinkRequestComponent {
 // headless one of the AXE checks, refuses that request, which the login would show as a failure.
 @Component({
     selector: 'ngx-login-with-passkey-device',
-    template: '<ngx-login />',
+    template: LOGIN_TEMPLATE,
     imports: [LoginComponent]
 })
 class LoginWithPasskeyDeviceComponent {
@@ -72,14 +78,14 @@ class LoginWithPasskeyDeviceComponent {
 // logs in once the login shows, like a user would, so the story shows the step the login leads to.
 @Component({
     selector: 'ngx-login-attempt',
-    template: '<ngx-login />',
+    template: LOGIN_TEMPLATE,
     imports: [LoginComponent]
 })
 class LoginAttemptComponent {
     constructor() {
         const root: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
         afterNextRender(() => {
-            FormTestingUtilities.type(root, 'email', 'ada@example.com');
+            FormTestingUtilities.type(root, 'email', EMAIL);
             FormTestingUtilities.type(root, 'password', 'correct horse battery staple');
             FormTestingUtilities.click(root, 'Log in');
         });
@@ -106,7 +112,7 @@ export default meta;
 type Story = StoryObj<LoginComponent>;
 
 // the login as it opens, without logging in.
-const renderLogin: Story['render'] = () => ({ template: '<ngx-login />' });
+const renderLogin: Story['render'] = () => ({ template: LOGIN_TEMPLATE });
 
 export const Default: Story = {
     render: renderLogin
@@ -165,7 +171,12 @@ export const Refused: Story = {
 export const SecondFactor: Story = {
     decorators: [
         applicationConfig({
-            providers: [answerLoginWith(refuse('SecondFactorRequiredError', { ticket: 'ticket-1', methods: ['email', 'otp', 'recovery-code'] }))]
+            providers: [
+                answerLoginWith(refuse('SecondFactorRequiredError', {
+                    ticket: 'ticket-1',
+                    methods: ['email', 'otp', 'recovery-code']
+                }))
+            ]
         })
     ]
 };
@@ -208,7 +219,7 @@ export const WithDpop: Story = {
                     },
                     'GET /api/auth/me': {
                         status: 200,
-                        body: { id: 'user-1', email: 'ada@example.com', memberships: [], platformPermissions: [] }
+                        body: { id: 'user-1', email: EMAIL, memberships: [], platformPermissions: [] }
                     }
                 })
             ]

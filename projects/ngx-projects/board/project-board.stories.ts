@@ -32,7 +32,15 @@ export const LiveUpdateArriving: Story = {
                 {
                     type: 'task-created',
                     projectId: IDS.website,
-                    task: { ...TEXTS, id: 'e5000000-0000-4000-8000-000000000009', title: 'Translate the services pages', position: 4, assigneeIds: [IDS.grace], labelIds: [], dueOn: null }
+                    task: {
+                        ...TEXTS,
+                        id: 'e5000000-0000-4000-8000-000000000009',
+                        title: 'Translate the services pages',
+                        position: 4,
+                        assigneeIds: [IDS.grace],
+                        labelIds: [],
+                        dueOn: undefined
+                    }
                 }
             ]
         })
@@ -42,7 +50,9 @@ export const LiveUpdateArriving: Story = {
 export const Empty: Story = {
     decorators: [
         ProjectsStoryUtilities.provideBackend({
-            answers: { [`GET ${PROJECTS_BASE_URL}/${IDS.website}/board`]: { status: 200, body: { ...BOARD, columns: [], tasks: [], labels: [] } } }
+            answers: {
+                [`GET ${PROJECTS_BASE_URL}/${IDS.website}/board`]: { status: 200, body: { ...BOARD, columns: [], tasks: [], labels: [] } }
+            }
         })
     ]
 };
@@ -51,7 +61,10 @@ export const Archived: Story = {
     decorators: [
         ProjectsStoryUtilities.provideBackend({
             answers: {
-                [`GET ${PROJECTS_BASE_URL}/${IDS.website}/board`]: { status: 200, body: { ...BOARD, project: { ...WEBSITE, archivedAt: '2026-11-25T10:00:00.000Z' } } }
+                [`GET ${PROJECTS_BASE_URL}/${IDS.website}/board`]: {
+                    status: 200,
+                    body: { ...BOARD, project: { ...WEBSITE, archivedAt: '2026-11-25T10:00:00.000Z' } }
+                }
             }
         })
     ]

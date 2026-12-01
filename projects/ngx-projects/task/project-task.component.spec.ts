@@ -1,7 +1,7 @@
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { Component, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FakeAnswer } from 'testing/http';
+import { FakeAnswer, HttpTestingUtilities } from 'testing/http';
 import { FakeWebsocket } from 'testing/websocket';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { PROJECT_BOARD_WEBSOCKET_EVENT, ProjectRole, TaskCommentModel, TaskModel } from 'zibri-contract';
@@ -149,6 +149,7 @@ describe('ProjectTaskComponent', () => {
         await ProjectsTestingUtilities.render(fixture);
 
         const request: TestRequest = TestBed.inject(HttpTestingController).expectOne({ method: 'PATCH', url: `${PROJECTS_BASE_URL}/tasks/${IDS.texts}` });
+        /* eslint-disable unicorn/no-null -- the api clears what is null, which the request is checked for */
         expect(request.request.body).toEqual({
             title: 'Write the texts',
             description: null,
@@ -158,9 +159,10 @@ describe('ProjectTaskComponent', () => {
             labelIds: [IDS.content],
             parentTaskId: null
         });
-        request.flush({ ...TEXTS, title: 'Write the texts', description: null });
+        /* eslint-enable unicorn/no-null */
+        request.flush({ ...TEXTS, title: 'Write the texts', description: undefined });
         await ProjectsTestingUtilities.settle(fixture, {
-            [`GET ${PROJECTS_BASE_URL}/tasks/${IDS.texts}`]: { status: 200, body: { ...TEXTS_DETAILS, title: 'Write the texts', description: null } }
+            [`GET ${PROJECTS_BASE_URL}/tasks/${IDS.texts}`]: { status: 200, body: { ...TEXTS_DETAILS, title: 'Write the texts', description: undefined } }
         });
 
         expect(ProjectsTestingUtilities.getText(root.querySelector('h2'))).toBe('Write the texts');
@@ -191,8 +193,10 @@ describe('ProjectTaskComponent', () => {
         expect(ProjectsTestingUtilities.getText(dialog)).toContain('Delete this task?');
         ProjectsTestingUtilities.findButton(dialog ?? document, 'Delete').click();
         await ProjectsTestingUtilities.render(fixture);
-        // eslint-disable-next-line unicorn/no-null -- the api answers a delete without a body
-        TestBed.inject(HttpTestingController).expectOne({ method: 'DELETE', url: `${PROJECTS_BASE_URL}/tasks/${IDS.texts}` }).flush(null);
+
+        HttpTestingUtilities.flushNoContent(
+            TestBed.inject(HttpTestingController).expectOne({ method: 'DELETE', url: `${PROJECTS_BASE_URL}/tasks/${IDS.texts}` })
+        );
         await ProjectsTestingUtilities.settle(fixture, {});
 
         expect(ProjectsTestingUtilities.getText(root)).toContain('The task was deleted.');

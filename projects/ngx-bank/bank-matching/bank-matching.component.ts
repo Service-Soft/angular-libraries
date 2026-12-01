@@ -136,7 +136,8 @@ export class BankMatchingComponent extends BankViewDirective {
         }
         // both with the sign of the transaction, like its amount everywhere else.
         const { amount, currency } = this.transaction();
-        return this.labels.open(this.formatAmount(BankAmountUtilities.getSigned(open, amount), currency), this.formatAmount(amount, currency));
+        const signedOpen: string = BankAmountUtilities.getSigned(open, amount);
+        return this.labels.open(this.formatAmount(signedOpen, currency), this.formatAmount(amount, currency));
     });
 
     private readonly scoreFormat: Intl.NumberFormat = new Intl.NumberFormat(this.locale, { style: 'percent', maximumFractionDigits: 0 });

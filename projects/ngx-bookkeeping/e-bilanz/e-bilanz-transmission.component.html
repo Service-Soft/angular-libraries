@@ -12,17 +12,7 @@
         <ui-callout tone="warning" [heading]="labels.unsettledTitle">
             <div class="grid gap-2">
                 <p class="text-body font-semibold">{{ labels.unsettledText }}</p>
-                <ul class="grid list-disc gap-1 ps-5">
-                    @for (view of unsettled(); track view.id) {
-                        <li class="text-body wrap-break-word">
-                            {{ view.text }}
-                            @for (detail of view.details; track $index) {
-                                <!-- in the text color of the callout: on-surface-variant lacks the contrast on its tint -->
-                                <span class="block text-body-sm">{{ detail }}</span>
-                            }
-                        </li>
-                    }
-                </ul>
+                <ngx-e-bilanz-unsettled-list [views]="unsettled()" />
                 @if (canTransmit()) {
                     <p class="text-body">{{ labels.unsettledActionsText }}</p>
                     <!-- buttons of their own, not submit buttons: the form of a step submits to go on -->

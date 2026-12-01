@@ -80,7 +80,13 @@ export const ReadOnly: Story = {
 // amounts and days in the format of the language of the app. The texts are German once the app merged the
 // translations of the package.
 export const German: Story = {
-    decorators: [BookkeepingStoryUtilities.provideEBilanzBackend({ stage: 'tested', transmitter: 'configured' }, {}, [{ provide: LOCALE_ID, useValue: 'de' }])]
+    decorators: [
+        BookkeepingStoryUtilities.provideEBilanzBackend(
+            { stage: 'tested', transmitter: 'configured' },
+            {},
+            [{ provide: LOCALE_ID, useValue: 'de' }]
+        )
+    ]
 };
 
 // the records of an E-Bilanz sent for real: its preparation, its test and its transmission with the protocol.
@@ -110,7 +116,13 @@ export const Certificate: Story = {
 
 // being sent in the background, which takes long here: it says so, and every button that sends waits.
 export const Sending: Story = {
-    decorators: [BookkeepingStoryUtilities.provideEBilanzBackend({ stage: 'sending', transmitter: 'configured', transmissionDurationInMs: 60 * 60 * 1000 })]
+    decorators: [
+        BookkeepingStoryUtilities.provideEBilanzBackend({
+            stage: 'sending',
+            transmitter: 'configured',
+            transmissionDurationInMs: 60 * 60 * 1000
+        })
+    ]
 };
 
 // being sent when it opened: it loads again until the result is there, after a few seconds.
@@ -136,7 +148,14 @@ export const ConfirmNotReceived: Story = {
 
 // failed while it may have been sent, with what failed: the same warning as for a result that is not known.
 export const FailedMayHaveBeenSent: Story = {
-    decorators: [BookkeepingStoryUtilities.provideEBilanzBackend({ stage: 'sending', transmitter: 'configured', transmissionOutcome: 'failed', transmissionDurationInMs: 500 })],
+    decorators: [
+        BookkeepingStoryUtilities.provideEBilanzBackend({
+            stage: 'sending',
+            transmitter: 'configured',
+            transmissionOutcome: 'failed',
+            transmissionDurationInMs: 500
+        })
+    ],
     play: async ({ canvasElement }) => {
         await BookkeepingStoryUtilities.waitForElement(canvasElement, 'ngx-e-bilanz-transmission [role="alert"]');
     }
@@ -144,7 +163,14 @@ export const FailedMayHaveBeenSent: Story = {
 
 // failed before anything was sent, with what failed: it can be sent again.
 export const FailedNotSent: Story = {
-    decorators: [BookkeepingStoryUtilities.provideEBilanzBackend({ stage: 'sending', transmitter: 'configured', transmissionOutcome: 'not-sent', transmissionDurationInMs: 500 })],
+    decorators: [
+        BookkeepingStoryUtilities.provideEBilanzBackend({
+            stage: 'sending',
+            transmitter: 'configured',
+            transmissionOutcome: 'not-sent',
+            transmissionDurationInMs: 500
+        })
+    ],
     play: async ({ canvasElement }) => {
         await BookkeepingStoryUtilities.waitForElement(canvasElement, 'div[tabindex="-1"] > [role="alert"]');
     }

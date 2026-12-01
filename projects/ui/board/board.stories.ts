@@ -81,8 +81,6 @@ class PipelineComponent {
     readonly openOnRender: InputSignal<boolean> = input(false);
     readonly columns: WritableSignal<BoardColumn<Deal>[]> = signal(COLUMNS);
     readonly last: WritableSignal<string> = signal('');
-    readonly getKey: (deal: Deal) => string = deal => deal.id;
-    readonly getCustomer: (deal: Deal) => string = deal => deal.customer;
 
     constructor() {
         afterNextRender(() => {
@@ -91,6 +89,9 @@ class PipelineComponent {
             }
         });
     }
+
+    readonly getKey: (deal: Deal) => string = deal => deal.id;
+    readonly getCustomer: (deal: Deal) => string = deal => deal.customer;
 
     moved(move: BoardMove<Deal>): void {
         this.last.set(`Moved ${move.item.customer} from ${move.from} to ${move.to}.`);

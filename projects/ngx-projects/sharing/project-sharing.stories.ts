@@ -33,10 +33,18 @@ export const WithMembers: Story = {
 
 export const SharedWithNobody: Story = {
     args: { members: [] },
-    decorators: [ProjectsStoryUtilities.provideBackend({ answers: { [`GET ${PROJECTS_BASE_URL}/${IDS.website}/shares`]: { status: 200, body: [] } } })]
+    decorators: [
+        ProjectsStoryUtilities.provideBackend({
+            answers: { [`GET ${PROJECTS_BASE_URL}/${IDS.website}/shares`]: { status: 200, body: [] } }
+        })
+    ]
 };
 
 export const LoadingFailed: Story = {
     args: { members: [] },
-    decorators: [ProjectsStoryUtilities.provideBackend({ answers: { [`GET ${PROJECTS_BASE_URL}/${IDS.website}/shares`]: { status: 503 } } })]
+    decorators: [
+        ProjectsStoryUtilities.provideBackend({
+            answers: { [`GET ${PROJECTS_BASE_URL}/${IDS.website}/shares`]: { status: 503 } }
+        })
+    ]
 };

@@ -174,7 +174,9 @@ export class WebsocketService {
     private createClient(): WebsocketClient {
         const url: string | undefined = this.config.url;
         if (url == undefined) {
-            throw new Error('The WebsocketService needs the url of your api. Add provideWebsocketConfig({ url }) to the providers of your app.');
+            throw new Error(
+                'The WebsocketService needs the url of your api. Add provideWebsocketConfig({ url }) to the providers of your app.'
+            );
         }
         const client: WebsocketClient = this.config.createClient({
             url,
@@ -231,7 +233,7 @@ export class WebsocketService {
         if (this.closed || client.active || this.reconnectTimeout != undefined) {
             return;
         }
-        const delay: number = Math.min(FIRST_RECONNECT_DELAY_IN_MS * 2 ** this.reconnectAttempts, this.config.maxReconnectDelayInMs);
+        const delay: number = Math.min(FIRST_RECONNECT_DELAY_IN_MS * (2 ** this.reconnectAttempts), this.config.maxReconnectDelayInMs);
         this.reconnectAttempts++;
         this.reconnectTimeout = setTimeout(() => {
             this.reconnectTimeout = undefined;

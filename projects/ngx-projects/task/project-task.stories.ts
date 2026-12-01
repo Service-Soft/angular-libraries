@@ -35,11 +35,18 @@ export const CommentArrivingLive: Story = {
     args: { userId: IDS.jane },
     decorators: [
         ProjectsStoryUtilities.provideBackend({
-            changes: [{
-                type: 'comment-created',
-                projectId: IDS.website,
-                comment: { ...QUESTION, id: 'f6000000-0000-4000-8000-000000000009', text: 'Great, thank you!', createdAt: '2026-11-25T08:00:00.000Z' }
-            }]
+            changes: [
+                {
+                    type: 'comment-created',
+                    projectId: IDS.website,
+                    comment: {
+                        ...QUESTION,
+                        id: 'f6000000-0000-4000-8000-000000000009',
+                        text: 'Great, thank you!',
+                        createdAt: '2026-11-25T08:00:00.000Z'
+                    }
+                }
+            ]
         })
     ]
 };

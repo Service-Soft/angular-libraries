@@ -1,6 +1,5 @@
 import { EBilanzCorrectionStatus, EBilanzLabels } from '@service-soft/ngx-bookkeeping/api';
-import {
-    EBilanzAccountingStandard,
+import { EBilanzAccountingStandard,
     EBilanzContentModel,
     EBilanzFilingKind,
     EBilanzFilingModel,
@@ -8,8 +7,7 @@ import {
     EBilanzRevisionStatus,
     EBilanzStateModel,
     EBilanzTransmissionModel,
-    EBilanzTransmissionStatus
-} from 'zibri-contract';
+    EBilanzTransmissionStatus } from 'zibri-contract';
 
 import { EBilanzOutcome } from './e-bilanz-outcome.model';
 import { EBilanzPhase } from './e-bilanz-phase.type';
@@ -89,7 +87,9 @@ export abstract class EBilanzViewUtilities {
         if (this.findRunningTransmission(state) != undefined) {
             return labels.filing.runningReason;
         }
-        return this.findUnsettledTransmissions(state).some(transmission => transmission.test === test) ? labels.filing.unsettledReason : undefined;
+        return this.findUnsettledTransmissions(state).some(transmission => transmission.test === test)
+            ? labels.filing.unsettledReason
+            : undefined;
     }
 
     /**
@@ -111,9 +111,11 @@ export abstract class EBilanzViewUtilities {
                 return { kind: 'refusal', message, messages: result?.messages ?? [], recorded: true };
             }
             case EBilanzTransmissionStatus.FAILED: {
-                return transmission.mayHaveBeenSent
-                    ? undefined
-                    : { kind: 'error', message: labels.filing.failedNotSent, messages: result == undefined ? [] : this.getErrorParagraphs(result), recorded: true };
+                if (transmission.mayHaveBeenSent) {
+                    return undefined;
+                }
+                const messages: string[] = result == undefined ? [] : this.getErrorParagraphs(result);
+                return { kind: 'error', message: labels.filing.failedNotSent, messages, recorded: true };
             }
             case EBilanzTransmissionStatus.TRANSMITTING:
             case EBilanzTransmissionStatus.UNKNOWN:
@@ -229,7 +231,9 @@ export abstract class EBilanzViewUtilities {
     static findAcceptedTest(state: EBilanzStateModel, preparation: EBilanzFilingModel): EBilanzFilingModel | undefined {
         // the records are the earliest first
         return [...state.filings].reverse().find(filing => {
-            return filing.kind === EBilanzFilingKind.TEST_TRANSMISSION && filing.succeeded && filing.contentHash === preparation.contentHash;
+            return filing.kind === EBilanzFilingKind.TEST_TRANSMISSION
+                && filing.succeeded
+                && filing.contentHash === preparation.contentHash;
         });
     }
 
@@ -253,7 +257,9 @@ export abstract class EBilanzViewUtilities {
      */
     static findFigurePositions(content: EBilanzContentModel, findings: EBilanzFindingModel[]): Set<string> {
         const named: Set<string> = new Set(findings.map(finding => finding.position ?? ''));
-        const withAccounts: Set<string> = new Set(content.positions.filter(position => position.accounts.length).map(position => position.name));
+        const withAccounts: Set<string> = new Set(content.positions
+            .filter(position => position.accounts.length)
+            .map(position => position.name));
         return new Set(content.fixedAssets.map(row => row.position).filter(position => named.has(position) && withAccounts.has(position)));
     }
 

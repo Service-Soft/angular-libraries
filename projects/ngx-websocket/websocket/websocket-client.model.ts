@@ -15,27 +15,27 @@ export type WebsocketClient = {
      * @param event - The name of the event, like 'connect' or one the server sends.
      * @param listener - What hears it.
      */
-    on(event: string, listener: WebsocketListener): void,
+    on: (event: string, listener: WebsocketListener) => void,
     /**
      * Stops listening to an event.
      * @param event - The name of the event.
      * @param listener - The listener given to on.
      */
-    off(event: string, listener: WebsocketListener): void,
+    off: (event: string, listener: WebsocketListener) => void,
     /**
      * Sends a message, and hands the answer of the server to a callback.
      * @param event - The name of the event.
      * @param message - The message.
      * @param answer - Gets the answer of the server.
      */
-    emit(event: string, message: unknown, answer: (answer: unknown) => void): void,
+    emit: (event: string, message: unknown, answer: (answer: unknown) => void) => void,
     /**
      * Connects, with the headers its handshake sends.
      * @param headers - The headers, like the authorization of the user.
      */
-    connect(headers: Record<string, string>): void,
+    connect: (headers: Record<string, string>) => void,
     /**
      * Closes the connection, which it then doesn't connect again by itself.
      */
-    disconnect(): void
+    disconnect: () => void
 };

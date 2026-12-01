@@ -186,9 +186,7 @@ export class FakeWebDavConnectionsBackend {
     // the test of the api: the url of a Nextcloud, the url, then the login at the server, then the name
     private findRefusal(connection: FakeStoredConnection, ownId: string | undefined): FakeAnswer | undefined {
         if (connection.kind === WebDavConnectionKind.NEXTCLOUD && !new URL(connection.url, 'https://invalid.example').pathname.includes('/remote.php/dav/')) {
-            return FakeWebDavConnectionsBackend.refuse(400, 'BadRequestError', [
-                'The url of a Nextcloud connection needs to be below /remote.php/dav/ of the server, such as https://cloud.example.com/remote.php/dav/.'
-            ]);
+            return FakeWebDavConnectionsBackend.refuse(400, 'BadRequestError', ['The url of a Nextcloud connection needs to be below /remote.php/dav/ of the server, such as https://cloud.example.com/remote.php/dav/.']);
         }
         if (!connection.url.startsWith('https://')) {
             return FakeWebDavConnectionsBackend.refuse(400, 'BadRequestError', ['The url of a WebDAV connection needs to start with https://.']);

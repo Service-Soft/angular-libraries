@@ -4,7 +4,13 @@ import { formatDate } from '@angular/common';
 const ISO_DATE: RegExp = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/;
 
 // the day and the time as the other libraries show a moment, in the order and with the separators of the locale
-const LOCALE_DATE_TIME: Intl.DateTimeFormatOptions = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' };
+const LOCALE_DATE_TIME: Intl.DateTimeFormatOptions = {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+};
 
 /**
  * Formats the values of changes and the dates of change sets for reading.

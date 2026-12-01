@@ -1,0 +1,28 @@
+@if (rows().length) {
+    <ui-heading class="font-heading text-label" [level]="headingLevel()">{{ labels.fixedAssetFigures }}</ui-heading>
+    <p class="text-body">{{ labels.fixedAssetFiguresText }}</p>
+    @for (row of rows(); track row.position) {
+        <!-- a finding links to the figures of its row, which take the focus then and are outlined while they are the target -->
+        <fieldset
+            class="
+                grid gap-x-4 gap-y-2 rounded-table border border-outline-variant px-3 pt-1 pb-3
+                target:outline-2 target:outline-offset-2 target:outline-primary
+                sm:grid-cols-2
+            "
+            tabindex="-1"
+            [id]="row.id"
+        >
+            <legend class="px-1 text-label wrap-break-word">{{ row.legend }}</legend>
+            @for (figure of row.figures; track figure.column) {
+                <ui-input-number
+                    [name]="figure.name"
+                    [label]="figure.label"
+                    [required]="false"
+                    [step]="step()"
+                    [value]="figure.value"
+                    (valueChange)="updateFigure(row.position, figure.column, $event)"
+                />
+            }
+        </fieldset>
+    }
+}

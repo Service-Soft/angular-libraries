@@ -35,7 +35,9 @@ export abstract class ProjectsBackendUtilities {
         ]);
         return {
             [`GET ${PROJECTS_BASE_URL}`]: this.getPage(PROJECTS),
-            [`GET ${PROJECTS_BASE_URL}?includeArchived=true`]: this.getPage([...PROJECTS, FAIR].sort((a, b) => a.name.localeCompare(b.name))),
+            [`GET ${PROJECTS_BASE_URL}?includeArchived=true`]: this.getPage(
+                [...PROJECTS, FAIR].sort((a, b) => a.name.localeCompare(b.name))
+            ),
             [`GET ${PROJECTS_BASE_URL}/${IDS.website}`]: { status: 200, body: website },
             [`GET ${PROJECTS_BASE_URL}/${IDS.website}/board`]: { status: 200, body: board },
             [`GET ${PROJECTS_BASE_URL}/${IDS.website}/users`]: { status: 200, body: users },

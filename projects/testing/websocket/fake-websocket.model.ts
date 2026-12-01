@@ -261,10 +261,11 @@ export class FakeWebsocket {
 
     private respond(pending: FakeWebsocketPendingMessage): void {
         const handle: ((body: unknown) => FakeWebsocketAnswer) | undefined = this.answers.get(pending.event);
-        const body: unknown = typeof pending.message === 'object' && pending.message != null && 'body' in pending.message
+        const body: unknown = typeof pending.message === 'object' && pending.message != undefined && 'body' in pending.message
             ? pending.message.body
             : undefined;
-        const answer: FakeWebsocketAnswer = handle?.(body) ?? { status: 404, error: { status: 404, message: `There is no event ${pending.event}.` } };
+        const answer: FakeWebsocketAnswer = handle?.(body)
+            ?? { status: 404, error: { status: 404, message: `There is no event ${pending.event}.` } };
         const status: number = answer.status ?? 200;
         // an answer is stored by no server, so it has no seq
         pending.answer(status < 400

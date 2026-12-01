@@ -244,7 +244,7 @@ describe('ProjectsService', () => {
         expect(service.revision()).toBe(5);
     });
 
-    test('encodes the ids in the url, and takes the paths of the config', async () => {
+    test('encodes the ids in the url, and takes the paths of the config', () => {
         const [service, http] = setup({ paths: { tasks: 'todos', move: 'reorder' } });
 
         void service.moveTask('a/b?c', { columnId: IDS.done });

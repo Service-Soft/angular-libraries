@@ -5,8 +5,8 @@ import { describe, expect, test } from 'vitest';
 import { BookkeepingStatementFormChoicesModel, BookkeepingStatementModel, BookkeepingStatementType, FiscalYearModel, JournalEntryDetailsModel, JournalEntryPageModel } from 'zibri-contract';
 
 import { ACCOUNT_IDS, ACCOUNTS, BALANCE_SHEET_2026, BOOKKEEPING_BASE_URL, ENTRY_IDS, ENTRY_PAGE_2026, FISCAL_YEAR_IDS, FISCAL_YEARS, INVOICE_REVERSAL, STATEMENT_FORMS_2026, toJson } from '../fixtures/bookkeeping.fixtures';
-import { BookkeepingFile } from './bookkeeping-file.model';
 import { provideBookkeepingConfig } from './bookkeeping-config.provider';
+import { BookkeepingFile } from './bookkeeping-file.model';
 import { BookkeepingService } from './bookkeeping.service';
 
 function setup(): [BookkeepingService, HttpTestingController] {

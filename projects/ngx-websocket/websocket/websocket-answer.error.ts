@@ -22,11 +22,15 @@ export class WebsocketAnswerError extends Error {
      * @param event - The event of the message.
      * @param status - The http status of the refusal, or undefined for one that wasn't answered in time.
      * @param error - The error the server answered with.
+     * @param options - The options of the error, like its cause.
      */
-    constructor(event: string, status: number | undefined, error: unknown) {
-        super(status == undefined
-            ? `The websocket message "${event}" wasn't answered in time.`
-            : `The websocket message "${event}" was refused with ${status}.`);
+    constructor(event: string, status: number | undefined, error: unknown, options?: ErrorOptions) {
+        super(
+            status == undefined
+                ? `The websocket message "${event}" wasn't answered in time.`
+                : `The websocket message "${event}" was refused with ${status}.`,
+            options
+        );
         this.name = 'WebsocketAnswerError';
         this.event = event;
         this.status = status;

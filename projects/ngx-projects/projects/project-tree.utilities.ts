@@ -23,7 +23,12 @@ export abstract class ProjectTreeUtilities {
                 ? project.parentId == undefined || !ids.has(project.parentId)
                 : project.parentId === parentId)
             .sort((a, b) => a.name.localeCompare(b.name))
-            .map(project => ({ project, link: getLink(project.id), archived: project.archivedAt != undefined, children: build(project.id) }))
+            .map(project => ({
+                project,
+                link: getLink(project.id),
+                archived: project.archivedAt != undefined,
+                children: build(project.id)
+            }))
             .filter(node => query === '' || node.project.name.toLocaleLowerCase().includes(query) || node.children.length > 0);
         return build(undefined);
     }

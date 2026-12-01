@@ -87,7 +87,9 @@ export class StatementComponent extends BookkeepingViewDirective {
 
     // the forms of the statement in the fiscal year that shows, undefined while they load, also for another fiscal year.
     private readonly formChoice: Signal<BookkeepingStatementFormChoiceModel | undefined> = computed(() => {
-        const choices: BookkeepingStatementFormChoicesModel | undefined = this.formChoices.hasValue() ? this.formChoices.value() : undefined;
+        const choices: BookkeepingStatementFormChoicesModel | undefined = this.formChoices.hasValue()
+            ? this.formChoices.value()
+            : undefined;
         if (choices == undefined || choices.fiscalYearId !== this.fiscalYear()?.id) {
             return undefined;
         }

@@ -11,7 +11,7 @@ export abstract class WebsocketMessageUtilities {
      * @returns Whether it has the ok of a message, and a seq that is a number, if any.
      */
     static isMessage(value: unknown): value is WebsocketMessage {
-        return typeof value === 'object' && value != null
+        return typeof value === 'object' && value != undefined
             && (!('seq' in value) || value.seq == undefined || typeof value.seq === 'number')
             && 'ok' in value && typeof value.ok === 'boolean';
     }
@@ -23,6 +23,8 @@ export abstract class WebsocketMessageUtilities {
      */
     static findReplay(message: WebsocketMessage): WebsocketReplay | undefined {
         const data: unknown = message.data;
-        return typeof data === 'object' && data != null && 'seq' in data && typeof data.seq === 'number' ? { seq: data.seq } : undefined;
+        return typeof data === 'object' && data != undefined && 'seq' in data && typeof data.seq === 'number'
+            ? { seq: data.seq }
+            : undefined;
     }
 }

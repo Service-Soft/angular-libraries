@@ -2,8 +2,8 @@ import { inject, InjectionToken, Provider } from '@angular/core';
 
 import { BookkeepingConfigChanges } from './bookkeeping-config-changes.model';
 import { BookkeepingConfig } from './bookkeeping-config.model';
-import { BookkeepingLabels } from './bookkeeping-labels.model';
 import { BookkeepingLabelsChanges } from './bookkeeping-labels-changes.model';
+import { BookkeepingLabels } from './bookkeeping-labels.model';
 
 /**
  * The texts of the views when nothing changes them, as $localize, which an app translates like its own.

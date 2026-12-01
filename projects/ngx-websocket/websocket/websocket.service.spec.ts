@@ -127,10 +127,12 @@ describe('WebsocketService', () => {
         const answer: unknown = await service.send('projects:subscribe', { projectId: 'p1' });
 
         expect(answer).toEqual({ projectId: 'p1' });
-        expect(fake.sent).toEqual([{
-            event: 'projects:subscribe',
-            message: { headers: { 'x-tenant-id': TENANT_ID }, body: { projectId: 'p1' } }
-        }]);
+        expect(fake.sent).toEqual([
+            {
+                event: 'projects:subscribe',
+                message: { headers: { 'x-tenant-id': TENANT_ID }, body: { projectId: 'p1' } }
+            }
+        ]);
     });
 
     test('rejects a refused message with its status and error, and one without an answer in time', async () => {
@@ -142,9 +144,10 @@ describe('WebsocketService', () => {
         expect(refusal).toMatchObject({ event: 'projects:subscribe', status: 404, error: { message: 'The project was not found.' } });
 
         fake.drop();
-        const late: Promise<unknown> = service.send('projects:subscribe', { projectId: 'p1' }).catch((error: unknown) => error);
+        const late: Promise<void> = expect(service.send('projects:subscribe', { projectId: 'p1' })).rejects
+            .toMatchObject({ status: undefined, message: 'The websocket message "projects:subscribe" wasn\'t answered in time.' });
         await vi.advanceTimersByTimeAsync(10_000);
-        expect(await late).toMatchObject({ status: undefined, message: 'The websocket message "projects:subscribe" wasn\'t answered in time.' });
+        await late;
     });
 
     test('connects again with the seq of the last message as its offset, and gets what it missed', async () => {
@@ -233,7 +236,8 @@ describe('WebsocketService', () => {
         TestBed.configureTestingModule({ providers: [provideWebsocketConfig({ createClient: fake.createClient })] });
 
         let failure: unknown;
-        TestBed.inject(WebsocketService).listen('board').subscribe({ error: (error: unknown) => failure = error });
+        TestBed.inject(WebsocketService).listen('board')
+            .subscribe({ error: (error: unknown) => failure = error });
 
         expect(failure).toBeInstanceOf(Error);
         expect(String(failure)).toContain('provideWebsocketConfig({ url })');

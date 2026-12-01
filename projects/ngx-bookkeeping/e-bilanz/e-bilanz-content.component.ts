@@ -1,15 +1,16 @@
 import { Component, computed, inject, input, InputSignal, model, ModelSignal, Signal } from '@angular/core';
 import { BookkeepingAmountUtilities, E_BILANZ_CONFIG, EBilanzConfig, EBilanzReviewLabels } from '@service-soft/ngx-bookkeeping/api';
 import { DataListComponent, DataListItem } from '@service-soft/ui/data-list';
-import { ScrollRegionDirective } from '@service-soft/ui/scroll-region';
 import { TabComponent, TabsComponent } from '@service-soft/ui/tabs';
 import { EBilanzContentModel, EBilanzFixedAssetModel, EBilanzFixedAssetValueModel, EBilanzPositionModel } from 'zibri-contract';
 
 import { EBilanzAccountView } from './e-bilanz-account-view.model';
 import { EBilanzContentTab } from './e-bilanz-content-tab.type';
 import { EBilanzFixedAssetView } from './e-bilanz-fixed-asset-view.model';
+import { EBilanzFixedAssetsTableComponent } from './e-bilanz-fixed-assets-table.component';
 import { EBilanzPositionView } from './e-bilanz-position-view.model';
 import { EBilanzStatementTabView } from './e-bilanz-statement-tab-view.model';
+import { EBilanzStatementTableComponent } from './e-bilanz-statement-table.component';
 import { EBilanzStatementView } from './e-bilanz-statement-view.model';
 import { EBilanzViewUtilities } from './e-bilanz-view.utilities';
 
@@ -43,7 +44,7 @@ const WEIGHT_CLASSES: Record<'sum' | 'position' | 'account', string> = {
 @Component({
     selector: 'ngx-e-bilanz-content',
     templateUrl: './e-bilanz-content.component.html',
-    imports: [DataListComponent, ScrollRegionDirective, TabComponent, TabsComponent],
+    imports: [DataListComponent, EBilanzFixedAssetsTableComponent, EBilanzStatementTableComponent, TabComponent, TabsComponent],
     host: { class: 'grid gap-4' }
 })
 export class EBilanzContentComponent {
@@ -106,10 +107,15 @@ export class EBilanzContentComponent {
         for (const position of positions) {
             let statement: EBilanzStatementView | undefined = statements.find(candidate => candidate.name === position.statement);
             if (statement == undefined) {
-                statement = { name: position.statement, label: this.labels.statements[position.statement] ?? position.statement, positions: [] };
+                statement = {
+                    name: position.statement,
+                    label: this.labels.statements[position.statement] ?? position.statement,
+                    positions: []
+                };
                 statements.push(statement);
             }
-            statement.positions.push(this.toPositionView(position, EBilanzViewUtilities.resolveDepth(position.name, parents), sums.has(position.name)));
+            const depth: number = EBilanzViewUtilities.resolveDepth(position.name, parents);
+            statement.positions.push(this.toPositionView(position, depth, sums.has(position.name)));
         }
         return statements;
     });
@@ -137,7 +143,9 @@ export class EBilanzContentComponent {
     /**
      * The columns of the statement of changes in fixed assets, those of its first row, as every row has the same.
      */
-    protected readonly fixedAssetColumns: Signal<EBilanzFixedAssetValueModel[]> = computed(() => this.content().fixedAssets[0]?.values ?? []);
+    protected readonly fixedAssetColumns: Signal<EBilanzFixedAssetValueModel[]> = computed(() => {
+        return this.content().fixedAssets[0]?.values ?? [];
+    });
 
     /**
      * The rows of the statement of changes in fixed assets, in the order of the taxonomy.
@@ -150,7 +158,10 @@ export class EBilanzContentComponent {
             position: row.position,
             id: EBilanzViewUtilities.getTargetId(this.idPrefix(), 'fixed-asset', row.position),
             label: row.label,
-            labelClasses: this.resolveLabelClasses(EBilanzViewUtilities.resolveDepth(row.position, parents), sums.has(row.position) ? 'sum' : 'position'),
+            labelClasses: this.resolveLabelClasses(
+                EBilanzViewUtilities.resolveDepth(row.position, parents),
+                sums.has(row.position) ? 'sum' : 'position'
+            ),
             values: this.fixedAssetColumns().map(({ column }) => {
                 const amount: string | null | undefined = row.values.find(value => value.column === column)?.amount;
                 return { column, amount: amount == undefined ? this.labels.nil : this.formatAmount(amount), nil: amount == undefined };

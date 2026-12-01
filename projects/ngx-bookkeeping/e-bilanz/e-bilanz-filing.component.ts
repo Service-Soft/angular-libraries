@@ -1,7 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, InputSignal, LOCALE_ID, output, OutputEmitterRef, Signal, signal, WritableSignal } from '@angular/core';
-import {
-    BOOKKEEPING_CONFIG,
+import { BOOKKEEPING_CONFIG,
     BookkeepingCommonLabels,
     BookkeepingConfig,
     BookkeepingDayUtilities,
@@ -9,15 +8,16 @@ import {
     E_BILANZ_CONFIG,
     EBilanzConfig,
     EBilanzFilingLabels,
-    EBilanzService
-} from '@service-soft/ngx-bookkeeping/api';
+    EBilanzService } from '@service-soft/ngx-bookkeeping/api';
 import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { ConfirmDialogComponent, ConfirmDialogData, DialogService } from '@service-soft/ui/dialog';
 import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
 import { EBilanzContentModel, EBilanzExporterModel, EBilanzFilingModel, EBilanzStateModel } from 'zibri-contract';
 
+import { EBilanzActionReasonComponent } from './e-bilanz-action-reason.component';
 import { EBilanzActionView } from './e-bilanz-action-view.model';
+import { EBilanzDownloadsComponent } from './e-bilanz-downloads.component';
 import { EBilanzExporterView } from './e-bilanz-exporter-view.model';
 import { EBilanzManualFilingDialogData } from './e-bilanz-manual-filing-dialog-data.model';
 import { EBilanzManualFilingDialogComponent } from './e-bilanz-manual-filing-dialog.component';
@@ -35,7 +35,7 @@ import { EBilanzViewUtilities } from './e-bilanz-view.utilities';
 @Component({
     selector: 'ngx-e-bilanz-filing',
     templateUrl: './e-bilanz-filing.component.html',
-    imports: [ButtonComponent, HeadingComponent],
+    imports: [ButtonComponent, EBilanzActionReasonComponent, EBilanzDownloadsComponent, HeadingComponent],
     host: { class: 'grid gap-4' }
 })
 export class EBilanzFilingComponent {
@@ -104,14 +104,18 @@ export class EBilanzFilingComponent {
      */
     protected readonly commonLabels: BookkeepingCommonLabels = this.bookkeepingConfig.labels.common;
 
-    private readonly preparation: Signal<EBilanzFilingModel | undefined> = computed(() => EBilanzViewUtilities.findPreparation(this.state()));
+    private readonly preparation: Signal<EBilanzFilingModel | undefined> = computed(() => {
+        return EBilanzViewUtilities.findPreparation(this.state());
+    });
 
     private readonly acceptedTest: Signal<EBilanzFilingModel | undefined> = computed(() => {
         const preparation: EBilanzFilingModel | undefined = this.preparation();
         return preparation == undefined ? undefined : EBilanzViewUtilities.findAcceptedTest(this.state(), preparation);
     });
 
-    private readonly preparationReason: Signal<string | undefined> = computed(() => EBilanzViewUtilities.findPreparationReason(this.state(), this.config.labels));
+    private readonly preparationReason: Signal<string | undefined> = computed(() => {
+        return EBilanzViewUtilities.findPreparationReason(this.state(), this.config.labels);
+    });
 
     /**
      * The exporters of the api, each with its button.
@@ -132,7 +136,12 @@ export class EBilanzFilingComponent {
      */
     protected readonly transmitAction: Signal<EBilanzActionView> = computed(() => {
         const untested: string | undefined = this.acceptedTest() == undefined ? this.labels.untestedReason : undefined;
-        const reason: string | undefined = EBilanzViewUtilities.findTransmitterReason(this.state(), this.config.labels, this.certificateMissing())
+        const transmitterReason: string | undefined = EBilanzViewUtilities.findTransmitterReason(
+            this.state(),
+            this.config.labels,
+            this.certificateMissing()
+        );
+        const reason: string | undefined = transmitterReason
             ?? this.preparationReason()
             ?? EBilanzViewUtilities.findTransmissionReason(this.state(), false, this.config.labels)
             ?? untested;
@@ -147,7 +156,9 @@ export class EBilanzFilingComponent {
         const preparation: EBilanzFilingModel | undefined = this.preparation();
         const reason: string | undefined = !this.state().exporters.length
             ? this.labels.noExporters
-            : preparation == undefined ? this.config.labels.common.notPreparedReason : this.state().preparationCurrent ? undefined : this.config.labels.common.outdatedReason;
+            : preparation == undefined
+                ? this.config.labels.common.notPreparedReason
+                : this.state().preparationCurrent ? undefined : this.config.labels.common.outdatedReason;
         return this.toAction(reason, 'export');
     });
 
@@ -156,7 +167,9 @@ export class EBilanzFilingComponent {
      * which the api refuses it during.
      */
     protected readonly manualFilingAction: Signal<EBilanzActionView> = computed(() => {
-        const running: string | undefined = EBilanzViewUtilities.findRunningTransmission(this.state()) == undefined ? undefined : this.labels.runningReason;
+        const running: string | undefined = EBilanzViewUtilities.findRunningTransmission(this.state()) == undefined
+            ? undefined
+            : this.labels.runningReason;
         return this.toAction(this.preparationReason() ?? running, 'manual-filing');
     });
 
@@ -212,7 +225,8 @@ export class EBilanzFilingComponent {
             if (!(error instanceof HttpErrorResponse)) {
                 throw error;
             }
-            this.outcome.emit({ kind: 'error', message: ErrorResponseUtilities.findMessage(error) ?? this.commonLabels.requestFailed, messages: [], recorded: false });
+            const message: string = ErrorResponseUtilities.findMessage(error) ?? this.commonLabels.requestFailed;
+            this.outcome.emit({ kind: 'error', message, messages: [], recorded: false });
         }
         finally {
             this.sending.set(false);
@@ -247,7 +261,12 @@ export class EBilanzFilingComponent {
         return {
             title: this.labels.transmissionTitle(this.fiscalYearLabel()),
             paragraphs: [
-                this.labels.transmissionContent(content.company.name, content.company.taxNumber, this.period(), this.formatMoment(preparation.createdAt)),
+                this.labels.transmissionContent(
+                    content.company.name,
+                    content.company.taxNumber,
+                    this.period(),
+                    this.formatMoment(preparation.createdAt)
+                ),
                 this.labels.transmissionStatement(content.positions.length, content.taxonomyVersion, accountingStandard),
                 this.labels.transmissionTest(this.formatMoment(test.createdAt), test.ticket ?? ''),
                 this.labels.transmissionFinal

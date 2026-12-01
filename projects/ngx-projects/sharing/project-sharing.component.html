@@ -2,15 +2,7 @@
     <section class="grid gap-3">
         <ui-heading class="font-heading text-headline" [level]="headingLevel">{{ labels.shares }}</ui-heading>
         <p class="text-body text-on-surface-variant">{{ labels.inheritedHint }}</p>
-        @if (loadingFailed()) {
-            <p class="text-body text-error" role="alert">{{ commonLabels.loadingFailed }}</p>
-        }
-        @if (error(); as message) {
-            <div role="alert">
-                <!-- the paragraphs of the message, one per line -->
-                <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
-            </div>
-        }
+        <ngx-projects-alerts [loadingFailed]="loadingFailed()" [error]="error()" />
         @if (rows().length) {
             <ul class="divide-y divide-outline-variant rounded-table border border-outline-variant">
                 @for (row of rows(); track row.share.id) {

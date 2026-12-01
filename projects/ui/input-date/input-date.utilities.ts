@@ -67,11 +67,20 @@ export abstract class InputDateUtilities {
                 case 'dayPeriod': {
                     return this.resolveDayPeriods(format);
                 }
+                case 'era':
+                case 'fractionalSecond':
+                case 'literal':
+                case 'second':
+                case 'timeZoneName':
+                case 'unknown':
+                case 'weekday':
+                // a browser may know parts its types don't, which are written as they are as well
                 default: {
                     return part.value;
                 }
             }
-        }).join('');
+        })
+            .join('');
     }
 
     /**

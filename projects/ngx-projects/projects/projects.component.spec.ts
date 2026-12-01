@@ -87,9 +87,9 @@ describe('ProjectsComponent', () => {
             ...WEBSITE,
             id: 'b2000000-0000-4000-8000-000000000009',
             name: 'Newsletter',
-            description: null,
+            description: undefined,
             parentId: IDS.marketing,
-            holidayCalendarId: null
+            holidayCalendarId: undefined
         };
         request.flush(newsletter);
         await ProjectsTestingUtilities.settle(fixture, {
