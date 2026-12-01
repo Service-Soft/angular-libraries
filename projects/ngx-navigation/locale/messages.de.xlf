@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="de" datatype="plaintext" original="ng2.template">
+    <body>
+      <trans-unit id="ngx-navigation.language-switcher.label" datatype="html">
+        <source>Language</source>
+        <target state="translated">Sprache</target>
+      </trans-unit>
+      <trans-unit id="ngx-navigation.navbar.navigation" datatype="html">
+        <source>Navigation</source>
+        <target state="translated">Navigation</target>
+      </trans-unit>
+      <trans-unit id="ngx-navigation.navbar.openNavigation" datatype="html">
+        <source>Open the navigation</source>
+        <target state="translated">Navigation öffnen</target>
+      </trans-unit>
+      <trans-unit id="ngx-navigation.navbar.skipToContent" datatype="html">
+        <source>Skip to content</source>
+        <target state="translated">Zum Inhalt springen</target>
+      </trans-unit>
+      <trans-unit id="ngx-navigation.navigation.anchors" datatype="html">
+        <source>On this page</source>
+        <target state="translated">Auf dieser Seite</target>
+      </trans-unit>
+      <trans-unit id="ngx-navigation.navigation.home" datatype="html">
+        <source>Home</source>
+        <target state="translated">Startseite</target>
+      </trans-unit>
+      <trans-unit id="ngx-navigation.not-found.homeLabel" datatype="html">
+        <source>Back to the start page</source>
+        <target state="translated">Zurück zur Startseite</target>
+      </trans-unit>
+      <trans-unit id="ngx-navigation.not-found.message" datatype="html">
+        <source>The page you are looking for might have been removed, had its name changed or is temporarily unavailable.</source>
+        <target state="translated">Die gesuchte Seite wurde vielleicht entfernt, umbenannt oder ist vorübergehend nicht erreichbar.</target>
+      </trans-unit>
+      <trans-unit id="ngx-navigation.not-found.title" datatype="html">
+        <source>Page not found</source>
+        <target state="translated">Seite nicht gefunden</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -3,7 +3,8 @@ import { EntityProperty, PropertyMetadata } from '@service-soft/ngx-entity/entit
 
 /**
  * What every field of an entity form takes, which ngx-entity-field hands to the component of the kind of the property.
- * Extend it for a field of your own, and give it to provideEntityFields. The value is bound two-way.
+ * Extend it for a field of your own, and give it to provideEntityFields. The value is bound two-way, and so is the
+ * entity, which a field sets to hand the form a whole new one.
  */
 @Directive()
 export abstract class BaseEntityFieldDirective<T extends object, V> {
@@ -13,9 +14,12 @@ export abstract class BaseEntityFieldDirective<T extends object, V> {
     readonly property: InputSignal<EntityProperty<T>> = input.required<EntityProperty<T>>();
 
     /**
-     * The values of the whole entity, which conditions of the property depend on.
+     * The values of the whole entity, which conditions of the property depend on, or of the object the property is in.
+     * Set it to replace the entity with one the server answered, like after undoing a change set: the form shows its
+     * values in every field and takes it as saved, so it has no unsaved changes, and saving sends only what the user
+     * changes after it. Only a field of the entity itself replaces it, not one of an object in it.
      */
-    readonly entity: InputSignal<Partial<T>> = input.required<Partial<T>>();
+    readonly entity: ModelSignal<Partial<T>> = model.required<Partial<T>>();
 
     /**
      * Whether the field needs a value.
@@ -41,6 +45,12 @@ export abstract class BaseEntityFieldDirective<T extends object, V> {
      * The label of the field.
      */
     protected readonly label: Signal<string> = computed(() => this.property().metadata.displayName);
+
+    /**
+     * The name of the native field: the key of the property, which is unique in the form. A form draft of ui keeps the
+     * fields by it, and a browser fills them in by it.
+     */
+    protected readonly name: Signal<string> = computed(() => String(this.property().key));
 
     /**
      * The hint below the field.

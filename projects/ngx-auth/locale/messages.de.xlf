@@ -1,0 +1,903 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="de" datatype="plaintext" original="ng2.template">
+    <body>
+      <trans-unit id="ngx-auth.accept-invitation.accept" datatype="html">
+        <source>Accept invitation</source>
+        <target state="translated">Einladung annehmen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.accept-invitation.accepted" datatype="html">
+        <source>The invitation was accepted.</source>
+        <target state="translated">Die Einladung wurde angenommen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.accept-invitation.acceptedWithPassword" datatype="html">
+        <source>Your account is ready. Log in with your password.</source>
+        <target state="translated">Ihr Konto ist bereit. Melden Sie sich mit Ihrem Passwort an.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.accept-invitation.continue" datatype="html">
+        <source>Continue</source>
+        <target state="translated">Weiter</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.accept-invitation.decline" datatype="html">
+        <source>Decline</source>
+        <target state="translated">Ablehnen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.accept-invitation.declined" datatype="html">
+        <source>The invitation was declined.</source>
+        <target state="translated">Die Einladung wurde abgelehnt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.accept-invitation.failed" datatype="html">
+        <source>Something went wrong. Please try again.</source>
+        <target state="translated">Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.accept-invitation.invalid" datatype="html">
+        <source>This link doesn&apos;t work. It ran out, or was used or revoked already.</source>
+        <target state="translated">Dieser Link funktioniert nicht. Er ist abgelaufen, wurde bereits verwendet oder wurde widerrufen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.accept-invitation.invitedAs" datatype="html">
+        <source>You are invited as <x id="email" equiv-text="email"/></source>
+        <target state="translated">Sie sind eingeladen als <x id="email" equiv-text="email"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.accept-invitation.login" datatype="html">
+        <source>Log in</source>
+        <target state="translated">Anmelden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.accept-invitation.loginRequired" datatype="html">
+        <source>Log in as the invited account to accept the invitation.</source>
+        <target state="translated">Melden Sie sich mit dem eingeladenen Konto an, um die Einladung anzunehmen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.accept-invitation.logout" datatype="html">
+        <source>Log out</source>
+        <target state="translated">Abmelden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.accept-invitation.otherAccount" datatype="html">
+        <source>You are logged in with another account. Log out, and log in as the invited one to accept the invitation.</source>
+        <target state="translated">Sie sind mit einem anderen Konto angemeldet. Melden Sie sich ab und mit dem eingeladenen Konto wieder an, um die Einladung anzunehmen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.accept-invitation.password" datatype="html">
+        <source>Password</source>
+        <target state="translated">Passwort</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.accept-invitation.renewed" datatype="html">
+        <source>This link ran out. A new one was mailed to the invited address.</source>
+        <target state="translated">Dieser Link ist abgelaufen. Ein neuer wurde an die eingeladene Adresse gesendet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.accept-invitation.title" datatype="html">
+        <source>Invitation</source>
+        <target state="translated">Einladung</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.accept-invitation.withoutPassword" datatype="html">
+        <source>Accepting logs you in, without a password. Later, you log in with a link sent to your email.</source>
+        <target state="translated">Wenn Sie annehmen, werden Sie ohne Passwort angemeldet. Später melden Sie sich mit einem Link an, den wir an Ihre E-Mail-Adresse senden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.change-password.changed" datatype="html">
+        <source>Your password was changed. Your other devices were logged out.</source>
+        <target state="translated">Ihr Passwort wurde geändert. Ihre anderen Geräte wurden abgemeldet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.change-password.currentPassword" datatype="html">
+        <source>Current password</source>
+        <target state="translated">Aktuelles Passwort</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.change-password.failed" datatype="html">
+        <source>Something went wrong. Please try again.</source>
+        <target state="translated">Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.change-password.newPassword" datatype="html">
+        <source>New password</source>
+        <target state="translated">Neues Passwort</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.change-password.save" datatype="html">
+        <source>Change password</source>
+        <target state="translated">Passwort ändern</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.change-password.title" datatype="html">
+        <source>Change your password</source>
+        <target state="translated">Passwort ändern</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.confirm-email.changed" datatype="html">
+        <source>Your email address was changed.</source>
+        <target state="translated">Ihre E-Mail-Adresse wurde geändert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.confirm-email.continue" datatype="html">
+        <source>Continue</source>
+        <target state="translated">Weiter</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.confirm-email.failed" datatype="html">
+        <source>Something went wrong. Please try again.</source>
+        <target state="translated">Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.confirm-email.login" datatype="html">
+        <source>Log in</source>
+        <target state="translated">Anmelden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.confirm-email.title" datatype="html">
+        <source>Your email address</source>
+        <target state="translated">Ihre E-Mail-Adresse</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.confirm-email.verified" datatype="html">
+        <source>Your email address is verified.</source>
+        <target state="translated">Ihre E-Mail-Adresse ist bestätigt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.confirm-email.waitingForOtherLink" datatype="html">
+        <source>Thank you. The change waits for you to follow the link we sent to your other email address as well.</source>
+        <target state="translated">Vielen Dank. Die Änderung wird wirksam, sobald Sie auch dem Link folgen, den wir an Ihre andere E-Mail-Adresse gesendet haben.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.confirm-password-reset.changed" datatype="html">
+        <source>Your password was changed. Log in with your new password.</source>
+        <target state="translated">Ihr Passwort wurde geändert. Melden Sie sich mit Ihrem neuen Passwort an.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.confirm-password-reset.failed" datatype="html">
+        <source>Something went wrong. Please try again.</source>
+        <target state="translated">Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.confirm-password-reset.invalid" datatype="html">
+        <source>This link doesn&apos;t work anymore. It ran out, or was used already.</source>
+        <target state="translated">Dieser Link funktioniert nicht mehr. Er ist abgelaufen oder wurde bereits verwendet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.confirm-password-reset.login" datatype="html">
+        <source>Log in</source>
+        <target state="translated">Anmelden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.confirm-password-reset.newPassword" datatype="html">
+        <source>New password</source>
+        <target state="translated">Neues Passwort</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.confirm-password-reset.requestNewLink" datatype="html">
+        <source>Get a new link</source>
+        <target state="translated">Neuen Link anfordern</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.confirm-password-reset.save" datatype="html">
+        <source>Save password</source>
+        <target state="translated">Passwort speichern</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.confirm-password-reset.title" datatype="html">
+        <source>Choose a new password</source>
+        <target state="translated">Neues Passwort wählen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.email.change" datatype="html">
+        <source>Change email address</source>
+        <target state="translated">E-Mail-Adresse ändern</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.email.changeRequested" datatype="html">
+        <source>We sent a link to <x id="newEmail" equiv-text="newEmail"/>. Your email address changes once you followed it.</source>
+        <target state="translated">Wir haben einen Link an <x id="newEmail" equiv-text="newEmail"/> gesendet. Ihre E-Mail-Adresse ändert sich, sobald Sie ihm gefolgt sind.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.email.failed" datatype="html">
+        <source>Something went wrong. Please try again.</source>
+        <target state="translated">Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.email.newEmail" datatype="html">
+        <source>New email address</source>
+        <target state="translated">Neue E-Mail-Adresse</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.email.notVerified" datatype="html">
+        <source>not verified yet</source>
+        <target state="translated">noch nicht bestätigt</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.email.sendVerification" datatype="html">
+        <source>Send a link to verify it</source>
+        <target state="translated">Link zur Bestätigung senden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.email.title" datatype="html">
+        <source>Email address</source>
+        <target state="translated">E-Mail-Adresse</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.email.verificationSent" datatype="html">
+        <source>We sent you a link to verify your email address.</source>
+        <target state="translated">Wir haben Ihnen einen Link zur Bestätigung Ihrer E-Mail-Adresse gesendet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.email.verified" datatype="html">
+        <source>verified</source>
+        <target state="translated">bestätigt</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.identities.addPasskey" datatype="html">
+        <source>Add a passkey</source>
+        <target state="translated">Passkey hinzufügen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.identities.cancel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.identities.connect" datatype="html">
+        <source>Connect <x id="name" equiv-text="name"/></source>
+        <target state="translated"><x id="name" equiv-text="name"/> verbinden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.identities.failed" datatype="html">
+        <source>Something went wrong. Please try again.</source>
+        <target state="translated">Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.identities.notForLogin" datatype="html">
+        <source>for its apis only</source>
+        <target state="translated">nur für Schnittstellen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.identities.passkey" datatype="html">
+        <source>Passkey</source>
+        <target state="translated">Passkey</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.identities.passkeyAdded" datatype="html">
+        <source>Passkey added.</source>
+        <target state="translated">Passkey hinzugefügt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.identities.passkeyAddedOn" datatype="html">
+        <source>added on <x id="date" equiv-text="date"/></source>
+        <target state="translated">hinzugefügt am <x id="date" equiv-text="date"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.identities.remove" datatype="html">
+        <source>Remove</source>
+        <target state="translated">Entfernen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.identities.removeMessage" datatype="html">
+        <source>You can&apos;t log in this way anymore. Keep another way to log in, like your password.</source>
+        <target state="translated">Sie können sich auf diese Weise nicht mehr anmelden. Behalten Sie eine andere Möglichkeit zur Anmeldung, etwa Ihr Passwort.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.identities.removeTitle" datatype="html">
+        <source>Remove this way to log in?</source>
+        <target state="translated">Diese Anmeldemöglichkeit entfernen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.identities.removed" datatype="html">
+        <source>Removed.</source>
+        <target state="translated">Entfernt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.identities.title" datatype="html">
+        <source>Ways to log in</source>
+        <target state="translated">Anmeldemöglichkeiten</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login-link.email" datatype="html">
+        <source>Email</source>
+        <target state="translated">E-Mail</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login-link.failed" datatype="html">
+        <source>Something went wrong. Please try again.</source>
+        <target state="translated">Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login-link.invalid" datatype="html">
+        <source>This link doesn&apos;t work. Ask for a new one.</source>
+        <target state="translated">Dieser Link funktioniert nicht. Fordern Sie einen neuen an.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login-link.login" datatype="html">
+        <source>Log in</source>
+        <target state="translated">Anmelden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login-link.loginLinkSent" datatype="html">
+        <source>If that email has an account, a new link to log in is on its way.</source>
+        <target state="translated">Falls zu dieser E-Mail-Adresse ein Konto gehört, ist ein neuer Link zur Anmeldung unterwegs.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login-link.message" datatype="html">
+        <source>Log in with the link from your email. It works once.</source>
+        <target state="translated">Melden Sie sich mit dem Link aus Ihrer E-Mail an. Er ist nur einmal gültig.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login-link.requestLoginLink" datatype="html">
+        <source>Email me a new link</source>
+        <target state="translated">Neuen Link per E-Mail senden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login-link.title" datatype="html">
+        <source>Log in</source>
+        <target state="translated">Anmelden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login.back" datatype="html">
+        <source>Back</source>
+        <target state="translated">Zurück</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login.changePassword" datatype="html">
+        <source>Change password</source>
+        <target state="translated">Passwort ändern</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login.email" datatype="html">
+        <source>Email</source>
+        <target state="translated">E-Mail</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login.enrolledMessage" datatype="html">
+        <source>Your second factor is on. Confirm it once more to log in, with the next code.</source>
+        <target state="translated">Ihr zweiter Faktor ist eingeschaltet. Bestätigen Sie ihn zur Anmeldung noch einmal, mit dem nächsten Code.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login.enrollmentMessage" datatype="html">
+        <source>Your account needs a second factor before you can log in. Choose how you want to confirm it&apos;s you.</source>
+        <target state="translated">Ihr Konto benötigt einen zweiten Faktor, bevor Sie sich anmelden können. Wählen Sie, wie Sie bestätigen möchten, dass Sie es sind.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login.enrollmentTitle" datatype="html">
+        <source>Set up a second factor</source>
+        <target state="translated">Zweiten Faktor einrichten</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login.failed" datatype="html">
+        <source>Something went wrong. Please try again.</source>
+        <target state="translated">Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login.forgotPassword" datatype="html">
+        <source>Forgot your password?</source>
+        <target state="translated">Passwort vergessen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login.login" datatype="html">
+        <source>Log in</source>
+        <target state="translated">Anmelden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login.loginLinkSent" datatype="html">
+        <source>If that email has an account, a link to log in is on its way.</source>
+        <target state="translated">Falls zu dieser E-Mail-Adresse ein Konto gehört, ist ein Link zur Anmeldung unterwegs.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login.loginWithPasskey" datatype="html">
+        <source>Log in with a passkey</source>
+        <target state="translated">Mit Passkey anmelden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login.newPassword" datatype="html">
+        <source>New password</source>
+        <target state="translated">Neues Passwort</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login.password" datatype="html">
+        <source>Password</source>
+        <target state="translated">Passwort</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login.passwordChangeMessage" datatype="html">
+        <source>Your password has to be changed before you can go on.</source>
+        <target state="translated">Ihr Passwort muss geändert werden, bevor Sie fortfahren können.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login.passwordChangeTitle" datatype="html">
+        <source>Choose a new password</source>
+        <target state="translated">Neues Passwort wählen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login.requestLoginLink" datatype="html">
+        <source>Email me a link</source>
+        <target state="translated">Link per E-Mail senden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login.secondFactorTitle" datatype="html">
+        <source>Confirm it&apos;s you</source>
+        <target state="translated">Bestätigen Sie, dass Sie es sind</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.login.title" datatype="html">
+        <source>Log in</source>
+        <target state="translated">Anmelden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.provider-error.backToApp" datatype="html">
+        <source>Back</source>
+        <target state="translated">Zurück</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.provider-error.backToLogin" datatype="html">
+        <source>Back to the login</source>
+        <target state="translated">Zurück zur Anmeldung</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.provider-error.errors.already_linked" datatype="html">
+        <source>This account at the provider is connected to another user already.</source>
+        <target state="translated">Dieses Konto beim Anbieter ist bereits mit einem anderen Benutzer verbunden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.provider-error.errors.cancelled" datatype="html">
+        <source>You didn&apos;t allow the login at the provider.</source>
+        <target state="translated">Sie haben die Anmeldung beim Anbieter nicht erlaubt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.provider-error.errors.expired" datatype="html">
+        <source>The login took too long, or was started in another browser. Please try again.</source>
+        <target state="translated">Die Anmeldung hat zu lange gedauert oder wurde in einem anderen Browser begonnen. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.provider-error.errors.failed" datatype="html">
+        <source>Logging in didn&apos;t work. Please try again later.</source>
+        <target state="translated">Die Anmeldung hat nicht funktioniert. Bitte versuchen Sie es später erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.provider-error.errors.invalid" datatype="html">
+        <source>The answer of the provider couldn&apos;t be checked. Please try again.</source>
+        <target state="translated">Die Antwort des Anbieters konnte nicht geprüft werden. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.provider-error.errors.not_for_login" datatype="html">
+        <source>This account at the provider can&apos;t be used to log in.</source>
+        <target state="translated">Dieses Konto beim Anbieter kann nicht zur Anmeldung verwendet werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.provider-error.errors.not_linked" datatype="html">
+        <source>The account of this login doesn&apos;t exist anymore.</source>
+        <target state="translated">Das Konto dieser Anmeldung existiert nicht mehr.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.provider-error.errors.provider_error" datatype="html">
+        <source>The provider didn&apos;t answer as expected. Please try again later.</source>
+        <target state="translated">Der Anbieter hat nicht wie erwartet geantwortet. Bitte versuchen Sie es später erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.provider-error.errors.refused" datatype="html">
+        <source>You can&apos;t log in with this account right now.</source>
+        <target state="translated">Sie können sich mit diesem Konto derzeit nicht anmelden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.provider-error.title" datatype="html">
+        <source>Logging in didn&apos;t work</source>
+        <target state="translated">Die Anmeldung hat nicht funktioniert</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.request-password-reset.backToLogin" datatype="html">
+        <source>Back to the login</source>
+        <target state="translated">Zurück zur Anmeldung</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.request-password-reset.email" datatype="html">
+        <source>Email</source>
+        <target state="translated">E-Mail</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.request-password-reset.failed" datatype="html">
+        <source>Something went wrong. Please try again.</source>
+        <target state="translated">Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.request-password-reset.message" datatype="html">
+        <source>Enter the email of your account, and we send you a link to choose a new password.</source>
+        <target state="translated">Geben Sie die E-Mail-Adresse Ihres Kontos ein, und wir senden Ihnen einen Link, mit dem Sie ein neues Passwort wählen können.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.request-password-reset.send" datatype="html">
+        <source>Send link</source>
+        <target state="translated">Link senden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.request-password-reset.sent" datatype="html">
+        <source>If an account belongs to this email, we sent it a link. It only works for a short time.</source>
+        <target state="translated">Falls zu dieser E-Mail-Adresse ein Konto gehört, haben wir einen Link an sie gesendet. Er ist nur kurze Zeit gültig.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.request-password-reset.title" datatype="html">
+        <source>Reset your password</source>
+        <target state="translated">Passwort zurücksetzen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.code" datatype="html">
+        <source>Code</source>
+        <target state="translated">Code</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.codeSent" datatype="html">
+        <source>We sent you a code.</source>
+        <target state="translated">Wir haben Ihnen einen Code gesendet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.confirm" datatype="html">
+        <source>Confirm</source>
+        <target state="translated">Bestätigen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.methods.email.choose" datatype="html">
+        <source>Get a code by email</source>
+        <target state="translated">Code per E-Mail erhalten</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.methods.email.hint" datatype="html">
+        <source>Enter the code we sent to your email.</source>
+        <target state="translated">Geben Sie den Code ein, den wir an Ihre E-Mail-Adresse gesendet haben.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.methods.email.name" datatype="html">
+        <source>Codes by email</source>
+        <target state="translated">Codes per E-Mail</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.methods.otp.choose" datatype="html">
+        <source>Use your authenticator app</source>
+        <target state="translated">Authenticator-App verwenden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.methods.otp.hint" datatype="html">
+        <source>Enter the code your authenticator app shows.</source>
+        <target state="translated">Geben Sie den Code ein, den Ihre Authenticator-App anzeigt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.methods.otp.name" datatype="html">
+        <source>Authenticator app</source>
+        <target state="translated">Authenticator-App</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.methods.passkey.choose" datatype="html">
+        <source>Use a passkey</source>
+        <target state="translated">Passkey verwenden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.methods.passkey.hint" datatype="html">
+        <source>Use a passkey of this device, or your security key.</source>
+        <target state="translated">Verwenden Sie einen Passkey dieses Geräts oder Ihren Sicherheitsschlüssel.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.methods.passkey.name" datatype="html">
+        <source>Passkeys</source>
+        <target state="translated">Passkeys</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.methods.recovery-code.choose" datatype="html">
+        <source>Use a recovery code</source>
+        <target state="translated">Wiederherstellungscode verwenden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.methods.recovery-code.hint" datatype="html">
+        <source>Enter one of the recovery codes you saved.</source>
+        <target state="translated">Geben Sie einen der Wiederherstellungscodes ein, die Sie gespeichert haben.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.methods.recovery-code.name" datatype="html">
+        <source>Recovery codes</source>
+        <target state="translated">Wiederherstellungscodes</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.methods.sms.choose" datatype="html">
+        <source>Get a code by text message</source>
+        <target state="translated">Code per SMS erhalten</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.methods.sms.hint" datatype="html">
+        <source>Enter the code we sent to your phone.</source>
+        <target state="translated">Geben Sie den Code ein, den wir an Ihr Telefon gesendet haben.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.methods.sms.name" datatype="html">
+        <source>Codes by text message</source>
+        <target state="translated">Codes per SMS</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.newCodeSent" datatype="html">
+        <source>We sent you a new code.</source>
+        <target state="translated">Wir haben Ihnen einen neuen Code gesendet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.noMethod" datatype="html">
+        <source>None of your second factors can be used here.</source>
+        <target state="translated">Keiner Ihrer zweiten Faktoren kann hier verwendet werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.sendCode" datatype="html">
+        <source>Send a new code</source>
+        <target state="translated">Neuen Code senden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.second-factor.usePasskey" datatype="html">
+        <source>Use passkey</source>
+        <target state="translated">Passkey verwenden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.actsIn" datatype="html">
+        <source>Acts in</source>
+        <target state="translated">Handelt in</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.addApiKey" datatype="html">
+        <source>Add an API key</source>
+        <target state="translated">API-Schlüssel hinzufügen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.apiKeyCreated" datatype="html">
+        <source>The API key <x id="name" equiv-text="name"/> was created.</source>
+        <target state="translated">Der API-Schlüssel <x id="name" equiv-text="name"/> wurde erstellt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.apiKeyName" datatype="html">
+        <source>Name of the key</source>
+        <target state="translated">Name des Schlüssels</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.apiKeyNameHint" datatype="html">
+        <source>What sends it, like the assistant of the team</source>
+        <target state="translated">Was ihn sendet, etwa der Assistent des Teams</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.apiKeys" datatype="html">
+        <source>API keys</source>
+        <target state="translated">API-Schlüssel</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.bindToTenant" datatype="html">
+        <source>Only in the tenant you act in</source>
+        <target state="translated">Nur im Mandanten, in dem Sie handeln</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.bindToTenantHint" datatype="html">
+        <source>Otherwise the key acts in every tenant the account is a member of</source>
+        <target state="translated">Sonst handelt der Schlüssel in jedem Mandanten, in dem das Konto Mitglied ist</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.cancel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.changeRoles" datatype="html">
+        <source>Change the roles</source>
+        <target state="translated">Rollen ändern</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.copied" datatype="html">
+        <source>The key was copied.</source>
+        <target state="translated">Der Schlüssel wurde kopiert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.copy" datatype="html">
+        <source>Copy the key</source>
+        <target state="translated">Schlüssel kopieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.copyFailed" datatype="html">
+        <source>The key couldn&apos;t be copied. Select it and copy it yourself.</source>
+        <target state="translated">Der Schlüssel konnte nicht kopiert werden. Markieren und kopieren Sie ihn selbst.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.create" datatype="html">
+        <source>Create a service account</source>
+        <target state="translated">Dienstkonto erstellen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.created" datatype="html">
+        <source>The service account <x id="name" equiv-text="name"/> was created.</source>
+        <target state="translated">Das Dienstkonto <x id="name" equiv-text="name"/> wurde erstellt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.createdAt" datatype="html">
+        <source>Created</source>
+        <target state="translated">Erstellt</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.delete" datatype="html">
+        <source>Delete</source>
+        <target state="translated">Löschen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.deleteQuestion" datatype="html">
+        <source>Delete the service account <x id="name" equiv-text="name"/>?</source>
+        <target state="translated">Dienstkonto <x id="name" equiv-text="name"/> löschen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.deleteWarning" datatype="html">
+        <source>Its API keys are revoked, and everything that sends one of them is refused. What it proposed, like approval requests, stays for a person to decide.</source>
+        <target state="translated">Seine API-Schlüssel werden widerrufen, und alles, was einen davon sendet, wird abgewiesen. Was es vorgeschlagen hat, etwa Genehmigungsanfragen, bleibt, damit eine Person darüber entscheidet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.deleted" datatype="html">
+        <source>The service account <x id="name" equiv-text="name"/> was deleted.</source>
+        <target state="translated">Das Dienstkonto <x id="name" equiv-text="name"/> wurde gelöscht.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.description" datatype="html">
+        <source>Accounts of AI assistants and integrations. They never log in, and call the api with their API keys.</source>
+        <target state="translated">Konten von KI-Assistenten und Integrationen. Sie melden sich nie an und rufen die API mit ihren API-Schlüsseln auf.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.done" datatype="html">
+        <source>Done</source>
+        <target state="translated">Fertig</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.everyTenant" datatype="html">
+        <source>Every tenant of the account</source>
+        <target state="translated">Jeder Mandant des Kontos</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.expiresAt" datatype="html">
+        <source>Expires</source>
+        <target state="translated">Läuft ab</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.expiresAtHint" datatype="html">
+        <source>The key stops working at the end of the day. Leave it empty for a key that works until it is revoked.</source>
+        <target state="translated">Der Schlüssel funktioniert bis zum Ende des Tages. Lassen Sie das Feld leer für einen Schlüssel, der funktioniert, bis er widerrufen wird.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.failed" datatype="html">
+        <source>Something went wrong. Please try again.</source>
+        <target state="translated">Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.lastUsedAt" datatype="html">
+        <source>Last used</source>
+        <target state="translated">Zuletzt verwendet</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.loading" datatype="html">
+        <source>Loading</source>
+        <target state="translated">Wird geladen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.loadingFailed" datatype="html">
+        <source>The service accounts couldn&apos;t be loaded.</source>
+        <target state="translated">Die Dienstkonten konnten nicht geladen werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.mcpTools" datatype="html">
+        <source>MCP tools it can use</source>
+        <target state="translated">MCP-Tools, die es nutzen kann</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.mcpToolsDescription" datatype="html">
+        <source>By its roles in the tenant you act in. A key that lists fewer permissions opens fewer of them.</source>
+        <target state="translated">Nach seinen Rollen im Mandanten, in dem Sie handeln. Ein Schlüssel mit weniger Berechtigungen öffnet weniger davon.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.mcpToolsLoadingFailed" datatype="html">
+        <source>The tools couldn&apos;t be loaded.</source>
+        <target state="translated">Die Tools konnten nicht geladen werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.name" datatype="html">
+        <source>Name</source>
+        <target state="translated">Name</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.nameHint" datatype="html">
+        <source>What it is for, like assistant: lowercase letters, digits and hyphens between them</source>
+        <target state="translated">Wofür es ist, etwa assistent: Kleinbuchstaben, Ziffern und Bindestriche dazwischen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.neverExpires" datatype="html">
+        <source>Never</source>
+        <target state="translated">Nie</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.neverUsed" datatype="html">
+        <source>Never</source>
+        <target state="translated">Nie</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.noApiKeys" datatype="html">
+        <source>It has no API key yet.</source>
+        <target state="translated">Es hat noch keinen API-Schlüssel.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.noMcpTools" datatype="html">
+        <source>Its roles open none of the tools.</source>
+        <target state="translated">Seine Rollen öffnen keines der Tools.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.noServiceAccounts" datatype="html">
+        <source>There are no service accounts yet.</source>
+        <target state="translated">Es gibt noch keine Dienstkonten.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.none" datatype="html">
+        <source>None</source>
+        <target state="translated">Keine</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.otherTenant" datatype="html">
+        <source>Another tenant only</source>
+        <target state="translated">Nur ein anderer Mandant</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.permissions" datatype="html">
+        <source>Permissions</source>
+        <target state="translated">Berechtigungen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.permissionsHint" datatype="html">
+        <source>What the key may do, as far as the roles of the account allow it</source>
+        <target state="translated">Was der Schlüssel darf, soweit die Rollen des Kontos es erlauben</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.readTool" datatype="html">
+        <source>Reads</source>
+        <target state="translated">Liest</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.requireDpop" datatype="html">
+        <source>Only for tokens bound to a key of the client (DPoP)</source>
+        <target state="translated">Nur für Tokens, die an einen Schlüssel des Clients gebunden sind (DPoP)</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.requireDpopHint" datatype="html">
+        <source>Such a key is only exchanged for tokens, and never taken in a header. Leave it off for an MCP client, which sends the key itself.</source>
+        <target state="translated">Ein solcher Schlüssel wird nur gegen Tokens getauscht und nie in einem Header angenommen. Lassen Sie es für einen MCP-Client aus, der den Schlüssel selbst sendet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.revoke" datatype="html">
+        <source>Revoke</source>
+        <target state="translated">Widerrufen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.revokeQuestion" datatype="html">
+        <source>Revoke the API key <x id="name" equiv-text="name"/>?</source>
+        <target state="translated">API-Schlüssel <x id="name" equiv-text="name"/> widerrufen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.revokeWarning" datatype="html">
+        <source>Everything that sends the key is refused from then on. Its client needs a new key to call again.</source>
+        <target state="translated">Alles, was den Schlüssel sendet, wird ab dann abgewiesen. Sein Client braucht einen neuen Schlüssel, um wieder aufzurufen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.revoked" datatype="html">
+        <source>The API key <x id="name" equiv-text="name"/> was revoked.</source>
+        <target state="translated">Der API-Schlüssel <x id="name" equiv-text="name"/> wurde widerrufen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.roles" datatype="html">
+        <source>Roles</source>
+        <target state="translated">Rollen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.rolesHint" datatype="html">
+        <source>Its own roles, which apply in every tenant</source>
+        <target state="translated">Seine eigenen Rollen, die in jedem Mandanten gelten</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.rolesSaved" datatype="html">
+        <source>The roles of <x id="name" equiv-text="name"/> were saved.</source>
+        <target state="translated">Die Rollen von <x id="name" equiv-text="name"/> wurden gespeichert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.save" datatype="html">
+        <source>Save</source>
+        <target state="translated">Speichern</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.secretTitle" datatype="html">
+        <source>The API key <x id="name" equiv-text="name"/></source>
+        <target state="translated">Der API-Schlüssel <x id="name" equiv-text="name"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.secretWarning" datatype="html">
+        <source>Copy the key now and keep it where its client reads it. You won&apos;t see it again: only a hash of it is stored.</source>
+        <target state="translated">Kopieren Sie den Schlüssel jetzt und hinterlegen Sie ihn dort, wo sein Client ihn liest. Sie sehen ihn nicht wieder: Gespeichert wird nur ein Hash davon.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.tenantRoles" datatype="html">
+        <source>Roles in this tenant</source>
+        <target state="translated">Rollen in diesem Mandanten</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.tenantRolesHint" datatype="html">
+        <source>What it may do in the tenant you act in</source>
+        <target state="translated">Was es im Mandanten darf, in dem Sie handeln</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.thisTenant" datatype="html">
+        <source>This tenant only</source>
+        <target state="translated">Nur dieser Mandant</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.title" datatype="html">
+        <source>Service accounts</source>
+        <target state="translated">Dienstkonten</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.service-accounts.writeTool" datatype="html">
+        <source>Proposes changes, which a person approves</source>
+        <target state="translated">Schlägt Änderungen vor, die eine Person genehmigt</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.sessions.cancel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.sessions.failed" datatype="html">
+        <source>Something went wrong. Please try again.</source>
+        <target state="translated">Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.sessions.lastUsedOn" datatype="html">
+        <source>last used on <x id="date" equiv-text="date"/></source>
+        <target state="translated">zuletzt verwendet am <x id="date" equiv-text="date"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.sessions.loggedOut" datatype="html">
+        <source>Logged out there.</source>
+        <target state="translated">Dort abgemeldet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.sessions.logout" datatype="html">
+        <source>Log out</source>
+        <target state="translated">Abmelden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.sessions.logoutEverywhere" datatype="html">
+        <source>Log out everywhere</source>
+        <target state="translated">Überall abmelden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.sessions.logoutEverywhereMessage" datatype="html">
+        <source>You are logged out on every device, this one too.</source>
+        <target state="translated">Sie werden auf allen Geräten abgemeldet, auch auf diesem.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.sessions.logoutEverywhereTitle" datatype="html">
+        <source>Log out everywhere?</source>
+        <target state="translated">Überall abmelden?</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.sessions.thisDevice" datatype="html">
+        <source>this device</source>
+        <target state="translated">dieses Gerät</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.sessions.title" datatype="html">
+        <source>Where you&apos;re logged in</source>
+        <target state="translated">Wo Sie angemeldet sind</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.sessions.unknownBrowser" datatype="html">
+        <source>Unknown browser</source>
+        <target state="translated">Unbekannter Browser</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.cancel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.confirmRecoveryCodes" datatype="html">
+        <source>Enter one of the codes, to show that you saved them.</source>
+        <target state="translated">Geben Sie einen der Codes ein, um zu zeigen, dass Sie sie gespeichert haben.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.createPasskey" datatype="html">
+        <source>Create passkey</source>
+        <target state="translated">Passkey erstellen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.createPasskeyMessage" datatype="html">
+        <source>Your device asks you to confirm the passkey, like with your fingerprint, your face or its PIN.</source>
+        <target state="translated">Ihr Gerät bittet Sie, den Passkey zu bestätigen, etwa mit Ihrem Fingerabdruck, Ihrem Gesicht oder seiner PIN.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.dialogTitle" datatype="html">
+        <source>Confirm it&apos;s you</source>
+        <target state="translated">Bestätigen Sie, dass Sie es sind</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.failed" datatype="html">
+        <source>Something went wrong. Please try again.</source>
+        <target state="translated">Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.newRecoveryCodes" datatype="html">
+        <source>Get new codes</source>
+        <target state="translated">Neue Codes erhalten</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.off" datatype="html">
+        <source>Off</source>
+        <target state="translated">Aus</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.on" datatype="html">
+        <source>On</source>
+        <target state="translated">An</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.phoneNumber" datatype="html">
+        <source>Phone number</source>
+        <target state="translated">Telefonnummer</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.phoneNumberHint" datatype="html">
+        <source>With the country code, like +49 151 12345678.</source>
+        <target state="translated">Mit Ländervorwahl, etwa +49 151 12345678.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.qrCode" datatype="html">
+        <source>QR code for your authenticator app</source>
+        <target state="translated">QR-Code für Ihre Authenticator-App</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.retry" datatype="html">
+        <source>Try again</source>
+        <target state="translated">Erneut versuchen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.saveRecoveryCodes" datatype="html">
+        <source>Save these codes somewhere safe, like in a password manager. Each one works once, when you can&apos;t use your other second factors. You won&apos;t see them again.</source>
+        <target state="translated">Bewahren Sie diese Codes an einem sicheren Ort auf, etwa in einem Passwort-Manager. Jeder Code funktioniert einmal, wenn Sie Ihre anderen zweiten Faktoren nicht verwenden können. Sie werden die Codes nicht noch einmal sehen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.scanQrCode" datatype="html">
+        <source>Scan the QR code with your authenticator app, then enter the code it shows.</source>
+        <target state="translated">Scannen Sie den QR-Code mit Ihrer Authenticator-App und geben Sie dann den Code ein, den sie anzeigt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.secret" datatype="html">
+        <source>Can&apos;t scan it? Enter this key in the app instead:</source>
+        <target state="translated">Scannen nicht möglich? Geben Sie stattdessen diesen Schlüssel in der App ein:</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.sendCode" datatype="html">
+        <source>Send code</source>
+        <target state="translated">Code senden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.setUp" datatype="html">
+        <source>Set up</source>
+        <target state="translated">Einrichten</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.settingsTitle" datatype="html">
+        <source>Two-factor authentication</source>
+        <target state="translated">Zwei-Faktor-Authentifizierung</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.turnOff" datatype="html">
+        <source>Turn off</source>
+        <target state="translated">Ausschalten</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.turnOffMessage" datatype="html">
+        <source>Your account is less safe with fewer second factors.</source>
+        <target state="translated">Mit weniger zweiten Faktoren ist Ihr Konto weniger sicher.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.turnOffTitle" datatype="html">
+        <source>Turn off this second factor?</source>
+        <target state="translated">Diesen zweiten Faktor ausschalten?</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.turnOn" datatype="html">
+        <source>Turn on</source>
+        <target state="translated">Einschalten</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.turnedOff" datatype="html">
+        <source>Turned off.</source>
+        <target state="translated">Ausgeschaltet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.two-factor.turnedOn" datatype="html">
+        <source>Turned on.</source>
+        <target state="translated">Eingeschaltet.</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

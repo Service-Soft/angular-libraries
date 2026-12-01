@@ -1,5 +1,6 @@
 import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, input, InputSignal, signal, Signal, viewChild, WritableSignal } from '@angular/core';
-import { faPause, faPlay } from '@fortawesome/free-solid-svg-icons';
+import { faPause } from '@fortawesome/free-solid-svg-icons/faPause';
+import { faPlay } from '@fortawesome/free-solid-svg-icons/faPlay';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 

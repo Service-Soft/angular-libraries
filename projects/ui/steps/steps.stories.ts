@@ -1,5 +1,6 @@
 import { Meta, moduleMetadata, StoryObj } from '@storybook/angular';
 
+import { StepMediaComponent } from './step-media.component';
 import { StepComponent } from './step.component';
 import { StepsComponent } from './steps.component';
 
@@ -13,7 +14,7 @@ const STEPS: string = `
 const meta: Meta<StepsComponent> = {
     title: 'UI/Steps',
     component: StepsComponent,
-    decorators: [moduleMetadata({ imports: [StepComponent] })],
+    decorators: [moduleMetadata({ imports: [StepComponent, StepMediaComponent] })],
     argTypes: {
         orientation: { control: 'inline-radio', options: ['vertical', 'horizontal'] }
     },
@@ -47,6 +48,25 @@ export const Horizontal: Story = {
 export const HorizontalNarrow: Story = {
     render: () => ({
         template: `<ui-steps class="max-w-sm" orientation="horizontal">${STEPS}</ui-steps>`
+    })
+};
+
+// a drawing at the top of each step, equally high, so the numbers stay level next to each other.
+export const WithMedia: Story = {
+    render: () => ({
+        props: { photos: ['/photo-1.svg', '/photo-2.svg', '/photo-3.svg', '/photo-4.svg'] },
+        template: `
+            <ui-steps class="max-w-5xl" orientation="horizontal">
+                @for (heading of ['Sign up', 'Try it', 'Join', 'Get your card']; track heading; let index = $index) {
+                    <ui-step [heading]="heading">
+                        <ui-step-media class="h-32 rounded-card bg-primary-faint p-4">
+                            <img class="h-full" [src]="photos[index]" alt="" />
+                        </ui-step-media>
+                        <p>Two weeks for free, then the fee of your department.</p>
+                    </ui-step>
+                }
+            </ui-steps>
+        `
     })
 };
 

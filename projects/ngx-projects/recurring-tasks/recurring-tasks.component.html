@@ -1,0 +1,81 @@
+<div class="grid min-h-24 gap-6" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <ui-heading class="grow font-heading text-headline" [level]="headingLevel">{{ labels.recurringTasks }}</ui-heading>
+        @if (editable() && !formOpen()) {
+            <button ui-button type="button" (click)="openForm()">{{ labels.create }}</button>
+        }
+    </div>
+    <ngx-projects-alerts [loadingFailed]="loadingFailed()" [error]="error()" />
+
+    @if (formOpen()) {
+        <section class="grid gap-3 rounded-card border border-outline-variant p-4">
+            <ui-heading class="font-heading text-title" [level]="sectionLevel">{{ changed() ? labels.change : labels.create }}</ui-heading>
+            <ui-form class="grid gap-x-4 gap-y-2 sm:grid-cols-2" (submit)="save()">
+                <ui-input-string class="sm:col-span-2" name="title" [label]="labels.title" [maxLength]="limits.TITLE_MAX_LENGTH" [(value)]="title" />
+                <ui-input-textarea
+                    class="sm:col-span-2"
+                    name="description"
+                    [label]="labels.description"
+                    [hint]="config.labels.task.markdownHint"
+                    [required]="false"
+                    [maxLength]="limits.DESCRIPTION_MAX_LENGTH"
+                    [(value)]="description"
+                />
+                <ui-input-number name="every" [label]="labels.every" [min]="1" [step]="1" [(value)]="every" />
+                <ui-input-select name="unit" [label]="labels.unit" [options]="unitOptions" [(value)]="unit" />
+                @if (unit() === 'week') {
+                    <fieldset class="grid gap-1 sm:col-span-2">
+                        <legend class="mb-1 text-label text-on-surface">{{ labels.weekdays }}</legend>
+                        <ngx-project-weekdays [(value)]="weekdays" />
+                    </fieldset>
+                }
+                @if (unit() === 'year') {
+                    <ui-input-select name="month" [label]="labels.month" [required]="false" [options]="monthOptions" [(value)]="month" />
+                }
+                @if (unit() === 'month' || unit() === 'year') {
+                    <ui-input-number
+                        name="dayOfMonth"
+                        [label]="labels.dayOfMonth"
+                        [hint]="labels.dayOfMonthHint"
+                        [required]="false"
+                        [disabled]="lastDayOfMonth()"
+                        [min]="1"
+                        [max]="31"
+                        [step]="1"
+                        [(value)]="dayOfMonth"
+                    />
+                    <ui-input-boolean name="lastDayOfMonth" alignWithInputs [label]="labels.lastDayOfMonth" [(value)]="lastDayOfMonth" />
+                }
+                <ui-input-date name="startsOn" [label]="labels.startsOn" [(value)]="startsOn" />
+                <ui-input-date name="until" [label]="labels.until" [required]="false" [min]="startsOn()" [(value)]="until" />
+                <ui-input-number name="count" [label]="labels.count" [required]="false" [min]="1" [step]="1" [(value)]="count" />
+                <ui-input-string name="timezone" [label]="labels.timezone" [(value)]="timezone" />
+                <ui-input-number name="leadTimeInDays" [label]="labels.leadTime" [min]="0" [step]="1" [(value)]="leadTimeInDays" />
+                <ui-input-select
+                    class="sm:col-span-2"
+                    name="nonWorkingDay"
+                    [label]="labels.nonWorkingDay"
+                    [placeholder]="labels.projectRule"
+                    [required]="false"
+                    [options]="ruleOptions"
+                    [(value)]="nonWorkingDay"
+                />
+                <div class="flex flex-wrap gap-2 sm:col-span-2">
+                    <button ui-button type="submit">{{ commonLabels.save }}</button>
+                    <button ui-button type="button" variant="outlined" (click)="closeForm()">{{ commonLabels.cancel }}</button>
+                </div>
+            </ui-form>
+        </section>
+    }
+
+    <ngx-recurring-task-list
+        [rows]="rows()"
+        [loaded]="!isLoading() && !loadingFailed()"
+        [editable]="editable()"
+        (edit)="openForm($event)"
+        (togglePaused)="togglePaused($event)"
+        (remove)="delete($event)"
+    />
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <p class="sr-only" role="status">{{ announcement() }}</p>
+</div>

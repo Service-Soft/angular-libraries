@@ -1,0 +1,59 @@
+<div class="grid min-h-24 gap-8" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+    <section class="grid gap-3">
+        <ui-heading class="font-heading text-headline" [level]="headingLevel">{{ labels.shares }}</ui-heading>
+        <p class="text-body text-on-surface-variant">{{ labels.inheritedHint }}</p>
+        <ngx-projects-alerts [loadingFailed]="loadingFailed()" [error]="error()" />
+        @if (rows().length) {
+            <ul class="divide-y divide-outline-variant rounded-table border border-outline-variant">
+                @for (row of rows(); track row.share.id) {
+                    <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                        <div class="grid min-w-48 grow">
+                            <span class="text-body wrap-break-word">{{ row.name }}</span>
+                            @if (row.email) {
+                                <span class="text-body-sm wrap-break-word text-on-surface-variant">{{ row.email }}</span>
+                            }
+                        </div>
+                        <ui-input-select
+                            class="w-44"
+                            size="sm"
+                            hideLabel
+                            [label]="row.roleLabel"
+                            [options]="roleOptions"
+                            [value]="row.role"
+                            (valueChange)="changeRole(row, $event)"
+                        />
+                        <button ui-button type="button" variant="text" color="error" size="sm" [attr.aria-label]="row.unshareLabel" (click)="unshare(row)">
+                            {{ labels.unshareConfirm }}
+                        </button>
+                    </li>
+                }
+            </ul>
+        } @else if (!isLoading() && !loadingFailed()) {
+            <p class="text-body text-on-surface-variant">{{ labels.noShares }}</p>
+        }
+    </section>
+
+    <section class="grid gap-3">
+        <ui-heading class="font-heading text-title" [level]="sectionLevel">{{ labels.shareByEmail }}</ui-heading>
+        <ui-form class="grid max-w-2xl gap-x-4 gap-y-2 sm:grid-cols-2" (submit)="shareByEmail()">
+            <ui-input-string name="email" type="email" autocomplete="off" [label]="labels.email" [(value)]="email" />
+            <ui-input-string name="name" autocomplete="off" [label]="labels.name" [hint]="labels.nameHint" [(value)]="name" />
+            <ui-input-select name="emailRole" [label]="labels.role" [options]="roleOptions" [(value)]="emailRole" />
+            <ui-input-boolean class="sm:col-span-2" name="withoutPassword" [label]="labels.withoutPassword" [(value)]="withoutPassword" />
+            <button ui-button type="submit" class="justify-self-start">{{ labels.shareByEmail }}</button>
+        </ui-form>
+    </section>
+
+    @if (memberOptions().length) {
+        <section class="grid gap-3">
+            <ui-heading class="font-heading text-title" [level]="sectionLevel">{{ labels.shareWithMember }}</ui-heading>
+            <ui-form class="grid max-w-2xl gap-x-4 gap-y-2 sm:grid-cols-2" (submit)="shareWithMember()">
+                <ui-input-select name="memberId" [label]="labels.member" [options]="memberOptions()" [(value)]="memberId" />
+                <ui-input-select name="memberRole" [label]="labels.role" [options]="roleOptions" [(value)]="memberRole" />
+                <button ui-button type="submit" class="justify-self-start">{{ labels.shareWithMember }}</button>
+            </ui-form>
+        </section>
+    }
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <p class="text-body" role="status">{{ announcement() }}</p>
+</div>

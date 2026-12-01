@@ -19,6 +19,7 @@ and the linter disagree, the linter wins and this file is wrong; open an issue.
 - [Styling](#styling)
 - [Accessibility](#accessibility)
 - [Types](#types)
+- [Backends](#backends)
 - [Comments and JSDoc](#comments-and-jsdoc)
 - [Tests](#tests)
 
@@ -309,6 +310,14 @@ one — usually a type that was never split.
 not match what the code takes, which is the thing worth knowing.
 
 **Prefer a named type to an inline one**, and declare the type of every non-trivial local.
+
+# Backends
+
+**A library talks to a backend through models, never through a backend.** Where it sends or reads data, it describes
+what it expects with the shared models of `zibri-contract`, which any api can implement. zibri implements them, and a
+README may name it as one api that does, but zibri is never a requirement, a dependency or a name: an entry point, a
+provider, a service or an option is named for what it does, like `@service-soft/ngx-tracking/analytics`, not for the
+backend it was first built with.
 
 # Comments and JSDoc
 

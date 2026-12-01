@@ -1,4 +1,5 @@
 import { ArrayItemMetadata } from './array-property-metadata.model';
+import { NumberArrayItemMetadata, StringArrayItemMetadata } from './chips-array-item-metadata.model';
 import { DateDisplayStyle } from './date-property-metadata.model';
 import { EntityClass } from './entity-class.type';
 import { EntityTextLabels } from './entity-text-labels.model';
@@ -13,7 +14,7 @@ import { PropertyMetadata } from './property-metadata.type';
 export abstract class EntityTextUtilities {
     /**
      * Resolves the text of a value of a property: a number and a date in the locale, a boolean as yes or no, the
-     * member of an enum by its name, the other entity of a relation by its label, an object of a select by the label
+     * member of an enum by its label, the other entity of a relation by its label, an object of a select by the label
      * of its option, an inline object by the texts of its values, a date range by its start and end, and an array by
      * the texts of its items. A custom property shows a text as it is, anything else as nothing.
      * @param metadata - What the property says about itself.
@@ -50,7 +51,7 @@ export abstract class EntityTextUtilities {
     }
 
     /**
-     * Resolves the text of an item of an array: a string, a number in the locale, the member of an enum by its name, a
+     * Resolves the text of an item of an array: a string, a number in the locale, the member of an enum by its label, a
      * date or a date range in the locale, an object by the texts of its values.
      * @param items - What the items of the array say about themselves.
      * @param item - The item.
@@ -62,7 +63,7 @@ export abstract class EntityTextUtilities {
         switch (items.type) {
             case 'string':
             case 'number': {
-                return this.resolveChipText(items.enum, item, locale);
+                return this.resolveChipText(items, item, locale);
             }
             case 'date': {
                 return item instanceof Date ? this.resolveDateText(item, items.displayStyle, locale) : '';
@@ -88,10 +89,11 @@ export abstract class EntityTextUtilities {
         return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', ...time }).format(date);
     }
 
-    // a string, a number in the locale, or the member of an enum by its name.
-    private static resolveChipText(values: Record<string, string | number> | undefined, item: unknown, locale: string): string {
-        if (values != undefined) {
-            return EntityUtilities.resolveEnumMembers(values).find(member => member.value === item)?.label ?? String(item);
+    // a string, a number in the locale, or the member of an enum by its label.
+    private static resolveChipText(items: StringArrayItemMetadata | NumberArrayItemMetadata, item: unknown, locale: string): string {
+        if (items.enum != undefined) {
+            return EntityUtilities.resolveEnumMembers(items.enum, items.enumLabels).find(member => member.value === item)?.label
+                ?? String(item);
         }
         if (typeof item === 'number') {
             return new Intl.NumberFormat(locale).format(item);
@@ -147,7 +149,8 @@ export abstract class EntityTextUtilities {
         locale: string
     ): string {
         if ((metadata.type === 'string' || metadata.type === 'number') && metadata.enum != undefined) {
-            return EntityUtilities.resolveEnumMembers(metadata.enum).find(member => member.value === value)?.label ?? String(value);
+            return EntityUtilities.resolveEnumMembers(metadata.enum, metadata.enumLabels).find(member => member.value === value)?.label
+                ?? String(value);
         }
         if (metadata.type === 'number' && typeof value === 'number') {
             return new Intl.NumberFormat(locale).format(value);

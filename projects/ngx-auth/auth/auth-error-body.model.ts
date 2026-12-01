@@ -1,5 +1,5 @@
 /**
- * What the auth reads of the error body of zibri: its name, and what a login that waits for a step answers with.
+ * What the auth reads of the error body of the api: its name, and what a login that waits for a step answers with.
  */
 export type AuthErrorBody = {
     /**

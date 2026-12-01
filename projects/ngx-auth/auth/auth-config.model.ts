@@ -7,7 +7,7 @@ import { AuthStrategyName } from './auth-strategy-name.type';
 import { SecondFactorPrompt } from './second-factor-prompt.service';
 
 /**
- * How the app logs in at zibri.
+ * How the app logs in at the api.
  */
 export type AuthConfig = {
     /**
@@ -20,8 +20,8 @@ export type AuthConfig = {
     strategy: AuthStrategyName,
     /**
      * Whether the tokens of a jwt login are bound to a key of this browser (DPoP, RFC 9449), which every request proves
-     * it holds, so stolen tokens are of no use anywhere else. Zibri binds a login to the key its request proves, and
-     * with its jwt strategy's `requireDpop` refuses one without. Only for the jwt strategy.
+     * it holds, so stolen tokens are of no use anywhere else. The api binds a login to the key its request proves, and
+     * may refuse one without, like zibri with its jwt strategy's `requireDpop`. Only for the jwt strategy.
      */
     dpop: boolean,
     /**

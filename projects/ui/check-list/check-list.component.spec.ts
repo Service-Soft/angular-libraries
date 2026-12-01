@@ -1,6 +1,8 @@
 import { Component, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { faCheck, faStar, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
+import { faStar } from '@fortawesome/free-solid-svg-icons/faStar';
+import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark';
 import { IconDefinition } from '@service-soft/ui/icon';
 import { describe, expect, test } from 'vitest';
 

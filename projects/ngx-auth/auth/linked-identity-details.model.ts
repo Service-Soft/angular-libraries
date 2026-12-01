@@ -1,5 +1,5 @@
 /**
- * What zibri lists of an identity linked to the user, as far as the auth reads it.
+ * What the api lists of an identity linked to the user, as far as the auth reads it.
  */
 export type LinkedIdentityDetails = {
     /**
@@ -11,7 +11,7 @@ export type LinkedIdentityDetails = {
      */
     forLogin?: boolean,
     /**
-     * The scopes of the provider's apis it granted, for an identity at a provider. Empty when zibri keeps no tokens.
+     * The scopes of the provider's apis it granted, for an identity at a provider. Empty when the api keeps no tokens.
      */
     grantedScopes?: string[],
     /**

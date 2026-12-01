@@ -42,7 +42,7 @@ export class EntityChipsFieldComponent<T extends object> extends BaseEntityField
     protected readonly options: Signal<InputOption<string | number>[]> = computed(() => {
         const items: EntityChipsItemMetadata = this.items();
         if (items.enum != undefined) {
-            return EntityUtilities.resolveEnumMembers(items.enum);
+            return EntityUtilities.resolveEnumMembers(items.enum, items.enumLabels);
         }
         return items.type === 'string' ? (items.options ?? []).map(option => ({ label: option, value: option })) : [];
     });

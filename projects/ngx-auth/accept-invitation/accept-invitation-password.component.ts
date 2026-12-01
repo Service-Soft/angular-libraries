@@ -23,7 +23,7 @@ export class AcceptInvitationPasswordComponent {
     readonly labels: InputSignal<AcceptInvitationLabels> = input.required<AcceptInvitationLabels>();
 
     /**
-     * The least number of characters of the password, or undefined to leave it to zibri.
+     * The least number of characters of the password, or undefined to leave it to the api.
      */
     readonly minLength: InputSignal<number | undefined> = input.required<number | undefined>();
 

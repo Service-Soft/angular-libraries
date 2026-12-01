@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="de" datatype="plaintext" original="ng2.template">
+    <body>
+      <trans-unit id="ngx-error-handling.error-dialog.close" datatype="html">
+        <source>OK</source>
+        <target state="translated">OK</target>
+      </trans-unit>
+      <trans-unit id="ngx-error-handling.error-dialog.failedParagraphs" datatype="html">
+        <source>Something went wrong. Please try again later.</source>
+        <target state="translated">Etwas ist schiefgelaufen. Bitte versuchen Sie es später erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-error-handling.error-dialog.failedTitle" datatype="html">
+        <source>Something went wrong</source>
+        <target state="translated">Etwas ist schiefgelaufen</target>
+      </trans-unit>
+      <trans-unit id="ngx-error-handling.error-dialog.offlineParagraphs" datatype="html">
+        <source>Check your connection and try again.</source>
+        <target state="translated">Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-error-handling.error-dialog.offlineTitle" datatype="html">
+        <source>No connection</source>
+        <target state="translated">Keine Verbindung</target>
+      </trans-unit>
+      <trans-unit id="ngx-error-handling.error-dialog.problem" datatype="html">
+        <source><x id="key" equiv-text="key"/>: <x id="message" equiv-text="message"/></source>
+        <target state="translated"><x id="key" equiv-text="key"/>: <x id="message" equiv-text="message"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-error-handling.error-dialog.reference" datatype="html">
+        <source>Reference: <x id="traceId" equiv-text="traceId"/></source>
+        <target state="translated">Referenz: <x id="traceId" equiv-text="traceId"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-error-handling.error-dialog.refusedTitle" datatype="html">
+        <source>That didn&apos;t work</source>
+        <target state="translated">Das hat nicht funktioniert</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

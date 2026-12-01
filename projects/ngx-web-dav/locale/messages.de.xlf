@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="de" datatype="plaintext" original="ng2.template">
+    <body>
+      <trans-unit id="ngx-web-dav.api.conflicts.cancel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.conflict" datatype="html">
+        <source>Conflict</source>
+        <target state="translated">Konflikt</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.conflictAt" datatype="html">
+        <source>Found</source>
+        <target state="translated">Gefunden</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.conflictKinds.CHANGED" datatype="html">
+        <source>Somebody changed the file in the folder since it was mirrored</source>
+        <target state="translated">Jemand hat die Datei im Ordner geändert, seit sie gespiegelt wurde</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.conflictKinds.MISSING" datatype="html">
+        <source>The file is no longer where it was mirrored to</source>
+        <target state="translated">Die Datei ist nicht mehr dort, wohin sie gespiegelt wurde</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.conflicts" datatype="html">
+        <source>Files in conflict</source>
+        <target state="translated">Dateien im Konflikt</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.currentPath" datatype="html">
+        <source>Now at</source>
+        <target state="translated">Jetzt unter</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.loading" datatype="html">
+        <source>Loading</source>
+        <target state="translated">Wird geladen</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.loadingFailed" datatype="html">
+        <source>The conflicts couldn&apos;t be loaded.</source>
+        <target state="translated">Die Konflikte konnten nicht geladen werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.noConflicts" datatype="html">
+        <source>No file is in conflict.</source>
+        <target state="translated">Keine Datei ist im Konflikt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.overwrite" datatype="html">
+        <source>Overwrite with our version</source>
+        <target state="translated">Mit unserer Version überschreiben</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.overwriteQuestion" datatype="html">
+        <source>Overwrite <x id="path" equiv-text="path"/> with our version?</source>
+        <target state="translated"><x id="path" equiv-text="path"/> mit unserer Version überschreiben?</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.overwriteWarning" datatype="html">
+        <source>The last version mirrored replaces the file where it is now, or is put back where it was mirrored to when it is gone. What somebody changed in the file is replaced, and kept only where the server keeps older versions, like Nextcloud does.</source>
+        <target state="translated">Die zuletzt gespiegelte Version ersetzt die Datei dort, wo sie jetzt ist, oder wird dorthin zurückgelegt, wohin sie gespiegelt wurde, wenn sie fehlt. Was jemand in der Datei geändert hat, wird ersetzt und bleibt nur erhalten, wo der Server ältere Versionen aufbewahrt, wie Nextcloud.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.overwritten" datatype="html">
+        <source><x id="path" equiv-text="path"/> was overwritten with our version.</source>
+        <target state="translated"><x id="path" equiv-text="path"/> wurde mit unserer Version überschrieben.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.pages" datatype="html">
+        <source>Pages of the conflicts</source>
+        <target state="translated">Seiten der Konflikte</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.path" datatype="html">
+        <source>Mirrored to</source>
+        <target state="translated">Gespiegelt nach</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.requestFailed" datatype="html">
+        <source>The request couldn&apos;t be sent. Please try again.</source>
+        <target state="translated">Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.source" datatype="html">
+        <source>Source</source>
+        <target state="translated">Quelle</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.stopMirroring" datatype="html">
+        <source>Stop mirroring</source>
+        <target state="translated">Nicht mehr spiegeln</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.stopMirroringQuestion" datatype="html">
+        <source>Stop mirroring <x id="path" equiv-text="path"/>?</source>
+        <target state="translated"><x id="path" equiv-text="path"/> nicht mehr spiegeln?</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.stopMirroringWarning" datatype="html">
+        <source>The file stays in the folder as it is, and is no longer mirrored. A later version mirrored to its path is a new file, which is only written where nothing is.</source>
+        <target state="translated">Die Datei bleibt im Ordner, wie sie ist, und wird nicht mehr gespiegelt. Eine spätere Version, die an ihren Pfad gespiegelt wird, ist eine neue Datei, die nur geschrieben wird, wo noch keine ist.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.conflicts.stoppedMirroring" datatype="html">
+        <source><x id="path" equiv-text="path"/> is no longer mirrored.</source>
+        <target state="translated"><x id="path" equiv-text="path"/> wird nicht mehr gespiegelt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.add" datatype="html">
+        <source>Add a connection</source>
+        <target state="translated">Verbindung hinzufügen</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.added" datatype="html">
+        <source>The connection <x id="name" equiv-text="name"/> was added.</source>
+        <target state="translated">Die Verbindung <x id="name" equiv-text="name"/> wurde hinzugefügt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.cancel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.changePassword" datatype="html">
+        <source>Change the password</source>
+        <target state="translated">Passwort ändern</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.chooseKind" datatype="html">
+        <source>Choose the server</source>
+        <target state="translated">Server auswählen</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.connections" datatype="html">
+        <source>WebDAV connections</source>
+        <target state="translated">WebDAV-Verbindungen</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.delete" datatype="html">
+        <source>Delete</source>
+        <target state="translated">Löschen</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.deleteQuestion" datatype="html">
+        <source>Delete the connection <x id="name" equiv-text="name"/>?</source>
+        <target state="translated">Die Verbindung <x id="name" equiv-text="name"/> löschen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.deleteWarning" datatype="html">
+        <source>The connection and its password are deleted for good. What was written through it stays on the server, like the events in its calendars.</source>
+        <target state="translated">Die Verbindung und ihr Passwort werden endgültig gelöscht. Was über sie geschrieben wurde, bleibt auf dem Server, etwa die Termine in ihren Kalendern.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.deleted" datatype="html">
+        <source>The connection <x id="name" equiv-text="name"/> was deleted.</source>
+        <target state="translated">Die Verbindung <x id="name" equiv-text="name"/> wurde gelöscht.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.edit" datatype="html">
+        <source>Edit</source>
+        <target state="translated">Bearbeiten</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.kind" datatype="html">
+        <source>Server</source>
+        <target state="translated">Server</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.kindHint" datatype="html">
+        <source>A Nextcloud also finds files somebody moved, and shares folders by link</source>
+        <target state="translated">Eine Nextcloud findet auch Dateien, die jemand verschoben hat, und gibt Ordner per Link frei</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.kinds.NEXTCLOUD" datatype="html">
+        <source>Nextcloud</source>
+        <target state="translated">Nextcloud</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.kinds.WEB_DAV" datatype="html">
+        <source>WebDAV server</source>
+        <target state="translated">WebDAV-Server</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.loading" datatype="html">
+        <source>Loading</source>
+        <target state="translated">Wird geladen</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.loadingFailed" datatype="html">
+        <source>The connections couldn&apos;t be loaded.</source>
+        <target state="translated">Die Verbindungen konnten nicht geladen werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.name" datatype="html">
+        <source>Name</source>
+        <target state="translated">Name</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.nameHint" datatype="html">
+        <source>What the connection is called, like Nextcloud</source>
+        <target state="translated">Wie die Verbindung heißt, etwa Nextcloud</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.newPassword" datatype="html">
+        <source>New password</source>
+        <target state="translated">Neues Passwort</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.nextcloudUrlHint" datatype="html">
+        <source>Below /remote.php/dav/ of the Nextcloud, like https://cloud.example.com/remote.php/dav/files/ada/</source>
+        <target state="translated">Unterhalb von /remote.php/dav/ der Nextcloud, etwa https://cloud.example.com/remote.php/dav/files/ada/</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.noConnections" datatype="html">
+        <source>There are no connections yet.</source>
+        <target state="translated">Es gibt noch keine Verbindungen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.password" datatype="html">
+        <source>Password</source>
+        <target state="translated">Passwort</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.passwordChanged" datatype="html">
+        <source>The password of <x id="name" equiv-text="name"/> was changed.</source>
+        <target state="translated">Das Passwort von <x id="name" equiv-text="name"/> wurde geändert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.passwordHint" datatype="html">
+        <source>Like an app password of Nextcloud. It is stored and never shown again.</source>
+        <target state="translated">Etwa ein App-Passwort von Nextcloud. Es wird gespeichert und nie wieder angezeigt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.requestFailed" datatype="html">
+        <source>The request couldn&apos;t be sent. Please try again.</source>
+        <target state="translated">Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.save" datatype="html">
+        <source>Save</source>
+        <target state="translated">Speichern</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.saved" datatype="html">
+        <source>The connection <x id="name" equiv-text="name"/> was saved.</source>
+        <target state="translated">Die Verbindung <x id="name" equiv-text="name"/> wurde gespeichert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.testing" datatype="html">
+        <source>Testing the connection…</source>
+        <target state="translated">Die Verbindung wird getestet …</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.url" datatype="html">
+        <source>URL of the folder</source>
+        <target state="translated">URL des Ordners</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.urlHint" datatype="html">
+        <source>Every path is relative to it, like https://cloud.example.com/remote.php/dav/</source>
+        <target state="translated">Jeder Pfad ist relativ dazu, etwa https://cloud.example.com/remote.php/dav/</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.connections.username" datatype="html">
+        <source>Username</source>
+        <target state="translated">Benutzername</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.shareLink.cancel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.shareLink.copied" datatype="html">
+        <source>The link was copied.</source>
+        <target state="translated">Der Link wurde kopiert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.shareLink.copy" datatype="html">
+        <source>Copy the link</source>
+        <target state="translated">Link kopieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.shareLink.copyFailed" datatype="html">
+        <source>The link couldn&apos;t be copied. Select it and copy it yourself.</source>
+        <target state="translated">Der Link konnte nicht kopiert werden. Markieren und kopieren Sie ihn selbst.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.shareLink.expiresOn" datatype="html">
+        <source>Expires at the end of <x id="day" equiv-text="day"/></source>
+        <target state="translated">Läuft am Ende des <x id="day" equiv-text="day"/> ab</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.shareLink.link" datatype="html">
+        <source>Link</source>
+        <target state="translated">Link</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.shareLink.requestFailed" datatype="html">
+        <source>The request couldn&apos;t be sent. Please try again.</source>
+        <target state="translated">Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.shareLink.revoke" datatype="html">
+        <source>Revoke the link</source>
+        <target state="translated">Link widerrufen</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.shareLink.revokeQuestion" datatype="html">
+        <source>Revoke the link?</source>
+        <target state="translated">Den Link widerrufen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.shareLink.revokeWarning" datatype="html">
+        <source>The link opens nothing from then on, for everyone who has it. Sharing again creates a new link.</source>
+        <target state="translated">Der Link öffnet danach nichts mehr, für alle, die ihn haben. Erneutes Freigeben erstellt einen neuen Link.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.shareLink.revoked" datatype="html">
+        <source>The link was revoked.</source>
+        <target state="translated">Der Link wurde widerrufen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.shareLink.share" datatype="html">
+        <source>Share by link</source>
+        <target state="translated">Per Link freigeben</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.shareLink.shared" datatype="html">
+        <source>Shared by the link below.</source>
+        <target state="translated">Freigegeben über den Link unten.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.shareLink.sharing" datatype="html">
+        <source>Creating the link…</source>
+        <target state="translated">Der Link wird erstellt …</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

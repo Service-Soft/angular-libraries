@@ -1,5 +1,8 @@
 import { inject, InjectionToken, Provider } from '@angular/core';
-import { faCheck, faExclamation, faInfo, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
+import { faExclamation } from '@fortawesome/free-solid-svg-icons/faExclamation';
+import { faInfo } from '@fortawesome/free-solid-svg-icons/faInfo';
+import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark';
 
 import { ResultConfigChanges } from './result-config-changes.model';
 import { ResultConfig } from './result-config.model';

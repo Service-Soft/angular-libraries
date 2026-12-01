@@ -1,5 +1,6 @@
 import { signal, WritableSignal } from '@angular/core';
-import { faShieldHalved, faTooth } from '@fortawesome/free-solid-svg-icons';
+import { faShieldHalved } from '@fortawesome/free-solid-svg-icons/faShieldHalved';
+import { faTooth } from '@fortawesome/free-solid-svg-icons/faTooth';
 import { FilterTilesComponent } from '@service-soft/ui/filter-tiles';
 import { Meta, moduleMetadata, StoryObj } from '@storybook/angular';
 

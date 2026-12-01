@@ -11,7 +11,7 @@ import { ObjectPropertyMetadataInput } from './object-property-metadata.model';
 import { OneToManyPropertyMetadataInput } from './one-to-many-property-metadata.model';
 import { PropertyMetadata } from './property-metadata.type';
 import { PropertyRegistryUtilities } from './property-registry.utilities';
-import { StringPropertyMetadataInput } from './string-property-metadata.model';
+import { StringPropertyMetadata, StringPropertyMetadataInput } from './string-property-metadata.model';
 import { ToOnePropertyMetadataInput } from './to-one-property-metadata.model';
 
 /**
@@ -31,9 +31,10 @@ export abstract class Property {
      * Describes a string property.
      * @param data - The label, and every other value that differs from its default.
      * @returns The decorator.
+     * @throws {Error} When it shows segmented or as cards without an enum.
      */
     static string<T extends object>(data: StringPropertyMetadataInput<T>): EntityPropertyDecorator<T> {
-        return this.resolveDecorator<T>({
+        const metadata: StringPropertyMetadata<T> = {
             ...this.resolveBase(data),
             type: 'string',
             displayStyle: 'line',
@@ -42,21 +43,25 @@ export abstract class Property {
             maxLength: undefined,
             regex: undefined,
             enum: undefined,
+            enumLabels: {},
             options: undefined,
             restrictToOptions: false,
             password: false,
             confirmation: true,
             confirmationDisplayName: undefined,
             passwordStrength: true,
+            autocomplete: undefined,
             ...data
-        });
+        };
+        this.validateChoices(metadata);
+        return this.resolveDecorator<T>(metadata);
     }
 
     /**
      * Describes a number property. A slider without a default starts at its min.
      * @param data - The label, and every other value that differs from its default.
      * @returns The decorator.
-     * @throws {Error} When it is a slider without a min and a max.
+     * @throws {Error} When it is a slider without a min and a max, or shows segmented or as cards without an enum.
      */
     static number<T extends object>(data: NumberPropertyMetadataInput<T>): EntityPropertyDecorator<T> {
         const metadata: NumberPropertyMetadata<T> = {
@@ -67,8 +72,10 @@ export abstract class Property {
             min: undefined,
             max: undefined,
             enum: undefined,
+            enumLabels: {},
             ...data
         };
+        this.validateChoices(metadata);
         if (metadata.displayStyle !== 'slider') {
             return this.resolveDecorator<T>(metadata);
         }
@@ -246,6 +253,7 @@ export abstract class Property {
             case 'string': {
                 return {
                     enum: undefined,
+                    enumLabels: {},
                     options: undefined,
                     restrictToOptions: false,
                     minLength: undefined,
@@ -255,7 +263,7 @@ export abstract class Property {
                 };
             }
             case 'number': {
-                return { enum: undefined, format: 'number', min: undefined, max: undefined, ...items };
+                return { enum: undefined, enumLabels: {}, format: 'number', min: undefined, max: undefined, ...items };
             }
             case 'date':
             case 'dateRange': {
@@ -264,6 +272,13 @@ export abstract class Property {
             case 'object': {
                 return { columns: undefined, ...items };
             }
+        }
+    }
+
+    // segments and cards show the members of an enum, without one they would have nothing to choose from.
+    private static validateChoices<T>(metadata: StringPropertyMetadata<T> | NumberPropertyMetadata<T>): void {
+        if ((metadata.displayStyle === 'segmented' || metadata.displayStyle === 'cards') && metadata.enum == undefined) {
+            throw new Error(`The ${metadata.displayStyle} field "${metadata.displayName}" needs an enum.`);
         }
     }
 

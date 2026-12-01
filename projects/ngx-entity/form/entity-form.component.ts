@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, input, InputSignal, linkedSignal, model, ModelSignal, signal, Signal, WritableSignal } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, input, InputSignal, linkedSignal, model, ModelSignal, output, OutputEmitterRef, signal, Signal, WritableSignal } from '@angular/core';
 import { EntityClass, EntityProperty, EntityUtilities } from '@service-soft/ngx-entity/entity';
 import { ENTITY_FORM_COMPONENT } from '@service-soft/ngx-entity/field-base';
 import { TabComponent, TabsComponent } from '@service-soft/ui/tabs';
@@ -17,7 +17,8 @@ import { EntityFormUtilities } from './entity-form.utilities';
  * positions of the properties. Bind the values two-way with [(value)], and put it inside a ui-form with the button that
  * saves, which only submits while every field is valid. Give it the problems the server answered, which show at their
  * fields until the user changes them. An invalid field on a tab that isn't shown opens its tab when the form is
- * submitted.
+ * submitted. A field may replace the whole entity, like with the one the server answered after undoing a change set,
+ * which (replaced) emits.
  */
 @Component({
     selector: 'ngx-entity-form',
@@ -55,6 +56,13 @@ export class EntityFormComponent<T extends object> {
      * The values. The user changes them, bind them with [(value)].
      */
     readonly value: ModelSignal<Partial<T>> = model.required<Partial<T>>();
+
+    /**
+     * Emits the entity a field replaced the values with, like the one the server answered after undoing a change set,
+     * which the form shows from then on. It is what the server has now: compare the values with it, not with the entity
+     * the form started with, to know what the user changed.
+     */
+    readonly replaced: OutputEmitterRef<Partial<T>> = output<Partial<T>>();
 
     /**
      * The tabs of the form, with their rows and fields.
@@ -107,6 +115,19 @@ export class EntityFormComponent<T extends object> {
         const values: Partial<T> = EntityUtilities.resolveWithValueAtPath(this.value(), change.key, change.value);
         this.value.set(EntityUtilities.resolveWithoutEmptyObjects(this.entity(), values));
         this.openProblems.update(problems => problems.filter(problem => problem.key !== change.key));
+    }
+
+    /**
+     * Takes the entity a field replaced the values with, and emits it.
+     * @param entity - The entity, as json like the server answers it.
+     */
+    protected replace(entity: Partial<T>): void {
+        // the json of a server, like the service makes an entity of it: with dates, without passwords.
+        const values: Partial<T> = EntityUtilities.resolveFromJson<Partial<T>>(this.entity(), entity);
+        this.value.set(values);
+        // the problems were the ones of values that are gone now.
+        this.openProblems.set([]);
+        this.replaced.emit(values);
     }
 
     // the browser can't focus an invalid field on a hidden tab, so ui-form's focus doesn't reach it: the first one of a

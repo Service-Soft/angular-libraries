@@ -40,7 +40,7 @@ export class TwoFactorEnrollmentDetailsComponent {
     protected readonly labels: TwoFactorLabels = inject(TWO_FACTOR_CONFIG).labels;
 
     /**
-     * What zibri answered when the enrollment started.
+     * What the api answered when the enrollment started.
      */
     readonly registration: InputSignal<OtpRegistration | RecoveryCodeRegistration | undefined> = input.required<
         OtpRegistration | RecoveryCodeRegistration | undefined

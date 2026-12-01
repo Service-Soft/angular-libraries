@@ -35,9 +35,11 @@ A table shows the entities a page at a time from the server, with the columns, o
 Angular 22 with `@angular/localize`, which [translates the texts](#translating), and Tailwind CSS 4. The models shared with zibri, like `PaginationResult`, `FilterConfig` and `ValidationProblem`, come from [zibri-contract](https://www.npmjs.com/package/zibri-contract).
 
 ```sh
-npm install @service-soft/ngx-entity @service-soft/ui @service-soft/ngx-error-handling zibri-contract
+npm install @service-soft/ngx-entity @service-soft/ui @service-soft/ngx-error-handling zibri-contract @angular/aria
 ng add @angular/localize
 ```
+
+`@angular/aria` is the select, the autocomplete and the chips of `@service-soft/ui`. Every kind of field is its own chunk, which a page only loads once it shows a property of that kind, but the build resolves all of them, so it needs `@angular/aria` even when your entities have none of those fields.
 
 The decorators need `"experimentalDecorators": true` in your `tsconfig.json`, like zibri. To [work offline](#working-offline), install `@service-soft/ngx-pwa` as well.
 
@@ -87,16 +89,35 @@ The entities themselves don't have to be instances of the class: the class only 
 | `omitForCreate` | `boolean` | `false` — whether the form that creates an entity leaves the field out, like an id the server sets |
 | `omitForUpdate` | `boolean` | `false` — whether the form that edits an entity leaves the field out |
 | `defaultWidths` | `[lg, md, sm]`, each `1` to `12` | `[6, 6, 12]` — the columns the field takes on large, medium and small screens |
-| `position` | `{ tab?, tabName?, row?, order? }` | none — see [the form](#the-form-of-an-entity) |
+| `position` | `{ tab?, tabName?, row?, order? }`, `tab` a number or `'last'` | none — see [the form](#the-form-of-an-entity) |
 | `default` | a value, or a function that creates it | none — the value a new entity starts with |
 
 ## Strings
-`@Property.string` takes `minLength`, `maxLength`, `regex` (a `RegExp` or its source, matching the whole value), `format` (`'uuid'`, `'email'` or `'phone'`, which sets the type of the input), `password` and `enum`, which makes the field a select of the values of the enum. `displayStyle: 'textarea'` gives a field of several lines instead of one. `displayStyle: 'autocomplete'` with `options`, a list of strings or a function of the entity that returns one, suggests the options that contain the text; any text is the value, with the rules of the string, unless `restrictToOptions: true` makes only an option one.
+`@Property.string` takes `minLength`, `maxLength`, `regex` (a `RegExp` or its source, matching the whole value), `format` (`'uuid'`, `'email'` or `'phone'`, which sets the type of the input), `password` and `enum`, which makes the field a select of the values of the enum. `displayStyle: 'textarea'` gives a field of several lines instead of one. `displayStyle: 'autocomplete'` with `options`, a list of strings or a function of the entity that returns one, suggests the options that contain the text; any text is the value, with the rules of the string, unless `restrictToOptions: true` makes only an option one. `autocomplete` tells the browser what a field of one line holds, so it fills it in, like `'name'`, `'email'` or `'tel'` of a contact form.
+
+A member of an `enum` shows its value, unless `enumLabels` gives it a label, by its value. With `displayStyle: 'segmented'` the members are one row of segments instead of a select, for two to five short ones, and with `displayStyle: 'cards'` they are cards; both are the `ui-input-cards` of `@service-soft/ui/input-cards` with that `appearance`, and need an `enum`:
+
+```ts
+@Property.string({
+    displayName: $localize`What is it about?`,
+    enum: ContactTopic,
+    enumLabels: {
+        [ContactTopic.SOFTWARE]: $localize`Software`,
+        [ContactTopic.TAKEOVER]: $localize`Takeover`,
+        [ContactTopic.WEBSITE]: $localize`Website`,
+        [ContactTopic.OTHER]: $localize`Something else`
+    },
+    displayStyle: 'segmented'
+})
+topic!: ContactTopic;
+```
+
+The labels show wherever the members do: in the select, the segments or cards, the chips of an array, and the cells and filters of a table.
 
 `password: true`, like zibri's password strings, makes it the field of a new password: hidden, with how hard it is to guess (`passwordStrength: false` turns that off) and a second input that has to repeat it (`confirmation: false` turns that off, `confirmationDisplayName` names it). Only the password is sent. The service leaves it out of what the server answers, which would be its hash, so the form of an existing entity starts empty, isn't required there, and keeps the stored password while it stays empty. The texts are `provideEntityPasswordFieldConfig({ confirmationLabel, mismatchMessage })` of `@service-soft/ngx-entity/field-password`; the ones of the strength are `passwordStrengthLabels` of `provideInputConfig`.
 
 ## Numbers
-`@Property.number` takes `min`, `max`, `format` (`'number'`, or `'integer'` for whole numbers) and `enum`, which makes the field a select that shows the names of the members. `displayStyle: 'slider'` shows a slider between `min` and `max`, which it needs both of; without a `default` it starts at `min`, since it always shows a value.
+`@Property.number` takes `min`, `max`, `format` (`'number'`, or `'integer'` for whole numbers) and `enum`, which makes the field a select that shows the names of the members, or the labels `enumLabels` gives them by their values, like `{ [Priority.HIGH]: 'High' }`. `displayStyle: 'segmented'` or `'cards'` shows them as segments or cards, like [a string](#strings). `displayStyle: 'slider'` shows a slider between `min` and `max`, which it needs both of; without a `default` it starts at `min`, since it always shows a value.
 
 ## Booleans
 `@Property.boolean` is `false` by default, as an unchecked checkbox is. `required` only says that the property is sent, which it always is; `mustBeChecked`, a boolean or a function of the entity, makes the user check it, like accepting the terms. `displayStyle` is `'checkbox'` or `'switch'`, by default what the inputs of ui use.
@@ -113,7 +134,7 @@ The entities themselves don't have to be instances of the class: the class only 
 
 ## Arrays
 `@Property.array({ displayName: 'Tags', items: { type: 'string' } })`, like zibri's, shows by what its items are:
-- `type: 'string'` or `'number'`: chips. Typed in and taken with Enter, with the rules of the items (`minLength`, `maxLength`, `regex`; `min`, `max`, `format`), whose error shows at the input while a typed text breaks them. `options` are strings the input suggests, which `restrictToOptions: true` makes the only ones; an `enum` makes its members the only ones.
+- `type: 'string'` or `'number'`: chips. Typed in and taken with Enter, with the rules of the items (`minLength`, `maxLength`, `regex`; `min`, `max`, `format`), whose error shows at the input while a typed text breaks them. `options` are strings the input suggests, which `restrictToOptions: true` makes the only ones; an `enum` makes its members the only ones, named by `enumLabels` like [a string](#strings).
 - `type: 'date'` or `'dateRange'`: a table, each item with a button that removes it, and below it the inputs and the button that add one, between `after` and `before`; `displayStyle: 'datetime'` asks for times as well. A `DateRange` is `{ start, end }`, which on the server is an object with these two dates.
 - `type: 'object'` with `cls: () => Position`: a table of the objects, each with buttons that edit and remove it, and a button that adds one. Adding and editing happen in a dialog with the fields of the class, which starts with its defaults. `columns` names the properties the table shows, else it shows every one the form displays.
 
@@ -208,7 +229,7 @@ It gets the values of a new entity too, so any of them may still be missing. Rea
 <ngx-entity-table label="Tasks" [service]="taskService" [columns]="['title', 'status', 'hours', 'dueAt']" opens (opened)="edit($event)" />
 ```
 
-The header of a column is the `displayName` of its property, and its text the value formatted by its type: a number and a date in the locale of the app, a boolean as yes or no, an enum by its member, a relation by the label of the other entity, when the read included it (zibri's `defaultRelations`). Give a column as `{ key, label, value, cell }` to change any of them, like a cell with a template of its own. A column can be ordered by when the order config of the service names it, or, when the service has none, unless it is a relation, like zibri's default. Its filter comes from the filter config: a text input for `iLike`, `fuzzy` and `equals` of a string, a select for `oneOf` and `equals` of an enum and for a boolean. A `range` has no input in the table.
+The header of a column is the `displayName` of its property, and its text the value formatted by its type: a number and a date in the locale of the app, a boolean as yes or no, an enum by the label of its member, a relation by the label of the other entity, when the read included it (zibri's `defaultRelations`). Give a column as `{ key, label, value, cell }` to change any of them, like a cell with a template of its own. A column can be ordered by when the order config of the service names it, or, when the service has none, unless it is a relation, like zibri's default. Its filter comes from the filter config: a text input for `iLike`, `fuzzy` and `equals` of a string, a select for `oneOf` and `equals` of an enum and for a boolean. A `range` has no input in the table.
 
 | Input | Values | Default |
 |---|---|---|
@@ -274,7 +295,9 @@ protected async save(): Promise<void> {
 | `mode` | `'create'` or `'update'` | `'create'` — which of `omitForCreate` and `omitForUpdate` applies |
 | `problems` | `ValidationProblem[]` | `[]` — the problems of zibri's error response, shown at the field of their `key` |
 
-`ngx-entity-editor` of `@service-soft/ngx-entity/editor` does all of this for you: a heading, the form, and the buttons that save and cancel. It saves with the service, shows the problems zibri answered at their fields, and emits `(saved)` with the entity the server saved and `(cancelled)`. `hasUnsavedChanges()` says whether to ask before you leave it. The dialogs and pages are built on it; use it for a page of your own:
+A field can replace the whole entity, like the history of [@service-soft/ngx-change-sets](https://www.npmjs.com/package/@service-soft/ngx-change-sets) with the entity the server answered after undoing a change set. The form then shows its values in every field, drops the problems, and emits it with `(replaced)`: it is what the server has now, so compare the values with it from then on, like `(replaced)="original = $event"`, and the next `update` sends only what the user changed after it.
+
+`ngx-entity-editor` of `@service-soft/ngx-entity/editor` does all of this for you: a heading, the form, and the buttons that save and cancel. It saves with the service, shows the problems zibri answered at their fields, and emits `(saved)` with the entity the server saved and `(cancelled)`. `hasUnsavedChanges()` says whether to ask before you leave it. An entity a field replaced the values with is what it compares and saves against from then on, so it is no unsaved change. The dialogs and pages are built on it; use it for a page of your own:
 
 ```html
 <ngx-entity-editor [service]="taskService" [entity]="task()" title="Edit task" (saved)="close()" (cancelled)="close()" />
@@ -282,7 +305,7 @@ protected async save(): Promise<void> {
 
 Without an `entity` it creates one, and without a `title` its heading is the `createTitle` or `editTitle` of `provideEntityFormConfig`. The heading is an `h2`, for a dialog or below the heading of a page; `[headingLevel]="1"` makes it the heading of the page, like the pages of ngx-entity do.
 
-Every row is a grid of 12 columns, in which each field takes the columns of its `defaultWidths`; on a small screen the fields stack, unless their widths say otherwise. `position` places a field: on a `tab` (from 1, the first by default), named by the `tabName` of one of its fields; in a `row` of that tab; and at an `order` inside the row. The fields without a row share one after the others, and the fields without an order come last in their row; otherwise they keep the order of the class. A form whose fields are all on one tab shows no tabs. The fields of every tab belong to the form, also of one the user never opened: when one of them is invalid, saving opens its tab and focuses it.
+Every row is a grid of 12 columns, in which each field takes the columns of its `defaultWidths`; on a small screen the fields stack, unless their widths say otherwise. `position` places a field: on a `tab` (from 1, the first by default), named by the `tabName` of one of its fields; in a `row` of that tab; and at an `order` inside the row. `tab: 'last'` is the tab after every numbered one, wherever the property is in the class, like a history: unnamed, its label is the one of the number after the highest tab of the class, `Tab 3` after tab 2. The fields without a row share one after the others, and the fields without an order come last in their row; otherwise they keep the order of the class. A form whose fields are all on one tab shows no tabs. The fields of every tab belong to the form, also of one the user never opened: when one of them is invalid, saving opens its tab and focuses it.
 
 # Pages of an entity
 A table with `edit="page"` creates an entity on the page at `new` below its route, and edits one on the page at its id. `EntityRouteUtilities.resolveRoutes` of `@service-soft/ngx-entity/routes` builds both routes; put them next to the route of the table:
@@ -311,13 +334,15 @@ The page loads the entity with the service, shows it in the editor, and goes bac
 `UnsavedChangesService.askToDiscard()` asks the same question from code, like the dialogs do on Cancel. The dialog it asks in is loaded when it is first asked.
 
 # Fields of your own
-Each kind of field is a component of its own: `string`, `password`, `textarea`, `autocomplete`, `select`, `number`, `slider`, `boolean`, `date`, `dateRange`, `chips`, `dateArray` and `objectArray`, which a form loads the first time it shows a property of that kind. Replace a kind with your own with `provideEntityFields` of `@service-soft/ngx-entity/field`, as an `import()`, so only the pages that show it load it:
+Each kind of field is a component of its own: `string`, `password`, `textarea`, `autocomplete`, `select`, `cards` (the segments or cards of an enum, from `@service-soft/ngx-entity/field-cards`), `number`, `slider`, `boolean`, `date`, `dateRange`, `chips`, `dateArray` and `objectArray`, which a form loads the first time it shows a property of that kind. Replace a kind with your own with `provideEntityFields` of `@service-soft/ngx-entity/field`, as an `import()`, so only the pages that show it load it:
 
 ```ts
 provideEntityFields({ date: async () => (await import('./calendar-field.component')).CalendarFieldComponent })
 ```
 
 Your component extends `BaseEntityFieldDirective` of `@service-soft/ngx-entity/field-base`. It gets the `property`, the values of the whole `entity`, `required`, `readonly` and the `problem` of the server, and binds the `value` two-way. `ngx-entity-field` shows a single field the same way, outside of a form.
+
+The `entity` is bound two-way as well, for a component with an `entityChange`, like one extending `BaseEntityFieldDirective`; one that declares the inputs itself gets it as an input. A field that gets the whole entity from the server, like after undoing a change set, sets it with `this.entity.set(entity)`, as the json the server answered. The form makes its dates like the service does, shows it in every field, and [takes it as saved](#the-form-of-an-entity). Only a field of the entity itself replaces it: a field of an object in it gets the object as its `entity`.
 
 A single property gets a field of its own with `@Property.custom`, loaded the first time a form shows it:
 
@@ -326,7 +351,7 @@ A single property gets a field of its own with `@Property.custom`, loaded the fi
 color!: string;
 ```
 
-`data` is whatever else the component needs, which it reads from `property().metadata.data`. The value is sent like any other; a table shows it when it is a text, else a column gives its `value`.
+`data` is whatever else the component needs, which it reads from `property().metadata.data`. The value is sent like any other: `update` sends it when it changed, `create` when the values have it. So a value the component never changes, like change sets, is never sent. A table shows it when it is a text, else a column gives its `value`.
 
 # Configuration
 | Provider | Changes |
@@ -344,6 +369,8 @@ The texts of the fields themselves, like the error messages, come from `provideI
 
 ## Translating
 The default texts are `$localize` with an id of their own, like `@@ngx-entity.table.deleteLabel`, so `ng extract-i18n` puts them into the messages of your app, and you translate them like its own texts. The library needs `@angular/localize` for that, `ng add @angular/localize`, also in an app of one language. A build with `localize` fills the texts in, so no part of `@angular/localize` reaches the browser. The defaults are made once a config is injected, so translations an app loads at runtime with `loadTranslations` apply as well. A text of `provideXConfig` replaces the default in every language. So translate a default in your messages, and change it in the config only to say something else: a default the config replaces stays in your messages, though nothing shows it.
+
+German ships with the library: `locale/messages.de.xlf` of the package is an XLIFF 1.2 file with a German target for each of its texts, and its `package.json` names it in `"translations": { "de": "./locale/messages.de.xlf" }`. A merge of the translations of an app's dependencies reads that field and fills these targets into the German messages of the app, so German needs no translation of your own. Only the texts your app uses end up there, since its `ng extract-i18n` decides which units its messages have. Other languages you translate in your messages, like the texts of your entities.
 
 # Moving from ngx-material-entity
 It is not finished: many-to-many relations and files (which wait for the next major version of zibri) are still to come. What changed so far:

@@ -1,0 +1,11 @@
+<dl class="grid gap-x-6 gap-y-2 text-body sm:grid-cols-[auto_1fr]">
+    @for (value of values(); track value.label) {
+        <dt class="text-on-surface-variant">{{ value.label }}</dt>
+        <dd class="wrap-break-word">
+            {{ value.value }}
+            @if (value.inherited) {
+                <span class="text-on-surface-variant">({{ labels.inherit }})</span>
+            }
+        </dd>
+    }
+</dl>

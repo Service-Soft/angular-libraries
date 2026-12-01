@@ -11,9 +11,9 @@ import { TwoFactorMethodAction, TwoFactorMethodRow } from './two-factor-method-r
 
 /**
  * The two factor methods of the logged in user, for the page of their account: which ones are on, setting one up and
- * turning one off. To change them, zibri asks for the second factor or a recent login, which the interceptor asks the
- * user for with the secondFactorPrompt. Its heading is a h2, below the heading of that page. The methods it offers come
- * from provideSecondFactorConfig, its texts from provideTwoFactorConfig.
+ * turning one off. To change them, the api asks for the second factor or a recent login, which the interceptor asks
+ * the user for with the secondFactorPrompt. Its heading is a h2, below the heading of that page. The methods it offers
+ * come from provideSecondFactorConfig, its texts from provideTwoFactorConfig.
  */
 @Component({
     selector: 'ngx-two-factor-settings',
@@ -46,7 +46,7 @@ export class TwoFactorSettingsComponent {
     protected readonly labels: TwoFactorLabels = inject(TWO_FACTOR_CONFIG).labels;
 
     /**
-     * What zibri answered the last refused request with, empty while nothing was refused.
+     * What the api answered the last refused request with, empty while nothing was refused.
      */
     protected readonly errorParagraphs: WritableSignal<string[]> = signal([]);
 
@@ -56,7 +56,7 @@ export class TwoFactorSettingsComponent {
     protected readonly status: WritableSignal<string> = signal('');
 
     /**
-     * The methods, once zibri said which ones the user enrolled.
+     * The methods, once the api said which ones the user enrolled.
      */
     protected readonly rows: Signal<TwoFactorMethodRow[]> = computed(() => {
         const enrolledMethods: string[] | undefined = this.enrolledMethods();

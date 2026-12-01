@@ -1,0 +1,114 @@
+<!-- A secret is write only: the api never answers it, so its inputs start empty, and in the form changing a transport,
+left empty keeps the one it has -->
+@switch (fields()) {
+    @case ('s3') {
+        <ui-input-string
+            class="sm:col-span-2"
+            name="endpoint"
+            type="url"
+            autocomplete="off"
+            [label]="labels.endpoint"
+            [hint]="labels.endpointHint"
+            [(value)]="endpoint"
+        />
+        <ui-input-string name="bucket" autocomplete="off" [label]="labels.bucket" [(value)]="bucket" />
+        <ui-input-string name="region" autocomplete="off" [label]="labels.region" [hint]="labels.regionHint" [(value)]="region" />
+        <ui-input-string name="prefix" autocomplete="off" [required]="false" [label]="labels.prefix" [hint]="labels.prefixHint" [(value)]="prefix" />
+        <ui-input-select name="addressingStyle" [label]="labels.addressingStyle" [options]="addressingStyleOptions" [(value)]="addressingStyle" />
+        <ui-input-string name="accessKeyId" autocomplete="off" [label]="labels.accessKeyId" [(value)]="accessKeyId" />
+        <ui-input-string
+            name="secretAccessKey"
+            type="password"
+            autocomplete="new-password"
+            [required]="!isEditing()"
+            [label]="isEditing() ? labels.newSecretAccessKey : labels.secretAccessKey"
+            [hint]="isEditing() ? labels.keepSecretHint : labels.secretHint"
+            [(value)]="secretAccessKey"
+        />
+    }
+    @case ('sftp') {
+        <ui-input-string name="host" autocomplete="off" [label]="labels.host" [(value)]="host" />
+        <ui-input-number name="port" [required]="false" [min]="1" [max]="65535" [label]="labels.port" [hint]="labels.portHint" [(value)]="port" />
+        <ui-input-string name="username" autocomplete="off" [label]="labels.username" [(value)]="username" />
+        <ui-input-string name="path" autocomplete="off" [label]="labels.path" [(value)]="path" />
+        <ui-input-string
+            class="sm:col-span-2"
+            name="hostKeyFingerprint"
+            autocomplete="off"
+            [label]="labels.hostKeyFingerprint"
+            [hint]="labels.hostKeyFingerprintHint"
+            [(value)]="hostKeyFingerprint"
+        />
+        <ui-input-select
+            class="sm:col-span-2"
+            name="login"
+            [label]="labels.login"
+            [hint]="isEditing() ? labels.keepSecretHint : labels.secretHint"
+            [options]="loginOptions()"
+            [(value)]="login"
+        />
+        @if (login() === 'password') {
+            <ui-input-string
+                class="sm:col-span-2"
+                name="password"
+                type="password"
+                autocomplete="new-password"
+                [label]="labels.password"
+                [(value)]="password"
+            />
+        } @else if (login() === 'privateKey') {
+            <ui-input-textarea class="sm:col-span-2" name="privateKey" [label]="labels.privateKey" [hint]="labels.privateKeyHint" [(value)]="privateKey" />
+            <ui-input-string
+                class="sm:col-span-2"
+                name="passphrase"
+                type="password"
+                autocomplete="new-password"
+                [required]="false"
+                [label]="labels.passphrase"
+                [hint]="labels.passphraseHint"
+                [(value)]="passphrase"
+            />
+        }
+    }
+    @case ('folder') {
+        <!-- the folder of a WebDAV server or a Nextcloud, and the connection it is reached through -->
+        <ui-input-select
+            class="sm:col-span-2"
+            name="connectionId"
+            [label]="labels.connection"
+            [hint]="connectionHint()"
+            [placeholder]="labels.chooseConnection"
+            [options]="connectionOptions()"
+            [(value)]="connectionId"
+        />
+        <ui-input-string
+            class="sm:col-span-2"
+            name="folder"
+            autocomplete="off"
+            [required]="kind() === kinds.NEXTCLOUD"
+            [label]="labels.folder"
+            [hint]="kind() === kinds.NEXTCLOUD ? labels.nextcloudFolderHint : labels.folderHint"
+            [(value)]="folder"
+        />
+        @if (kind() === kinds.NEXTCLOUD) {
+            <ui-input-chips
+                class="sm:col-span-2"
+                name="sharedWithUsers"
+                [required]="false"
+                [label]="labels.sharedWithUsers"
+                [hint]="labels.sharedWithHint"
+                [customValue]="toId"
+                [(value)]="sharedWithUsers"
+            />
+            <ui-input-chips
+                class="sm:col-span-2"
+                name="sharedWithGroups"
+                [required]="false"
+                [label]="labels.sharedWithGroups"
+                [hint]="labels.sharedWithHint"
+                [customValue]="toId"
+                [(value)]="sharedWithGroups"
+            />
+        }
+    }
+}

@@ -1,0 +1,64 @@
+<div class="grid min-h-24 gap-6" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+    <ui-heading class="font-heading text-headline" [level]="headingLevel">{{ labels.projects }}</ui-heading>
+    <div class="flex flex-wrap items-end gap-x-6 gap-y-2">
+        <ui-input-string class="min-w-64" name="search" type="search" [label]="labels.search" [required]="false" [(value)]="search" />
+        <ui-input-boolean name="includeArchived" [label]="labels.includeArchived" [(value)]="includeArchived" />
+    </div>
+    <ngx-projects-alerts [loadingFailed]="loadingFailed()" [error]="error()" />
+    @if (tree().length) {
+        <nav [attr.aria-label]="labels.projects">
+            <ng-container [ngTemplateOutlet]="nodes" [ngTemplateOutletContext]="{ $implicit: tree(), nested: false }" />
+        </nav>
+    } @else if (empty()) {
+        <ui-empty-state [title]="labels.noProjects" [headingLevel]="sectionLevel" />
+    } @else if (!isLoading() && !loadingFailed()) {
+        <ui-empty-state variant="no-results" [title]="labels.noMatches" [headingLevel]="sectionLevel" />
+    }
+
+    @if (canWrite()) {
+        <section class="grid gap-3">
+            <ui-heading class="font-heading text-title" [level]="sectionLevel">{{ labels.create }}</ui-heading>
+            <ui-form class="grid max-w-2xl gap-x-4 gap-y-2 sm:grid-cols-2" (submit)="create()">
+                <ui-input-string name="name" [inputId]="nameInputId" [label]="labels.name" [maxLength]="nameMaxLength" [(value)]="name" />
+                <ui-input-select
+                    name="parentId"
+                    [label]="labels.parent"
+                    [placeholder]="labels.noParent"
+                    [required]="false"
+                    [options]="parentOptions()"
+                    [(value)]="parentId"
+                />
+                <button ui-button type="submit" class="justify-self-start">{{ labels.create }}</button>
+            </ui-form>
+        </section>
+    }
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <p class="sr-only" role="status">{{ announcement() }}</p>
+</div>
+
+<!-- a list in a list for the projects below one, which screen readers read as a level deeper -->
+<ng-template #nodes let-items let-nested="nested">
+    <ul class="grid gap-1" [class.ms-6]="nested" [class.border-s]="nested" [class.border-outline-variant]="nested" [class.ps-3]="nested">
+        @for (node of items; track node.project.id) {
+            <li class="grid gap-1">
+                <div class="flex flex-wrap items-center gap-2">
+                    <a ui-link class="text-body wrap-break-word" [routerLink]="node.link">{{ node.project.name }}</a>
+                    @if (node.archived) {
+                        <ui-badge size="sm" variant="tinted">{{ commonLabels.archived }}</ui-badge>
+                    }
+                    <ngx-project-menu
+                        [node]="node"
+                        [canWrite]="canWrite()"
+                        [canManage]="canManage()"
+                        (addBelow)="addBelow($event)"
+                        (archive)="archive($event)"
+                        (unarchive)="unarchive($event)"
+                    />
+                </div>
+                @if (node.children.length) {
+                    <ng-container [ngTemplateOutlet]="nodes" [ngTemplateOutletContext]="{ $implicit: node.children, nested: true }" />
+                }
+            </li>
+        }
+    </ul>
+</ng-template>

@@ -7,7 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { AuthData, authInterceptor, AuthService, provideAuth } from '@service-soft/ngx-auth/auth';
 import { FormTestingUtilities } from 'testing/form';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { CurrentUserProfile, InvitationTokenValidity } from 'zibri-contract';
+import { AcceptInvitationInput, CurrentUserProfile, InvitationTokenValidity, JwtAuthData, SecondFactorRequiredErrorBody } from 'zibri-contract';
 
 import { AcceptInvitationComponent } from './accept-invitation.component';
 
@@ -21,9 +21,34 @@ class AppAuthService extends AuthService {}
 class PageComponent {}
 
 // a link of an invitation that works, to tenant-b.
-const VALID: InvitationTokenValidity = { isValid: true, renewed: false, email: 'ada@example.com', tenantId: 'tenant-b', requiresLogin: true, declinable: true };
+const VALID: InvitationTokenValidity = {
+    isValid: true,
+    renewed: false,
+    email: 'ada@example.com',
+    tenantId: 'tenant-b',
+    requiresLogin: true,
+    declinable: true,
+    withoutPassword: false
+};
 
-const ADA: CurrentUserProfile = { id: 'user-1', email: 'Ada@example.com', memberships: [{ tenantId: 'tenant-a', permissions: [] }], platformPermissions: [] };
+// an invitation that creates its account without a password, which accepting logs in.
+const WITHOUT_PASSWORD: InvitationTokenValidity = { ...VALID, requiresLogin: false, withoutPassword: true };
+
+const ADA: CurrentUserProfile = { id: 'user-1', email: 'Ada@example.com', kind: 'person', memberships: [{ tenantId: 'tenant-a', permissions: [] }], platformPermissions: [] };
+
+// the account an invitation without a password created.
+const NEW_MEMBER: CurrentUserProfile = { id: 'user-2', email: 'ada@example.com', kind: 'person', memberships: [{ tenantId: 'tenant-b', permissions: [] }], platformPermissions: [] };
+
+// what zibri answers a login of the new account with.
+function createJwtData(): JwtAuthData<string> {
+    const expirationDate: string = new Date(Date.now() + HOUR).toISOString();
+    return {
+        userId: 'user-2',
+        roles: ['user'],
+        accessToken: { value: 'access-2', expirationDate },
+        refreshToken: { value: 'refresh-2', expirationDate }
+    };
+}
 
 // a jwt login of another visit, which the AuthService finds in the browser.
 function storeLogin(user: CurrentUserProfile): void {
@@ -94,13 +119,66 @@ describe('AcceptInvitationComponent', () => {
         await vi.waitFor(() => expect(document.activeElement?.getAttribute('href')).toBe('/login'));
     });
 
+    test('accepts an invitation without a password with one button, which logs the new account in', async () => {
+        const [root, harness, backend] = await open(WITHOUT_PASSWORD);
+        await vi.waitFor(() => expect(root.textContent).toContain('Accepting logs you in, without a password.'));
+        expect(FormTestingUtilities.findInput(root, 'password')).toBeNull();
+
+        FormTestingUtilities.click(root, 'Accept invitation');
+        const accept: TestRequest = await expectRequest(backend, 'accept-invitation?strategy=jwt');
+        const input: AcceptInvitationInput = { token: 'invitation-1' };
+        expect(accept.request.body).toEqual(input);
+        accept.flush(createJwtData());
+        (await vi.waitFor(() => backend.expectOne(`${API}/me`))).flush(NEW_MEMBER);
+
+        await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/'));
+        const authService: AppAuthService = TestBed.inject(AppAuthService);
+        expect(authService.loggedIn()).toBe(true);
+        // the one membership of the new account
+        expect(authService.activeTenantId()).toBe('tenant-b');
+        await harness.fixture.whenStable();
+    });
+
+    test('has the new account enroll a second factor other than codes by email, when its login needs one', async () => {
+        const [root, harness, backend] = await open(WITHOUT_PASSWORD);
+        await vi.waitFor(() => expect(root.textContent).toContain('Accept invitation'));
+
+        FormTestingUtilities.click(root, 'Accept invitation');
+        const refusal: SecondFactorRequiredErrorBody = {
+            status: 401,
+            name: 'SecondFactorRequiredError',
+            message: 'A second factor is required.',
+            paragraphs: ['A second factor is required.'],
+            ticket: 'ticket-1',
+            methods: []
+        };
+        (await expectRequest(backend, 'accept-invitation?strategy=jwt')).flush(refusal, { status: 401, statusText: 'Unauthorized' });
+
+        await vi.waitFor(() => expect(FormTestingUtilities.getText(root, 'h1')).toBe('Set up a second factor'));
+        // the link of the invitation proved the mailbox already
+        expect([...root.querySelectorAll('li')].map(item => item.textContent.trim()))
+            .toEqual(['Authenticator app', 'Codes by text message', 'Passkeys']);
+        FormTestingUtilities.click(root, 'Authenticator app');
+        const enroll: TestRequest = await expectRequest(backend, 'login/2fa/registration/request?method=otp');
+        expect(enroll.request.headers.get('x-login-ticket')).toBe('ticket-1');
+        enroll.flush({ qrCodeUrl: 'otpauth://totp/Example:ada', secret: 'SECRET' });
+        await vi.waitFor(() => expect(FormTestingUtilities.findInput(root, 'code')).not.toBeNull());
+        FormTestingUtilities.type(root, 'code', '111111');
+        await harness.fixture.whenStable();
+        FormTestingUtilities.click(root, 'Turn on');
+        (await expectRequest(backend, 'login/2fa/registration/confirm?strategy=jwt&method=otp')).flush(createJwtData());
+        (await vi.waitFor(() => backend.expectOne(`${API}/me`))).flush(NEW_MEMBER);
+
+        await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/'));
+    });
+
     test('says that a link doesn\'t work, and that a new one was mailed when it was renewed', async () => {
-        const [invalid] = await open({ isValid: false, renewed: false, requiresLogin: false, declinable: false });
+        const [invalid] = await open({ isValid: false, renewed: false, requiresLogin: false, declinable: false, withoutPassword: false });
         await vi.waitFor(() => expect(invalid.textContent).toContain('This link doesn\'t work.'));
         expect(invalid.querySelector('button')).toBeNull();
 
         TestBed.resetTestingModule();
-        const [renewed] = await open({ isValid: false, renewed: true, requiresLogin: false, declinable: false });
+        const [renewed] = await open({ isValid: false, renewed: true, requiresLogin: false, declinable: false, withoutPassword: false });
         await vi.waitFor(() => expect(renewed.textContent).toContain('A new one was mailed to the invited address.'));
     });
 

@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, InputSignal, Signal } from '@angular/core';
-import { faFilter } from '@fortawesome/free-solid-svg-icons';
+import { faFilter } from '@fortawesome/free-solid-svg-icons/faFilter';
 import { ButtonColor, ButtonComponent } from '@service-soft/ui/button';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 

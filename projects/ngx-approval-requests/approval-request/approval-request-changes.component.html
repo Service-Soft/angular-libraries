@@ -1,0 +1,8 @@
+@for (row of rows(); track $index) {
+    <div class="grid gap-1">
+        <p class="text-label wrap-break-word"><code class="font-code">{{ row.entity }}</code> {{ row.id }}</p>
+        <ngx-changes [changes]="row.changes" />
+    </div>
+} @empty {
+    <p class="text-body text-on-surface-variant">{{ emptyLabel() }}</p>
+}

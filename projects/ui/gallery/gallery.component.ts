@@ -1,6 +1,8 @@
 import { NgOptimizedImage } from '@angular/common';
 import { afterRenderEffect, Component, computed, inject, input, InputSignal, Signal, signal, viewChild, WritableSignal } from '@angular/core';
-import { faChevronLeft, faChevronRight, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faChevronLeft } from '@fortawesome/free-solid-svg-icons/faChevronLeft';
+import { faChevronRight } from '@fortawesome/free-solid-svg-icons/faChevronRight';
+import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { DialogComponent } from '@service-soft/ui/dialog';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';

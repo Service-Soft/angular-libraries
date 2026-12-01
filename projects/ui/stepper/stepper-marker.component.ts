@@ -1,5 +1,5 @@
 import { Component, input, InputSignal } from '@angular/core';
-import { faCheck } from '@fortawesome/free-solid-svg-icons';
+import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 
 import { StepperStepView } from './stepper-step-view.model';

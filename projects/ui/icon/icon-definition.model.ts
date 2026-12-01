@@ -1,5 +1,5 @@
 /**
- * The data of an icon, like the icon definitions of Font Awesome, such as faClock from '@fortawesome/free-solid-svg-icons'.
+ * The data of an icon, like the icon definitions of Font Awesome, such as faClock from '@fortawesome/free-solid-svg-icons/faClock'.
  */
 export type IconDefinition = {
     /**

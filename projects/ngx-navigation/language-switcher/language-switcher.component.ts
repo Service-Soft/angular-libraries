@@ -85,7 +85,7 @@ export class LanguageSwitcherComponent {
      * The languages with the links to the current page in them.
      */
     protected readonly items: Signal<LanguageSwitcherItem[]> = computed(() => {
-        const url: string = this.navigation.url();
+        const url: string = this.resolvePageUrl(this.navigation.url());
         const currentCode: string | undefined = this.findCurrentCode();
         return this.languages().map(language => ({
             code: language.code,
@@ -107,6 +107,20 @@ export class LanguageSwitcherComponent {
         const current: LanguageSwitcherItem | undefined = this.currentItem();
         return current == undefined ? this.label() : `${this.label()}: ${current.label}`;
     });
+
+    // the url of the page without the path of a language in front of it, like '/orders' of '/de/orders'. The app sees
+    // one where the build of that language isn't served, like a dev server that serves only the build of another
+    // language, which shows its page for unknown urls there. Put in front again, every switch would add one more.
+    private resolvePageUrl(url: string): string {
+        for (const language of this.languages()) {
+            const prefix: string = `/${language.subPath ?? language.code}`;
+            if (prefix !== '/' && url.startsWith(prefix) && ['', '/', '?', '#'].includes(url.charAt(prefix.length))) {
+                const rest: string = url.slice(prefix.length);
+                return rest.startsWith('/') ? rest : `/${rest}`;
+            }
+        }
+        return url;
+    }
 
     private resolveHref(language: LanguageSwitcherLanguage, url: string): string {
         return typeof language.href === 'string'

@@ -1,5 +1,8 @@
 import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, InputSignal, model, ModelSignal, Signal } from '@angular/core';
-import { faAnglesLeft, faAnglesRight, faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
+import { faAnglesLeft } from '@fortawesome/free-solid-svg-icons/faAnglesLeft';
+import { faAnglesRight } from '@fortawesome/free-solid-svg-icons/faAnglesRight';
+import { faChevronLeft } from '@fortawesome/free-solid-svg-icons/faChevronLeft';
+import { faChevronRight } from '@fortawesome/free-solid-svg-icons/faChevronRight';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { IconComponent } from '@service-soft/ui/icon';
 

@@ -332,6 +332,33 @@
 }
 
 /*
+ * The colors of the page again inside a colored surface, for what keeps them there, like a screenshot frame, a drawing
+ * or a card on a primary hero: every token the surface swaps gets the value of the theme back, the one of the app when
+ * it overrides it. A colored surface is always light, so they are the colors of the light mode. Outside of a colored
+ * surface, it changes nothing. Above the swap of the surface, which a direct child of it gets as well.
+ */
+@utility surface-page {
+    :is(.surface-primary, .surface-secondary) & {
+        --color-surface: --theme(--color-surface inline);
+        --color-on-surface: --theme(--color-on-surface inline);
+        --color-surface-container: --theme(--color-surface-container inline);
+        --color-on-surface-variant: --theme(--color-on-surface-variant inline);
+        --color-outline: --theme(--color-outline inline);
+        --color-outline-variant: --theme(--color-outline-variant inline);
+        --color-primary: --theme(--color-primary inline);
+        --color-on-primary: --theme(--color-on-primary inline);
+        --color-primary-hover: --theme(--color-primary-hover inline);
+        --color-primary-pressed: --theme(--color-primary-pressed inline);
+        --color-primary-tint: --theme(--color-primary-tint inline);
+        --color-primary-tint-pressed: --theme(--color-primary-tint-pressed inline);
+        --color-secondary-text: --theme(--color-secondary-text inline);
+        --color-secondary-tint: --theme(--color-secondary-tint inline);
+        --color-secondary-tint-pressed: --theme(--color-secondary-tint-pressed inline);
+        color: var(--color-on-surface);
+    }
+}
+
+/*
  * light-dark() picks its value by the color-scheme of the element it is used on. The page follows the operating
  * system, .light and .dark fix the mode of an element and everything inside of it, eg. on <html> for a toggle.
  * A colored surface is always light, see surface-primary.

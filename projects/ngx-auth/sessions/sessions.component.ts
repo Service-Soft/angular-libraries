@@ -43,7 +43,7 @@ export class SessionsComponent {
     protected readonly labels: SessionsLabels = inject(SESSIONS_CONFIG).labels;
 
     /**
-     * What zibri answered the last refused request with, empty while nothing was refused.
+     * What the api answered the last refused request with, empty while nothing was refused.
      */
     protected readonly errorParagraphs: WritableSignal<string[]> = signal([]);
 

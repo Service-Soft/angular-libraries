@@ -10,8 +10,8 @@ import { RequestPasswordResetLabels } from './request-password-reset-config.mode
 import { REQUEST_PASSWORD_RESET_CONFIG } from './request-password-reset-config.provider';
 
 /**
- * The page that has zibri mail a link to reset the password, for the requestPasswordResetRoute of the login. The link
- * opens the ConfirmPasswordResetComponent. Its texts come from provideRequestPasswordResetConfig.
+ * The page that has the api mail a link to reset the password, for the requestPasswordResetRoute of the login. The
+ * link opens the ConfirmPasswordResetComponent. Its texts come from provideRequestPasswordResetConfig.
  */
 @Component({
     selector: 'ngx-request-password-reset',
@@ -43,7 +43,7 @@ export class RequestPasswordResetComponent {
     protected readonly email: WritableSignal<string> = signal('');
 
     /**
-     * What zibri answered a refused request with, empty while nothing was refused.
+     * What the api answered a refused request with, empty while nothing was refused.
      */
     protected readonly errorParagraphs: WritableSignal<string[]> = signal([]);
 
@@ -53,7 +53,7 @@ export class RequestPasswordResetComponent {
     protected readonly status: WritableSignal<string> = signal('');
 
     /**
-     * Has zibri mail the link.
+     * Has the api mail the link.
      */
     protected async send(): Promise<void> {
         if (this.sending) {

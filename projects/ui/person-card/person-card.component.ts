@@ -1,6 +1,7 @@
 import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, inject, input, InputSignal, linkedSignal, Signal, WritableSignal } from '@angular/core';
-import { faEnvelope, faPhone } from '@fortawesome/free-solid-svg-icons';
+import { faEnvelope } from '@fortawesome/free-solid-svg-icons/faEnvelope';
+import { faPhone } from '@fortawesome/free-solid-svg-icons/faPhone';
 import { AvatarComponent, AvatarSize } from '@service-soft/ui/avatar';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { CardComponent } from '@service-soft/ui/card';

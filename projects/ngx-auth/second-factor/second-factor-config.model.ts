@@ -27,7 +27,7 @@ export type SecondFactorMethodOptions = {
      */
     confirmation: 'code' | 'passkey',
     /**
-     * Whether zibri sends the code first, like by email or text message. It is sent when the user picks the method,
+     * Whether the api sends the code first, like by email or text message. It is sent when the user picks the method,
      * and the user can have a new one sent.
      */
     sendsCode: boolean,

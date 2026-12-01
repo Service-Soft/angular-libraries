@@ -1,5 +1,6 @@
 import { booleanAttribute, Component, computed, input, InputSignal, InputSignalWithTransform, model, ModelSignal, Signal } from '@angular/core';
-import { faCheck, faMinus } from '@fortawesome/free-solid-svg-icons';
+import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
+import { faMinus } from '@fortawesome/free-solid-svg-icons/faMinus';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { BaseInputDirective, INPUT_CHECKBOX_CLASSES, INPUT_CHECKBOX_COLOR_CLASSES, INPUT_CHECKBOX_MARK_CLASSES, INPUT_CHECKBOX_MARK_COLOR_CLASSES, INPUT_SWITCH_CLASSES, INPUT_SWITCH_COLOR_CLASSES, INPUT_SWITCH_THUMB_CLASSES, InputBooleanAppearance, InputColor, InputFieldComponent, InputValidityError } from '@service-soft/ui/input';
 

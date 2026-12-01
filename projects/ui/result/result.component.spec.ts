@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { faWrench } from '@fortawesome/free-solid-svg-icons';
+import { faWrench } from '@fortawesome/free-solid-svg-icons/faWrench';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { IconDefinition } from '@service-soft/ui/icon';
 import { describe, expect, test } from 'vitest';

@@ -52,13 +52,15 @@ export type ChangeSetsLabels = {
  */
 export type ChangeSetsConfig = {
     /**
-     * How the date of a change set is shown, in the format of Angular's DatePipe.
+     * How the date of a change set is shown: a fixed format of Angular's DatePipe, like 'dd.MM.yyyy HH:mm', or undefined
+     * for the day and the time in the LOCALE_ID of the app, like '10/12/2026, 02:30 PM' in 'en-US' and
+     * '12.10.2026, 14:30' in 'de'. Undefined by default.
      */
-    dateFormat: string,
+    dateFormat: string | undefined,
     /**
-     * How dates among the changed values are shown, in the format of Angular's DatePipe.
+     * How dates among the changed values are shown, like dateFormat. Undefined by default, for the LOCALE_ID of the app.
      */
-    valueDateFormat: string,
+    valueDateFormat: string | undefined,
     /**
      * How many change sets show at first, and how many more each click on "show more" adds.
      */

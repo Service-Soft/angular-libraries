@@ -1,5 +1,5 @@
 import { Component, computed, input, InputSignal, model, ModelSignal, Signal } from '@angular/core';
-import { faCheck } from '@fortawesome/free-solid-svg-icons';
+import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { InputCardsAppearance, InputColor, InputFieldComponent, InputSize, InputValidityError } from '@service-soft/ui/input';
 

@@ -17,6 +17,7 @@ function getDefaultAcceptInvitationConfig(): AcceptInvitationConfig {
             invalid: $localize`:@@ngx-auth.accept-invitation.invalid:This link doesn't work. It ran out, or was used or revoked already.`,
             renewed: $localize`:@@ngx-auth.accept-invitation.renewed:This link ran out. A new one was mailed to the invited address.`,
             password: $localize`:@@ngx-auth.accept-invitation.password:Password`,
+            withoutPassword: $localize`:@@ngx-auth.accept-invitation.withoutPassword:Accepting logs you in, without a password. Later, you log in with a link sent to your email.`,
             accept: $localize`:@@ngx-auth.accept-invitation.accept:Accept invitation`,
             decline: $localize`:@@ngx-auth.accept-invitation.decline:Decline`,
             loginRequired: $localize`:@@ngx-auth.accept-invitation.loginRequired:Log in as the invited account to accept the invitation.`,

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { faSignsPost } from '@fortawesome/free-solid-svg-icons';
+import { faSignsPost } from '@fortawesome/free-solid-svg-icons/faSignsPost';
 import { describe, expect, test } from 'vitest';
 
 import { provideNotFoundConfig } from './not-found-config.provider';

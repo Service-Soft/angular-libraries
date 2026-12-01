@@ -1,6 +1,7 @@
 import { afterNextRender, Component, ElementRef, inject, input, InputSignal } from '@angular/core';
 import { provideRouter, Routes, withHashLocation } from '@angular/router';
-import { faBox, faRightFromBracket } from '@fortawesome/free-solid-svg-icons';
+import { faBox } from '@fortawesome/free-solid-svg-icons/faBox';
+import { faRightFromBracket } from '@fortawesome/free-solid-svg-icons/faRightFromBracket';
 import { NavButtonComponent } from '@service-soft/ngx-navigation/nav-button';
 import { NavElementComponents } from '@service-soft/ngx-navigation/nav-element';
 import { NavImageComponent } from '@service-soft/ngx-navigation/nav-image';

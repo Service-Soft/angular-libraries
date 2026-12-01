@@ -7,7 +7,7 @@ export type ProviderErrorLabels = {
      */
     title: string,
     /**
-     * What went wrong, by the `error` of zibri, like 'cancelled'. An error without a text shows the one of 'failed'.
+     * What went wrong, by the `error` of the api, like 'cancelled'. An error without a text shows the one of 'failed'.
      */
     errors: Partial<Record<string, string>> & Record<'failed', string>,
     /**

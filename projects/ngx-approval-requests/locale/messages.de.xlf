@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="de" datatype="plaintext" original="ng2.template">
+    <body>
+      <trans-unit id="ngx-approval-requests.api.action" datatype="html">
+        <source>Action</source>
+        <target state="translated">Aktion</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.actionFilter" datatype="html">
+        <source>Action</source>
+        <target state="translated">Aktion</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.actorKinds.policy" datatype="html">
+        <source>Policy</source>
+        <target state="translated">Regel</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.actorKinds.system" datatype="html">
+        <source>System</source>
+        <target state="translated">System</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.actorKinds.user" datatype="html">
+        <source>User</source>
+        <target state="translated">Benutzer</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.allActions" datatype="html">
+        <source>All actions</source>
+        <target state="translated">Alle Aktionen</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.allStatuses" datatype="html">
+        <source>All statuses</source>
+        <target state="translated">Alle Status</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.approve" datatype="html">
+        <source>Approve</source>
+        <target state="translated">Genehmigen</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.approveConfirmDialogData.cancelButtonLabel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.approveConfirmDialogData.confirmButtonLabel" datatype="html">
+        <source>Approve</source>
+        <target state="translated">Genehmigen</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.approveConfirmDialogData.paragraphs" datatype="html">
+        <source>The action runs right away, in your name.</source>
+        <target state="translated">Die Aktion wird sofort in Ihrem Namen ausgeführt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.approveConfirmDialogData.title" datatype="html">
+        <source>Approve this request?</source>
+        <target state="translated">Diese Anfrage genehmigen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.changes" datatype="html">
+        <source>Changes</source>
+        <target state="translated">Änderungen</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.decidedAt" datatype="html">
+        <source>Decided at</source>
+        <target state="translated">Entschieden am</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.decidedBy" datatype="html">
+        <source>Decided by</source>
+        <target state="translated">Entschieden von</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.decision" datatype="html">
+        <source>Decision</source>
+        <target state="translated">Entscheidung</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.decisionFailed" datatype="html">
+        <source>The decision couldn&apos;t be sent. Please try again.</source>
+        <target state="translated">Die Entscheidung konnte nicht gesendet werden. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.error" datatype="html">
+        <source>Error</source>
+        <target state="translated">Fehler</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.expiresAt" datatype="html">
+        <source>Expires at</source>
+        <target state="translated">Läuft ab am</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.loading" datatype="html">
+        <source>Loading the approval request</source>
+        <target state="translated">Die Genehmigungsanfrage wird geladen</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.loadingRequestFailed" datatype="html">
+        <source>The approval request couldn&apos;t be loaded.</source>
+        <target state="translated">Die Genehmigungsanfrage konnte nicht geladen werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.loadingRequestsFailed" datatype="html">
+        <source>The approval requests couldn&apos;t be loaded.</source>
+        <target state="translated">Die Genehmigungsanfragen konnten nicht geladen werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.newRow" datatype="html">
+        <source>new</source>
+        <target state="translated">neu</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.noChanges" datatype="html">
+        <source>The action changes no stored values.</source>
+        <target state="translated">Die Aktion ändert keine gespeicherten Werte.</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.noRequests" datatype="html">
+        <source>No approval request matches the filters.</source>
+        <target state="translated">Keine Genehmigungsanfrage passt zu den Filtern.</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.note" datatype="html">
+        <source>Note</source>
+        <target state="translated">Notiz</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.noteHint" datatype="html">
+        <source>Sent with your decision, like why you reject it</source>
+        <target state="translated">Wird mit Ihrer Entscheidung gesendet, zum Beispiel warum Sie ablehnen</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.outcomes.approved" datatype="html">
+        <source>The action ran.</source>
+        <target state="translated">Die Aktion wurde ausgeführt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.outcomes.expired" datatype="html">
+        <source>Nobody decided it in time. The action did not run.</source>
+        <target state="translated">Niemand hat rechtzeitig entschieden. Die Aktion wurde nicht ausgeführt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.outcomes.failed" datatype="html">
+        <source>The action failed. Nothing it wrote was kept.</source>
+        <target state="translated">Die Aktion ist fehlgeschlagen. Nichts, was sie geschrieben hat, wurde behalten.</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.outcomes.pending" datatype="html">
+        <source>Nothing runs until someone approves it.</source>
+        <target state="translated">Nichts wird ausgeführt, bis jemand die Anfrage genehmigt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.outcomes.rejected" datatype="html">
+        <source>The action did not run.</source>
+        <target state="translated">Die Aktion wurde nicht ausgeführt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.pages" datatype="html">
+        <source>Pages of the approval requests</source>
+        <target state="translated">Seiten der Genehmigungsanfragen</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.proposedAt" datatype="html">
+        <source>Proposed at</source>
+        <target state="translated">Vorgeschlagen am</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.proposedBy" datatype="html">
+        <source>Proposed by</source>
+        <target state="translated">Vorgeschlagen von</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.reason" datatype="html">
+        <source>Reason</source>
+        <target state="translated">Begründung</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.reject" datatype="html">
+        <source>Reject</source>
+        <target state="translated">Ablehnen</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.rejectConfirmDialogData.cancelButtonLabel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.rejectConfirmDialogData.confirmButtonLabel" datatype="html">
+        <source>Reject</source>
+        <target state="translated">Ablehnen</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.rejectConfirmDialogData.paragraphs" datatype="html">
+        <source>The action won&apos;t run. This can&apos;t be undone.</source>
+        <target state="translated">Die Aktion wird nicht ausgeführt. Das kann nicht rückgängig gemacht werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.rejectConfirmDialogData.title" datatype="html">
+        <source>Reject this request?</source>
+        <target state="translated">Diese Anfrage ablehnen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.statusFilter" datatype="html">
+        <source>Status</source>
+        <target state="translated">Status</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.statuses.approved" datatype="html">
+        <source>Approved</source>
+        <target state="translated">Genehmigt</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.statuses.expired" datatype="html">
+        <source>Expired</source>
+        <target state="translated">Abgelaufen</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.statuses.failed" datatype="html">
+        <source>Failed</source>
+        <target state="translated">Fehlgeschlagen</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.statuses.pending" datatype="html">
+        <source>Pending</source>
+        <target state="translated">Offen</target>
+      </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.statuses.rejected" datatype="html">
+        <source>Rejected</source>
+        <target state="translated">Abgelehnt</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

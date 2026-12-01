@@ -1,5 +1,5 @@
 import { Component, input, InputSignal } from '@angular/core';
-import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
+import { faChevronDown } from '@fortawesome/free-solid-svg-icons/faChevronDown';
 import { NavElementLayout, NavLabelComponent } from '@service-soft/ngx-navigation/nav-element';
 import { NavMenu } from '@service-soft/ngx-navigation/navigation';
 import { ButtonComponent } from '@service-soft/ui/button';

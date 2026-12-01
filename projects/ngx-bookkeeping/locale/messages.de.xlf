@@ -1,0 +1,1283 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="de" datatype="plaintext" original="ng2.template">
+    <body>
+      <trans-unit id="ngx-bookkeeping.api.closeConfirmDialogData.cancelButtonLabel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.closeConfirmDialogData.confirmButtonLabel" datatype="html">
+        <source>Close fiscal year</source>
+        <target state="translated">Geschäftsjahr abschließen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.closeConfirmDialogData.paragraphs.final" datatype="html">
+        <source>This can&apos;t be undone.</source>
+        <target state="translated">Das kann nicht rückgängig gemacht werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.closeConfirmDialogData.paragraphs.postings" datatype="html">
+        <source>Nothing can be posted into it afterwards. Its balance sheet and income statement are archived as they are, and the next fiscal year opens with its balances.</source>
+        <target state="translated">Danach kann nichts mehr in das Geschäftsjahr gebucht werden. Seine Bilanz und seine Gewinn- und Verlustrechnung werden so archiviert, wie sie sind, und das nächste Geschäftsjahr wird mit seinen Salden eröffnet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.closeConfirmDialogData.title" datatype="html">
+        <source>Close this fiscal year?</source>
+        <target state="translated">Dieses Geschäftsjahr abschließen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.account" datatype="html">
+        <source>Account</source>
+        <target state="translated">Konto</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.balance" datatype="html">
+        <source>Balance</source>
+        <target state="translated">Saldo</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.cancel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.credit" datatype="html">
+        <source>Credit</source>
+        <target state="translated">Haben</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.creditSide" datatype="html">
+        <source>Cr</source>
+        <target state="translated">H</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.debit" datatype="html">
+        <source>Debit</source>
+        <target state="translated">Soll</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.debitSide" datatype="html">
+        <source>Dr</source>
+        <target state="translated">S</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.documentDate" datatype="html">
+        <source>Document date</source>
+        <target state="translated">Belegdatum</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.documentReference" datatype="html">
+        <source>Document number</source>
+        <target state="translated">Belegnummer</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.downloadFailed" datatype="html">
+        <source>The file couldn&apos;t be downloaded. Please try again.</source>
+        <target state="translated">Die Datei konnte nicht heruntergeladen werden. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.downloadPdf" datatype="html">
+        <source>Download as PDF</source>
+        <target state="translated">Als PDF herunterladen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.entry" datatype="html">
+        <source>Entry</source>
+        <target state="translated">Buchung</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.entryNumber" datatype="html">
+        <source>Entry <x id="sequence" equiv-text="sequence"/></source>
+        <target state="translated">Buchung <x id="sequence" equiv-text="sequence"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.fiscalYear" datatype="html">
+        <source>Fiscal year</source>
+        <target state="translated">Geschäftsjahr</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.loading" datatype="html">
+        <source>Loading the books</source>
+        <target state="translated">Die Buchhaltung wird geladen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.loadingFailed" datatype="html">
+        <source>The books couldn&apos;t be loaded.</source>
+        <target state="translated">Die Buchhaltung konnte nicht geladen werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.noFiscalYears" datatype="html">
+        <source>The books have no fiscal year yet.</source>
+        <target state="translated">Die Buchhaltung hat noch kein Geschäftsjahr.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.period" datatype="html">
+        <source>Period</source>
+        <target state="translated">Zeitraum</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.periodEnd" datatype="html">
+        <source>Until</source>
+        <target state="translated">Bis</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.periodHint" datatype="html">
+        <source>The whole fiscal year when empty</source>
+        <target state="translated">Leer für das ganze Geschäftsjahr</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.periodStart" datatype="html">
+        <source>From</source>
+        <target state="translated">Von</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.postingDate" datatype="html">
+        <source>Posting date</source>
+        <target state="translated">Buchungsdatum</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.requestFailed" datatype="html">
+        <source>The request couldn&apos;t be sent. Please try again.</source>
+        <target state="translated">Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.text" datatype="html">
+        <source>Text</source>
+        <target state="translated">Buchungstext</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.common.total" datatype="html">
+        <source>Total</source>
+        <target state="translated">Summe</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.accountMappings" datatype="html">
+        <source>Account mappings</source>
+        <target state="translated">Kontenzuordnungen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.accountMappingsText" datatype="html">
+        <source>An account reports as the position of the taxonomy its statement position stands for, or as a position of its own it is mapped to here. A mapping counts for every fiscal year not prepared yet.</source>
+        <target state="translated">Ein Konto wird unter der Position der Taxonomie übermittelt, für die seine Bilanzposition steht, oder unter einer eigenen Position, der es hier zugeordnet wird. Eine Zuordnung gilt für jedes Geschäftsjahr, das noch nicht aufbereitet ist.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.creditPosition" datatype="html">
+        <source>Position of a credit balance</source>
+        <target state="translated">Position bei Habensaldo</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.creditPositionHint" datatype="html">
+        <source>The position while its balance is a credit, the one above when empty</source>
+        <target state="translated">Die Position, solange sein Saldo im Haben steht, leer für die Position oben</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.edit" datatype="html">
+        <source>Edit</source>
+        <target state="translated">Bearbeiten</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.editOf" datatype="html">
+        <source>Edit the mapping of <x id="account" equiv-text="account"/></source>
+        <target state="translated">Zuordnung von <x id="account" equiv-text="account"/> bearbeiten</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.loadingFailed" datatype="html">
+        <source>The account mappings couldn&apos;t be loaded.</source>
+        <target state="translated">Die Kontenzuordnungen konnten nicht geladen werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.map" datatype="html">
+        <source>Map</source>
+        <target state="translated">Zuordnen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.mapAccountTitle" datatype="html">
+        <source>Map an account</source>
+        <target state="translated">Ein Konto zuordnen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.mapOf" datatype="html">
+        <source>Map <x id="account" equiv-text="account"/></source>
+        <target state="translated"><x id="account" equiv-text="account"/> zuordnen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.mapped" datatype="html">
+        <source><x id="account" equiv-text="account"/> was mapped. Preview the E-Bilanz again to see what it states now.</source>
+        <target state="translated"><x id="account" equiv-text="account"/> wurde zugeordnet. Zeigen Sie die Vorschau der E-Bilanz erneut, um zu sehen, was sie jetzt enthält.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.mappedAccounts" datatype="html">
+        <source>Accounts mapped to a position of their own</source>
+        <target state="translated">Konten mit einer eigenen Position</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.noMappings" datatype="html">
+        <source>No account is mapped to a position of its own.</source>
+        <target state="translated">Kein Konto ist einer eigenen Position zugeordnet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.position" datatype="html">
+        <source>Position</source>
+        <target state="translated">Position</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.positionHint" datatype="html">
+        <source>The element name of the position in the taxonomy, like bs.ass.currAss.cashEquiv.bank</source>
+        <target state="translated">Der Elementname der Position in der Taxonomie, wie bs.ass.currAss.cashEquiv.bank</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.remove" datatype="html">
+        <source>Remove</source>
+        <target state="translated">Entfernen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.removeOf" datatype="html">
+        <source>Remove the mapping of <x id="account" equiv-text="account"/></source>
+        <target state="translated">Zuordnung von <x id="account" equiv-text="account"/> entfernen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.removed" datatype="html">
+        <source>The mapping of <x id="account" equiv-text="account"/> was removed.</source>
+        <target state="translated">Die Zuordnung von <x id="account" equiv-text="account"/> wurde entfernt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.save" datatype="html">
+        <source>Save the mapping</source>
+        <target state="translated">Zuordnung speichern</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.unmappedAccounts" datatype="html">
+        <source>Accounts that need a position</source>
+        <target state="translated">Konten, die eine Position brauchen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.certificate.certificate" datatype="html">
+        <source>ELSTER certificate</source>
+        <target state="translated">ELSTER-Zertifikat</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.certificate.certificateText" datatype="html">
+        <source>The transmitter signs the E-Bilanz with the certificate of the company. Whoever has it and its PIN signs for the company, so upload a certificate of its own for the app, and a new one after each renewal in Mein ELSTER.</source>
+        <target state="translated">Der Übermittler signiert die E-Bilanz mit dem Zertifikat des Unternehmens. Wer es und seine PIN hat, unterschreibt für das Unternehmen. Laden Sie daher ein eigenes Zertifikat für die App hoch, und nach jeder Verlängerung in Mein ELSTER ein neues.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.certificate.file" datatype="html">
+        <source>Certificate</source>
+        <target state="translated">Zertifikat</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.certificate.fileHint" datatype="html">
+        <source>The .pfx file of Mein ELSTER</source>
+        <target state="translated">Die .pfx-Datei aus Mein ELSTER</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.certificate.loadingFailed" datatype="html">
+        <source>Whether a certificate is uploaded couldn&apos;t be loaded.</source>
+        <target state="translated">Ob ein Zertifikat hochgeladen ist, konnte nicht geladen werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.certificate.noCertificate" datatype="html">
+        <source>No certificate is uploaded.</source>
+        <target state="translated">Es ist kein Zertifikat hochgeladen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.certificate.pin" datatype="html">
+        <source>PIN</source>
+        <target state="translated">PIN</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.certificate.pinHint" datatype="html">
+        <source>It is stored encrypted and never shown again.</source>
+        <target state="translated">Sie wird verschlüsselt gespeichert und nie wieder angezeigt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.certificate.upload" datatype="html">
+        <source>Upload the certificate</source>
+        <target state="translated">Zertifikat hochladen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.certificate.uploaded" datatype="html">
+        <source>The certificate was uploaded.</source>
+        <target state="translated">Das Zertifikat wurde hochgeladen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.certificate.uploadedAt" datatype="html">
+        <source>A certificate was uploaded on <x id="moment" equiv-text="moment"/>.</source>
+        <target state="translated">Ein Zertifikat wurde am <x id="moment" equiv-text="moment"/> hochgeladen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.accountingStandards.tax" datatype="html">
+        <source>A tax balance sheet of its own (Steuerbilanz)</source>
+        <target state="translated">Eine eigene Steuerbilanz</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.accountingStandards.unified" datatype="html">
+        <source>The commercial balance sheet, which is the tax balance sheet as well (Einheitsbilanz)</source>
+        <target state="translated">Die Handelsbilanz, die zugleich die Steuerbilanz ist (Einheitsbilanz)</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.correcting" datatype="html">
+        <source>Filed, being corrected</source>
+        <target state="translated">Eingereicht, wird berichtigt</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.correctionHint" datatype="html">
+        <source>To correct it, reopen the fiscal year, post the corrections and close it again. The E-Bilanz then asks for a correction here.</source>
+        <target state="translated">Um sie zu berichtigen, eröffnen Sie das Geschäftsjahr wieder, buchen Sie die Korrekturen und schließen Sie es erneut ab. Die E-Bilanz fragt dann hier nach einer Berichtigung.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.correctionReason" datatype="html">
+        <source>The books, or what the E-Bilanz states beside them, changed since it was filed. Prepare a correction: choose what it corrects, preview and prepare it, send it as a test, and file it again.</source>
+        <target state="translated">Die Bücher oder die Angaben der E-Bilanz neben den Büchern haben sich geändert, seit sie eingereicht wurde. Bereiten Sie eine Berichtigung auf: Wählen Sie, was sie berichtigt, zeigen Sie die Vorschau an und bereiten Sie sie auf, senden Sie sie als Test und reichen Sie sie erneut ein.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.deadline" datatype="html">
+        <source>To be filed by</source>
+        <target state="translated">Einzureichen bis</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.eBilanz" datatype="html">
+        <source>E-Bilanz <x id="fiscalYear" equiv-text="fiscalYear"/></source>
+        <target state="translated">E-Bilanz <x id="fiscalYear" equiv-text="fiscalYear"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.fileStep" datatype="html">
+        <source>Send or file by hand</source>
+        <target state="translated">Senden oder manuell einreichen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.filed" datatype="html">
+        <source>Filed</source>
+        <target state="translated">Eingereicht</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.filing" datatype="html">
+        <source>Filing</source>
+        <target state="translated">Einreichen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.loadingFailed" datatype="html">
+        <source>The E-Bilanz couldn&apos;t be loaded.</source>
+        <target state="translated">Die E-Bilanz konnte nicht geladen werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.manuallyFiledSummary" datatype="html">
+        <source>The E-Bilanz was marked as filed by hand on <x id="moment" equiv-text="moment"/>. Its transmission protocol is in the records.</source>
+        <target state="translated">Die E-Bilanz wurde am <x id="moment" equiv-text="moment"/> als manuell eingereicht markiert. Ihr Übertragungsprotokoll ist bei den Vorgängen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.noClosedFiscalYears" datatype="html">
+        <source>No fiscal year is closed yet. The E-Bilanz states a fiscal year once it is closed.</source>
+        <target state="translated">Es ist noch kein Geschäftsjahr abgeschlossen. Die E-Bilanz enthält ein Geschäftsjahr, sobald es abgeschlossen ist.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.noPermission" datatype="html">
+        <source>You may read the E-Bilanz, but not send it, download it or mark it as filed.</source>
+        <target state="translated">Sie dürfen die E-Bilanz lesen, aber nicht senden, herunterladen oder als eingereicht markieren.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.notPrepared" datatype="html">
+        <source>Not prepared</source>
+        <target state="translated">Nicht aufbereitet</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.notPreparedReason" datatype="html">
+        <source>Prepare the E-Bilanz first.</source>
+        <target state="translated">Bereiten Sie die E-Bilanz zuerst auf.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.outdated" datatype="html">
+        <source>Prepared before the books changed</source>
+        <target state="translated">Vor einer Änderung der Bücher aufbereitet</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.outdatedReason" datatype="html">
+        <source>The books changed since the E-Bilanz was prepared. Prepare it again.</source>
+        <target state="translated">Die Bücher haben sich geändert, seit die E-Bilanz aufbereitet wurde. Bereiten Sie sie erneut auf.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.prepareStep" datatype="html">
+        <source>Prepare</source>
+        <target state="translated">Aufbereiten</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.prepared" datatype="html">
+        <source>Prepared</source>
+        <target state="translated">Aufbereitet</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.reviewStep" datatype="html">
+        <source>Review</source>
+        <target state="translated">Prüfen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.showRecords" datatype="html">
+        <source>Show the records</source>
+        <target state="translated">Vorgänge anzeigen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.steps" datatype="html">
+        <source>Steps of filing the E-Bilanz</source>
+        <target state="translated">Schritte zum Einreichen der E-Bilanz</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.testStep" datatype="html">
+        <source>Test</source>
+        <target state="translated">Test</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.common.transmittedSummary" datatype="html">
+        <source>The E-Bilanz was sent to the tax administration on <x id="moment" equiv-text="moment"/> and accepted, with the ticket <x id="ticket" equiv-text="ticket"/>.</source>
+        <target state="translated">Die E-Bilanz wurde am <x id="moment" equiv-text="moment"/> an die Finanzverwaltung gesendet und angenommen, mit dem Ticket <x id="ticket" equiv-text="ticket"/>.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.certificateMissing" datatype="html">
+        <source>Sending also needs the ELSTER certificate of the company, which isn&apos;t uploaded yet: upload it under ELSTER certificate.</source>
+        <target state="translated">Zum Senden wird außerdem das ELSTER-Zertifikat des Unternehmens gebraucht, das noch nicht hochgeladen ist: Laden Sie es unter ELSTER-Zertifikat hoch.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.confirmManualFiling" datatype="html">
+        <source>Mark as filed</source>
+        <target state="translated">Als eingereicht markieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.confirmNotReceived" datatype="html">
+        <source>It did not arrive</source>
+        <target state="translated">Sie ist nicht angekommen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.confirmTransmission" datatype="html">
+        <source>Send for real</source>
+        <target state="translated">Verbindlich senden</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.download" datatype="html">
+        <source>Download the E-Bilanz</source>
+        <target state="translated">E-Bilanz herunterladen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.exportAs" datatype="html">
+        <source>Download <x id="name" equiv-text="name"/> (.<x id="extension" equiv-text="extension"/>)</source>
+        <target state="translated"><x id="name" equiv-text="name"/> herunterladen (.<x id="extension" equiv-text="extension"/>)</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.failedNotSent" datatype="html">
+        <source>Sending failed, and nothing reached the tax administration, so it can be sent again. What failed:</source>
+        <target state="translated">Das Senden ist fehlgeschlagen, und nichts hat die Finanzverwaltung erreicht, sie kann also erneut gesendet werden. Was fehlgeschlagen ist:</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.filedReason" datatype="html">
+        <source>The E-Bilanz is filed as it was prepared.</source>
+        <target state="translated">Die E-Bilanz ist so eingereicht, wie sie aufbereitet wurde.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.filingText" datatype="html">
+        <source>Nothing is ever sent by itself: each of these happens once you press its button. Send the E-Bilanz from here, or download it, file it with another program and mark it as filed.</source>
+        <target state="translated">Nichts wird jemals von selbst gesendet: Jeder dieser Schritte geschieht erst, wenn Sie seine Schaltfläche drücken. Senden Sie die E-Bilanz von hier, oder laden Sie sie herunter, reichen Sie sie mit einem anderen Programm ein und markieren Sie sie als eingereicht.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.manualFiling" datatype="html">
+        <source>Mark as filed by hand</source>
+        <target state="translated">Als manuell eingereicht markieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.manualFilingText" datatype="html">
+        <source>Upload the transmission protocol of the program you filed it with. It is archived with the record, and the E-Bilanz as it was prepared counts as filed.</source>
+        <target state="translated">Laden Sie das Übertragungsprotokoll des Programms hoch, mit dem Sie sie eingereicht haben. Es wird mit dem Vorgang archiviert, und die E-Bilanz gilt so, wie sie aufbereitet wurde, als eingereicht.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.manualFilingTitle" datatype="html">
+        <source>Mark the E-Bilanz as filed by hand?</source>
+        <target state="translated">Die E-Bilanz als manuell eingereicht markieren?</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.manualHeading" datatype="html">
+        <source>File it by hand</source>
+        <target state="translated">Manuell einreichen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.manuallyFiled" datatype="html">
+        <source>The E-Bilanz was marked as filed by hand.</source>
+        <target state="translated">Die E-Bilanz wurde als manuell eingereicht markiert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.noExporters" datatype="html">
+        <source>It can&apos;t be downloaded: this app can&apos;t write the E-Bilanz as a file. To download it, ask your administrator to set up the download.</source>
+        <target state="translated">Sie kann nicht heruntergeladen werden: Diese App kann die E-Bilanz nicht als Datei schreiben. Um sie herunterzuladen, bitten Sie Ihren Administrator, das Herunterladen einzurichten.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.noTransmitter" datatype="html">
+        <source>Sending isn&apos;t set up in this app. Download the file, file it with another program and mark it as filed here. To send from here, ask your administrator to set up sending.</source>
+        <target state="translated">Das Senden ist in dieser App nicht eingerichtet. Laden Sie die Datei herunter, reichen Sie sie mit einem anderen Programm ein und markieren Sie sie hier als eingereicht. Um von hier zu senden, bitten Sie Ihren Administrator, das Senden einzurichten.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.notReceived" datatype="html">
+        <source>ELSTER did not receive it</source>
+        <target state="translated">ELSTER hat sie nicht erhalten</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.notReceivedConsequence" datatype="html">
+        <source>If it did arrive, sending it again files it twice. You may be asked for your second factor.</source>
+        <target state="translated">Ist sie doch angekommen, wird sie durch erneutes Senden doppelt eingereicht. Eventuell werden Sie nach Ihrem zweiten Faktor gefragt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.notReceivedRecorded" datatype="html">
+        <source>Recorded that ELSTER did not receive it. It can be sent again.</source>
+        <target state="translated">Es wurde festgehalten, dass ELSTER sie nicht erhalten hat. Sie kann erneut gesendet werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.notReceivedText" datatype="html">
+        <source>Only confirm this once you checked in ELSTER that it did not arrive. Each transmission whose result isn&apos;t known is then recorded as not received, and the E-Bilanz can be sent again.</source>
+        <target state="translated">Bestätigen Sie das erst, wenn Sie in ELSTER geprüft haben, dass sie nicht angekommen ist. Jede Übermittlung, deren Ergebnis nicht bekannt ist, wird dann als nicht erhalten festgehalten, und die E-Bilanz kann erneut gesendet werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.notReceivedTitle" datatype="html">
+        <source>ELSTER did not receive it?</source>
+        <target state="translated">Hat ELSTER sie nicht erhalten?</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.protocol" datatype="html">
+        <source>Transmission protocol</source>
+        <target state="translated">Übertragungsprotokoll</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.protocolHint" datatype="html">
+        <source>Like the pdf the program wrote</source>
+        <target state="translated">Wie die PDF, die das Programm geschrieben hat</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.runningReason" datatype="html">
+        <source>It is being sent to ELSTER right now. Wait for the result, which shows above.</source>
+        <target state="translated">Sie wird gerade an ELSTER gesendet. Warten Sie auf das Ergebnis, das oben erscheint.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.sendHeading" datatype="html">
+        <source>Send it from here</source>
+        <target state="translated">Von hier senden</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.sendingStarted" datatype="html">
+        <source>Sending to ELSTER started.</source>
+        <target state="translated">Das Senden an ELSTER hat begonnen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.sendingText" datatype="html">
+        <source>This can take several minutes. You can leave this page; the result is recorded.</source>
+        <target state="translated">Das kann mehrere Minuten dauern. Sie können diese Seite verlassen; das Ergebnis wird festgehalten.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.sendingTitle" datatype="html">
+        <source>Sending to ELSTER…</source>
+        <target state="translated">Wird an ELSTER gesendet …</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.skipTestText" datatype="html">
+        <source>Filing it by hand with another program? Go on without a test.</source>
+        <target state="translated">Sie reichen sie mit einem anderen Programm ein? Dann gehen Sie ohne Test weiter.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.testAccepted" datatype="html">
+        <source>The test was accepted. The E-Bilanz can be sent for real now.</source>
+        <target state="translated">Der Test wurde angenommen. Die E-Bilanz kann jetzt verbindlich gesendet werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.testRefused" datatype="html">
+        <source>The test was refused. The tax administration answered:</source>
+        <target state="translated">Der Test wurde abgelehnt. Die Finanzverwaltung hat geantwortet:</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.testText" datatype="html">
+        <source>A test goes to the tax administration like the real transmission, which checks it and keeps nothing. The E-Bilanz can be sent for real once a test of the same content was accepted.</source>
+        <target state="translated">Ein Test geht wie die echte Übermittlung an die Finanzverwaltung, die ihn prüft und nichts davon behält. Die E-Bilanz kann verbindlich gesendet werden, sobald ein Test desselben Inhalts angenommen wurde.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.testTransmission" datatype="html">
+        <source>Send as a test</source>
+        <target state="translated">Als Test senden</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.transmission" datatype="html">
+        <source>Send to the tax administration</source>
+        <target state="translated">An die Finanzverwaltung senden</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.transmissionContent" datatype="html">
+        <source>This sends the E-Bilanz of <x id="company" equiv-text="company"/>, tax number <x id="taxNumber" equiv-text="taxNumber"/>, for the fiscal year <x id="period" equiv-text="period"/>, as it was prepared on <x id="preparedAt" equiv-text="preparedAt"/>.</source>
+        <target state="translated">Damit wird die E-Bilanz von <x id="company" equiv-text="company"/>, Steuernummer <x id="taxNumber" equiv-text="taxNumber"/>, für das Geschäftsjahr <x id="period" equiv-text="period"/> gesendet, so wie sie am <x id="preparedAt" equiv-text="preparedAt"/> aufbereitet wurde.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.transmissionFinal" datatype="html">
+        <source>This is final: the tax administration keeps what it receives, and it can&apos;t be taken back. You may be asked for your second factor before it is sent.</source>
+        <target state="translated">Das ist endgültig: Die Finanzverwaltung behält, was sie erhält, und es kann nicht zurückgenommen werden. Vor dem Senden werden Sie eventuell nach Ihrem zweiten Faktor gefragt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.transmissionRefused" datatype="html">
+        <source>The transmission was refused. The tax administration answered:</source>
+        <target state="translated">Die Übermittlung wurde abgelehnt. Die Finanzverwaltung hat geantwortet:</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.transmissionStatement" datatype="html">
+        <source>It states <x id="positions" equiv-text="positions"/> positions in the version <x id="taxonomyVersion" equiv-text="taxonomyVersion"/> of the taxonomy, with the accounts of each position and the statement of changes in fixed assets. Its balance sheet: <x id="accountingStandard" equiv-text="accountingStandard"/>.</source>
+        <target state="translated">Sie enthält <x id="positions" equiv-text="positions"/> Positionen in der Version <x id="taxonomyVersion" equiv-text="taxonomyVersion"/> der Taxonomie, mit den Konten jeder Position und dem Anlagenspiegel. Ihre Bilanz: <x id="accountingStandard" equiv-text="accountingStandard"/>.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.transmissionTest" datatype="html">
+        <source>Its test was accepted on <x id="moment" equiv-text="moment"/>, with the ticket <x id="ticket" equiv-text="ticket"/>.</source>
+        <target state="translated">Ihr Test wurde am <x id="moment" equiv-text="moment"/> mit dem Ticket <x id="ticket" equiv-text="ticket"/> angenommen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.transmissionTitle" datatype="html">
+        <source>Send the E-Bilanz <x id="fiscalYear" equiv-text="fiscalYear"/> to the tax administration?</source>
+        <target state="translated">Die E-Bilanz <x id="fiscalYear" equiv-text="fiscalYear"/> an die Finanzverwaltung senden?</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.transmitted" datatype="html">
+        <source>The E-Bilanz was sent and accepted, with the ticket <x id="ticket" equiv-text="ticket"/>.</source>
+        <target state="translated">Die E-Bilanz wurde gesendet und angenommen, mit dem Ticket <x id="ticket" equiv-text="ticket"/>.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.unsettledActionsText" datatype="html">
+        <source>If it arrived, mark it as filed by hand with the transmission protocol of ELSTER. If it didn&apos;t arrive, say so here, and it can be sent again.</source>
+        <target state="translated">Ist sie angekommen, markieren Sie sie mit dem Übertragungsprotokoll von ELSTER als manuell eingereicht. Ist sie nicht angekommen, geben Sie das hier an, dann kann sie erneut gesendet werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.unsettledReason" datatype="html">
+        <source>It may have been sent already. Check in ELSTER whether it arrived, then mark it as filed by hand or say that ELSTER didn&apos;t receive it.</source>
+        <target state="translated">Sie wurde möglicherweise schon gesendet. Prüfen Sie in ELSTER, ob sie angekommen ist, und markieren Sie sie dann als manuell eingereicht oder geben Sie an, dass ELSTER sie nicht erhalten hat.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.unsettledTest" datatype="html">
+        <source>The test started on <x id="moment" equiv-text="moment"/> may have reached ELSTER.</source>
+        <target state="translated">Der am <x id="moment" equiv-text="moment"/> begonnene Test hat ELSTER möglicherweise erreicht.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.unsettledText" datatype="html">
+        <source>It may have been sent. Check in ELSTER whether it arrived before you do anything else.</source>
+        <target state="translated">Sie wurde möglicherweise gesendet. Prüfen Sie in ELSTER, ob sie angekommen ist, bevor Sie irgendetwas anderes tun.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.unsettledTitle" datatype="html">
+        <source>The result isn&apos;t known</source>
+        <target state="translated">Das Ergebnis ist nicht bekannt</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.unsettledTransmission" datatype="html">
+        <source>The transmission started on <x id="moment" equiv-text="moment"/> may have reached ELSTER.</source>
+        <target state="translated">Die am <x id="moment" equiv-text="moment"/> begonnene Übermittlung hat ELSTER möglicherweise erreicht.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.filing.untestedReason" datatype="html">
+        <source>Send it as a test first: it can be sent for real once a test of the same content was accepted.</source>
+        <target state="translated">Senden Sie sie zuerst als Test: Verbindlich gesendet werden kann sie, sobald ein Test desselben Inhalts angenommen wurde.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.accountingStandard" datatype="html">
+        <source>Balance sheet</source>
+        <target state="translated">Bilanz</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.accountingStandardHint" datatype="html">
+        <source>Which balance sheet the E-Bilanz states. Both are legitimate, so choose the one your books are kept for.</source>
+        <target state="translated">Welche Bilanz die E-Bilanz enthält. Beide sind zulässig, wählen Sie also die, für die Ihre Bücher geführt werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.accountingStandardMissing" datatype="html">
+        <source>Choose the balance sheet first.</source>
+        <target state="translated">Wählen Sie zuerst die Bilanz.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.figuresOf" datatype="html">
+        <source>Figures of <x id="position" equiv-text="position"/></source>
+        <target state="translated">Werte von <x id="position" equiv-text="position"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.fixedAssetFigures" datatype="html">
+        <source>Figures of the statement of changes in fixed assets</source>
+        <target state="translated">Werte des Anlagenspiegels</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.fixedAssetFiguresText" datatype="html">
+        <source>The books don&apos;t hold these figures of the positions the findings name. Enter the ones that apply, then preview again.</source>
+        <target state="translated">Diese Werte der Positionen, die die Hinweise nennen, enthalten die Bücher nicht. Geben Sie die zutreffenden ein und zeigen Sie dann erneut die Vorschau.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.preparationText" datatype="html">
+        <source>The preview shows the E-Bilanz as the books state it, with what it needs, and keeps nothing. Prepare it once it needs nothing more: the preparation is archived, and it is what an export and a transmission send.</source>
+        <target state="translated">Die Vorschau zeigt die E-Bilanz, wie die Bücher sie ergeben, mit dem, was ihr fehlt, und speichert nichts. Bereiten Sie sie auf, sobald ihr nichts mehr fehlt: Die Aufbereitung wird archiviert, und sie ist es, die ein Export und eine Übermittlung senden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.prepare" datatype="html">
+        <source>Prepare</source>
+        <target state="translated">Aufbereiten</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.preparedAnnouncement" datatype="html">
+        <source>The E-Bilanz was prepared. Review it, then send it as a test or file it by hand.</source>
+        <target state="translated">Die E-Bilanz wurde aufbereitet. Prüfen Sie sie, dann senden Sie sie als Test oder reichen Sie sie manuell ein.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.preview" datatype="html">
+        <source>Preview</source>
+        <target state="translated">Vorschau</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.previewHasFindings" datatype="html">
+        <source>It can be prepared once it needs nothing more.</source>
+        <target state="translated">Sie kann aufbereitet werden, sobald ihr nichts mehr fehlt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.previewMissing" datatype="html">
+        <source>Preview it first, with the balance sheet and the figures above.</source>
+        <target state="translated">Zeigen Sie zuerst die Vorschau, mit der Bilanz und den Werten oben.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.previewed" datatype="html">
+        <source>The preview shows the E-Bilanz as the books state it now.</source>
+        <target state="translated">Die Vorschau zeigt die E-Bilanz, wie die Bücher sie jetzt ergeben.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.revisionStatus" datatype="html">
+        <source>What the correction corrects</source>
+        <target state="translated">Was die Berichtigung berichtigt</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.revisionStatusDescriptions.changed" datatype="html">
+        <source>Nothing was wrong, but a choice the law allows is made differently now, like how an asset is valued (geändert, § 4 (2) sentence 2 EStG).</source>
+        <target state="translated">Nichts war falsch, aber ein Wahlrecht, das das Gesetz lässt, wird jetzt anders ausgeübt, etwa wie ein Vermögensgegenstand bewertet wird (Bilanzänderung, § 4 Abs. 2 Satz 2 EStG).</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.revisionStatusDescriptions.corrected" datatype="html">
+        <source>The balance sheet or the income statement had an error, which is fixed now (berichtigt, § 4 (2) sentence 1 EStG).</source>
+        <target state="translated">Die Bilanz oder die Gewinn- und Verlustrechnung enthielt einen Fehler, der jetzt behoben ist (Bilanzberichtigung, § 4 Abs. 2 Satz 1 EStG).</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.revisionStatusDescriptions.correctedAndChanged" datatype="html">
+        <source>An error is fixed, and a choice is made differently as well (berichtigt und geändert).</source>
+        <target state="translated">Ein Fehler ist behoben, und zusätzlich wird ein Wahlrecht anders ausgeübt (berichtigt und geändert).</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.revisionStatusDescriptions.moreDetail" datatype="html">
+        <source>The same figures as filed, only with more detail, like the accounts of each position.</source>
+        <target state="translated">Dieselben Zahlen wie eingereicht, nur ausführlicher, etwa mit den Konten jeder Position.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.revisionStatusDescriptions.otherCorrection" datatype="html">
+        <source>Only something outside the balance sheet and the income statement changed, like the details of the company (sonstige Korrektur).</source>
+        <target state="translated">Geändert hat sich nur etwas außerhalb der Bilanz und der Gewinn- und Verlustrechnung, etwa die Angaben zum Unternehmen (sonstige Korrektur).</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.revisionStatusHint" datatype="html">
+        <source>The E-Bilanz of this fiscal year is filed, so this one corrects it. Tell the tax administration what changed.</source>
+        <target state="translated">Die E-Bilanz dieses Geschäftsjahres ist eingereicht, diese hier berichtigt sie also. Teilen Sie der Finanzverwaltung mit, was sich geändert hat.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.revisionStatusMissing" datatype="html">
+        <source>Choose what the correction corrects first.</source>
+        <target state="translated">Wählen Sie zuerst, was die Berichtigung berichtigt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.revisionStatuses.changed" datatype="html">
+        <source>A choice changed</source>
+        <target state="translated">Ein Wahlrecht geändert</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.revisionStatuses.corrected" datatype="html">
+        <source>Errors corrected</source>
+        <target state="translated">Fehler berichtigt</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.revisionStatuses.correctedAndChanged" datatype="html">
+        <source>Both</source>
+        <target state="translated">Beides</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.revisionStatuses.moreDetail" datatype="html">
+        <source>Only more detail</source>
+        <target state="translated">Nur ausführlicher</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.preparation.revisionStatuses.otherCorrection" datatype="html">
+        <source>Another correction</source>
+        <target state="translated">Eine andere Korrektur</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.corrects" datatype="html">
+        <source>Corrects the record &quot;<x id="record" equiv-text="record"/>&quot; of <x id="moment" equiv-text="moment"/>: <x id="revisionStatus" equiv-text="revisionStatus"/></source>
+        <target state="translated">Berichtigt den Vorgang „<x id="record" equiv-text="record"/>“ vom <x id="moment" equiv-text="moment"/>: <x id="revisionStatus" equiv-text="revisionStatus"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.downloadProtocol" datatype="html">
+        <source>Download <x id="name" equiv-text="name"/></source>
+        <target state="translated"><x id="name" equiv-text="name"/> herunterladen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.kind" datatype="html">
+        <source>Record</source>
+        <target state="translated">Vorgang</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.kinds.manualFiling" datatype="html">
+        <source>Filed by hand</source>
+        <target state="translated">Manuell eingereicht</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.kinds.prepared" datatype="html">
+        <source>Prepared</source>
+        <target state="translated">Aufbereitet</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.kinds.testTransmission" datatype="html">
+        <source>Test transmission</source>
+        <target state="translated">Testübermittlung</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.kinds.transmission" datatype="html">
+        <source>Transmission</source>
+        <target state="translated">Übermittlung</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.messages" datatype="html">
+        <source>Messages</source>
+        <target state="translated">Meldungen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.noRecords" datatype="html">
+        <source>Nothing was prepared or filed yet.</source>
+        <target state="translated">Bisher wurde nichts aufbereitet oder eingereicht.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.protocol" datatype="html">
+        <source>Protocol</source>
+        <target state="translated">Protokoll</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.recordedAt" datatype="html">
+        <source>Recorded</source>
+        <target state="translated">Erfasst</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.records" datatype="html">
+        <source>Records</source>
+        <target state="translated">Vorgänge</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.result" datatype="html">
+        <source>Result</source>
+        <target state="translated">Ergebnis</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.statuses.accepted" datatype="html">
+        <source>Accepted</source>
+        <target state="translated">Angenommen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.statuses.failed" datatype="html">
+        <source>Failed</source>
+        <target state="translated">Fehlgeschlagen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.statuses.notReceived" datatype="html">
+        <source>Not received, as confirmed</source>
+        <target state="translated">Nicht erhalten, wie bestätigt</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.statuses.refused" datatype="html">
+        <source>Refused</source>
+        <target state="translated">Abgelehnt</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.statuses.transmitting" datatype="html">
+        <source>Started</source>
+        <target state="translated">Begonnen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.statuses.unknown" datatype="html">
+        <source>Result not known</source>
+        <target state="translated">Ergebnis nicht bekannt</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.ticket" datatype="html">
+        <source>Ticket</source>
+        <target state="translated">Ticket</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.accountingStandard" datatype="html">
+        <source>Balance sheet</source>
+        <target state="translated">Bilanz</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.amount" datatype="html">
+        <source>Amount</source>
+        <target state="translated">Betrag</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.company" datatype="html">
+        <source>Company</source>
+        <target state="translated">Unternehmen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.findings" datatype="html">
+        <source>What the E-Bilanz needs</source>
+        <target state="translated">Was der E-Bilanz fehlt</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.findingsText" datatype="html">
+        <source>Each of these needs to change before the E-Bilanz can be prepared.</source>
+        <target state="translated">Jeder dieser Punkte muss geändert werden, bevor die E-Bilanz aufbereitet werden kann.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.fixedAssets" datatype="html">
+        <source>Statement of changes in fixed assets</source>
+        <target state="translated">Anlagenspiegel</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.nil" datatype="html">
+        <source>NIL</source>
+        <target state="translated">NIL</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.nilText" datatype="html">
+        <source>NIL marks a position the tax administration asks for that the books don&apos;t state, which isn&apos;t 0.</source>
+        <target state="translated">NIL kennzeichnet eine Position, die die Finanzverwaltung verlangt und die die Bücher nicht enthalten. Das ist nicht 0.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.noContent" datatype="html">
+        <source>The E-Bilanz isn&apos;t prepared yet. Choose its balance sheet and preview it.</source>
+        <target state="translated">Die E-Bilanz ist noch nicht aufbereitet. Wählen Sie ihre Bilanz und zeigen Sie die Vorschau.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.noFixedAssets" datatype="html">
+        <source>The E-Bilanz states no fixed assets.</source>
+        <target state="translated">Die E-Bilanz enthält kein Anlagevermögen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.position" datatype="html">
+        <source>Position</source>
+        <target state="translated">Position</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.preparationNote" datatype="html">
+        <source>As prepared on <x id="moment" equiv-text="moment"/>.</source>
+        <target state="translated">So, wie sie am <x id="moment" equiv-text="moment"/> aufbereitet wurde.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.previewNote" datatype="html">
+        <source>A preview, as the books state it now. It isn&apos;t prepared.</source>
+        <target state="translated">Eine Vorschau, wie die Bücher sie jetzt ergeben. Sie ist nicht aufbereitet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.statements.appropriationOfProfits" datatype="html">
+        <source>Appropriation of profits</source>
+        <target state="translated">Ergebnisverwendung</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.statements.balanceSheet" datatype="html">
+        <source>Balance sheet</source>
+        <target state="translated">Bilanz</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.statements.incomeStatement" datatype="html">
+        <source>Income statement</source>
+        <target state="translated">Gewinn- und Verlustrechnung</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.statements.microIncomeStatement" datatype="html">
+        <source>Income statement of a micro corporation</source>
+        <target state="translated">Gewinn- und Verlustrechnung einer Kleinstkapitalgesellschaft</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.taxNumber" datatype="html">
+        <source>Tax number</source>
+        <target state="translated">Steuernummer</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.taxonomyVersion" datatype="html">
+        <source>Version of the taxonomy</source>
+        <target state="translated">Version der Taxonomie</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.review.wholeFinding" datatype="html">
+        <source>The whole E-Bilanz</source>
+        <target state="translated">Die ganze E-Bilanz</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.entryForm.addLine" datatype="html">
+        <source>Add a line</source>
+        <target state="translated">Zeile hinzufügen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.entryForm.amountMissing" datatype="html">
+        <source>Enter a debit or a credit.</source>
+        <target state="translated">Geben Sie einen Soll- oder einen Haben-Betrag ein.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.entryForm.amountTwice" datatype="html">
+        <source>Enter either a debit or a credit, not both.</source>
+        <target state="translated">Geben Sie entweder einen Soll- oder einen Haben-Betrag ein, nicht beide.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.entryForm.difference" datatype="html">
+        <source>Difference</source>
+        <target state="translated">Differenz</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.entryForm.documentReferenceHint" datatype="html">
+        <source>Like the number of the invoice</source>
+        <target state="translated">Etwa die Nummer der Rechnung</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.entryForm.line" datatype="html">
+        <source>Line <x id="index" equiv-text="index"/></source>
+        <target state="translated">Zeile <x id="index" equiv-text="index"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.entryForm.lines" datatype="html">
+        <source>Lines</source>
+        <target state="translated">Zeilen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.entryForm.post" datatype="html">
+        <source>Post entry</source>
+        <target state="translated">Buchen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.entryForm.posted" datatype="html">
+        <source>Entry <x id="sequence" equiv-text="sequence"/> was posted.</source>
+        <target state="translated">Buchung <x id="sequence" equiv-text="sequence"/> wurde gebucht.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.entryForm.removeLine" datatype="html">
+        <source>Remove</source>
+        <target state="translated">Entfernen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.entryForm.removeLineOf" datatype="html">
+        <source>Remove line <x id="index" equiv-text="index"/></source>
+        <target state="translated">Zeile <x id="index" equiv-text="index"/> entfernen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.entryForm.textHint" datatype="html">
+        <source>What was booked, like &quot;Rent March&quot;</source>
+        <target state="translated">Was gebucht wurde, etwa „Miete März“</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.entryForm.totalCredit" datatype="html">
+        <source>Credits</source>
+        <target state="translated">Haben</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.entryForm.totalDebit" datatype="html">
+        <source>Debits</source>
+        <target state="translated">Soll</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.entryForm.unbalanced" datatype="html">
+        <source>The debits and the credits differ by <x id="difference" equiv-text="difference"/>. An entry is posted once both are equal.</source>
+        <target state="translated">Soll und Haben weichen um <x id="difference" equiv-text="difference"/> voneinander ab. Eine Buchung wird gebucht, sobald beide gleich sind.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.add" datatype="html">
+        <source>Add a fiscal year</source>
+        <target state="translated">Geschäftsjahr hinzufügen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.added" datatype="html">
+        <source>The fiscal year <x id="fiscalYear" equiv-text="fiscalYear"/> was added.</source>
+        <target state="translated">Das Geschäftsjahr <x id="fiscalYear" equiv-text="fiscalYear"/> wurde hinzugefügt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.averageEmployees" datatype="html">
+        <source>Average number of employees</source>
+        <target state="translated">Durchschnittliche Zahl der Arbeitnehmer</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.averageEmployeesHint" datatype="html">
+        <source>During the fiscal year, like 2.5, for the size class of a corporation</source>
+        <target state="translated">Im Geschäftsjahr, etwa 2,5, für die Größenklasse einer Kapitalgesellschaft</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.balanceSheetNote" datatype="html">
+        <source>Note below the balance sheet</source>
+        <target state="translated">Angaben unter der Bilanz</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.balanceSheetNoteHint" datatype="html">
+        <source>Stated below the balance sheet where the fiscal year states one, like that of a micro corporation</source>
+        <target state="translated">Werden unter der Bilanz angegeben, wo das Geschäftsjahr welche angibt, etwa bei einer Kleinstkapitalgesellschaft</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.before" datatype="html">
+        <source>Before this fiscal year</source>
+        <target state="translated">Vor diesem Geschäftsjahr</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.beforeHint" datatype="html">
+        <source>What the company was on the balance sheet date before the first fiscal year of the books</source>
+        <target state="translated">Was das Unternehmen am Abschlussstichtag vor dem ersten Geschäftsjahr der Buchhaltung war</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.close" datatype="html">
+        <source>Close fiscal year</source>
+        <target state="translated">Geschäftsjahr abschließen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.closedNote" datatype="html">
+        <source>The fiscal year was closed on <x id="day" equiv-text="day"/>. Nothing can be posted into it or changed unless it is reopened.</source>
+        <target state="translated">Das Geschäftsjahr wurde am <x id="day" equiv-text="day"/> abgeschlossen. Es kann nichts mehr hineingebucht oder geändert werden, außer es wird wieder geöffnet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.closedOn" datatype="html">
+        <source>Closed on <x id="day" equiv-text="day"/></source>
+        <target state="translated">Abgeschlossen am <x id="day" equiv-text="day"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.closedResult" datatype="html">
+        <source>The fiscal year <x id="fiscalYear" equiv-text="fiscalYear"/> was closed, and the fiscal year <x id="nextFiscalYear" equiv-text="nextFiscalYear"/> opened with its balances.</source>
+        <target state="translated">Das Geschäftsjahr <x id="fiscalYear" equiv-text="fiscalYear"/> wurde abgeschlossen, und das Geschäftsjahr <x id="nextFiscalYear" equiv-text="nextFiscalYear"/> wurde mit seinen Salden eröffnet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.closing" datatype="html">
+        <source>Closing</source>
+        <target state="translated">Abschluss</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.details" datatype="html">
+        <source>For the statements</source>
+        <target state="translated">Für die Abschlüsse</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.downloadExport" datatype="html">
+        <source>Download the export</source>
+        <target state="translated">Export herunterladen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.end" datatype="html">
+        <source>End</source>
+        <target state="translated">Ende</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.export" datatype="html">
+        <source>Export for a tax audit</source>
+        <target state="translated">Export für eine Betriebsprüfung</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.exportOpenHint" datatype="html">
+        <source>The fiscal year is open, so entries posted into it later are not in the export. Export it once it is closed.</source>
+        <target state="translated">Das Geschäftsjahr ist offen, später hineingebuchte Buchungen fehlen also im Export. Exportieren Sie es, sobald es abgeschlossen ist.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.exportText" datatype="html">
+        <source>A zip archive of the accounts and the entries of the fiscal year, in the format the software of a tax audit reads.</source>
+        <target state="translated">Ein ZIP-Archiv der Konten und Buchungen des Geschäftsjahres, in dem Format, das die Software einer Betriebsprüfung liest.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.exporting" datatype="html">
+        <source>Downloading the export</source>
+        <target state="translated">Der Export wird heruntergeladen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.firstEndHint" datatype="html">
+        <source>The end of its calendar year when empty, or an earlier day for a short first year</source>
+        <target state="translated">Leer für das Ende seines Kalenderjahres, oder ein früherer Tag für ein kurzes erstes Geschäftsjahr</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.firstStartHint" datatype="html">
+        <source>The first day of the books</source>
+        <target state="translated">Der erste Tag der Buchhaltung</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.fiscalYear" datatype="html">
+        <source>Fiscal year <x id="fiscalYear" equiv-text="fiscalYear"/></source>
+        <target state="translated">Geschäftsjahr <x id="fiscalYear" equiv-text="fiscalYear"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.fiscalYears" datatype="html">
+        <source>Fiscal years</source>
+        <target state="translated">Geschäftsjahre</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.forCorrection" datatype="html">
+        <source>This reopening is to correct the filed E-Bilanz</source>
+        <target state="translated">Diese Wiedereröffnung dient der Berichtigung der eingereichten E-Bilanz</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.forCorrectionUnknown" datatype="html">
+        <source>The accounts of this year are filed already, like an E-Bilanz, and this reopening is to correct them</source>
+        <target state="translated">Der Abschluss dieses Jahres ist bereits eingereicht, etwa als E-Bilanz, und diese Wiedereröffnung dient seiner Berichtigung</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.founded" datatype="html">
+        <source>Founded in this fiscal year</source>
+        <target state="translated">In diesem Geschäftsjahr gegründet</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.nextEndHint" datatype="html">
+        <source>It ends on <x id="day" equiv-text="day"/>, a year after its start, when empty</source>
+        <target state="translated">Leer endet es am <x id="day" equiv-text="day"/>, ein Jahr nach seinem Beginn</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.nextStart" datatype="html">
+        <source>It starts on <x id="day" equiv-text="day"/>, the day after the last fiscal year.</source>
+        <target state="translated">Es beginnt am <x id="day" equiv-text="day"/>, dem Tag nach dem letzten Geschäftsjahr.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.noProposals" datatype="html">
+        <source>No entry is proposed before closing.</source>
+        <target state="translated">Vor dem Abschluss wird keine Buchung vorgeschlagen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.open" datatype="html">
+        <source>Open</source>
+        <target state="translated">Offen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.postProposal" datatype="html">
+        <source>Post</source>
+        <target state="translated">Buchen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.postProposalOf" datatype="html">
+        <source>Post &quot;<x id="text" equiv-text="text"/>&quot;</source>
+        <target state="translated">„<x id="text" equiv-text="text"/>“ buchen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.proposalLines" datatype="html">
+        <source>Lines of &quot;<x id="text" equiv-text="text"/>&quot;</source>
+        <target state="translated">Zeilen von „<x id="text" equiv-text="text"/>“</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.proposalPosted" datatype="html">
+        <source>The proposed entry was posted as entry <x id="sequence" equiv-text="sequence"/>.</source>
+        <target state="translated">Die vorgeschlagene Buchung wurde als Buchung <x id="sequence" equiv-text="sequence"/> gebucht.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.proposalsFailed" datatype="html">
+        <source>The entries proposed before closing couldn&apos;t be loaded.</source>
+        <target state="translated">Die vor dem Abschluss vorgeschlagenen Buchungen konnten nicht geladen werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.proposalsText" datatype="html">
+        <source>The rules of the law the books are held to propose these entries before the fiscal year is closed. Post each of them, then close the year.</source>
+        <target state="translated">Die Regeln des Rechts, nach dem die Bücher geführt werden, schlagen diese Buchungen vor dem Abschluss des Geschäftsjahres vor. Buchen Sie jede von ihnen und schließen Sie danach das Jahr ab.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.proposedBy" datatype="html">
+        <source>Proposed by <x id="conformance" equiv-text="conformance"/></source>
+        <target state="translated">Vorgeschlagen von <x id="conformance" equiv-text="conformance"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.reopen" datatype="html">
+        <source>Reopen fiscal year</source>
+        <target state="translated">Geschäftsjahr wiedereröffnen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.reopenFiledNote" datatype="html">
+        <source>The E-Bilanz of this fiscal year is filed with the tax administration. The year may only be reopened to correct it: once it is closed again, prepare a correction of the E-Bilanz and file it again.</source>
+        <target state="translated">Die E-Bilanz dieses Geschäftsjahres ist bei der Finanzverwaltung eingereicht. Das Jahr darf nur wiedereröffnet werden, um sie zu berichtigen: Sobald es erneut abgeschlossen ist, bereiten Sie eine Berichtigung der E-Bilanz auf und reichen sie erneut ein.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.reopenKeptText" datatype="html">
+        <source>Nothing is deleted: the entries of the closing stay in the journal next to their reversals, and the statements archived at the closing stay archived. You may be asked for your second factor.</source>
+        <target state="translated">Nichts wird gelöscht: Die Buchungen des Abschlusses bleiben neben ihren Stornos im Journal, und die beim Abschluss archivierten Abschlüsse bleiben archiviert. Eventuell werden Sie nach Ihrem zweiten Faktor gefragt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.reopenReason" datatype="html">
+        <source>Reason</source>
+        <target state="translated">Grund</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.reopenReasonHint" datatype="html">
+        <source>Why the fiscal year is reopened, like the error to correct. It is the text of the reversing entries.</source>
+        <target state="translated">Warum das Geschäftsjahr wiedereröffnet wird, etwa der zu berichtigende Fehler. Er ist der Buchungstext der Stornobuchungen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.reopenText" datatype="html">
+        <source>Reopening reverses its closing: the fiscal year is open again, you can post corrections into it, and then close it again. The opening balances of the next fiscal year are reversed as well, and posted again when you close it.</source>
+        <target state="translated">Die Wiedereröffnung storniert seinen Abschluss: Das Geschäftsjahr ist wieder offen, Sie können Korrekturen hineinbuchen und es danach erneut abschließen. Die Eröffnungssalden des nächsten Geschäftsjahres werden ebenfalls storniert und beim erneuten Abschluss wieder gebucht.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.reopenTitle" datatype="html">
+        <source>Reopen the fiscal year <x id="fiscalYear" equiv-text="fiscalYear"/>?</source>
+        <target state="translated">Das Geschäftsjahr <x id="fiscalYear" equiv-text="fiscalYear"/> wiedereröffnen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.reopened" datatype="html">
+        <source>The fiscal year <x id="fiscalYear" equiv-text="fiscalYear"/> was reopened. Post the corrections, then close it again.</source>
+        <target state="translated">Das Geschäftsjahr <x id="fiscalYear" equiv-text="fiscalYear"/> wurde wiedereröffnet. Buchen Sie die Korrekturen und schließen Sie es danach erneut ab.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.resultAccount" datatype="html">
+        <source>Result account</source>
+        <target state="translated">Ergebniskonto</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.resultAccountHint" datatype="html">
+        <source>The equity account the result of the year is carried into</source>
+        <target state="translated">Das Eigenkapitalkonto, auf das das Ergebnis des Jahres vorgetragen wird</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.save" datatype="html">
+        <source>Save</source>
+        <target state="translated">Speichern</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.saved" datatype="html">
+        <source>The fiscal year was saved.</source>
+        <target state="translated">Das Geschäftsjahr wurde gespeichert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.start" datatype="html">
+        <source>Start</source>
+        <target state="translated">Beginn</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.status" datatype="html">
+        <source>Status</source>
+        <target state="translated">Status</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.withDocuments" datatype="html">
+        <source>With the documents</source>
+        <target state="translated">Mit den Belegen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.fiscalYears.withDocumentsHint" datatype="html">
+        <source>The invoices, receipts, bank statements and archived statements behind the entries</source>
+        <target state="translated">Die Rechnungen, Belege, Kontoauszüge und archivierten Abschlüsse hinter den Buchungen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.allAccounts" datatype="html">
+        <source>All accounts</source>
+        <target state="translated">Alle Konten</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.confirmReversal" datatype="html">
+        <source>Reverse</source>
+        <target state="translated">Stornieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.lines" datatype="html">
+        <source>Lines of entry <x id="sequence" equiv-text="sequence"/></source>
+        <target state="translated">Zeilen der Buchung <x id="sequence" equiv-text="sequence"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.noEntries" datatype="html">
+        <source>No entry matches the filters.</source>
+        <target state="translated">Keine Buchung entspricht den Filtern.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.pages" datatype="html">
+        <source>Pages of the journal</source>
+        <target state="translated">Seiten des Journals</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.reversal" datatype="html">
+        <source>Reversal</source>
+        <target state="translated">Storno</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.reversalOf" datatype="html">
+        <source>Reverses entry <x id="sequence" equiv-text="sequence"/></source>
+        <target state="translated">Storniert Buchung <x id="sequence" equiv-text="sequence"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.reversalPostingDate" datatype="html">
+        <source>Posting date of the reversal</source>
+        <target state="translated">Buchungsdatum des Stornos</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.reversalPostingDateHint" datatype="html">
+        <source>A day of an open fiscal year</source>
+        <target state="translated">Ein Tag eines offenen Geschäftsjahres</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.reversalReason" datatype="html">
+        <source>Reason</source>
+        <target state="translated">Grund</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.reversalReasonHint" datatype="html">
+        <source>The text of the reversal, like &quot;Booked on the wrong account&quot;</source>
+        <target state="translated">Der Buchungstext des Stornos, etwa „Auf das falsche Konto gebucht“</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.reversalText" datatype="html">
+        <source>The reversal posts the lines of the entry with debit and credit swapped. The entry itself stays in the journal as it is. This can&apos;t be undone.</source>
+        <target state="translated">Das Storno bucht die Zeilen der Buchung mit vertauschtem Soll und Haben. Die Buchung selbst bleibt unverändert im Journal. Das kann nicht rückgängig gemacht werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.reversalTitle" datatype="html">
+        <source>Reverse entry <x id="sequence" equiv-text="sequence"/>?</source>
+        <target state="translated">Buchung <x id="sequence" equiv-text="sequence"/> stornieren?</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.reverse" datatype="html">
+        <source>Reverse</source>
+        <target state="translated">Stornieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.reverseEntry" datatype="html">
+        <source>Reverse entry <x id="sequence" equiv-text="sequence"/></source>
+        <target state="translated">Buchung <x id="sequence" equiv-text="sequence"/> stornieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.reversed" datatype="html">
+        <source>Entry <x id="sequence" equiv-text="sequence"/> was reversed by entry <x id="reversal" equiv-text="reversal"/>.</source>
+        <target state="translated">Buchung <x id="sequence" equiv-text="sequence"/> wurde durch Buchung <x id="reversal" equiv-text="reversal"/> storniert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.reversedBy" datatype="html">
+        <source>Reversed by entry <x id="sequence" equiv-text="sequence"/></source>
+        <target state="translated">Storniert durch Buchung <x id="sequence" equiv-text="sequence"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.reversedEntry" datatype="html">
+        <source>Reversed</source>
+        <target state="translated">Storniert</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.totalCredit" datatype="html">
+        <source>Credits of the period</source>
+        <target state="translated">Haben des Zeitraums</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.journal.totalDebit" datatype="html">
+        <source>Debits of the period</source>
+        <target state="translated">Soll des Zeitraums</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.ledger.chooseAccount" datatype="html">
+        <source>Choose an account to see what was booked on it.</source>
+        <target state="translated">Wählen Sie ein Konto, um zu sehen, was darauf gebucht wurde.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.ledger.closingBalance" datatype="html">
+        <source>Closing balance</source>
+        <target state="translated">Schlusssaldo</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.ledger.noLines" datatype="html">
+        <source>Nothing was booked on the account in the period.</source>
+        <target state="translated">Im Zeitraum wurde nichts auf das Konto gebucht.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.ledger.openingBalance" datatype="html">
+        <source>Opening balance</source>
+        <target state="translated">Anfangssaldo</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.ledger.table" datatype="html">
+        <source>Ledger of <x id="account" equiv-text="account"/></source>
+        <target state="translated">Kontoblatt von <x id="account" equiv-text="account"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.postProposalConfirmDialogData.cancelButtonLabel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.postProposalConfirmDialogData.confirmButtonLabel" datatype="html">
+        <source>Post</source>
+        <target state="translated">Buchen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.postProposalConfirmDialogData.paragraphs" datatype="html">
+        <source>It is posted into the books as it is proposed. A posted entry is only corrected by reversing it.</source>
+        <target state="translated">Sie wird so in die Bücher gebucht, wie sie vorgeschlagen ist. Eine gebuchte Buchung wird nur durch ein Storno korrigiert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.postProposalConfirmDialogData.title" datatype="html">
+        <source>Post this entry?</source>
+        <target state="translated">Diese Buchung buchen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.sizeClasses.large" datatype="html">
+        <source>Existed before as a large corporation</source>
+        <target state="translated">Bestand bereits als große Kapitalgesellschaft</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.sizeClasses.medium" datatype="html">
+        <source>Existed before as a medium-sized corporation</source>
+        <target state="translated">Bestand bereits als mittelgroße Kapitalgesellschaft</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.sizeClasses.micro" datatype="html">
+        <source>Existed before as a micro corporation</source>
+        <target state="translated">Bestand bereits als Kleinstkapitalgesellschaft</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.sizeClasses.small" datatype="html">
+        <source>Existed before as a small corporation</source>
+        <target state="translated">Bestand bereits als kleine Kapitalgesellschaft</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.statements.applyingForm" datatype="html">
+        <source><x id="form" equiv-text="form"/> (the form of the fiscal year)</source>
+        <target state="translated"><x id="form" equiv-text="form"/> (die Form des Geschäftsjahres)</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.statements.final" datatype="html">
+        <source>Final</source>
+        <target state="translated">Endgültig</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.statements.finalNote" datatype="html">
+        <source>The fiscal year is closed. This is the statement archived at its closing.</source>
+        <target state="translated">Das Geschäftsjahr ist abgeschlossen. Dies ist der bei seinem Abschluss archivierte Abschluss.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.statements.form" datatype="html">
+        <source>Form</source>
+        <target state="translated">Form</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.statements.position" datatype="html">
+        <source>Position</source>
+        <target state="translated">Posten</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.statements.preliminary" datatype="html">
+        <source>Preliminary</source>
+        <target state="translated">Vorläufig</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.statements.preliminaryNote" datatype="html">
+        <source>The fiscal year is open, so its figures can still change.</source>
+        <target state="translated">Das Geschäftsjahr ist offen, seine Zahlen können sich also noch ändern.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.statements.result" datatype="html">
+        <source>Result of the fiscal year</source>
+        <target state="translated">Ergebnis des Geschäftsjahres</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.statements.unmapped" datatype="html">
+        <source>Accounts without a position</source>
+        <target state="translated">Konten ohne Posten</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.statements.unmappedText" datatype="html">
+        <source>These accounts have a balance but no position in this statement, so none of its positions holds them. Map each of them to a position.</source>
+        <target state="translated">Diese Konten haben einen Saldo, aber keinen Posten in diesem Abschluss, sodass keiner seiner Posten sie enthält. Ordnen Sie jedes von ihnen einem Posten zu.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.trialBalance.creditBalance" datatype="html">
+        <source>Credit balance</source>
+        <target state="translated">Saldo Haben</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.trialBalance.debitBalance" datatype="html">
+        <source>Debit balance</source>
+        <target state="translated">Saldo Soll</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.trialBalance.noRows" datatype="html">
+        <source>Nothing was booked in the fiscal year until then.</source>
+        <target state="translated">Bis dahin wurde im Geschäftsjahr nichts gebucht.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.trialBalance.number" datatype="html">
+        <source>No.</source>
+        <target state="translated">Nr.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.trialBalance.table" datatype="html">
+        <source>Trial balance of <x id="fiscalYear" equiv-text="fiscalYear"/> until <x id="until" equiv-text="until"/></source>
+        <target state="translated">Summen- und Saldenliste <x id="fiscalYear" equiv-text="fiscalYear"/> bis <x id="until" equiv-text="until"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.trialBalance.until" datatype="html">
+        <source>Until</source>
+        <target state="translated">Bis</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.trialBalance.untilHint" datatype="html">
+        <source>The last day whose entries count, the end of the fiscal year when empty</source>
+        <target state="translated">Der letzte Tag, dessen Buchungen zählen, leer für das Ende des Geschäftsjahres</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -1,0 +1,20 @@
+<p class="text-body">{{ labels.testText }}</p>
+<div class="grid gap-1">
+    <div>
+        <!-- a button of its own, not a submit button: the form of the step submits to go on to the next step -->
+        <button
+            ui-button
+            type="button"
+            variant="outlined"
+            [disabled]="testAction().disabled"
+            [attr.aria-describedby]="testAction().reason ? testAction().reasonId : null"
+            (click)="transmitTest()"
+        >
+            {{ labels.testTransmission }}
+        </button>
+    </div>
+    @if (testAction().reason; as reason) {
+        <p class="text-body-sm text-on-surface-variant" [id]="testAction().reasonId">{{ reason }}</p>
+    }
+</div>
+<p class="text-body">{{ labels.skipTestText }}</p>

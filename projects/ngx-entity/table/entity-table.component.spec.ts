@@ -26,7 +26,7 @@ class Task {
     @Property.string({ displayName: 'Title' })
     title!: string;
 
-    @Property.string({ displayName: 'Status', enum: TaskStatus })
+    @Property.string({ displayName: 'Status', enum: TaskStatus, enumLabels: { [TaskStatus.DONE]: 'Done' } })
     status!: TaskStatus;
 
     @Property.number({ displayName: 'Hours' })
@@ -135,7 +135,7 @@ describe('EntityTableComponent', () => {
             .join('')
             .trim());
         expect(headers).toEqual(['Title', 'Status', 'Hours', 'Billable', 'Due', 'Code']);
-        expect(findCells(root)).toEqual(['Write the docs', 'done', '1,234.5', 'Yes', 'Mar 1, 2026', 'A1']);
+        expect(findCells(root)).toEqual(['Write the docs', 'Done', '1,234.5', 'Yes', 'Mar 1, 2026', 'A1']);
     });
 
     test('orders by the columns of the order config, and asks the server for that order', async () => {
@@ -156,6 +156,8 @@ describe('EntityTableComponent', () => {
         const billable: HTMLSelectElement | undefined = findFilterSelect(root, 'Filter Billable');
         // a range has no input in the table
         expect(root.querySelector('[aria-label="Filter Hours"]')).toBeNull();
+        // the members of an enum by their labels, a member without one by its value
+        expect([...status?.options ?? []].map(option => option.text.trim())).toEqual(expect.arrayContaining(['open', 'Done']));
 
         if (title != undefined && status != undefined && billable != undefined) {
             title.value = 'docs';

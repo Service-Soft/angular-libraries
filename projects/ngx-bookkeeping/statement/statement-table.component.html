@@ -1,0 +1,26 @@
+<!-- a statement reads best as the table it is on paper, which scrolls sideways where it is narrow -->
+<div class="overflow-x-auto rounded-table border border-outline-variant" [uiScrollRegion]="statement().label">
+    <table class="w-full border-collapse text-body-sm">
+        <caption class="px-3 pt-3 pb-2 text-start font-heading text-title">{{ statement().label }}</caption>
+        <thead class="bg-table-header">
+            <tr>
+                <th class="px-3 py-2 text-start text-label" scope="col">{{ labels.position }}</th>
+                <th class="px-3 py-2 text-end text-label" scope="col">{{ statement().currentLabel }}</th>
+                @if (statement().previousLabel; as previousLabel) {
+                    <th class="px-3 py-2 text-end text-label" scope="col">{{ previousLabel }}</th>
+                }
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-outline-variant">
+            @for (position of statement().positions; track position.id) {
+                <tr>
+                    <th scope="row" [class]="position.labelClasses">{{ position.label }}</th>
+                    <td class="px-3 py-2 text-end tabular-nums">{{ position.amount }}</td>
+                    @if (statement().previousLabel) {
+                        <td class="px-3 py-2 text-end tabular-nums">{{ position.previousAmount }}</td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,5 +1,5 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { afterNextRender, Component, ElementRef, EnvironmentProviders, inject, Provider, Service } from '@angular/core';
+import { afterNextRender, Component, ElementRef, inject, Provider, Service } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { authInterceptor, AuthService, provideAuth } from '@service-soft/ngx-auth/auth';
 import { applicationConfig, Meta, StoryObj } from '@storybook/angular';
@@ -12,15 +12,8 @@ import { ChangePasswordComponent } from './change-password.component';
 class StoryAuthService extends AuthService {}
 
 // zibri, as far as the form gets: it answers the change with the answer of the story.
-function answerChangeWith(change: FakeAnswer): (Provider | EnvironmentProviders)[] {
-    return [
-        provideRouter([]),
-        provideHttpClient(withInterceptors([
-            authInterceptor,
-            HttpTestingUtilities.answerWith({ 'POST /api/auth/change-password': change })
-        ])),
-        provideAuth(StoryAuthService, { apiUrl: '/api/auth', strategy: 'cookie' })
-    ];
+function answerChangeWith(change: FakeAnswer): Provider {
+    return HttpTestingUtilities.provideAnswers({ 'POST /api/auth/change-password': change });
 }
 
 // changes the password once the form shows, like a user would.
@@ -43,7 +36,16 @@ class ChangePasswordAttemptComponent {
 const meta: Meta<ChangePasswordComponent> = {
     title: 'Auth/Change password',
     component: ChangePasswordComponent,
-    decorators: [applicationConfig({ providers: answerChangeWith({ status: 204 }) })],
+    decorators: [
+        applicationConfig({
+            providers: [
+                provideRouter([]),
+                provideHttpClient(withInterceptors([authInterceptor])),
+                provideAuth(StoryAuthService, { apiUrl: '/api/auth', strategy: 'cookie' }),
+                answerChangeWith({ status: 204 })
+            ]
+        })
+    ],
     render: () => ({ template: '<ngx-change-password-attempt />', moduleMetadata: { imports: [ChangePasswordAttemptComponent] } })
 };
 export default meta;
@@ -59,10 +61,17 @@ export const Changed: Story = {};
 export const Refused: Story = {
     decorators: [
         applicationConfig({
-            providers: answerChangeWith({
-                status: 403,
-                body: { status: 403, name: 'ForbiddenError', message: 'Wrong password.', paragraphs: ['The current password is wrong.'] }
-            })
+            providers: [
+                answerChangeWith({
+                    status: 403,
+                    body: {
+                        status: 403,
+                        name: 'ForbiddenError',
+                        message: 'Wrong password.',
+                        paragraphs: ['The current password is wrong.']
+                    }
+                })
+            ]
         })
     ]
 };

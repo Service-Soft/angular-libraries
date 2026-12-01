@@ -31,8 +31,9 @@ const meta: Meta<EmailSettingsComponent> = {
         applicationConfig({
             providers: [
                 provideRouter([]),
-                provideHttpClient(withInterceptors([authInterceptor, HttpTestingUtilities.answerWith({})])),
-                provideAuth(StoryAuthService, { apiUrl: '/api/auth', strategy: 'cookie' })
+                provideHttpClient(withInterceptors([authInterceptor])),
+                provideAuth(StoryAuthService, { apiUrl: '/api/auth', strategy: 'cookie' }),
+                HttpTestingUtilities.provideAnswers({})
             ]
         })
     ]

@@ -13,8 +13,6 @@ export function setup(): void {
     ng('build', 'ui');
     // libraries built on ui import it from node_modules, like their consumers do.
     linkPackage('@service-soft/ui', 'dist/ui');
-    ng('build', 'ngx-change-sets');
-    linkPackage('@service-soft/ngx-change-sets', 'dist/ngx-change-sets');
     ng('build', 'ngx-persistence-logger');
     linkPackage('@service-soft/ngx-persistence-logger', 'dist/ngx-persistence-logger');
     ng('build', 'ngx-tracking');
@@ -29,8 +27,34 @@ export function setup(): void {
     linkPackage('@service-soft/ngx-navigation', 'dist/ngx-navigation');
     ng('build', 'ngx-entity');
     linkPackage('@service-soft/ngx-entity', 'dist/ngx-entity');
+    // its field of an entity form is built on ngx-entity.
+    ng('build', 'ngx-change-sets');
+    linkPackage('@service-soft/ngx-change-sets', 'dist/ngx-change-sets');
     ng('build', 'ngx-ecommerce');
     linkPackage('@service-soft/ngx-ecommerce', 'dist/ngx-ecommerce');
+    // its review shows the changes of a request with ngx-change-sets, and the messages of the api with ngx-error-handling.
+    ng('build', 'ngx-approval-requests');
+    linkPackage('@service-soft/ngx-approval-requests', 'dist/ngx-approval-requests');
+    // its views show the messages of the api with ngx-error-handling.
+    ng('build', 'ngx-bookkeeping');
+    linkPackage('@service-soft/ngx-bookkeeping', 'dist/ngx-bookkeeping');
+    // its matching reviews the suggestions with ngx-approval-requests, and shows the messages of the api with
+    // ngx-error-handling.
+    ng('build', 'ngx-bank');
+    linkPackage('@service-soft/ngx-bank', 'dist/ngx-bank');
+    ng('build', 'ngx-websocket');
+    linkPackage('@service-soft/ngx-websocket', 'dist/ngx-websocket');
+    // its connections show the messages of the api with ngx-error-handling.
+    ng('build', 'ngx-web-dav');
+    linkPackage('@service-soft/ngx-web-dav', 'dist/ngx-web-dav');
+    // its folders of a WebDAV server or a Nextcloud are reached through the connections of ngx-web-dav, and its view
+    // shows the messages of the api with ngx-error-handling.
+    ng('build', 'ngx-backup');
+    linkPackage('@service-soft/ngx-backup', 'dist/ngx-backup');
+    // its boards follow the changes of others through ngx-websocket, the history of a task is ngx-change-sets, and its
+    // views show the messages of the api with ngx-error-handling.
+    ng('build', 'ngx-projects');
+    linkPackage('@service-soft/ngx-projects', 'dist/ngx-projects');
     ng('build', 'testing');
     linkPackage('testing', 'dist/testing');
     ng('build', 'showcase');

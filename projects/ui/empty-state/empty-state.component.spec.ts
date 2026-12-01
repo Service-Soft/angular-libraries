@@ -1,6 +1,8 @@
 import { Component, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { faCartShopping, faInbox, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
+import { faCartShopping } from '@fortawesome/free-solid-svg-icons/faCartShopping';
+import { faInbox } from '@fortawesome/free-solid-svg-icons/faInbox';
+import { faTriangleExclamation } from '@fortawesome/free-solid-svg-icons/faTriangleExclamation';
 import { HeadingLevel } from '@service-soft/ui/heading';
 import { IconDefinition } from '@service-soft/ui/icon';
 import { describe, expect, test } from 'vitest';

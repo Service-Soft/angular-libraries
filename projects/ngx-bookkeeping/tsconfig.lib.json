@@ -1,0 +1,18 @@
+/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
+/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+{
+    "compilerOptions": {
+        "declaration": true,
+        "declarationMap": true,
+        "outDir": "../../out-tsc/lib",
+        // the paths of the workspace point to the sources of the other libraries, which the build would then compile
+        // into this one. Without them, they resolve from node_modules like for a consumer, so ui and ngx-error-handling
+        // have to be built first.
+        "paths": {},
+        "types": ["@angular/localize"]
+    },
+    // the fixtures are the answers of the api the specs and stories render, never part of the package.
+    "exclude": ["**/*.spec.ts", "**/*.stories.ts", "fixtures/**", "test-setup.ts"],
+    "extends": "../../tsconfig.json",
+    "include": ["**/*.ts"]
+}

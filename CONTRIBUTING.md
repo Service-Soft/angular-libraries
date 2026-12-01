@@ -12,6 +12,7 @@ All development is done using github.
   - [Special Notes for bugs](#special-notes-for-bugs)
 - [Writing code](#writing-code)
   - [Adding a library](#adding-a-library)
+  - [Texts and their German translation](#texts-and-their-german-translation)
 - [Workflow for submitting Code Changes](#workflow-for-submitting-code-changes)
 - [Releasing](#releasing)
 - [License](#license)
@@ -47,7 +48,15 @@ Every library is published under the `@service-soft` npm organisation. Start wit
 7. Add a `tailwind.css` containing `@source "./fesm2022";`, list it under `assets` in `ng-package.json` and export it in `package.json` (`"exports": { ".": { "style": "./tailwind.css" } }`).
 8. In `tests/global-setup.ts`, build the library after `ui` is linked and link it into `node_modules` as `@service-soft/<name>`, so the showcase consumes it like an external project. To build it on its own, build and link `ui` first by running `npm run test:workspace` once. Add it to the libraries of `tests/entry-points.spec.ts`, and to `LIBRARIES` in `.github/workflows/cd.yml`, after the libraries it depends on.
 9. Add its stories to the one Storybook in `projects/ui/.storybook`: its folder to `stories` in `main.ts`, to `include` and `exclude` in `tsconfig.json`, and as `@source` in `styles.css`. AXE then checks them with all others.
-10. Write its documentation in a `README.md` in the library's root. The build copies it into the package, so it is also its page on npm: it has to work on its own, with links to other packages on npm instead of to files in this repository. The root README only gets a row in its packages table that links to it.
+10. Write its documentation in a `README.md` in the library's root. The build copies it into the package, so it is also its page on npm: it has to work on its own, with links to other packages on npm instead of to files in this repository. The root README only gets a row in its packages table that links to it. Start its `CHANGELOG.md` with the version of its first release (see [Releasing](#releasing)), and list it under `assets` in `ng-package.json`, so it ships with the package.
+11. Once it has [texts](#texts-and-their-german-translation), list `locale/messages.de.xlf` under `assets` in `ng-package.json` and name it in `package.json` (`"translations": { "de": "./locale/messages.de.xlf" }`).
+
+## Texts and their German translation
+Every text a user sees is `$localize` with an id of its own that starts with the name of the library, like `` $localize`:@@ui.table.selectAllLabel:Select all rows of this page` ``. Each library ships the German translation of its texts in `locale/messages.de.xlf`, so apps don't translate them. After adding, changing or removing a text:
+
+1. Run `npm run translations:update`. It extracts the texts of every library with the extraction of Angular, the one `ng extract-i18n` of an app uses, and updates its file: a new text gets a unit without a target, the unit of a removed text is removed, and every other unit keeps its target. It lists the texts to translate, and those whose English changed, which kept their old target.
+2. Write the German `<target state="translated">` of each listed text, right after its `<source>`, and review the targets of the changed ones. Use the formal "Sie", the words the other texts use, and keep labels for screen readers short. A placeholder like `<x id="count" equiv-text="count"/>` goes into the target as it is in the source, wherever it belongs in German.
+3. Run `npm run test:workspace`. `tests/translations.spec.ts` fails while a text has no German target, while a file has a unit of a text the code doesn't have or a source that differs from the code, and while the placeholders of a target don't match its source.
 
 # Workflow for submitting Code Changes
 1. Create an issue if it not already exists.
@@ -63,13 +72,25 @@ Every library is published under the `@service-soft` npm organisation. Start wit
 9. Issue that pull request!
 
 # Releasing
-Every library is released with the same version, and its major is always the major of Angular it is built for, whether a
-release has breaking changes or not: `22.x.x` is for Angular 22. A new major of Angular starts the next major, a release
-in between only bumps the minor or the patch.
+Every library is released with the same version, `<angular>.<breaking>.<non-breaking>`:
 
-1. Bump every published library: `npm run release:bump -- <major.minor.patch>`. It sets the version of each library that
+- The major is always the major of Angular it is built for: `22.x.x` is for Angular 22. A new major of Angular starts the
+  next major, with the minor and the patch at 0.
+- The minor counts the releases with a breaking change, in any library: a removed or renamed export, input, config key
+  or token, a new required peer dependency, a raised minimum version of a peer, or a changed default or behaviour an app
+  has to adapt to. It sets the patch back to 0.
+- The patch counts every other release: new features, new entry points, new libraries and fixes.
+
+- `zibri-contract` is updated in every library at once, like the release itself: every library that uses it requires
+  the same range, and so does the root `devDependency`, even a library that needs nothing of the new version. A raised
+  range is a breaking change of each library whose range it raises.
+
+1. Add what changed to the `CHANGELOG.md` of each library that changed, under a heading with the new version, like
+   `## 22.4.0`, in the sections `### Breaking changes`, `### Features` and `### Fixes` that have entries. Each breaking
+   change says what an app has to do. The changelog ships with the package.
+2. Bump every published library: `npm run release:bump -- <major.minor.patch>`. It sets the version of each library that
    isn't `"private"` (so not `testing`), and the ranges the libraries require each other in to `^<version>`.
-2. Merge a pull request with the bump into `release` (a fix for an older major goes into `release-<major>`). The `CD`
+3. Merge a pull request with the bump into `release` (a fix for an older major goes into `release-<major>`). The `CD`
    workflow then runs `npm test`, which builds every library into `dist`, and publishes each one the registry doesn't
    have at that version yet, in the order they depend on each other (`LIBRARIES` in `.github/workflows/cd.yml`), with
    provenance and under the npm tag `latest`, `latest-<major>` for an older major or `next` for a prerelease. Then it

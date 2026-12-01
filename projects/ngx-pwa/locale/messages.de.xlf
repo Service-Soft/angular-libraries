@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="de" datatype="plaintext" original="ng2.template">
+    <body>
+      <trans-unit id="ngx-pwa.offline-status-bar.loadedAt" datatype="html">
+        <source>Data from</source>
+        <target state="translated">Daten vom</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.offline-status-bar.offline" datatype="html">
+        <source>Offline</source>
+        <target state="translated">Offline</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.offline-status-bar.sync" datatype="html">
+        <source>Sync</source>
+        <target state="translated">Synchronisieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.offline-status-bar.unsavedChanges" datatype="html">
+        <source>Unsaved changes</source>
+        <target state="translated">Ungespeicherte Änderungen</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.allSynced" datatype="html">
+        <source>Every change is synced.</source>
+        <target state="translated">Alle Änderungen sind synchronisiert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.beforeLogout" datatype="html">
+        <source>Sync or discard your changes before you log out.</source>
+        <target state="translated">Synchronisieren oder verwerfen Sie Ihre Änderungen, bevor Sie sich abmelden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.cancel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.close" datatype="html">
+        <source>Close</source>
+        <target state="translated">Schließen</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.discard" datatype="html">
+        <source>Discard</source>
+        <target state="translated">Verwerfen</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.discardAll" datatype="html">
+        <source>Discard all</source>
+        <target state="translated">Alle verwerfen</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.discardAllMessage" datatype="html">
+        <source>The changes are deleted from this device without being synced. This can&apos;t be undone.</source>
+        <target state="translated">Die Änderungen werden von diesem Gerät gelöscht, ohne synchronisiert zu werden. Das kann nicht rückgängig gemacht werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.discardAllTitle" datatype="html">
+        <source>Discard every change?</source>
+        <target state="translated">Alle Änderungen verwerfen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.discarded" datatype="html">
+        <source>Discarded.</source>
+        <target state="translated">Verworfen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.methods.DELETE" datatype="html">
+        <source>Deleted</source>
+        <target state="translated">Gelöscht</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.methods.PATCH" datatype="html">
+        <source>Changed</source>
+        <target state="translated">Geändert</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.methods.POST" datatype="html">
+        <source>New</source>
+        <target state="translated">Neu</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.offline" datatype="html">
+        <source>You are offline. Your changes are kept on this device until you sync them.</source>
+        <target state="translated">Sie sind offline. Ihre Änderungen bleiben auf diesem Gerät, bis Sie sie synchronisieren.</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.stayLoggedIn" datatype="html">
+        <source>Stay logged in</source>
+        <target state="translated">Angemeldet bleiben</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.sync" datatype="html">
+        <source>Sync</source>
+        <target state="translated">Synchronisieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.syncAll" datatype="html">
+        <source>Sync all</source>
+        <target state="translated">Alle synchronisieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.syncFailed" datatype="html">
+        <source>Syncing failed. Please try again later.</source>
+        <target state="translated">Die Synchronisierung ist fehlgeschlagen. Bitte versuchen Sie es später erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.synced" datatype="html">
+        <source>Synced.</source>
+        <target state="translated">Synchronisiert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.title" datatype="html">
+        <source>Unsaved changes</source>
+        <target state="translated">Ungespeicherte Änderungen</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.updates.newVersionMessage" datatype="html">
+        <source>A new version of the app has been downloaded. Reload to use it.</source>
+        <target state="translated">Eine neue Version der App wurde heruntergeladen. Laden Sie die Seite neu, um sie zu verwenden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.updates.newVersionTitle" datatype="html">
+        <source>New version available</source>
+        <target state="translated">Neue Version verfügbar</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.updates.notNow" datatype="html">
+        <source>Not now</source>
+        <target state="translated">Nicht jetzt</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.updates.reload" datatype="html">
+        <source>Reload</source>
+        <target state="translated">Neu laden</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.updates.unrecoverableMessage" datatype="html">
+        <source>Parts of this version of the app can&apos;t be loaded anymore. Reload to use the current version.</source>
+        <target state="translated">Teile dieser Version der App können nicht mehr geladen werden. Laden Sie die Seite neu, um die aktuelle Version zu verwenden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.updates.unrecoverableTitle" datatype="html">
+        <source>Reload needed</source>
+        <target state="translated">Neu laden erforderlich</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

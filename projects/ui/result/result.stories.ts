@@ -1,4 +1,4 @@
-import { faWrench } from '@fortawesome/free-solid-svg-icons';
+import { faWrench } from '@fortawesome/free-solid-svg-icons/faWrench';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { Meta, moduleMetadata, StoryObj } from '@storybook/angular';
 

@@ -1,0 +1,49 @@
+<div class="flex flex-wrap items-start gap-x-4 gap-y-2">
+    <ui-input-select class="min-w-40" [label]="commonLabels.fiscalYear" [options]="fiscalYearOptions()" [(value)]="fiscalYearId" />
+    <ui-input-date-range
+        class="min-w-72"
+        [label]="commonLabels.period"
+        [startLabel]="commonLabels.periodStart"
+        [endLabel]="commonLabels.periodEnd"
+        [hint]="commonLabels.periodHint"
+        [required]="false"
+        [min]="fiscalYearStart()"
+        [max]="fiscalYearEnd()"
+        [(value)]="period"
+    />
+    <ui-input-autocomplete
+        class="min-w-64"
+        [label]="commonLabels.account"
+        [placeholder]="labels.allAccounts"
+        [required]="false"
+        [options]="accountOptions()"
+        [(value)]="accountId"
+    />
+</div>
+<div class="mt-2 flex flex-wrap gap-2">
+    <button ui-button type="button" variant="outlined" [disabled]="!hasRange()" (click)="downloadPdf()">{{ commonLabels.downloadPdf }}</button>
+</div>
+@if (alert(); as alert) {
+    <p class="mt-4 text-body text-error" role="alert">{{ alert }}</p>
+}
+<!-- always rendered, screen readers only announce changes of live regions that already exist -->
+<p class="mt-4 text-body empty:hidden" role="status">{{ announcement() }}</p>
+@if (hasNoFiscalYears()) {
+    <ui-empty-state class="mt-4" size="compact" [title]="commonLabels.noFiscalYears" />
+} @else {
+    <!-- the spinner covers the list in a box of its own, as a list holds nothing but its items -->
+    <div class="mt-4 min-h-24 rounded-table" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+        <!-- framed like an outlined table, so one entry is told apart from the next at a glance -->
+        <ul class="divide-y divide-outline-variant overflow-hidden rounded-table border border-outline-variant">
+            @for (entry of items(); track entry.id) {
+                <li class="px-4 py-3">
+                    <ngx-journal-entry [entry]="entry" (reversing)="reverse(entry)" />
+                </li>
+            } @empty {
+                <li class="px-4 py-3 text-body text-on-surface-variant">{{ labels.noEntries }}</li>
+            }
+        </ul>
+    </div>
+    <ui-pagination [label]="labels.pages" [totalAmount]="totalAmount()" [pageSize]="pageSize" [(page)]="page" />
+    <ui-data-list class="mt-4" [items]="totals()" />
+}

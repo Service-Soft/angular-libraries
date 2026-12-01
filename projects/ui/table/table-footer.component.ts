@@ -1,5 +1,5 @@
 import { Component, computed, ElementRef, inject, input, InputSignal, model, ModelSignal, output, OutputEmitterRef, Signal, viewChildren } from '@angular/core';
-import { faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { InputOption } from '@service-soft/ui/input';
 import { InputSelectComponent } from '@service-soft/ui/input-select';

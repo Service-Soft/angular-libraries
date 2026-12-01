@@ -1,7 +1,9 @@
-<ui-card class="h-full" [color]="color()">
-    <!-- a colored surface gives its tokens to its direct children, which is this one. The features take the space that is
-         left, so the actions of every card of a row stand at the same height. -->
-    <div class="flex h-full flex-col gap-6">
+<!-- four rows, the header, the price, the features and the actions, shared down to the column of the card with subgrid:
+     next to each other in a grid, the prices and the actions of a row stand at the same height, whatever the badge and the
+     description above them. Outside of a grid, subgrid is a grid of its own rows. -->
+<ui-card class="row-span-4 grid grid-rows-subgrid gap-y-6" [color]="color()">
+    <!-- a colored surface gives its tokens to its direct children, which is this one -->
+    <div class="row-span-4 grid grid-rows-subgrid gap-y-6">
         <div class="flex flex-col gap-2">
             @if (highlighted()) {
                 <!-- before the name, so screen readers read it with the plan: 'Recommended, Family'. Always primary and
@@ -15,7 +17,7 @@
             }
         </div>
         <ng-content select="ui-price" />
-        <div class="grow">
+        <div>
             <ng-content />
         </div>
         <ng-content select="ui-pricing-card-actions" />

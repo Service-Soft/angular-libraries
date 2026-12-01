@@ -1,5 +1,5 @@
 import { Component, inject, input, InputSignal } from '@angular/core';
-import { faLocationDot } from '@fortawesome/free-solid-svg-icons';
+import { faLocationDot } from '@fortawesome/free-solid-svg-icons/faLocationDot';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { LinkComponent } from '@service-soft/ui/link';
 

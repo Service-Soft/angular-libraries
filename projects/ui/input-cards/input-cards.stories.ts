@@ -1,4 +1,6 @@
-import { faBolt, faLeaf, faStar } from '@fortawesome/free-solid-svg-icons';
+import { faBolt } from '@fortawesome/free-solid-svg-icons/faBolt';
+import { faLeaf } from '@fortawesome/free-solid-svg-icons/faLeaf';
+import { faStar } from '@fortawesome/free-solid-svg-icons/faStar';
 import { Meta, moduleMetadata, StoryObj } from '@storybook/angular';
 
 import { InputCardMetaDirective } from './input-card-meta.directive';

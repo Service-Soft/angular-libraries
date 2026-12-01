@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
-import { Component, input, InputSignal, linkedSignal, Service, WritableSignal } from '@angular/core';
+import { Component, input, InputSignal, linkedSignal, LOCALE_ID, Service, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, test } from 'vitest';
 import { ChangeSet, ChangeSetEntity, ChangeSetType, ResetChangeSetResult } from 'zibri-contract';
@@ -84,9 +84,9 @@ describe('ChangeSetsComponent', () => {
         const [, root] = await render();
 
         expect(getSummaries(root)).toEqual([
-            'Deleted 03.10.2026 09:00',
-            'Updated 02.10.2026 09:00 Jane Doe',
-            'Created 01.10.2026 09:00 Jane Doe'
+            'Deleted 10/03/2026, 09:00 AM',
+            'Updated 10/02/2026, 09:00 AM Jane Doe',
+            'Created 10/01/2026, 09:00 AM Jane Doe'
         ]);
         // the icons in front of the date and the name say what they are
         const iconLabels: (string | null)[] = [...root.querySelectorAll('summary')[1]?.querySelectorAll('svg[role="img"]') ?? []]
@@ -108,7 +108,18 @@ describe('ChangeSetsComponent', () => {
             }
         });
 
-        expect(getSummaries(root)).toEqual(['Updated 02.10.2026 09:00', 'Created 02.10.2026 09:00']);
+        expect(getSummaries(root)).toEqual(['Updated 10/02/2026, 09:00 AM', 'Created 10/02/2026, 09:00 AM']);
+    });
+
+    test('shows the dates in the language of the app, and in a fixed format the config sets', async () => {
+        TestBed.configureTestingModule({ providers: [{ provide: LOCALE_ID, useValue: 'de' }] });
+        const [, inGerman] = await render();
+        expect(getSummaries(inGerman)[0]).toBe('Deleted 03.10.2026, 09:00');
+
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ providers: [provideChangeSetsConfig({ dateFormat: 'dd.MM.yyyy HH:mm' })] });
+        const [, fixed] = await render();
+        expect(getSummaries(fixed)[0]).toBe('Deleted 03.10.2026 09:00');
     });
 
     test('offers to reset a change set unless it is the creation, to roll back to one unless it is the newest, and nothing when read only', async () => {

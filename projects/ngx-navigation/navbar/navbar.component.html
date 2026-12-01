@@ -1,6 +1,17 @@
 <!-- a navbar sits on elevation 1 above the page. Stacked above what follows it, as the background of the next section
      would otherwise be painted over its shadow. -->
 <header [class]="headerClasses()">
+    <!-- the first stop of the keyboard, shown only while it has the focus: past every link of the navigation, to the
+         content. A button rather than a link to '#', which the router and the base href of the app would get wrong. -->
+    <button
+        ui-button
+        type="button"
+        variant="filled"
+        class="absolute start-4 top-3 z-20 not-focus:sr-only"
+        (click)="skipToContent()"
+    >
+        {{ labels.skipToContent }}
+    </button>
     <nav [class]="colorClasses()" [attr.aria-label]="label()">
         @for (row of rowViews(); track $index; let first = $first) {
             <ngx-nav-row [groups]="row" [components]="components()">

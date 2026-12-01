@@ -1,7 +1,7 @@
 import { formatDate } from '@angular/common';
 import { httpResource, HttpResourceRef } from '@angular/common/http';
 import { Component, computed, effect, inject, input, InputSignal, linkedSignal, LOCALE_ID, Signal, signal, WritableSignal } from '@angular/core';
-import { faCheck } from '@fortawesome/free-solid-svg-icons';
+import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { IconComponent } from '@service-soft/ui/icon';
 import { InputStringComponent } from '@service-soft/ui/input-string';

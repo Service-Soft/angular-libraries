@@ -2,6 +2,7 @@ import { Component, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, test } from 'vitest';
 
+import { StepMediaComponent } from './step-media.component';
 import { StepComponent } from './step.component';
 import { provideStepsConfig } from './steps-config.provider';
 import { StepsComponent } from './steps.component';
@@ -17,6 +18,15 @@ import { StepsComponent } from './steps.component';
 class StepsHostComponent {
     readonly third: WritableSignal<boolean> = signal(true);
 }
+
+@Component({
+    selector: 'ui-media-steps-host',
+    template: `
+        <ui-steps><ui-step heading="Sign up"><ui-step-media><img src="form.svg" alt="A form" /></ui-step-media><p>Online or in the office.</p></ui-step></ui-steps>
+    `,
+    imports: [StepsComponent, StepComponent, StepMediaComponent]
+})
+class MediaStepsHostComponent {}
 
 async function render(): Promise<[ComponentFixture<StepsHostComponent>, HTMLElement]> {
     const fixture: ComponentFixture<StepsHostComponent> = TestBed.createComponent(StepsHostComponent);
@@ -58,5 +68,26 @@ describe('StepsComponent', () => {
         expect(root.querySelector('ui-step')?.classList).toContain('@3xl:grid-cols-1');
         // a step as high as the highest one of the row keeps its marker at the top, level with the others
         expect(root.querySelector('ui-step')?.classList).toContain('content-start');
+    });
+
+    test('shows the media of a step below its heading, beside the line to the next step rather than across it', async () => {
+        TestBed.configureTestingModule({ providers: [provideStepsConfig({ orientation: 'horizontal' })] });
+        const fixture: ComponentFixture<MediaStepsHostComponent> = TestBed.createComponent(MediaStepsHostComponent);
+        await fixture.whenStable();
+        const step: HTMLElement | null = (fixture.nativeElement as HTMLElement).querySelector('ui-step');
+        const media: HTMLElement | null | undefined = step?.querySelector('ui-step-media');
+        const marker: Element | null | undefined = step?.firstElementChild;
+
+        expect(media?.querySelector('img')?.alt).toBe('A form');
+        // in the column of the text, in the row after the heading, while the line spans the column of the number
+        expect(media?.previousElementSibling?.textContent).toBe('Sign up');
+        expect(media?.classList).toContain('col-2');
+        expect(media?.classList).toContain('row-2');
+        expect(marker?.classList).toContain('row-span-3');
+        expect(marker?.lastElementChild?.classList).toContain('grow');
+        // next to each other, at the top, above the number
+        expect(media?.classList).toContain('@3xl:row-1');
+        expect(marker?.classList).toContain('@3xl:row-2');
+        expect(step?.textContent).toContain('Online or in the office.');
     });
 });

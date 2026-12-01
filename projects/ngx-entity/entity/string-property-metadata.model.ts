@@ -1,4 +1,5 @@
 import { BasePropertyMetadata, BasePropertyMetadataInput } from './base-property-metadata.model';
+import { EnumLabels } from './enum-labels.type';
 
 /**
  * The formats of a string, like in zibri. `phone` is a number in international format, like '+4915112345678'.
@@ -7,9 +8,10 @@ export type StringFormat = 'uuid' | 'email' | 'phone';
 
 /**
  * How the field of a string shows: one line, several for a longer text, or one line that suggests its options. A string
- * with an enum is a select.
+ * with an enum is a select, or its members as one row of segments or as cards to choose from with 'segmented' or
+ * 'cards', which need an enum.
  */
-export type StringDisplayStyle = 'line' | 'textarea' | 'autocomplete';
+export type StringDisplayStyle = 'line' | 'textarea' | 'autocomplete' | 'segmented' | 'cards';
 
 /**
  * The texts the field of a string suggests: a list, or a function of the entity that resolves it.
@@ -45,9 +47,14 @@ export type StringPropertyMetadata<T> = BasePropertyMetadata<T, string> & {
      */
     regex: RegExp | string | undefined,
     /**
-     * The enum the value is one of, which makes the field a select of its values.
+     * The enum the value is one of, which makes the field a select of its values, or its choices with the display style
+     * 'segmented' or 'cards'.
      */
     enum: Record<string, string> | undefined,
+    /**
+     * The labels of the members of the enum, by their values. A member without one shows its value.
+     */
+    enumLabels: EnumLabels,
     /**
      * The texts the field suggests while the user types, with the display style 'autocomplete'.
      */
@@ -72,7 +79,11 @@ export type StringPropertyMetadata<T> = BasePropertyMetadata<T, string> & {
     /**
      * Whether the field of a password shows how hard it is to guess.
      */
-    passwordStrength: boolean
+    passwordStrength: boolean,
+    /**
+     * What a field of one line holds, for the browser to fill it in, like 'name', 'email' or 'tel'.
+     */
+    autocomplete: string | undefined
 };
 
 /**

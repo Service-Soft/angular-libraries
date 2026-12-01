@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="de" datatype="plaintext" original="ng2.template">
+    <body>
+      <trans-unit id="ngx-tracking.consent.allowAll" datatype="html">
+        <source>Allow all</source>
+        <target state="translated">Alle erlauben</target>
+      </trans-unit>
+      <trans-unit id="ngx-tracking.consent.categories.analytics" datatype="html">
+        <source>Analytics</source>
+        <target state="translated">Analyse</target>
+      </trans-unit>
+      <trans-unit id="ngx-tracking.consent.categories.marketing" datatype="html">
+        <source>Marketing</source>
+        <target state="translated">Marketing</target>
+      </trans-unit>
+      <trans-unit id="ngx-tracking.consent.categories.technicallyNecessary" datatype="html">
+        <source>Technically necessary</source>
+        <target state="translated">Technisch notwendig</target>
+      </trans-unit>
+      <trans-unit id="ngx-tracking.consent.doNotTrackNotice" datatype="html">
+        <source>Your browser asked not to be tracked, so we turned off everything that isn&apos;t required.</source>
+        <target state="translated">Ihr Browser hat gebeten, nicht verfolgt zu werden, daher haben wir alles abgeschaltet, was nicht notwendig ist.</target>
+      </trans-unit>
+      <trans-unit id="ngx-tracking.consent.imprint" datatype="html">
+        <source>Imprint</source>
+        <target state="translated">Impressum</target>
+      </trans-unit>
+      <trans-unit id="ngx-tracking.consent.onlyRequired" datatype="html">
+        <source>Only required</source>
+        <target state="translated">Nur notwendige</target>
+      </trans-unit>
+      <trans-unit id="ngx-tracking.consent.paragraphs.choices" datatype="html">
+        <source>Choose below what you allow. You can change your choices at any time.</source>
+        <target state="translated">Wählen Sie unten, was Sie erlauben. Sie können Ihre Wahl jederzeit ändern.</target>
+      </trans-unit>
+      <trans-unit id="ngx-tracking.consent.paragraphs.purpose" datatype="html">
+        <source>We use technologies like cookies to improve our website and to analyze how it is used.</source>
+        <target state="translated">Wir nutzen Technologien wie Cookies, um unsere Website zu verbessern und zu verstehen, wie sie genutzt wird.</target>
+      </trans-unit>
+      <trans-unit id="ngx-tracking.consent.privacy" datatype="html">
+        <source>Privacy policy</source>
+        <target state="translated">Datenschutzerklärung</target>
+      </trans-unit>
+      <trans-unit id="ngx-tracking.consent.saveChoices" datatype="html">
+        <source>Save choices</source>
+        <target state="translated">Auswahl speichern</target>
+      </trans-unit>
+      <trans-unit id="ngx-tracking.consent.title" datatype="html">
+        <source>Privacy settings</source>
+        <target state="translated">Datenschutzeinstellungen</target>
+      </trans-unit>
+      <trans-unit id="ngx-tracking.privacy-settings.label" datatype="html">
+        <source>Privacy settings</source>
+        <target state="translated">Datenschutzeinstellungen</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 const ROOT: string = path.resolve(import.meta.dirname, '..');
-const LIBRARIES: string[] = ['ui', 'ngx-change-sets', 'ngx-persistence-logger', 'ngx-tracking', 'ngx-pwa', 'ngx-auth', 'ngx-error-handling', 'ngx-navigation', 'ngx-entity', 'ngx-ecommerce', 'testing'];
+const LIBRARIES: string[] = ['ui', 'ngx-change-sets', 'ngx-persistence-logger', 'ngx-tracking', 'ngx-pwa', 'ngx-auth', 'ngx-error-handling', 'ngx-navigation', 'ngx-entity', 'ngx-ecommerce', 'ngx-approval-requests', 'ngx-bookkeeping', 'ngx-bank', 'ngx-websocket', 'ngx-web-dav', 'ngx-backup', 'ngx-projects', 'testing'];
 
 /**
  * The part of a built package.json that says what can be imported.

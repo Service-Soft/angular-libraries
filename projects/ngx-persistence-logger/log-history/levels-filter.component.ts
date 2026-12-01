@@ -1,5 +1,5 @@
 import { Component, computed, input, InputSignal, model, ModelSignal, Signal } from '@angular/core';
-import { faCheck } from '@fortawesome/free-solid-svg-icons';
+import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { IconComponent } from '@service-soft/ui/icon';
 import { LogLevel } from 'zibri-contract';

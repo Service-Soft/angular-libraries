@@ -10,6 +10,12 @@
 @source "../../ngx-navigation";
 @source "../../ngx-entity";
 @source "../../ngx-ecommerce";
+@source "../../ngx-approval-requests";
+@source "../../ngx-bookkeeping";
+@source "../../ngx-bank";
+@source "../../ngx-web-dav";
+@source "../../ngx-backup";
+@source "../../ngx-projects";
 
 /* what consumers put on their own body, so stories show the surface of light and dark mode. */
 body {

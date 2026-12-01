@@ -13,7 +13,7 @@ export type NavAnchor = {
      */
     fragment: string,
     /**
-     * An icon in front of the name, like faHouse from '@fortawesome/free-solid-svg-icons'.
+     * An icon in front of the name, like faHouse from '@fortawesome/free-solid-svg-icons/faHouse'.
      */
     icon?: IconDefinition
 };

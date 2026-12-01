@@ -56,8 +56,8 @@ export class SecondFactorFormComponent {
     protected readonly labels: SecondFactorLabels = this.config.labels;
 
     /**
-     * The two factor methods the user enrolled, like the methods zibri answered with. The first one the form can ask for
-     * shows first.
+     * The two factor methods the user enrolled, like the methods the api answered with. The first one the form can ask
+     * for shows first.
      */
     readonly methods: InputSignal<string[]> = input.required<string[]>();
 
@@ -127,7 +127,7 @@ export class SecondFactorFormComponent {
     });
 
     /**
-     * Whether zibri sends the code of the current method, which the user can have sent again.
+     * Whether the api sends the code of the current method, which the user can have sent again.
      */
     protected readonly sendsCode: Signal<boolean> = computed(() => {
         const method: string | undefined = this.method();
@@ -162,7 +162,7 @@ export class SecondFactorFormComponent {
     }
 
     /**
-     * Switches to another method, and asks for its code when zibri sends it.
+     * Switches to another method, and asks for its code when the api sends it.
      * @param method - The name of the method.
      */
     protected choose(method: string): void {

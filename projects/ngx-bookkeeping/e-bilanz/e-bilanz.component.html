@@ -1,0 +1,81 @@
+<div class="grid min-h-24 gap-6" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+    @if (alert(); as alert) {
+        <p class="text-body text-error" role="alert">{{ alert }}</p>
+    }
+    @if (hasNoFiscalYears()) {
+        <ui-empty-state size="compact" [title]="commonLabels.noFiscalYears" />
+    } @else if (hasNoClosedFiscalYears()) {
+        <ui-empty-state size="compact" [title]="labels.common.noClosedFiscalYears" />
+    } @else if (closedFiscalYearOptions().length) {
+        <div class="flex flex-wrap items-start gap-x-4 gap-y-2">
+            <ui-input-select class="min-w-40" [label]="commonLabels.fiscalYear" [options]="closedFiscalYearOptions()" [(value)]="eBilanzFiscalYearId" />
+        </div>
+        <!-- an E-Bilanz that couldn't be loaded has no value -->
+        @if (stateFailed()) {
+            <p class="text-body text-error" role="alert">{{ labels.common.loadingFailed }}</p>
+        } @else if (stateValue(); as state) {
+            <section class="grid gap-4">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <ui-heading class="font-heading text-headline" [level]="headingLevel">{{ title() }}</ui-heading>
+                    <ngx-e-bilanz-status [state]="state" />
+                </div>
+                <ui-data-list [items]="summary()" />
+                <ui-tabs [selected]="tab()" (selectedChange)="selectTab($event)">
+                    <ui-tab value="filing" [label]="labels.common.filing">
+                        <ngx-e-bilanz-steps
+                            [state]="state"
+                            [canPrepare]="canPrepare()"
+                            [canTransmit]="canTransmit()"
+                            [certificateMissing]="certificateMissing()"
+                            [format]="format()"
+                            [findings]="findings()"
+                            [content]="content()"
+                            [note]="contentNote()"
+                            [accountNumbers]="accountNumbers()"
+                            [fiscalYearLabel]="fiscalYearLabel()"
+                            [period]="period()"
+                            [outcome]="outcome()"
+                            [headingLevel]="sectionLevel"
+                            [idPrefix]="idPrefix"
+                            [(step)]="step"
+                            [(preview)]="preview"
+                            [(contentTab)]="contentTab"
+                            (answered)="takeOutcome($event)"
+                            (prepared)="takePreparation()"
+                            (chosen)="goToTarget($event)"
+                            (finished)="showRecords()"
+                        />
+                    </ui-tab>
+                    <ui-tab value="records" [label]="labels.records.records">
+                        <ngx-e-bilanz-filings [filings]="state.filings" [headingLevel]="sectionLevel" />
+                    </ui-tab>
+                    @if (canManage()) {
+                        <ui-tab value="accountMappings" [label]="labels.accountMappings.accountMappings">
+                            @if (format(); as format) {
+                                <ngx-e-bilanz-account-mappings
+                                    [accounts]="accountList()"
+                                    [findings]="findings()"
+                                    [fiscalYearId]="eBilanzFiscalYearId()"
+                                    [canManage]="canManage()"
+                                    [format]="format"
+                                    [headingLevel]="sectionLevel"
+                                    [idPrefix]="idPrefix"
+                                    (changed)="reload()"
+                                />
+                            }
+                        </ui-tab>
+                        <ui-tab value="certificate" [label]="labels.certificate.certificate">
+                            <ngx-e-bilanz-certificate
+                                [settings]="certificateSettingsValue()"
+                                [loadingFailed]="certificateFailed()"
+                                [canManage]="canManage()"
+                                [headingLevel]="sectionLevel"
+                                (uploaded)="takeCertificate($event)"
+                            />
+                        </ui-tab>
+                    }
+                </ui-tabs>
+            </section>
+        }
+    }
+</div>

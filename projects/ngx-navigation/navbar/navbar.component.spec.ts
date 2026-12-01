@@ -58,7 +58,7 @@ const COMPONENTS: Partial<NavElementComponents> = {
 
 @Component({
     selector: 'ngx-navbar-host',
-    template: '<ngx-navbar [rows]="rows" [components]="components" /><p>Page</p>',
+    template: '<ngx-navbar [rows]="rows" [components]="components" /><main><p>Page</p></main>',
     imports: [NavbarComponent]
 })
 class NavbarHostComponent {
@@ -97,6 +97,23 @@ describe('NavbarComponent', () => {
         removeModalDialogs();
     });
 
+    test('starts with a button that moves the focus past the navigation to the content, shown only while it has the focus', async () => {
+        const [, root] = await render();
+        const skip: HTMLButtonElement | null = root.querySelector('header > button');
+
+        // before every link of the navigation
+        expect(skip?.compareDocumentPosition(root.querySelector('nav a') ?? skip) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(skip?.textContent.trim()).toBe('Skip to content');
+        // only for screen readers while it doesn't have the focus, a button with its padding once it has it
+        expect(skip?.classList).toContain('not-focus:sr-only');
+
+        skip?.click();
+        const main: HTMLElement | null = root.querySelector('main');
+        expect(document.activeElement).toBe(main);
+        // focusable by script, not a stop of the tab key
+        expect(main?.getAttribute('tabindex')).toBe('-1');
+    });
+
     test('places the elements at the start, in the center and at the end of their row, and links them', async () => {
         const [, root] = await render();
         const groups: Element[] = [...root.querySelectorAll('header > nav > ngx-nav-row > div')];
@@ -131,6 +148,20 @@ describe('NavbarComponent', () => {
 
         expect(root.querySelector('header > nav')?.className).toBe('bg-surface text-on-surface');
         expect(root.querySelector('header')?.className).toBe('relative shadow-1 z-10');
+    });
+
+    test('spans the window with its rows, which keep their sides on a phone, or the width of the content of the page', async () => {
+        const [, fullRoot] = await render();
+        const fullRow: Element | null = fullRoot.querySelector('ngx-nav-row');
+        expect(fullRow?.classList).not.toContain('max-w-section');
+        // the title stays at the start and the menu button at the end, even on a phone
+        expect(fullRow?.children[0]?.classList).toContain('justify-start');
+        expect(fullRow?.children[0]?.classList).not.toContain('basis-full');
+
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ providers: [provideNavigationConfig({ rowWidth: 'content' })] });
+        const [, contentRoot] = await render();
+        expect(contentRoot.querySelector('ngx-nav-row')?.classList).toContain('max-w-section');
     });
 
     test('moves elements into the drawer up to their collapse, with a button that opens it for as long', async () => {

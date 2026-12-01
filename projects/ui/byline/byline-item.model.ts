@@ -9,7 +9,7 @@ export type BylineItem = {
      */
     text: string,
     /**
-     * An icon in front of the text, like faComment from '@fortawesome/free-solid-svg-icons'. Decorative, the text says
+     * An icon in front of the text, like faComment from '@fortawesome/free-solid-svg-icons/faComment'. Decorative, the text says
      * the same.
      */
     icon?: IconDefinition

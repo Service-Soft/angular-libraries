@@ -3,7 +3,7 @@ import { EntityUtilities } from '@service-soft/ngx-entity/entity';
 import { EntityFieldComponent } from '@service-soft/ngx-entity/field';
 
 import { EntityFormChange } from './entity-form-change.model';
-import { EntityFormRow } from './entity-form-layout.model';
+import { EntityFormField, EntityFormRow } from './entity-form-layout.model';
 
 /**
  * The rows of a tab of an entity form, each a grid of 12 columns. Internal to the form.
@@ -34,6 +34,23 @@ export class EntityFormRowsComponent<T extends object> {
      * Emits a value the user changed.
      */
     readonly changed: OutputEmitterRef<EntityFormChange> = output<EntityFormChange>();
+
+    /**
+     * Emits the entity a field replaced the values with, like one the server answered.
+     */
+    readonly replaced: OutputEmitterRef<Partial<T>> = output<Partial<T>>();
+
+    /**
+     * Takes the entity a field replaced the values with.
+     * @param field - The field.
+     * @param entity - The new entity.
+     */
+    // a field of an object gets the object as its entity, which is no entity the form could take as saved.
+    protected replace(field: EntityFormField<T>, entity: Partial<T>): void {
+        if (field.path == undefined) {
+            this.replaced.emit(entity);
+        }
+    }
 
     /**
      * Gets the value of a field.

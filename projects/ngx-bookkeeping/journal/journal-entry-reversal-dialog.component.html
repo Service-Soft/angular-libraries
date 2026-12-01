@@ -1,0 +1,17 @@
+<ui-form class="flex flex-col gap-4" (submit)="reverse()">
+    <h2 class="font-heading text-title">{{ labels.reversalTitle(data.sequence) }}</h2>
+    <p class="text-body">{{ labels.reversalText }}</p>
+    <ui-input-date name="postingDate" [label]="labels.reversalPostingDate" [hint]="labels.reversalPostingDateHint" [(value)]="postingDate" />
+    <ui-input-string name="reason" [label]="labels.reversalReason" [hint]="labels.reversalReasonHint" [(value)]="reason" />
+    @if (error(); as message) {
+        <div role="alert">
+            <!-- the paragraphs of the message, one per line -->
+            <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+        </div>
+    }
+    <!-- cancel comes first, like in every dialog of ui -->
+    <div class="flex flex-wrap justify-end gap-2">
+        <button ui-button type="button" variant="text" (click)="dialogRef.close()">{{ commonLabels.cancel }}</button>
+        <button ui-button type="submit" color="error" [disabled]="reversing()">{{ labels.confirmReversal }}</button>
+    </div>
+</ui-form>

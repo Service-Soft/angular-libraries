@@ -1,4 +1,4 @@
-import { Component, computed, effect, ElementRef, inject, Injector, input, InputSignal, signal, Signal, viewChild, WritableSignal } from '@angular/core';
+import { Component, computed, DOCUMENT, effect, ElementRef, inject, Injector, input, InputSignal, signal, Signal, viewChild, WritableSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { NavElementComponent, NavElementComponents, NavElementUtilities, NavRowComponent, NavRowItem } from '@service-soft/ngx-navigation/nav-element';
@@ -75,6 +75,7 @@ const COLLAPSE_ORDER: Exclude<NavCollapse, 'never'>[] = ['always', 'lg', 'md', '
 export class NavbarComponent {
     private readonly config: NavbarConfig = inject(NAVBAR_CONFIG);
     private readonly injector: Injector = inject(Injector);
+    private readonly document: Document = inject(DOCUMENT);
 
     // read as an element: on a ui-button the reference would otherwise be the component.
     private readonly menuButton: Signal<ElementRef<HTMLButtonElement> | undefined> = viewChild('menuButton', { read: ElementRef });
@@ -167,6 +168,21 @@ export class NavbarComponent {
             .pipe(filter(event => event instanceof NavigationEnd), takeUntilDestroyed())
             .subscribe(() => this.drawerOpen.set(false));
         this.closeDrawerOnceItIsEmpty();
+    }
+
+    /**
+     * Moves the focus past the navigation to the content of the page, the element of the content selector of the
+     * config. It gets a tabindex of -1 if it has none, which makes an element like main focusable by script, not by tab.
+     */
+    protected skipToContent(): void {
+        const content: HTMLElement | null = this.document.querySelector<HTMLElement>(this.config.content);
+        if (content == undefined) {
+            return;
+        }
+        if (!content.hasAttribute('tabindex')) {
+            content.setAttribute('tabindex', '-1');
+        }
+        content.focus();
     }
 
     private getRowItems(elements: NavbarElement[]): NavRowItem[] {

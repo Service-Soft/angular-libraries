@@ -11,8 +11,8 @@ import { ChangeSetsConfig } from './change-sets-config.model';
  */
 function getDefaultChangeSetsConfig(): ChangeSetsConfig {
     return {
-        dateFormat: 'dd.MM.yyyy HH:mm',
-        valueDateFormat: 'dd.MM.yyyy HH:mm',
+        dateFormat: undefined,
+        valueDateFormat: undefined,
         pageSize: 10,
         canResetAndRollback: true,
         canOpenCreatedBy: true,

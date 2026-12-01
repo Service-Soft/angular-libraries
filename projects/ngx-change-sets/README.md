@@ -9,6 +9,8 @@ It is built on [@service-soft/ui](https://www.npmjs.com/package/@service-soft/ui
 - [Requirements](#requirements)
 - [Setup](#setup)
 - [Usage](#usage)
+- [In a form of ngx-entity](#in-a-form-of-ngx-entity)
+- [Changes on their own](#changes-on-their-own)
 - [Configuration](#configuration)
   - [Translating](#translating)
 - [Moving from ngx-material-change-sets](#moving-from-ngx-material-change-sets)
@@ -76,6 +78,61 @@ import { ChangeSetsComponent } from '@service-soft/ngx-change-sets/change-sets';
 
 The newest change sets show first, to the nanosecond, 10 at a time. "Show more" adds the next ones and moves the focus to the first new one. The creation can't be reset on its own, and the newest change set is the state already, so it offers no rollback.
 
+# In a form of ngx-entity
+With [@service-soft/ngx-entity](https://www.npmjs.com/package/@service-soft/ngx-entity), the change sets are a field of the form of their entity, which you show where and when you want, like on a tab of its own after all others. `ChangeSetsFieldComponent` of `@service-soft/ngx-change-sets/entity-field` is the component of a `@Property.custom` of the `changeSets` of the entity, loaded the first time a form shows it:
+
+```ts
+import { ChangeSetsFieldData } from '@service-soft/ngx-change-sets/entity-field';
+import { Property } from '@service-soft/ngx-entity/entity';
+import { ChangeSet } from 'zibri-contract';
+
+export class Order {
+    @Property.string({ displayName: 'Id', omitForCreate: true, readonly: true, display: false })
+    id!: string;
+
+    @Property.string({ displayName: 'Name' })
+    name!: string;
+
+    @Property.custom({
+        displayName: 'History',
+        component: async () => (await import('@service-soft/ngx-change-sets/entity-field')).ChangeSetsFieldComponent,
+        data: { changeSetsApiBaseUrl: '/api/orders' } satisfies ChangeSetsFieldData,
+        position: { tab: 'last', tabName: 'History' }
+    })
+    changeSets?: ChangeSet[];
+}
+```
+
+```ts
+// app.config.ts
+providers: [provideHttpClient(), provideChangeSetService(MyChangeSetService)]
+```
+
+The `ChangeSetService` is the one of [Setup](#setup), and the entity has to come with its change sets, like the `findById` of your zibri controller answers it with `{ relations: { changeSets: { changes: true } } }`. A table of ngx-entity edits the row its page read, which a list usually reads without them, so open the entity by its id first, or edit it on the page of `edit="page"`, which loads it by its id.
+
+| `data` | Values | Default |
+|---|---|---|
+| `changeSetsApiBaseUrl` | `string` | required — passed on to the `ChangeSetService` |
+| `canResetAndRollback` | `boolean` | `canResetAndRollback` of `provideChangeSetsConfig` — never while the field is `readonly` |
+| `canOpenCreatedBy` | `boolean` | `canOpenCreatedBy` of `provideChangeSetsConfig` |
+
+Undoing a change set hands the form the entity the server answered, so every field shows its values, and the editor, its dialogs and pages take it as saved: it is no unsaved change, and saving sends only what the user changes after it. The field never changes the change sets itself, so they are never sent, not with the changes of an entity and not with a new one. A new entity has none yet, so the field says that they show once it is saved, the text `createFirstLabel` of `provideChangeSetsFieldConfig`.
+
+`@service-soft/ngx-entity` is an optional peer: only `@service-soft/ngx-change-sets/entity-field` needs it.
+
+# Changes on their own
+The values before and after, as a change set shows them, without its history, like the values an approval request would change. `ChangesComponent` of `@service-soft/ngx-change-sets/changes` takes any list of a `key`, a `previousValue` and a `newValue`: the `changes` of a `ChangeSet`, or the `ApprovalValueChangeModel`s of [zibri-contract](https://www.npmjs.com/package/zibri-contract):
+
+```ts
+import { ChangesComponent } from '@service-soft/ngx-change-sets/changes';
+```
+
+```html
+<ngx-changes [changes]="changeSet.changes" />
+```
+
+Dates among the values show with their day and time in the language of the app, its `LOCALE_ID`, like `10/12/2026, 02:30 PM` in `en-US` and `12.10.2026, 14:30` in `de`, or in the `dateFormat` of `provideChangesConfig` when it sets one, lists of simple values on one line, objects as indented json, and a value that isn't there as a dash. It shows nothing without changes. Change the format and the headers of its columns, `labels: { key, previousValue, newValue }`, with `provideChangesConfig`, like `provideChangeSetsConfig` below. `<ngx-change-sets>` shows its values with this component, with the `valueDateFormat` and the labels of `provideChangeSetsConfig`, so `provideChangesConfig` doesn't change them there.
+
 # Configuration
 `provideChangeSetsConfig` sets the defaults for the whole app, or for a part of it when you add it to the providers of a component. Values you leave out keep the defaults of the parent, labels and dialog texts included:
 
@@ -88,8 +145,8 @@ provideChangeSetsConfig({
 
 | Option | Default |
 |---|---|
-| `dateFormat` | `'dd.MM.yyyy HH:mm'` — the date of a change set, in the format of Angular's `DatePipe` |
-| `valueDateFormat` | `'dd.MM.yyyy HH:mm'` — dates among the changed values |
+| `dateFormat` | `undefined` — the date of a change set: its day and time in the `LOCALE_ID` of the app, or a fixed format of Angular's `DatePipe`, like `'dd.MM.yyyy HH:mm'` |
+| `valueDateFormat` | `undefined` — dates among the changed values, like `dateFormat` |
 | `pageSize` | `10` — how many change sets show at first, and how many each "show more" adds |
 | `canResetAndRollback` | `true` |
 | `canOpenCreatedBy` | `true` |
@@ -99,6 +156,8 @@ provideChangeSetsConfig({
 
 ## Translating
 The default texts are `$localize` with an id of their own, like `@@ngx-change-sets.change-sets.showMore`, so `ng extract-i18n` puts them into the messages of your app, and you translate them like its own texts. The library needs `@angular/localize` for that, `ng add @angular/localize`, also in an app of one language. A build with `localize` fills the texts in, so no part of `@angular/localize` reaches the browser. The defaults are made once a config is injected, so translations an app loads at runtime with `loadTranslations` apply as well. A text of `provideChangeSetsConfig` replaces the default in every language. So translate a default in your messages, and change it in the config only to say something else: a default the config replaces stays in your messages, though nothing shows it.
+
+German ships with the library: `locale/messages.de.xlf` of the package is an XLIFF 1.2 file with a German target for each of its texts, and its `package.json` names it in `"translations": { "de": "./locale/messages.de.xlf" }`. A merge of the translations of an app's dependencies reads that field and fills these targets into the German messages of the app, so German needs no translation of your own. Only the texts your app uses end up there, since its `ng extract-i18n` decides which units its messages have. Other languages you translate in your messages.
 
 # Moving from ngx-material-change-sets
 - It needs `@service-soft/ui` and Tailwind instead of Angular Material and the Font Awesome packages. Import from `@service-soft/ngx-change-sets/change-sets`.

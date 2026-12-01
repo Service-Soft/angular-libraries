@@ -33,8 +33,8 @@ const LOGIN_KEEPING_ERRORS: string[] = [
 /**
  * Sends the login with every request to the origins of provideAuth, and nothing to any other: the access token of a
  * jwt login, refreshed when it runs out, or the cookies and the csrf token of a cookie login. With `dpop: true`, every
- * request to zibri carries the DPoP proof of the key of the browser, and the access token goes with the DPoP scheme;
- * a proof refused for the nonce zibri wants is sent once more with it. Asks the user for a second factor when a
+ * request to the api carries the DPoP proof of the key of the browser, and the access token goes with the DPoP scheme;
+ * a proof refused for the nonce the api wants is sent once more with it. Asks the user for a second factor when a
  * request needs one, and sends it again with it. Ends the login of this browser when the server
  * refuses it with one of the logoutStatuses and a refresh doesn't help. Register it with
  * `provideHttpClient(withInterceptors([authInterceptor]))`.
@@ -81,8 +81,8 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
 type Send = (attempt: HttpRequest<unknown>, retried: boolean) => Observable<HttpEvent<unknown>>;
 
 /**
- * Sends a request with the DPoP proof of its method, url and access token, keeps the nonce zibri answers with, and
- * sends it once more with a new proof when zibri refused the proof for a nonce it lacked.
+ * Sends a request with the DPoP proof of its method, url and access token, keeps the nonce the api answers with, and
+ * sends it once more with a new proof when the api refused the proof for a nonce it lacked.
  * @param dpop - The DpopService.
  * @param baseUrl - The url a relative url of a request is relative to.
  * @param request - The request, with its Authorization if it has one.
@@ -119,8 +119,8 @@ function sendWithProof(
 }
 
 /**
- * Whether zibri refused a proof for the nonce it lacked: in the body of a route of the auth, or in the challenge of a
- * route that takes the access token.
+ * Whether the api refused a proof for the nonce it lacked: in the body of a route of the auth, or in the challenge of
+ * a route that takes the access token.
  * @param refusal - What the server answered.
  * @returns True for a missing or expired nonce.
  */

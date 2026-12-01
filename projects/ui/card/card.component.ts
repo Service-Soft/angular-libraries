@@ -7,7 +7,8 @@ import { CardVariant } from './card-variant.type';
 
 const BASE_CLASSES: string = 'block rounded-card border';
 
-// a flush card leaves the padding to its content, so an image can go up to its edges.
+// a flush card leaves the padding to its content, so an image can go up to its edges. ui-card-media goes past the
+// padding with the same values.
 const PADDING_CLASSES: Record<'padded' | 'flush', string> = {
     padded: 'p-4 sm:p-6',
     flush: ''

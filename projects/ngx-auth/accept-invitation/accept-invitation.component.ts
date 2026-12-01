@@ -1,28 +1,31 @@
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, Signal, signal, viewChild, viewChildren, WritableSignal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AUTH_CONFIG, AuthConfig, AuthErrorUtilities, AuthService } from '@service-soft/ngx-auth/auth';
-import { ButtonComponent } from '@service-soft/ui/button';
+import { afterNextRender, Component, computed, ElementRef, inject, Injector, Signal, signal, viewChild, WritableSignal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AUTH_CONFIG, AuthConfig, AuthErrorUtilities, AuthService, LoginResult } from '@service-soft/ngx-auth/auth';
+import { LoginComponent, type PendingLogin } from '@service-soft/ngx-auth/login';
 import { InvitationTokenValidity } from 'zibri-contract';
 
 import { AcceptInvitationActionView } from './accept-invitation-action-view.model';
+import { AcceptInvitationActionsComponent } from './accept-invitation-actions.component';
 import { AcceptInvitationConfig, AcceptInvitationLabels } from './accept-invitation-config.model';
 import { ACCEPT_INVITATION_CONFIG } from './accept-invitation-config.provider';
 import { AcceptInvitationPasswordComponent } from './accept-invitation-password.component';
 import { AcceptInvitationState } from './accept-invitation-state.type';
 
 /**
- * The page the link of an invitation opens, which accepts or declines it. Zibri adds the token to the
- * acceptInvitationUrl of its INVITATION_OPTIONS as the last segment, so its route reads it as the parameter token,
- * without a guard, as accepting works logged out and logged in:
+ * The page the link of an invitation opens, which accepts or declines it. The api adds the token to the link as the
+ * last segment, like zibri to the acceptInvitationUrl of its INVITATION_OPTIONS, so its route reads it as the
+ * parameter token, without a guard, as accepting works logged out and logged in:
  * `{ path: 'accept-invitation/:token', component: AcceptInvitationComponent }`. It checks the link once it shows in the
- * browser. An invitation that creates its account asks for its password, and leads on to the login. One to an email
+ * browser. An invitation that creates its account asks for its password, and leads on to the login. One that creates
+ * its account without a password accepts with one button, which logs the user in, through the steps of the
+ * LoginComponent when the login waits for one, like a second factor to enroll, and opens afterLogin. One to an email
  * with an account asks to log in as it, and accepts with one button, after which the user acts in the tenant of the
  * invitation. Its texts come from provideAcceptInvitationConfig.
  */
 @Component({
     selector: 'ngx-accept-invitation',
     templateUrl: './accept-invitation.component.html',
-    imports: [AcceptInvitationPasswordComponent, ButtonComponent, RouterLink],
+    imports: [AcceptInvitationActionsComponent, AcceptInvitationPasswordComponent, LoginComponent],
     host: {
         class: 'block'
     }
@@ -34,9 +37,8 @@ export class AcceptInvitationComponent {
 
     private readonly injector: Injector = inject(Injector);
 
-    // the elements, not the button components on them
-    private readonly actionLinks: Signal<readonly ElementRef<HTMLElement>[]>
-        = viewChildren('actionLink', { read: ElementRef<HTMLElement> });
+    // undefined while the login of an invitation without a password shows in place of the page
+    private readonly actionsComponent: Signal<AcceptInvitationActionsComponent | undefined> = viewChild(AcceptInvitationActionsComponent);
 
     private readonly heading: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>('heading');
 
@@ -59,9 +61,14 @@ export class AcceptInvitationComponent {
     protected readonly labels: AcceptInvitationLabels = this.config.labels;
 
     /**
-     * What zibri answered about the link, undefined until it did.
+     * What the api answered about the link, undefined until it did.
      */
     protected readonly validity: WritableSignal<InvitationTokenValidity | undefined> = signal(undefined);
+
+    /**
+     * The login accepting without a password started while it waits for a step, like a second factor to enroll.
+     */
+    protected readonly pendingLogin: WritableSignal<PendingLogin | undefined> = signal(undefined);
 
     /**
      * Where the page stands. It follows the login, like a logout in another tab.
@@ -79,7 +86,7 @@ export class AcceptInvitationComponent {
             return 'invalid';
         }
         if (!validity.requiresLogin) {
-            return 'password';
+            return validity.withoutPassword === true ? 'withoutPassword' : 'password';
         }
         if (!this.authService.loggedIn()) {
             return 'loginRequired';
@@ -110,7 +117,7 @@ export class AcceptInvitationComponent {
     protected readonly actions: Signal<AcceptInvitationActionView[]> = computed(() => this.resolveActions(this.state()));
 
     /**
-     * What zibri answered a refused request with, empty while nothing was refused.
+     * What the api answered a refused request with, empty while nothing was refused.
      */
     protected readonly errorParagraphs: WritableSignal<string[]> = signal([]);
 
@@ -177,6 +184,9 @@ export class AcceptInvitationComponent {
             case 'otherAccount': {
                 return this.labels.otherAccount;
             }
+            case 'withoutPassword': {
+                return this.labels.withoutPassword;
+            }
             case 'verifying':
             case 'password':
             case 'accept':
@@ -203,6 +213,15 @@ export class AcceptInvitationComponent {
             case 'accept': {
                 return [{ kind: 'button', label: this.labels.accept, variant: 'filled', run: async () => await this.accept() }, ...decline];
             }
+            case 'withoutPassword': {
+                const accept: AcceptInvitationActionView = {
+                    kind: 'button',
+                    label: this.labels.accept,
+                    variant: 'filled',
+                    run: async () => await this.acceptWithoutPassword()
+                };
+                return [accept, ...decline];
+            }
             case 'accepted': {
                 // an account with its new password logs in first, a logged in one goes on into the app
                 const next: AcceptInvitationActionView = this.validity()?.requiresLogin === false
@@ -216,6 +235,33 @@ export class AcceptInvitationComponent {
             case 'declined': {
                 return [];
             }
+        }
+    }
+
+    // accepts an invitation that creates its account without a password, which logs the new account in.
+    private async acceptWithoutPassword(): Promise<void> {
+        const validity: InvitationTokenValidity | undefined = this.validity();
+        const token: string | null = this.token;
+        if (this.sending || validity == undefined || token == undefined) {
+            return;
+        }
+        this.sending = true;
+        this.errorParagraphs.set([]);
+        try {
+            const result: LoginResult = await this.authService.acceptInvitationWithoutPassword(token);
+            if (result.type === 'loggedIn') {
+                // the new account has the one membership of the invitation, which it acts in without choosing it
+                await this.router.navigateByUrl(this.routes.afterLogin);
+                return;
+            }
+            // the link of the invitation proved the mailbox, like a login link, so a code by email is no second factor
+            this.pendingLogin.set({ result, email: validity.email, emailCodesCount: false });
+        }
+        catch (error) {
+            this.errorParagraphs.set(AuthErrorUtilities.findErrorParagraphs(error) ?? [this.labels.failed]);
+        }
+        finally {
+            this.sending = false;
         }
     }
 
@@ -239,7 +285,10 @@ export class AcceptInvitationComponent {
             this.status.set(await request());
             this.outcome.set(outcome);
             // the button the user pressed is gone, and the focus with it: to the link on, or to the heading
-            afterNextRender(() => (this.actionLinks().at(0) ?? this.heading()).nativeElement.focus(), { injector: this.injector });
+            afterNextRender(() => {
+                const links: readonly ElementRef<HTMLElement>[] = this.actionsComponent()?.links() ?? [];
+                (links.at(0) ?? this.heading()).nativeElement.focus();
+            }, { injector: this.injector });
         }
         catch (error) {
             this.errorParagraphs.set(AuthErrorUtilities.findErrorParagraphs(error) ?? [this.labels.failed]);
@@ -251,7 +300,7 @@ export class AcceptInvitationComponent {
 
     private async verify(): Promise<void> {
         if (this.token == undefined) {
-            this.validity.set({ isValid: false, renewed: false, requiresLogin: false, declinable: false });
+            this.validity.set({ isValid: false, renewed: false, requiresLogin: false, declinable: false, withoutPassword: false });
             return;
         }
         try {

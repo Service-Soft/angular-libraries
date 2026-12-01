@@ -1,0 +1,21 @@
+<ui-callout tone="warning" [heading]="labels.findings">
+    <p class="text-body">{{ labels.findingsText }}</p>
+    <ul class="mt-2 grid list-disc gap-2 ps-5">
+        @for (finding of views(); track $index) {
+            <li class="text-body">
+                <span class="font-semibold">
+                    @if (finding.target; as target) {
+                        <!-- the element can be in another step or tab, which opens first, then the element takes the focus -->
+                        <a ui-link [href]="finding.href" (click)="chosen.emit(target)">{{ finding.subject }}</a>
+                    } @else {
+                        {{ finding.subject }}
+                    }
+                </span>
+                @if (finding.detail) {
+                    <span class="ms-1 text-body-sm wrap-anywhere">({{ finding.detail }})</span>
+                }
+                <span class="block wrap-break-word">{{ finding.message }}</span>
+            </li>
+        }
+    </ul>
+</ui-callout>

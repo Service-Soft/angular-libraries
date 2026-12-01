@@ -14,6 +14,7 @@ export * from './entity-property.model';
 export * from './entity-text-labels.model';
 export * from './entity-text.utilities';
 export * from './entity.utilities';
+export * from './enum-labels.type';
 export * from './enum-member.model';
 export * from './grid-width.type';
 export * from './number-property-metadata.model';

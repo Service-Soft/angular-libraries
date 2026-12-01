@@ -1,0 +1,9 @@
+@if (loadingFailed()) {
+    <p class="text-body text-error" role="alert">{{ commonLabels.loadingFailed }}</p>
+}
+@if (error(); as message) {
+    <div role="alert">
+        <!-- the paragraphs of the message, one per line -->
+        <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+    </div>
+}

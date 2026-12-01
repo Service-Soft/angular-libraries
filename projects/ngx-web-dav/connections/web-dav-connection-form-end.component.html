@@ -1,0 +1,16 @@
+@if (error().length) {
+    <div class="sm:col-span-2" role="alert">
+        <ui-callout tone="error">
+            @for (paragraph of error(); track $index) {
+                <p class="text-body wrap-break-word">{{ paragraph }}</p>
+            }
+        </ui-callout>
+    </div>
+}
+<div class="flex flex-wrap items-center gap-2 sm:col-span-2">
+    <button ui-button type="submit">{{ labels.save }}</button>
+    <button ui-button type="button" variant="outlined" (click)="cancelled.emit()">{{ labels.cancel }}</button>
+    @if (saving()) {
+        <span class="text-body-sm text-on-surface-variant">{{ labels.testing }}</span>
+    }
+</div>

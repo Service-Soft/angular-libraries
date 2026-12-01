@@ -17,7 +17,7 @@ jobs:
             # every published library, in the order they depend on each other, as tests/global-setup.ts builds them:
             # a library is published after the ones it names as peers, so it can always be installed.
             # tests/release-version.spec.ts checks it names every library that isn't private.
-            LIBRARIES: ui ngx-change-sets ngx-persistence-logger ngx-tracking ngx-pwa ngx-auth ngx-error-handling ngx-navigation ngx-entity ngx-ecommerce
+            LIBRARIES: ui ngx-persistence-logger ngx-tracking ngx-pwa ngx-auth ngx-error-handling ngx-navigation ngx-entity ngx-change-sets ngx-ecommerce ngx-approval-requests ngx-bookkeeping ngx-bank ngx-websocket ngx-web-dav ngx-backup ngx-projects
         steps:
             # the merge itself rather than the branch, which may have moved on by the time this runs
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

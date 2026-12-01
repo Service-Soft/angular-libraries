@@ -73,6 +73,26 @@ describe('consumer styling setup', () => {
 
         expect(findTokenValues(css, '--text-display')).toEqual([]);
     });
+
+    test('surface-page gives every token a colored surface swaps its value of the theme back, the override of the app', async () => {
+        const css: string = await compileShowcaseCss([
+            CONSUMER_HEADER,
+            '@source inline("surface-primary surface-page");',
+            CONSUMER_OVERRIDES
+        ].join('\n'));
+        const swapped: string | undefined = /\.surface-primary>\*\{([^}]+)\}/.exec(css)?.[1];
+        // the minifier moves the tokens mixed with color-mix() to blocks of their own, behind @supports
+        const restored: string = [...css.matchAll(/\.surface-page\{([^}]+)\}/g)].map(match => match[1]).join(';');
+        const getTokens: (block: string | undefined) => string[] = block => {
+            return [...new Set([...block?.matchAll(/(--color-[\w-]+):/g) ?? []].map(match => match[1]))];
+        };
+        const primary: string[] = findTokenValues(restored, '--color-primary').map(value => value.replaceAll(' ', ''));
+
+        expect(getTokens(restored)).toEqual(getTokens(swapped));
+        expect(primary).toEqual([PRIMARY_OVERRIDE.replaceAll(' ', '')]);
+        // only inside a colored surface
+        expect(css).toContain(':is(.surface-primary,.surface-secondary) .surface-page{');
+    });
 });
 
 describe('css size by scan strategy', () => {

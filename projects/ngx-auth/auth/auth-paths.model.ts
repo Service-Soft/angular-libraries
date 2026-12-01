@@ -1,5 +1,5 @@
 /**
- * The paths of the auth routes below the apiUrl, as the AuthController of zibri serves them.
+ * The paths of the auth routes below the apiUrl, as the api serves them, like the AuthController of zibri.
  */
 export type AuthPaths = {
     /**
@@ -126,6 +126,14 @@ export type AuthPaths = {
      * Changes the password of the logged in user.
      */
     changePassword: string,
+    /**
+     * Mails a link to log in with. With the `LoginLinkAuthenticator` among the authenticators of the AuthController.
+     */
+    requestLoginLink: string,
+    /**
+     * The ways the login route takes: a password, a link sent by email. With `loginMethodsRoute` of the AuthController.
+     */
+    loginMethods: string,
     /**
      * Whether the token of the link of an invitation still works, and how it is accepted. With `invitationRoutes` of
      * the AuthController.

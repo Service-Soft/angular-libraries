@@ -34,11 +34,9 @@ const meta: Meta<RequestPasswordResetComponent> = {
         applicationConfig({
             providers: [
                 provideRouter([]),
-                provideHttpClient(withInterceptors([
-                    authInterceptor,
-                    HttpTestingUtilities.answerWith({ 'POST /api/auth/request-password-reset': { status: 204 } })
-                ])),
-                provideAuth(StoryAuthService, { apiUrl: '/api/auth', strategy: 'cookie' })
+                provideHttpClient(withInterceptors([authInterceptor])),
+                provideAuth(StoryAuthService, { apiUrl: '/api/auth', strategy: 'cookie' }),
+                HttpTestingUtilities.provideAnswers({ 'POST /api/auth/request-password-reset': { status: 204 } })
             ]
         })
     ]

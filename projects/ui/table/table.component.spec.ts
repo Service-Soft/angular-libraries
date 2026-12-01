@@ -1,6 +1,7 @@
 import { Component, signal, Signal, TemplateRef, viewChild, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { faInbox, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
+import { faInbox } from '@fortawesome/free-solid-svg-icons/faInbox';
+import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons/faMagnifyingGlass';
 import { EmptyStateActionsComponent, EmptyStateComponent } from '@service-soft/ui/empty-state';
 import { provideInputConfig } from '@service-soft/ui/input';
 import { describe, expect, test } from 'vitest';

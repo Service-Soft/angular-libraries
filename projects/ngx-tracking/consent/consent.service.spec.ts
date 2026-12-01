@@ -80,16 +80,20 @@ function setPrivacySignal(globalPrivacyControl: boolean | undefined): void {
     Object.defineProperty(navigator, 'globalPrivacyControl', { value: globalPrivacyControl, configurable: true });
 }
 
-// an app that asks by askOn, with no consentGuard on its routes.
+// an app that asks by askOn, with no consentGuard on its routes, which starts on the given page.
 async function startWith(askOn: ConsentAskOn | undefined, ...providers: Provider[]): Promise<TestConsentUi> {
+    return await startOn('/', { askOn }, ...providers);
+}
+
+async function startOn(url: string, config: Partial<ConsentConfigChanges>, ...providers: Provider[]): Promise<TestConsentUi> {
     TestBed.configureTestingModule({
         providers: [
             provideRouter([{ path: '**', component: PageComponent }]),
-            provideTrackingConsent({ trackings: TRACKINGS, ui: async () => await Promise.resolve(TestConsentUi), askOn }),
+            provideTrackingConsent({ trackings: TRACKINGS, ui: async () => await Promise.resolve(TestConsentUi), ...config }),
             ...providers
         ]
     });
-    await TestBed.inject(Router).navigateByUrl('/');
+    await TestBed.inject(Router).navigateByUrl(url);
     // what an open dialog would need to arrive
     await new Promise(resolve => setTimeout(resolve));
     return TestBed.inject(TestConsentUi);
@@ -117,6 +121,30 @@ describe('ConsentService', () => {
         await interact();
         expect(ui.openedDialogs).toBe(1);
         await interact();
+        expect(ui.openedDialogs).toBe(1);
+    });
+
+    test('asks on no page of askExcept, like the privacy policy, but at the first interaction on another page', async () => {
+        const ui: TestConsentUi = await startOn('/privacy', { askOn: 'interaction', askExcept: ['/privacy', '/imprint'] });
+        await interact();
+        expect(ui.openedDialogs).toBe(0);
+
+        // a page below an excepted one is excepted as well
+        await TestBed.inject(Router).navigateByUrl('/imprint/editor?print=true');
+        await interact();
+        expect(ui.openedDialogs).toBe(0);
+
+        await TestBed.inject(Router).navigateByUrl('/takeover');
+        await interact();
+        expect(ui.openedDialogs).toBe(1);
+    });
+
+    test('asks at the end of a navigation to a page that is not excepted only', async () => {
+        const ui: TestConsentUi = await startOn('/privacy', { askOn: 'navigation', askExcept: ['/privacy'] });
+        expect(ui.openedDialogs).toBe(0);
+
+        await TestBed.inject(Router).navigateByUrl('/takeover');
+        await new Promise(resolve => setTimeout(resolve));
         expect(ui.openedDialogs).toBe(1);
     });
 
@@ -159,6 +187,52 @@ describe('ConsentService', () => {
         expect(consentService.hasMadeChoices).toBe(false);
         await consentService.requestChoices();
         expect(ui.openedDialogs).toBe(2);
+    });
+
+    test('forbids what the user allowed once their choices expired, and asks them like on their first visit', async () => {
+        localStorage.setItem('analytics', JSON.stringify({ enabled: true }));
+        localStorage.setItem('marketing', JSON.stringify({ enabled: true }));
+        localStorage.setItem('trackingConsentChoices', JSON.stringify({ madeAt: new Date(Date.now() - 2_629_746_001).toISOString() }));
+        const ui: TestConsentUi = await startWith('interaction');
+
+        expect(TestBed.inject(AnalyticsTracking).enabled()).toBe(false);
+        expect(TestBed.inject(MarketingTracking).enabled()).toBe(false);
+        expect(TestBed.inject(AbuseProtectionTracking).enabled()).toBe(true);
+        expect(TestBed.inject(AnalyticsTracking).tracked).toEqual([]);
+        expect(localStorage.getItem('trackingConsentChoices')).toBeNull();
+
+        await interact();
+        expect(ui.openedDialogs).toBe(1);
+    });
+
+    test('forbids nothing while the choices are valid, nor where the user never chose', async () => {
+        localStorage.setItem('analytics', JSON.stringify({ enabled: true }));
+        localStorage.setItem('trackingConsentChoices', JSON.stringify({ madeAt: new Date(Date.now() - 2_629_745_000).toISOString() }));
+        const ui: TestConsentUi = await startWith(undefined);
+        expect(TestBed.inject(AnalyticsTracking).enabled()).toBe(true);
+        expect(TestBed.inject(AnalyticsTracking).tracked).toEqual(['/']);
+
+        await TestBed.inject(ConsentService).requestChoices();
+        expect(ui.openedDialogs).toBe(0);
+
+        // allowed by itself, like content of a third party the user always allowed in its gate
+        TestBed.resetTestingModule();
+        localStorage.clear();
+        localStorage.setItem('marketing', JSON.stringify({ enabled: true }));
+        await startWith(undefined);
+        expect(TestBed.inject(MarketingTracking).enabled()).toBe(true);
+    });
+
+    test('forbids what the user allowed when their choices expire while the app runs, before asking again', async () => {
+        const consentService: ConsentService = setUp({ choicesDuration: 1000 });
+        await consentService.allowAll();
+        localStorage.setItem('trackingConsentChoices', JSON.stringify({ madeAt: new Date(Date.now() - 1001).toISOString() }));
+
+        await consentService.requestChoices();
+
+        expect(TestBed.inject(AnalyticsTracking).enabled()).toBe(false);
+        expect(TestBed.inject(MarketingTracking).enabled()).toBe(false);
+        expect(TestBed.inject(TestConsentUi).openedDialogs).toBe(1);
     });
 
     test('allows what the user chose and forbids the rest, except what is technically necessary', async () => {

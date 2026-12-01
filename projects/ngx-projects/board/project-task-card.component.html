@@ -1,0 +1,18 @@
+<a ui-link class="justify-self-start text-body wrap-break-word" [routerLink]="task().link">{{ task().title }}</a>
+@if (task().partOf) {
+    <span class="text-body-sm wrap-break-word text-on-surface-variant">{{ task().partOf }}</span>
+}
+@if (task().due) {
+    <span class="flex flex-wrap items-center gap-1 text-body-sm text-on-surface-variant">
+        <time [attr.datetime]="task().dueOn">{{ task().due }}</time>
+        @if (task().overdue) {
+            <ui-badge size="sm" variant="tinted" color="error">{{ labels.overdue }}</ui-badge>
+        }
+    </span>
+}
+@if (task().assignees) {
+    <span class="text-body-sm wrap-break-word text-on-surface-variant">{{ task().assignees }}</span>
+}
+@if (task().labels.length) {
+    <ngx-project-labels [labels]="task().labels" />
+}

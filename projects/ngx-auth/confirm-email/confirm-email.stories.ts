@@ -1,5 +1,5 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { Component, EnvironmentProviders, inject, Provider, Service } from '@angular/core';
+import { Component, inject, Provider, Service } from '@angular/core';
 import { provideRouter, Router, RouterOutlet, withDisabledInitialNavigation } from '@angular/router';
 import { authInterceptor, AuthService, provideAuth } from '@service-soft/ngx-auth/auth';
 import { applicationConfig, Meta, StoryObj } from '@storybook/angular';
@@ -12,16 +12,8 @@ import { ConfirmEmailComponent } from './confirm-email.component';
 class StoryAuthService extends AuthService {}
 
 // zibri, as far as the page gets: it answers the link of the story.
-function answerWith(confirmation: EmailConfirmation): (Provider | EnvironmentProviders)[] {
-    return [
-        // the page reads the token from its route, which the story opens itself instead of the url of storybook
-        provideRouter([{ path: 'verify-email/:token', component: ConfirmEmailComponent }], withDisabledInitialNavigation()),
-        provideHttpClient(withInterceptors([
-            authInterceptor,
-            HttpTestingUtilities.answerWith({ 'POST /api/auth/confirm-email': { status: 200, body: confirmation } })
-        ])),
-        provideAuth(StoryAuthService, { apiUrl: '/api/auth', strategy: 'cookie' })
-    ];
+function answerWith(confirmation: EmailConfirmation): Provider {
+    return HttpTestingUtilities.provideAnswers({ 'POST /api/auth/confirm-email': { status: 200, body: confirmation } });
 }
 
 // opens the link of the email.
@@ -39,7 +31,17 @@ class EmailLinkComponent {
 const meta: Meta<EmailLinkComponent> = {
     title: 'Auth/Confirm email',
     component: EmailLinkComponent,
-    decorators: [applicationConfig({ providers: answerWith({ purpose: 'verification', completed: true }) })]
+    decorators: [
+        applicationConfig({
+            providers: [
+                // the page reads the token from its route, which the story opens itself instead of the url of storybook
+                provideRouter([{ path: 'verify-email/:token', component: ConfirmEmailComponent }], withDisabledInitialNavigation()),
+                provideHttpClient(withInterceptors([authInterceptor])),
+                provideAuth(StoryAuthService, { apiUrl: '/api/auth', strategy: 'cookie' }),
+                answerWith({ purpose: 'verification', completed: true })
+            ]
+        })
+    ]
 };
 export default meta;
 
@@ -48,5 +50,5 @@ type Story = StoryObj<EmailLinkComponent>;
 export const Verified: Story = {};
 
 export const ChangeWaitsForOtherLink: Story = {
-    decorators: [applicationConfig({ providers: answerWith({ purpose: 'change', completed: false }) })]
+    decorators: [applicationConfig({ providers: [answerWith({ purpose: 'change', completed: false })] })]
 };

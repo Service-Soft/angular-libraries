@@ -11,7 +11,7 @@ export type SessionsLabels = {
      */
     thisDevice: string,
     /**
-     * Shown for a login whose browser zibri doesn't know.
+     * Shown for a login whose browser the api doesn't know.
      */
     unknownBrowser: string,
     /**
@@ -43,7 +43,7 @@ export type SessionsLabels = {
      */
     loggedOut: string,
     /**
-     * Shown when a request failed without a message of zibri, like without a connection.
+     * Shown when a request failed without a message of the api, like without a connection.
      */
     failed: string
 };

@@ -1,4 +1,4 @@
-import { faBell } from '@fortawesome/free-solid-svg-icons';
+import { faBell } from '@fortawesome/free-solid-svg-icons/faBell';
 import { LinkComponent } from '@service-soft/ui/link';
 import { Meta, moduleMetadata, StoryObj } from '@storybook/angular';
 

@@ -23,7 +23,7 @@ export type ChangePasswordLabels = {
      */
     changed: string,
     /**
-     * Shown when the request failed without a message of zibri, like without a connection.
+     * Shown when the request failed without a message of the api, like without a connection.
      */
     failed: string
 };
@@ -37,8 +37,8 @@ export type ChangePasswordConfig = {
      */
     labels: ChangePasswordLabels,
     /**
-     * The least number of characters of a new password, the minLength of the password policy of zibri. Without it,
-     * zibri says what is too short.
+     * The least number of characters of a new password, the minLength of the password policy of the api. Without it,
+     * the api says what is too short.
      */
     newPasswordMinLength: number | undefined
 };

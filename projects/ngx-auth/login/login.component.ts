@@ -1,25 +1,30 @@
 import { DOCUMENT } from '@angular/common';
-import { afterNextRender, Component, computed, DestroyRef, inject, Injector, Signal, signal, viewChild, WritableSignal } from '@angular/core';
-import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
+import { afterNextRender, Component, computed, DestroyRef, inject, Injector, input, InputSignal, linkedSignal, Signal, signal, viewChild, WritableSignal } from '@angular/core';
+import { ActivatedRoute, Params, Router } from '@angular/router';
 import { AUTH_CONFIG, AuthConfig, AuthErrorUtilities, AuthService, LoginResult, PasskeyUtilities, SecondFactor } from '@service-soft/ngx-auth/auth';
 import { SECOND_FACTOR_CONFIG, SecondFactorCodeRequest, SecondFactorFormComponent, SecondFactorLabels } from '@service-soft/ngx-auth/second-factor';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { FormComponent } from '@service-soft/ui/form';
 import { InputStringComponent } from '@service-soft/ui/input-string';
 import { LinkComponent } from '@service-soft/ui/link';
+import { LoginMethods } from 'zibri-contract';
 
 import { LoginConfig, LoginLabels } from './login-config.model';
 import { LOGIN_CONFIG } from './login-config.provider';
+import { LoginCredentialsActionsComponent } from './login-credentials-actions.component';
 import { LoginEnrollmentComponent } from './login-enrollment.component';
 import { EnrollmentStep, LoginStep, PasswordChangeStep, SecondFactorStep } from './login-step.model';
 import { OtherLogin } from './other-login.model';
+import { PendingLogin } from './pending-login.model';
 
 /**
- * The login of zibri, for the route of the login: the email and password, then a second factor or a new password
- * when the login waits for one, and the first second factor of a user who has none when their account needs one. Sends
- * the user to the page they wanted, the returnUrl the loggedInGuard adds, or to afterLogin of provideAuth. A refused
- * attempt shows what zibri answered and keeps what the user typed. Its texts come from provideLoginConfig, the two
- * factor methods it asks for and enrolls from provideSecondFactorConfig.
+ * The login of the api, for the route of the login: the email and password, then a second factor or a new password
+ * when the login waits for one, and the first second factor of a user who has none when their account needs one. Offers
+ * to mail a link to log in with next to the password, or in its place, as `GET /login-methods` of the api answers; an
+ * api without that route takes passwords only. Sends the user to the page they wanted, the returnUrl the loggedInGuard
+ * adds, or to afterLogin of provideAuth. A refused attempt shows what the api answered and keeps what the user typed.
+ * Its texts come from provideLoginConfig, the two factor methods it asks for and enrolls from
+ * provideSecondFactorConfig.
  */
 @Component({
     selector: 'ngx-login',
@@ -29,9 +34,9 @@ import { OtherLogin } from './other-login.model';
         InputStringComponent,
         ButtonComponent,
         LinkComponent,
-        RouterLink,
         SecondFactorFormComponent,
-        LoginEnrollmentComponent
+        LoginEnrollmentComponent,
+        LoginCredentialsActionsComponent
     ],
     host: {
         class: 'block'
@@ -62,6 +67,15 @@ export class LoginComponent {
     // the page the user wanted before they left to log in at a provider.
     private providerReturnUrl: string | undefined = undefined;
 
+    // the ways the api logs in with, undefined until it answered.
+    private readonly loginMethods: WritableSignal<LoginMethods | undefined> = signal(undefined);
+
+    /**
+     * A login that waits for a step, which the login continues with instead of asking for the email, like one that a
+     * login link started. Going back leads to the email.
+     */
+    readonly pendingLogin: InputSignal<PendingLogin | undefined> = input<PendingLogin>();
+
     /**
      * How the login looks and works.
      */
@@ -75,12 +89,32 @@ export class LoginComponent {
     /**
      * What the login shows.
      */
-    protected readonly step: WritableSignal<LoginStep> = signal<LoginStep>({ type: 'credentials' });
+    protected readonly step: WritableSignal<LoginStep> = linkedSignal<LoginStep>(() => {
+        const pending: PendingLogin | undefined = this.pendingLogin();
+        return pending == undefined ? { type: 'credentials' } : this.resolvePendingStep(pending.result, pending.emailCodesCount);
+    });
 
     /**
      * The email the user typed.
      */
-    protected readonly email: WritableSignal<string> = signal('');
+    protected readonly email: WritableSignal<string> = linkedSignal(() => this.pendingLogin()?.email ?? '');
+
+    /**
+     * Whether the login asks for a password, which it does until the api answered otherwise.
+     */
+    protected readonly offersPassword: Signal<boolean> = computed(() => this.loginMethods()?.password ?? true);
+
+    /**
+     * Whether the login offers to mail a link to log in with.
+     */
+    protected readonly offersLoginLink: Signal<boolean> = computed(() => this.loginMethods()?.loginLink === true);
+
+    /**
+     * The route of the page that sends a link to reset the password, while there is a password to reset.
+     */
+    protected readonly requestPasswordResetRoute: Signal<string | undefined> = computed(() => {
+        return this.offersPassword() ? this.config.requestPasswordResetRoute : undefined;
+    });
 
     /**
      * The password the user typed.
@@ -93,7 +127,7 @@ export class LoginComponent {
     protected readonly newPassword: WritableSignal<string> = signal('');
 
     /**
-     * What zibri answered the last refused request with, empty while nothing was refused.
+     * What the api answered the last refused request with, empty while nothing was refused.
      */
     protected readonly errorParagraphs: WritableSignal<string[]> = signal([]);
 
@@ -182,8 +216,58 @@ export class LoginComponent {
 
     constructor() {
         // only in the browser, which the provider sent back
-        afterNextRender(() => void this.completeProviderLogin());
+        afterNextRender(() => {
+            if (this.pendingLogin() != undefined) {
+                // the button that started the login is gone, and the focus with it
+                (this.secondFactorForm() ?? this.firstInput())?.focus();
+                return;
+            }
+            void this.loadLoginMethods();
+            void this.completeProviderLogin();
+        });
         inject(DestroyRef).onDestroy(() => this.stopPasskeyAutofill());
+    }
+
+    /**
+     * Logs in with the email and the password, or mails a link while the api takes no password.
+     */
+    protected async submitCredentials(): Promise<void> {
+        await (this.offersPassword() ? this.login() : this.requestLoginLink());
+    }
+
+    /**
+     * Mails a link to log in with, from the button next to the password. It submits no form, which would ask for the
+     * password, so it checks the email alone, the way a submit does: the input shows what is wrong, and takes the focus.
+     */
+    protected async requestLoginLinkInsteadOfPassword(): Promise<void> {
+        const inputId: string | undefined = this.firstInput()?.inputId();
+        const emailInput: HTMLElement | undefined = inputId == undefined ? undefined : this.document.getElementById(inputId) ?? undefined;
+        // fires invalid, which the input and the form react to
+        if (emailInput instanceof HTMLInputElement && !emailInput.checkValidity()) {
+            return;
+        }
+        await this.requestLoginLink();
+    }
+
+    /**
+     * Mails a link to log in with to the email. Says that it is on its way whatever the api answers, which is the same
+     * for an email without an account, unless it refused too many links.
+     */
+    protected async requestLoginLink(): Promise<void> {
+        // screen readers announce the text again for a link asked for again
+        this.status.set('');
+        await this.run(async () => {
+            try {
+                await this.authService.requestLoginLink(this.email());
+            }
+            catch (error) {
+                // any other refusal says as little as the answer for an unknown email, so it is not shown either
+                if (AuthErrorUtilities.isTooManyRequests(error) || AuthErrorUtilities.isNetworkError(error)) {
+                    throw error;
+                }
+            }
+            this.status.set(this.labels.loginLinkSent);
+        });
     }
 
     /**
@@ -244,7 +328,7 @@ export class LoginComponent {
     }
 
     /**
-     * Has zibri send the code of a method, like by email.
+     * Has the api send the code of a method, like by email.
      * @param step - The step of the login.
      * @param request - The method, and whether the user asked for a new code.
      */
@@ -281,27 +365,44 @@ export class LoginComponent {
      */
     protected back(): void {
         this.show({ type: 'credentials' });
+        // a login that started elsewhere, like with a link, didn't need them so far
+        if (this.loginMethods() == undefined) {
+            void this.loadLoginMethods();
+        }
     }
 
     private async continueWith(result: LoginResult): Promise<void> {
+        if (result.type === 'loggedIn') {
+            // the router only navigates inside the app, so a returnUrl can't send the user to another site
+            const returnUrl: string | undefined = this.route.snapshot.queryParamMap.get('returnUrl') ?? this.providerReturnUrl;
+            await this.router.navigateByUrl(returnUrl ?? this.authConfig.routes.afterLogin);
+            return;
+        }
+        // only the first answer of a login asks to enroll. Of the logins this page starts, none proved the mailbox, so a
+        // code by email counts
+        this.show(this.resolvePendingStep(result, true));
+    }
+
+    private resolvePendingStep(result: PendingLogin['result'], emailCodesCount: boolean): LoginStep {
         switch (result.type) {
-            case 'loggedIn': {
-                // the router only navigates inside the app, so a returnUrl can't send the user to another site
-                const returnUrl: string | undefined = this.route.snapshot.queryParamMap.get('returnUrl') ?? this.providerReturnUrl;
-                await this.router.navigateByUrl(returnUrl ?? this.authConfig.routes.afterLogin);
-                return;
-            }
             case 'secondFactorRequired': {
                 // no methods: the account needs a second factor, and the user has none yet
-                this.show(result.methods.length
+                return result.methods.length
                     ? { type: 'secondFactor', ticket: result.ticket, methods: result.methods, enrolled: false }
-                    : { type: 'enrollment', ticket: result.ticket });
-                return;
+                    : { type: 'enrollment', ticket: result.ticket, emailCodesCount };
             }
             case 'passwordChangeRequired': {
-                this.show({ type: 'passwordChange', ticket: result.ticket });
-                return;
+                return { type: 'passwordChange', ticket: result.ticket };
             }
+        }
+    }
+
+    private async loadLoginMethods(): Promise<void> {
+        try {
+            this.loginMethods.set(await this.authService.resolveLoginMethods());
+        }
+        catch {
+            // the password stays, as until the api answered. An api that is down refuses the login itself, which says so
         }
     }
 

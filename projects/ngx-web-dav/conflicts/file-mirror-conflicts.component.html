@@ -1,0 +1,32 @@
+<div class="grid min-h-24 gap-6" [uiLoading]="isLoading()" [loadingLabel]="labels.loading">
+    <ui-heading class="font-heading text-headline" [level]="headingLevel">{{ labels.conflicts }}</ui-heading>
+    @if (loadingFailed()) {
+        <p class="text-body text-error" role="alert">{{ labels.loadingFailed }}</p>
+    }
+    @if (error().length) {
+        <div role="alert">
+            <ui-callout tone="error">
+                @for (paragraph of error(); track $index) {
+                    <p class="text-body wrap-break-word">{{ paragraph }}</p>
+                }
+            </ui-callout>
+        </div>
+    }
+
+    <ngx-web-dav-conflict-list
+        [rows]="rows()"
+        [canManage]="canManage()"
+        [resolving]="resolving()"
+        [headingLevel]="sectionLevel"
+        (overwriteRequested)="overwrite($event)"
+        (stopMirroringRequested)="stopMirroring($event)"
+    />
+    @if (isEmpty()) {
+        <p class="text-body text-on-surface-variant">{{ labels.noConflicts }}</p>
+    }
+    @if (totalAmount() > pageSize) {
+        <ui-pagination [label]="labels.pages" [totalAmount]="totalAmount()" [pageSize]="pageSize" [(page)]="page" />
+    }
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <p class="sr-only" role="status">{{ announcement() }}</p>
+</div>
