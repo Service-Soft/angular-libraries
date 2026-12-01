@@ -3,7 +3,6 @@ import { Component, inject, provideAppInitializer } from '@angular/core';
 import { CachedRequest, offlineInterceptor, OfflineService } from '@service-soft/ngx-pwa/offline';
 import { offlineCacheInterceptor, provideOfflineCache } from '@service-soft/ngx-pwa/offline-cache';
 import { applicationConfig, Meta, StoryObj } from '@storybook/angular';
-import { HttpTestingUtilities } from 'testing/http';
 
 import { OfflineStatusBarComponent } from './offline-status-bar.component';
 
@@ -99,10 +98,5 @@ export const OfflineWithCachedData: Story = {
 // doesn't, like after a reload without a connection.
 export const WithOfflineCache: Story = {
     loaders: [startWith(true, [])],
-    decorators: [
-        applicationConfig({
-            providers: [HttpTestingUtilities.provideAnswers({ 'GET /todos': { status: 200, body: ['Buy milk', 'Pay rent'] } })]
-        })
-    ],
     render: () => ({ template: '<ngx-todos-page />', moduleMetadata: { imports: [TodosPageComponent] } })
 };
