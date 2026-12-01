@@ -10,9 +10,11 @@ export type EntityOfflineWrites = {
      * Resolves the context of a request that creates, changes or deletes an entity, which keeps it while offline.
      * @param type - The type of the entity, the baseUrl of its service.
      * @param displayValue - What the user sees of the change, the label of the entity.
+     * @param body - The values of a multipart body as json, which the change shows as until it is synced. Undefined for
+     * a body of json.
      * @returns The context of the request.
      */
-    resolveWriteContext: (type: string, displayValue: string) => HttpContext,
+    resolveWriteContext: (type: string, displayValue: string, body?: unknown) => HttpContext,
     /**
      * Applies the changes made offline to a page of entities, as json, and to how many there are.
      * @param type - The type of the entities, the baseUrl of their service.

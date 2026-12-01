@@ -59,7 +59,8 @@ export abstract class EntityUtilities {
 
     /**
      * Resolves the values of an entity that differ from the ones it had, like for a PATCH that only sends those.
-     * Only the decorated properties count, by isEqual. A changed object or array is sent whole.
+     * Only the decorated properties count, by isEqual, or by the isEqual of a custom property. A changed object or array
+     * is sent whole.
      * @param entity - The class.
      * @param original - The entity as it was.
      * @param current - The entity as it is now.
@@ -67,9 +68,12 @@ export abstract class EntityUtilities {
      */
     static resolveChanges<T extends object>(entity: EntityClass<T>, original: Partial<T>, current: Partial<T>): Partial<T> {
         const changes: Partial<T> = {};
-        for (const { key } of this.resolveWritableProperties(entity)) {
+        for (const { key, metadata } of this.resolveWritableProperties(entity)) {
             const value: unknown = Reflect.get(current, key);
-            if (!this.isEqual(Reflect.get(original, key), value)) {
+            const isEqual: (a: unknown, b: unknown) => boolean = metadata.type === 'custom' && metadata.isEqual != undefined
+                ? metadata.isEqual
+                : (a, b) => this.isEqual(a, b);
+            if (!isEqual(Reflect.get(original, key), value)) {
                 Reflect.set(changes, key, value);
             }
         }
@@ -166,6 +170,15 @@ export abstract class EntityUtilities {
     }
 
     /**
+     * Whether an item is in an array more than once, by isEqual.
+     * @param items - The items.
+     * @returns True when one is.
+     */
+    static hasDuplicates(items: unknown[]): boolean {
+        return items.some((item, index) => items.findIndex(other => this.isEqual(other, item)) !== index);
+    }
+
+    /**
      * Whether a value holds nothing the user entered: undefined, null, an empty text, false, an empty array, or a plain
      * object whose values are all empty, like an address none of whose fields was filled in.
      * @param value - The value.
@@ -219,7 +232,7 @@ export abstract class EntityUtilities {
      * @param related - The other entity.
      * @returns The text, empty when its label is no text or number.
      */
-    static resolveRelationLabel<T>(metadata: ToOnePropertyMetadata<T>, related: object): string {
+    static resolveRelationLabel<T>(metadata: Pick<ToOnePropertyMetadata<T>, 'label'>, related: object): string {
         const label: unknown = Reflect.get(related, metadata.label);
         return typeof label === 'string' || typeof label === 'number' ? String(label) : '';
     }
@@ -255,7 +268,7 @@ export abstract class EntityUtilities {
             else if (metadata.type === 'array' && Array.isArray(value)) {
                 Reflect.set(result, key, value.map((item: unknown) => this.resolveItemFromJson(metadata.items, item)));
             }
-            else if (metadata.type === 'oneToMany' && Array.isArray(value)) {
+            else if ((metadata.type === 'oneToMany' || metadata.type === 'manyToMany') && Array.isArray(value)) {
                 Reflect.set(result, key, value.map((item: unknown) => this.resolveRelatedFromJson(metadata.target(), item)));
             }
         }
@@ -278,7 +291,30 @@ export abstract class EntityUtilities {
             : entries.map(([, value]) => ({ label: labels[String(value)] ?? String(value), value }));
     }
 
-    // relations are read, never written: zibri answers a body that carries one with a 400.
+    /**
+     * Resolves values with each relation to many entities through a join table as the list of their ids, `[{ id }]`,
+     * which zibri's repository writes the join table from.
+     * @param entity - The class.
+     * @param values - The values.
+     * @returns A copy, with the ids of the related entities.
+     */
+    static resolveWithRelationIds<T extends object>(entity: EntityClass<T>, values: Partial<T>): Partial<T> {
+        const result: Partial<T> = { ...values };
+        for (const { key, metadata } of this.resolveProperties(entity)) {
+            const related: unknown = Reflect.get(values, key);
+            if (metadata.type === 'manyToMany' && Array.isArray(related)) {
+                // zibri reads the id of each item, whatever else it holds
+                Reflect.set(result, key, related.map((item: unknown) => {
+                    const id: unknown = typeof item === 'object' && item != undefined ? Reflect.get(item, 'id') : item;
+                    return { id };
+                }));
+            }
+        }
+        return result;
+    }
+
+    // relations to one entity and the ones pointing to it are read, never written: zibri answers a body that carries one
+    // with a 400, and takes the joinColumn instead. A relation through a join table is written as its ids.
     private static resolveWritableProperties<T>(entity: EntityClass<T>): EntityProperty<T>[] {
         return this.resolveProperties(entity).filter(({ metadata }) => {
             return !this.isToOneRelation(metadata) && metadata.type !== 'oneToMany';

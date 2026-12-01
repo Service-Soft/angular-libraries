@@ -87,6 +87,21 @@ describe('EntityDateArrayFieldComponent', () => {
         expect(holidays?.querySelector('tbody')?.textContent).toContain('Aug 21, 2026');
     });
 
+    test('adds a date only once, and says so at the input', async () => {
+        const [fixture, root] = await render();
+        const sessions: HTMLFieldSetElement | undefined = root.querySelectorAll('fieldset')[0];
+        const [date] = getInputs(root, 'Sessions');
+        await enter(fixture, date, '03/02/2026');
+        findButton(sessions ?? root, 'Add')?.click();
+        await fixture.whenStable();
+
+        await enter(fixture, date, '03/02/2026');
+        date?.dispatchEvent(new Event('blur'));
+        await fixture.whenStable();
+        expect(findButton(sessions ?? root, 'Add')?.disabled).toBe(true);
+        expect(document.getElementById(date?.getAttribute('aria-describedby') ?? '')?.textContent?.trim()).toBe('This is in the list already.');
+    });
+
     test('doesn\'t submit while a required array has no item, with the error at the input that adds one', async () => {
         const [fixture, root] = await render();
         const [date] = getInputs(root, 'Sessions');

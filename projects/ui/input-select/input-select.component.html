@@ -18,7 +18,7 @@
         (invalid)="showInsteadOfPopup($event)"
     >
         <!-- the empty value is what makes a required select invalid -->
-        <option value="" [selected]="selectedIndex() === -1" [disabled]="required() || readonly()"></option>
+        <option value="" [selected]="selectedIndex() === -1" [disabled]="!hasEmptyOption() || readonly()"></option>
         @for (option of options(); track $index) {
             <option [value]="$index" [selected]="$index === selectedIndex()" [disabled]="isOptionDisabled(option, $index)">
                 {{ option.label }}
@@ -65,7 +65,7 @@
             (mousedown)="$event.preventDefault()"
             (valueChange)="choose($event)"
         >
-            @if (!required()) {
+            @if (hasEmptyOption()) {
                 <!-- empties an optional select again -->
                 <div ngOption [class]="optionClasses" [value]="undefined" [label]="placeholder() ?? ''">{{ placeholder() }}</div>
             }

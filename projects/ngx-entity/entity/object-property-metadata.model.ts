@@ -1,5 +1,6 @@
 import { BasePropertyMetadata, BasePropertyMetadataInput } from './base-property-metadata.model';
 import { EntityClass } from './entity-class.type';
+import { EntityOptionsLoader } from './entity-options-loader.type';
 import { ObjectOption } from './object-option.model';
 
 /**
@@ -29,9 +30,17 @@ export type ObjectPropertyMetadata<T> = BasePropertyMetadata<T, object> & {
      */
     displayStyle: ObjectDisplayStyle,
     /**
+     * The properties of the class an inline group leaves out.
+     */
+    omit: string[],
+    /**
      * The objects a select offers, with its display style 'dropdown'.
      */
-    options: ObjectOptions<T, object> | undefined
+    options: ObjectOptions<T, object> | undefined,
+    /**
+     * Loads the objects a select offers, like from the server, in place of options: once when the field shows.
+     */
+    loadOptions: EntityOptionsLoader<T, ObjectOption<object>> | undefined
 };
 
 /**
@@ -48,7 +57,11 @@ export type ObjectPropertyMetadataInput<T, O> = BasePropertyMetadataInput<T, O> 
         /**
          * The fields of the properties of the object, inside a group with its label. The default.
          */
-        displayStyle?: 'inline'
+        displayStyle?: 'inline',
+        /**
+         * The properties of the class the group leaves out, like an address that has no country here.
+         */
+        omit?: (keyof O & string)[]
     } | {
         /**
          * A select of fixed objects.
@@ -58,5 +71,14 @@ export type ObjectPropertyMetadataInput<T, O> = BasePropertyMetadataInput<T, O> 
          * The objects to choose from.
          */
         options: ObjectOptions<T, O>
+    } | {
+        /**
+         * A select of objects that are loaded.
+         */
+        displayStyle: 'dropdown',
+        /**
+         * Loads the objects to choose from, like from the server: once when the field shows.
+         */
+        loadOptions: EntityOptionsLoader<T, ObjectOption<O>>
     }
 );

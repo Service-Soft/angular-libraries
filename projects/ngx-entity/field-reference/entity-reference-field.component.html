@@ -10,3 +10,12 @@
     [(query)]="query"
     [(showValidationError)]="showError"
 />
+@if (details().length > 0) {
+    <!-- what the user may want to know of the chosen entity, read-only, below its field -->
+    <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-body-sm">
+        @for (detail of details(); track detail.label) {
+            <dt class="text-on-surface-variant">{{ detail.label }}</dt>
+            <dd class="text-on-surface">{{ detail.text }}</dd>
+        }
+    </dl>
+}

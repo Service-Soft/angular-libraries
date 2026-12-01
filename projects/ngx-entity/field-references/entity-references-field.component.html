@@ -1,0 +1,13 @@
+<ui-input-chips
+    [label]="label()"
+    [name]="name()"
+    [hint]="hint()"
+    [required]="required()"
+    [readonly]="readonly()"
+    [options]="options()"
+    [customValidation]="problemValidation()"
+    [value]="chosenIds()"
+    [(query)]="query"
+    [(showValidationError)]="showError"
+    (valueChange)="change($event)"
+/>

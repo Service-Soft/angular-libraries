@@ -1,5 +1,5 @@
-import { booleanAttribute, computed, Directive, input, InputSignal, InputSignalWithTransform, linkedSignal, model, ModelSignal, Signal, WritableSignal } from '@angular/core';
-import { EntityProperty, PropertyMetadata } from '@service-soft/ngx-entity/entity';
+import { booleanAttribute, computed, Directive, effect, ErrorHandler, inject, Injector, input, InputSignal, InputSignalWithTransform, linkedSignal, model, ModelSignal, resource, ResourceRef, runInInjectionContext, Signal, untracked, WritableSignal } from '@angular/core';
+import { EntityOptionsLoader, EntityProperty, PropertyMetadata } from '@service-soft/ngx-entity/entity';
 
 /**
  * What every field of an entity form takes, which ngx-entity-field hands to the component of the kind of the property.
@@ -73,6 +73,32 @@ export abstract class BaseEntityFieldDirective<T extends object, V> {
         source: this.problem,
         computation: (problem, previous) => problem != undefined || (previous?.value ?? false)
     });
+
+    /**
+     * Resolves the options a loader of the property loads, like from the server: once when the field shows, with the
+     * values the form has then, in the injection context of the field. An error goes to the ErrorHandler. Call it in a
+     * field initializer.
+     * @param loader - The loader of the property, undefined for none.
+     * @returns The loaded options, undefined while they load or without a loader.
+     */
+    // the loader is the params, which is the same function for as long as the property is, so it loads once and not
+    // with every change of the entity.
+    protected resolveLoadedOptions<X>(loader: () => EntityOptionsLoader<T, X> | undefined): Signal<X[] | undefined> {
+        // in the injection context of the field, so a loader can inject the service it loads with.
+        const injector: Injector = inject(Injector);
+        const loaded: ResourceRef<X[] | undefined> = resource({
+            params: loader,
+            loader: async ({ params }) => await runInInjectionContext(injector, () => params(untracked(() => this.entity())))
+        });
+        const errorHandler: ErrorHandler = inject(ErrorHandler);
+        effect(() => {
+            const error: Error | undefined = loaded.error();
+            if (error != undefined) {
+                errorHandler.handleError(error);
+            }
+        });
+        return computed(() => loaded.hasValue() ? loaded.value() : undefined);
+    }
 
     /**
      * Resolves the error for a property of a kind the field doesn't show, like a date given to a string field.

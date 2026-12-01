@@ -34,7 +34,7 @@ export abstract class EntityFieldUtilities {
                 if (metadata.displayStyle === 'segmented' || metadata.displayStyle === 'cards') {
                     return 'cards';
                 }
-                if (metadata.enum != undefined) {
+                if (metadata.enum != undefined || metadata.options != undefined || metadata.loadOptions != undefined) {
                     return 'select';
                 }
                 return metadata.displayStyle === 'slider' ? 'slider' : 'number';
@@ -47,6 +47,9 @@ export abstract class EntityFieldUtilities {
             }
             case 'dateRange': {
                 return 'dateRange';
+            }
+            case 'file': {
+                return 'file';
             }
             // an inline object is laid out by the form, with a field for each of its properties.
             case 'object': {
@@ -61,6 +64,9 @@ export abstract class EntityFieldUtilities {
             }
             case 'oneToMany': {
                 return 'hasMany';
+            }
+            case 'manyToMany': {
+                return 'references';
             }
         }
     }

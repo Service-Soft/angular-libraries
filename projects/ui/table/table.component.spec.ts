@@ -11,6 +11,7 @@ import { TableCellContext } from './table-cell-context.model';
 import { TableColumn } from './table-column.model';
 import { TableFilters } from './table-filters.type';
 import { TableOrder } from './table-order.model';
+import { TableRowColor } from './table-row-color.type';
 import { TableComponent } from './table.component';
 
 type Customer = {
@@ -60,6 +61,9 @@ class HostComponent {
     readonly opened: WritableSignal<Customer | undefined> = signal(undefined);
 
     readonly getId: (customer: Customer) => number = customer => customer.id;
+
+    // a paused customer is drawn on the warning color, which its status says as well.
+    readonly colorPaused: (customer: Customer) => TableRowColor | undefined = customer => customer.status === 'Paused' ? 'warning' : undefined;
 
     useStatusTemplate(): void {
         this.columns.update(columns => columns.map(column => column.key === 'status' ? { ...column, cell: this.status() } : column));
@@ -182,6 +186,11 @@ describe('TableComponent', () => {
         expect(root.querySelector(`[id="${labelId}"] [aria-hidden="true"]`)?.textContent).toBe('*');
         expect(table?.classList.contains('border-error')).toBe(true);
         expect(table?.classList.contains('border-outline-variant')).toBe(false);
+    });
+
+    test('draws a row on the tint of the color rowColor gives it', async () => {
+        const [, root] = await render();
+        expect(findBodyRows(root).map(row => row.classList.contains('bg-warning-tint'))).toEqual([false, true]);
     });
 
     test('shows a cell through the template of its column', async () => {

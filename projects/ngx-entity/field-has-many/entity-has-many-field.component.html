@@ -1,9 +1,11 @@
 @if (created()) {
-    <!-- the table shows the label, next to its create button -->
+    <!-- the table shows the label, next to its create button. A read-only field, like in an entity the user may only
+         read, opens the other entities read-only as well, whatever the property allows. -->
     <ngx-entity-table
         edit="dialog"
-        canCreate
-        canDelete
+        [canCreate]="!readonly() && metadata().canCreate"
+        [canDelete]="!readonly() && metadata().canDelete"
+        [canUpdate]="!readonly() && metadata().canUpdate"
         [label]="label()"
         [service]="service()"
         [columns]="columns()"

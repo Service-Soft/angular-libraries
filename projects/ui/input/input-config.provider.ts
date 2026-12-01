@@ -63,7 +63,8 @@ function getDefaultInputConfig(): InputConfig {
             rangeReversed: $localize`:@@ui.input.errorMessages.rangeReversed:The end is before the start.`,
             rangeTooShort: $localize`:@@ui.input.errorMessages.rangeTooShort:The period is too short.`,
             rangeTooLong: $localize`:@@ui.input.errorMessages.rangeTooLong:The period is too long.`,
-            timeNotAllowed: $localize`:@@ui.input.errorMessages.timeNotAllowed:This time isn't available.`
+            timeNotAllowed: $localize`:@@ui.input.errorMessages.timeNotAllowed:This time isn't available.`,
+            dateNotAllowed: $localize`:@@ui.input.errorMessages.dateNotAllowed:This day isn't available.`
         }
     };
 }

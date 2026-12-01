@@ -22,7 +22,14 @@ function getDefaultEntityTableConfig(): EntityTableConfig {
         },
         // the name of the file the user downloads, which they see.
         exportFileName: $localize`:@@ngx-entity.table.exportFileName:export`,
-        csvSeparator: ','
+        csvSeparator: ',',
+        edit: undefined,
+        create: undefined,
+        confirmImport: false,
+        importTitle: $localize`:@@ngx-entity.table.importTitle:Import these entries?`,
+        importParagraphs: [$localize`:@@ngx-entity.table.importParagraph:Every entry of the file is created.`],
+        importConfirmLabel: $localize`:@@ngx-entity.table.importConfirmLabel:Import`,
+        importCancelLabel: $localize`:@@ngx-entity.table.importCancelLabel:Cancel`
     };
 }
 

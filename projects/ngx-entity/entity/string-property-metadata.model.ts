@@ -1,4 +1,5 @@
 import { BasePropertyMetadata, BasePropertyMetadataInput } from './base-property-metadata.model';
+import { EntityOptionsLoader } from './entity-options-loader.type';
 import { EnumLabels } from './enum-labels.type';
 
 /**
@@ -59,6 +60,10 @@ export type StringPropertyMetadata<T> = BasePropertyMetadata<T, string> & {
      * The texts the field suggests while the user types, with the display style 'autocomplete'.
      */
     options: StringOptions<T> | undefined,
+    /**
+     * Loads the texts the field suggests, like from the server, in place of options: once when the field shows.
+     */
+    loadOptions: EntityOptionsLoader<T, string> | undefined,
     /**
      * Whether only the options can be the value, nothing else the user types.
      */

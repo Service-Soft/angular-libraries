@@ -1,3 +1,4 @@
+import { EntityOptionsLoader } from './entity-options-loader.type';
 import { EnumLabels } from './enum-labels.type';
 import { NumberFormat } from './number-property-metadata.model';
 
@@ -21,6 +22,11 @@ export type StringArrayItemMetadata = {
      * Strings the input suggests while the user types, like tags used before.
      */
     options: string[] | undefined,
+    /**
+     * Loads the strings the input suggests, like from the server, in place of options: once when the field shows, with
+     * the values the form has then.
+     */
+    loadOptions: EntityOptionsLoader<object, string> | undefined,
     /**
      * Whether only the options can be chosen, nothing the user types.
      */

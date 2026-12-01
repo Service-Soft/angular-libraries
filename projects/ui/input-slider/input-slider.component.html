@@ -15,13 +15,14 @@
             [attr.name]="name() ?? null"
             [attr.aria-invalid]="errorMessage() ? 'true' : null"
             [attr.aria-describedby]="describedBy() ?? null"
+            [attr.aria-valuetext]="valueText() ?? null"
             (input)="updateValue(nativeInput)"
             (blur)="showValidationError.set(true)"
             (invalid)="showInsteadOfPopup($event)"
         />
-        <!-- the native range announces its value already -->
+        <!-- the native range announces its value already, or the text of aria-valuetext -->
         <output class="min-w-8 text-end text-body text-on-surface tabular-nums" aria-hidden="true" [attr.for]="inputId()">
-            {{ value() }}
+            {{ valueText() ?? value() }}
         </output>
     </div>
 </ui-input-field>

@@ -52,6 +52,30 @@ export class InputDateComponent extends BaseInputDirective<Date | undefined> {
     readonly max: InputSignal<Date | undefined> = input<Date>();
 
     /**
+     * Whether a day can be chosen, like `day => day.getDay() !== 0` for no Sundays. The calendar doesn't offer the days it
+     * refuses, and a typed one shows the error dateNotAllowed.
+     */
+    readonly filter: InputSignal<((day: Date) => boolean) | undefined> = input<(day: Date) => boolean>();
+
+    /**
+     * The only times a date and time may have, with the type datetime-local, like `['09:00', '14:30']`. Another one shows
+     * the error timeNotAllowed.
+     */
+    readonly times: InputSignal<readonly string[] | undefined> = input<readonly string[]>();
+
+    /**
+     * The earliest time of any day, with the type datetime-local, like '08:00'. An earlier one shows the error
+     * timeNotAllowed.
+     */
+    readonly minTime: InputSignal<string | undefined> = input<string>();
+
+    /**
+     * The latest time of any day, with the type datetime-local, like '18:00'. A later one shows the error
+     * timeNotAllowed.
+     */
+    readonly maxTime: InputSignal<string | undefined> = input<string>();
+
+    /**
      * The color of the header of the calendar, with the month and its buttons.
      */
     readonly color: InputSignal<InputCalendarColor> = input<InputCalendarColor>(this.config.calendarColor);
@@ -115,12 +139,15 @@ export class InputDateComponent extends BaseInputDirective<Date | undefined> {
     protected readonly calendarOpen: WritableSignal<boolean> = signal(false);
 
     /**
-     * Checks a day of the calendar with customValidation, as the value choosing it would give, so the calendar
-     * doesn't offer the days it rejects.
+     * Checks a day of the calendar with the filter and customValidation, as the value choosing it would give, so the
+     * calendar doesn't offer the days they reject.
      */
     protected readonly dayValidation: Signal<InputValidation<Date> | undefined> = computed(() => {
         const validation: InputValidation<Date | undefined> | undefined = this.customValidation();
-        return validation == undefined ? undefined : day => validation(this.resolveChosenValue(day));
+        const filter: ((day: Date) => boolean) | undefined = this.filter();
+        return validation == undefined && filter == undefined
+            ? undefined
+            : day => this.resolveFilterError(day) ?? validation?.(this.resolveChosenValue(day));
     });
 
     private readonly calendar: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>('calendar');
@@ -175,13 +202,39 @@ export class InputDateComponent extends BaseInputDirective<Date | undefined> {
     }
 
     /**
-     * Resolves whether the text is a date within min and max, then the custom validation.
+     * Resolves whether the text is a date within min and max that the filter allows, then the custom validation.
      * @returns The message, or undefined when the text is empty or such a date.
      */
     protected override resolveCustomError(): string | undefined {
-        return this.text().trim() !== '' && this.value() == undefined
-            ? this.config.errorMessages.badInput
-            : this.resolveRangeError() ?? super.resolveCustomError();
+        const value: Date | undefined = this.value();
+        if (this.text().trim() !== '' && value == undefined) {
+            return this.config.errorMessages.badInput;
+        }
+        const valueError: string | undefined = value == undefined
+            ? undefined
+            : this.resolveFilterError(value) ?? this.resolveTimeError(value);
+        return this.resolveRangeError() ?? valueError ?? super.resolveCustomError();
+    }
+
+    private resolveFilterError(day: Date): string | undefined {
+        const filter: ((day: Date) => boolean) | undefined = this.filter();
+        return filter == undefined || filter(day) ? undefined : this.config.errorMessages.dateNotAllowed;
+    }
+
+    // times as 'HH:mm', which compare like the times they are.
+    private resolveTimeError(value: Date): string | undefined {
+        const type: InputDateType = this.type();
+        if (type !== 'datetime-local') {
+            return undefined;
+        }
+        const time: string = InputDateUtilities.getNativeValue(value, type).slice(-5);
+        const times: readonly string[] | undefined = this.times();
+        const minTime: string | undefined = this.minTime();
+        const maxTime: string | undefined = this.maxTime();
+        const allowed: boolean = (times == undefined || times.includes(time))
+            && (minTime == undefined || time >= minTime)
+            && (maxTime == undefined || time <= maxTime);
+        return allowed ? undefined : this.config.errorMessages.timeNotAllowed;
     }
 
     /**

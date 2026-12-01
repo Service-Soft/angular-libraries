@@ -3,10 +3,12 @@
      every visible text of the cell, like its times. -->
 <span class="sr-only">{{ day().cellLabel }}</span>
 <span aria-hidden="true" [class]="day().numberClasses">{{ day().dayOfMonth }}</span>
-<!-- the titles where there is room for them, a dot for each event where there isn't -->
+<!-- the titles where there is room for them, a dot for each event where there isn't. A click on a title opens its details
+     in a dialog, a shortcut for the mouse and touch: the keyboard selects the day, whose events show below the month with
+     the same details, so the titles stay out of the grid, which has no way to move between several in a cell. -->
 <ul class="hidden w-full flex-col gap-0.5 @2xl:flex" aria-hidden="true">
     @for (entry of day().shownEntries; track entry.key) {
-        <li [class]="entry.entryClasses">
+        <li [class]="entry.entryClasses" (click)="open.emit(entry)">
             @if (entry.shortTime) {
                 <span class="font-normal">{{ entry.shortTime }}</span>
             }

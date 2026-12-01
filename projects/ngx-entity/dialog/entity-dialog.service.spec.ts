@@ -5,13 +5,16 @@ import { Component, Injectable } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { EntityClass, Property } from '@service-soft/ngx-entity/entity';
 import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
-import { EntityService } from '@service-soft/ngx-entity/service';
+import { provideEntityFormConfig } from '@service-soft/ngx-entity/form';
+import { EntityAction, EntityService } from '@service-soft/ngx-entity/service';
+import { provideUnsavedChangesConfig } from '@service-soft/ngx-entity/unsaved-changes';
 import { DialogTestingUtilities } from 'testing/dialog';
 import { FormTestingUtilities } from 'testing/form';
 import { HttpTestingUtilities } from 'testing/http';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ErrorResponseBody } from 'zibri-contract';
 
+import { provideEntityDialogConfig } from './entity-dialog-config.provider';
 import { EntityDialogService } from './entity-dialog.service';
 
 class Task {
@@ -64,6 +67,19 @@ async function settle(): Promise<void> {
 
 function findDialog(): HTMLDialogElement | undefined {
     return [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1) ?? undefined;
+}
+
+function findButton(text: string): HTMLButtonElement | undefined {
+    return [...findDialog()?.querySelectorAll('button') ?? []].find(button => button.textContent.trim() === text);
+}
+
+function findSave(): HTMLButtonElement | undefined {
+    return findButton('Save');
+}
+
+// the labels in the list of the changed fields, which is there while the popover is closed as well.
+function findChangedFields(): string[] {
+    return [...findDialog()?.querySelectorAll('ui-popover li') ?? []].map(item => item.textContent.trim());
 }
 
 // the fields load their components first.
@@ -161,6 +177,33 @@ describe('EntityDialogService', () => {
         expect(await edited).toEqual({ ...TASK, title: 'Write the changelog' });
     });
 
+    test('enables Save once the user changed a value, and lists the fields they changed', async () => {
+        const edited: Promise<NotedTask | undefined> = TestBed.inject(EntityDialogService).edit(TestBed.inject(NotedTaskService), TASK);
+        await findInput('Title');
+        expect(findSave()?.disabled).toBe(true);
+        expect(findChangedFields()).toEqual([]);
+
+        await type('Notes', 'Ask the team');
+        await type('Title', 'Write the README');
+        expect(findSave()?.disabled).toBe(false);
+        // in the order of the form, not the one they were changed in
+        expect(findChangedFields()).toEqual(['Title', 'Notes']);
+        const trigger: HTMLButtonElement | null | undefined = findDialog()?.querySelector('button[popovertarget]');
+        expect(trigger?.textContent.trim()).toBe('2 changes');
+        expect(document.getElementById(trigger?.getAttribute('popovertarget') ?? '')?.querySelector('p')?.textContent.trim())
+            .toBe('Changed fields');
+
+        await type('Notes', '');
+        expect(findChangedFields()).toEqual(['Title']);
+        expect(findDialog()?.querySelector('button[popovertarget]')?.textContent.trim()).toBe('1 change');
+
+        await type('Title', TASK.title);
+        expect(findSave()?.disabled).toBe(true);
+        expect(findDialog()?.querySelector('button[popovertarget]')).toBeNull();
+        FormTestingUtilities.click(findDialog() ?? document, 'Cancel');
+        expect(await edited).toBeUndefined();
+    });
+
     test('asks before losing changes on cancel, and closes right away without any', async () => {
         const service: EntityDialogService = TestBed.inject(EntityDialogService);
         const edited: Promise<Task | undefined> = service.edit(TestBed.inject(TaskService), TASK);
@@ -206,6 +249,72 @@ describe('EntityDialogService', () => {
         expect(request.request.body).toEqual({ notes: 'Ask the team' });
         request.flush({ ...CHANGED_TASK, notes: 'Ask the team' });
         expect(await edited).toEqual({ ...CHANGED_TASK, notes: 'Ask the team' });
+    });
+
+    test('asks before it saves when provideEntityFormConfig says so, and keeps editing when the user goes back', async () => {
+        TestBed.configureTestingModule({ providers: [provideEntityFormConfig({ confirmSave: true })] });
+        const edited: Promise<Task | undefined> = TestBed.inject(EntityDialogService).edit(TestBed.inject(TaskService), TASK);
+        await type('Title', 'Write the README');
+
+        FormTestingUtilities.click(findDialog() ?? document, 'Save');
+        await vi.waitFor(() => {
+            TestBed.tick();
+            expect(FormTestingUtilities.getText(findDialog() ?? document, 'h2')).toBe('Save your changes?');
+        });
+        FormTestingUtilities.click(findDialog() ?? document, 'Back to editing');
+        await settle();
+        TestBed.inject(HttpTestingController).expectNone({ method: 'PATCH', url: '/api/tasks/a1' });
+
+        FormTestingUtilities.click(findDialog() ?? document, 'Save');
+        await vi.waitFor(() => {
+            TestBed.tick();
+            expect(FormTestingUtilities.getText(findDialog() ?? document, 'h2')).toBe('Save your changes?');
+        });
+        FormTestingUtilities.click(findDialog() ?? document, 'Save');
+        await settle();
+        TestBed.inject(HttpTestingController).expectOne({ method: 'PATCH', url: '/api/tasks/a1' })
+            .flush({ ...TASK, title: 'Write the README' });
+        expect(await edited).toEqual({ ...TASK, title: 'Write the README' });
+    });
+
+    test('runs an action of the entity after asking, and leaves the one it can\'t do disabled', async () => {
+        const sent: Task[] = [];
+        const actions: EntityAction<Task>[] = [
+            { label: 'Send', run: task => sent.push(task), confirm: { title: 'Send the task?' } },
+            { label: 'Archive', run: () => undefined, enabled: task => task.title !== TASK.title }
+        ];
+        const edited: Promise<Task | undefined> = TestBed.inject(EntityDialogService).edit(TestBed.inject(TaskService), TASK, { actions });
+        await findInput('Title');
+        expect(findButton('Archive')?.disabled).toBe(true);
+
+        FormTestingUtilities.click(findDialog() ?? document, 'Send');
+        await vi.waitFor(() => {
+            TestBed.tick();
+            expect(FormTestingUtilities.getText(findDialog() ?? document, 'h2')).toBe('Send the task?');
+        });
+        FormTestingUtilities.click(findDialog() ?? document, 'Send');
+        await settle();
+        expect(sent).toEqual([TASK]);
+
+        FormTestingUtilities.click(findDialog() ?? document, 'Cancel');
+        expect(await edited).toBeUndefined();
+    });
+
+    test('closes with changes without asking when provideUnsavedChangesConfig says not to ask', async () => {
+        TestBed.configureTestingModule({ providers: [provideUnsavedChangesConfig({ ask: false })] });
+        const edited: Promise<Task | undefined> = TestBed.inject(EntityDialogService).edit(TestBed.inject(TaskService), TASK);
+        await type('Title', 'Something else');
+        FormTestingUtilities.click(findDialog() ?? document, 'Cancel');
+        expect(await edited).toBeUndefined();
+    });
+
+    test('deletes right away when provideEntityDialogConfig doesn\'t ask', async () => {
+        TestBed.configureTestingModule({ providers: [provideEntityDialogConfig({ confirmDelete: false })] });
+        const deleted: Promise<boolean> = TestBed.inject(EntityDialogService).delete(TestBed.inject(TaskService), TASK);
+        await settle();
+        expect(findDialog()).toBeUndefined();
+        HttpTestingUtilities.flushNoContent(TestBed.inject(HttpTestingController).expectOne({ method: 'DELETE', url: '/api/tasks/a1' }));
+        expect(await deleted).toBe(true);
     });
 
     test('deletes an entity once the user confirms, and nothing when they cancel', async () => {

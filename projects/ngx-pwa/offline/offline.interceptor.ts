@@ -1,8 +1,7 @@
 import { HttpInterceptorFn, HttpResponse, HttpStatusCode } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { of } from 'rxjs';
+import { from, of, switchMap } from 'rxjs';
 
-import { CachedRequest } from './cached-request.model';
 import { CachedRequestUtilities } from './cached-request.utilities';
 import { OfflineRequestMetadata } from './offline-request-metadata.model';
 import { OFFLINE_REQUEST_METADATA } from './offline-request-metadata.provider';
@@ -22,17 +21,20 @@ export const offlineInterceptor: HttpInterceptorFn = (request, next) => {
         return next(request);
     }
     const offlineService: OfflineService = inject(OfflineService);
-    if (!offlineService.offline()) {
+    // a request that isn't kept, like a GET, goes on right away, like without the library.
+    if (!offlineService.offline() || CachedRequestUtilities.findMethod(request.method) == undefined) {
         return next(request);
     }
-    const cachedRequest: CachedRequest | undefined = offlineService.cacheRequest(request, metadata);
-    if (cachedRequest == undefined) {
-        return next(request);
-    }
-    // the change is kept and sent later, so the app goes on as if the server took it. 202 says it isn't done yet.
-    return of(new HttpResponse({
-        status: HttpStatusCode.Accepted,
-        url: cachedRequest.url,
-        body: cachedRequest.method === 'POST' ? CachedRequestUtilities.resolveCreatedEntity(cachedRequest) : cachedRequest.body
+    // async, as the files of a multipart body are kept in IndexedDB first.
+    return from(offlineService.cacheRequest(request, metadata)).pipe(switchMap(cachedRequest => {
+        if (cachedRequest == undefined) {
+            return next(request);
+        }
+        // the change is kept and sent later, so the app goes on as if the server took it. 202 says it isn't done yet.
+        return of(new HttpResponse({
+            status: HttpStatusCode.Accepted,
+            url: cachedRequest.url,
+            body: cachedRequest.method === 'POST' ? CachedRequestUtilities.resolveCreatedEntity(cachedRequest) : cachedRequest.body
+        }));
     }));
 };

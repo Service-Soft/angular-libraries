@@ -2,9 +2,10 @@ import { BasePropertyMetadata, BasePropertyMetadataInput } from './base-property
 import { EntityCondition } from './entity-condition.type';
 
 /**
- * How the field of a boolean shows: a checkbox, or a switch for a setting that applies right away.
+ * How the field of a boolean shows: a checkbox, a switch for a setting that applies right away, or a select of two
+ * labelled answers, like 'Paid' and 'Open'.
  */
-export type BooleanDisplayStyle = 'checkbox' | 'switch';
+export type BooleanDisplayStyle = 'checkbox' | 'switch' | 'dropdown';
 
 /**
  * What a boolean property says about itself, with every value set. Its field always has a value, so `required` only
@@ -22,7 +23,17 @@ export type BooleanPropertyMetadata<T> = BasePropertyMetadata<T, boolean> & {
     /**
      * Whether the user has to check the field before the form can be saved, like accepting the terms.
      */
-    mustBeChecked: EntityCondition<T>
+    mustBeChecked: EntityCondition<T>,
+    /**
+     * The option of the select for true, with the display style 'dropdown'. The one of the config of the field by
+     * default.
+     */
+    trueLabel: string | undefined,
+    /**
+     * The option of the select for false, with the display style 'dropdown'. The one of the config of the field by
+     * default.
+     */
+    falseLabel: string | undefined
 };
 
 /**

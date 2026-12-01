@@ -1,6 +1,7 @@
-import { Component, input, InputSignal } from '@angular/core';
+import { Component, input, InputSignal, output, OutputEmitterRef } from '@angular/core';
 
 import { EventCalendarDay } from './event-calendar-day.model';
+import { EventCalendarEntry } from './event-calendar-entry.model';
 
 /**
  * What a day of the month of ui-event-calendar shows in its cell: its number, and the titles of its events where the
@@ -20,4 +21,9 @@ export class EventCalendarCellComponent {
      * The day.
      */
     readonly day: InputSignal<EventCalendarDay> = input.required<EventCalendarDay>();
+
+    /**
+     * Emits an event whose title was clicked, to show its details.
+     */
+    readonly open: OutputEmitterRef<EventCalendarEntry> = output<EventCalendarEntry>();
 }

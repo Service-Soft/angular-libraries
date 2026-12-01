@@ -1,5 +1,5 @@
 import { Component, computed, inject, LOCALE_ID, signal, Signal, WritableSignal } from '@angular/core';
-import { DateArrayItemMetadata, DateBound, DateRange, EntityTextUtilities, PropertyMetadata } from '@service-soft/ngx-entity/entity';
+import { DateArrayItemMetadata, DateBound, DateFilter, DateRange, EntityTextUtilities, EntityUtilities, PropertyMetadata } from '@service-soft/ngx-entity/entity';
 import { BaseEntityFieldDirective, ENTITY_ARRAY_FIELD_CONFIG, EntityArrayFieldConfig } from '@service-soft/ngx-entity/field-base';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { INPUT_CONFIG, InputConfig, InputValidation } from '@service-soft/ui/input';
@@ -63,6 +63,15 @@ export class EntityDateArrayFieldComponent<T extends object> extends BaseEntityF
     protected readonly max: Signal<Date | undefined> = computed(() => this.resolveBound(this.items().before));
 
     /**
+     * Whether a day can be an item, or the start or end of one, which may depend on the entity.
+     */
+    protected readonly dayFilter: Signal<((day: Date) => boolean) | undefined> = computed(() => {
+        const filter: DateFilter<T> | undefined = this.items().filter;
+        const entity: Partial<T> = this.entity();
+        return filter == undefined ? undefined : day => filter(day, entity);
+    });
+
+    /**
      * The label of the input of a new date, or of the start of a new range.
      */
     protected readonly startLabel: Signal<string> = computed(() => this.isRange() ? this.labels.startLabel : this.labels.dateLabel);
@@ -96,20 +105,37 @@ export class EntityDateArrayFieldComponent<T extends object> extends BaseEntityF
         ];
     });
 
+    // the item of the inputs is in the array already, while it doesn't allow duplicates.
+    private readonly isDuplicate: Signal<boolean> = computed(() => {
+        const metadata: PropertyMetadata<T> = this.property().metadata;
+        const start: Date | undefined = this.start();
+        const end: Date | undefined = this.end();
+        if (metadata.type !== 'array' || metadata.allowDuplicates || start == undefined || (this.isRange() && end == undefined)) {
+            return false;
+        }
+        const item: EntityDateArrayItem = this.isRange() && end != undefined ? { start, end } : start;
+        return this.rows().some(row => EntityUtilities.isEqual(row, item));
+    });
+
     /**
      * Whether the inputs hold an item to add: a date, or a start and an end that doesn't come before it.
      */
     protected readonly canAdd: Signal<boolean> = computed(() => {
         const start: Date | undefined = this.start();
         const end: Date | undefined = this.end();
-        return start == undefined ? false : !this.isRange() || (end != undefined && end.getTime() >= start.getTime());
+        const complete: boolean = start == undefined ? false : !this.isRange() || (end != undefined && end.getTime() >= start.getTime());
+        return complete && !this.isDuplicate();
     });
 
     /**
-     * The error of a required array without an item, then the problem of the server, shown at the input that adds one.
+     * The error of a required array without an item, or of an item that is in it already, then the problem of the
+     * server, shown at the input that adds one.
      */
     protected readonly validation: InputValidation<Date | undefined> = () => {
-        return this.required() && this.rows().length === 0 ? this.inputConfig.errorMessages.valueMissing : this.problemValidation()?.();
+        if (this.required() && this.rows().length === 0) {
+            return this.inputConfig.errorMessages.valueMissing;
+        }
+        return this.isDuplicate() ? this.labels.duplicateError : this.problemValidation()?.();
     };
 
     /**

@@ -1,0 +1,13 @@
+@if (changedLabels().length > 0) {
+    <button ui-button type="button" variant="text" [uiPopoverTrigger]="changes">
+        <ui-icon [icon]="icon" /> {{ changesLabel() }}
+    </button>
+    <ui-popover #changes>
+        <p class="text-label">{{ labels.changesTitle }}</p>
+        <ul class="mt-2 list-disc ps-5 text-body">
+            @for (label of changedLabels(); track $index) {
+                <li>{{ label }}</li>
+            }
+        </ul>
+    </ui-popover>
+}

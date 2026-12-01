@@ -24,7 +24,9 @@
                     (cdkDropListDropped)="drop($event)"
                 >
                     @for (cardView of entry.cards; track cardView.key; let index = $index) {
-                        <!-- the place a dragged card leaves shows as an outline, its content hidden rather than faded -->
+                        <!-- the place a dragged card leaves shows as an outline, its content hidden rather than faded. The
+                             whole card drags, the cdk only starts after the pointer moved, so clicks on its links and
+                             buttons still reach them -->
                         <li
                             class="
                                 flex items-start gap-1 rounded-card border border-outline-variant bg-surface p-2 text-on-surface shadow-1
@@ -34,11 +36,15 @@
                             "
                             cdkDrag
                             cdkDragPreviewClass="shadow-4"
+                            [class.cursor-grab]="movable()"
                             [cdkDragData]="cardView.item"
                             [cdkDragDisabled]="!movable()"
                             [attr.data-board-focus]="'card:' + cardView.key"
                             [attr.data-board-column]="entry.column.key"
                         >
+                            <div class="min-w-0 grow">
+                                <ng-container [ngTemplateOutlet]="card()" [ngTemplateOutletContext]="{ $implicit: cardView.item, column: entry.column }" />
+                            </div>
                             @if (movable()) {
                                 <button
                                     ui-button
@@ -46,15 +52,14 @@
                                     variant="text"
                                     size="sm"
                                     iconOnly
-                                    class="shrink-0 cursor-grab"
-                                    cdkDragHandle
+                                    class="shrink-0"
                                     aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight"
                                     [uiMenuTrigger]="menu"
                                     [attr.aria-label]="cardView.moveLabel"
                                     [attr.aria-describedby]="hintId"
                                     (keydown)="moveByKey($event, columnIndex, index)"
                                 >
-                                    <ui-icon [icon]="gripIcon" />
+                                    <ui-icon [icon]="menuIcon" />
                                 </button>
                                 <ui-menu #menu>
                                     <ui-menu-item [disabled]="cardView.first" (click)="moveItem(columnIndex, index, columnIndex, index - 1)">{{ moveUpLabel }}</ui-menu-item>
@@ -64,9 +69,6 @@
                                     }
                                 </ui-menu>
                             }
-                            <div class="min-w-0 grow">
-                                <ng-container [ngTemplateOutlet]="card()" [ngTemplateOutletContext]="{ $implicit: cardView.item, column: entry.column }" />
-                            </div>
                         </li>
                     }
                 </ul>

@@ -37,4 +37,13 @@ export class EntityDialogComponent<T extends object> {
             this.dialogRef.close();
         }
     }
+
+    /**
+     * Deletes the entity after asking, and closes the dialog once it is deleted.
+     */
+    protected async delete(): Promise<void> {
+        if (await this.data.delete?.() === true) {
+            this.dialogRef.close();
+        }
+    }
 }

@@ -25,6 +25,7 @@ function getDefaultEventCalendarConfig(): EventCalendarConfig {
         locationLabel: $localize`:@@ui.event-calendar.locationLabel:Location`,
         linkLabel: $localize`:@@ui.event-calendar.linkLabel:Details`,
         addToCalendarLabel: $localize`:@@ui.event-calendar.addToCalendarLabel:Add to calendar`,
+        closeLabel: $localize`:@@ui.event-calendar.closeLabel:Close`,
         noEventsLabel: $localize`:@@ui.event-calendar.noEventsLabel:No events this month.`,
         noEventsOnDayLabel: $localize`:@@ui.event-calendar.noEventsOnDayLabel:No events on this day.`,
         moreEventsLabel: count => $localize`:@@ui.event-calendar.moreEventsLabel:+${count}:count: more`,

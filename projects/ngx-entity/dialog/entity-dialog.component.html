@@ -4,6 +4,10 @@
     [entity]="data.entity"
     [createValues]="data.createValues"
     [title]="data.title"
+    [readonly]="data.readonly"
+    [canDelete]="data.delete !== undefined"
+    [actions]="data.actions"
     (saved)="dialogRef.close($event)"
     (cancelled)="cancel()"
+    (deleteRequested)="delete()"
 />

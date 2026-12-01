@@ -1,10 +1,12 @@
-import { Component, computed, effect, ErrorHandler, inject, Injector, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
-import { EntityUtilities, PropertyMetadata, ToOnePropertyMetadata } from '@service-soft/ngx-entity/entity';
-import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
+import { Component, computed, effect, ErrorHandler, inject, Injector, LOCALE_ID, resource, ResourceRef, Signal, signal, untracked, WritableSignal } from '@angular/core';
+import { EntityTextUtilities, EntityUtilities, PropertyMetadata, ToOnePropertyMetadata } from '@service-soft/ngx-entity/entity';
+import { BaseEntityFieldDirective, ENTITY_ARRAY_FIELD_CONFIG, EntityArrayFieldConfig } from '@service-soft/ngx-entity/field-base';
 import { EntityService } from '@service-soft/ngx-entity/service';
 import { InputOption } from '@service-soft/ui/input';
 import { InputAutocompleteComponent } from '@service-soft/ui/input-autocomplete';
 import { FilterConfig, FilterValue } from 'zibri-contract';
+
+import { EntityReferenceDetail } from './entity-reference-detail.model';
 
 // how long the user has to stop typing before the field asks the server.
 const SEARCH_DELAY: number = 300;
@@ -62,7 +64,9 @@ export class EntityReferenceFieldComponent<T extends object> extends BaseEntityF
             if (abortSignal.aborted) {
                 return [];
             }
-            const filter: FilterValue<object, FilterConfig<object>> = {};
+            // the fixed filter of the relation gets the values the form has while the user searches, not on every change.
+            const fixed: object = untracked(() => this.metadata().filter?.(this.entity())) ?? {};
+            const filter: FilterValue<object, FilterConfig<object>> = { ...fixed };
             if (params.query !== '') {
                 Reflect.set(filter, params.label, params.query);
             }
@@ -93,6 +97,30 @@ export class EntityReferenceFieldComponent<T extends object> extends BaseEntityF
         }
         return [...options.values()];
     });
+
+    /**
+     * The properties of the chosen entity the relation shows below the field, by their labels and texts.
+     */
+    protected readonly details: Signal<EntityReferenceDetail[]> = computed(() => {
+        const keys: string[] = this.metadata().details;
+        const id: string | undefined = this.value();
+        const chosen: object | undefined = this.findIncluded()
+            ?? this.chosen.value()
+            ?? this.found.value()?.find(entity => this.service().findId(entity) === id);
+        if (keys.length === 0 || chosen == undefined) {
+            return [];
+        }
+        return EntityUtilities.resolveProperties(this.metadata().target())
+            .filter(({ key }) => keys.includes(key))
+            .map(({ key, metadata }) => ({
+                label: metadata.displayName,
+                text: EntityTextUtilities.resolveText(metadata, Reflect.get(chosen, key), chosen, this.labels, this.locale)
+            }));
+    });
+
+    private readonly labels: EntityArrayFieldConfig = inject(ENTITY_ARRAY_FIELD_CONFIG);
+
+    private readonly locale: string = inject(LOCALE_ID);
 
     constructor() {
         super();

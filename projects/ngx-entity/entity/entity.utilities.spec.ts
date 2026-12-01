@@ -213,7 +213,43 @@ describe('Property and EntityUtilities', () => {
             return EntityTextUtilities.resolveText(metadata, Reflect.get(ticket, key), ticket, labels, 'en-US');
         })).toEqual(['Done', 'Low, HIGH']);
     });
+
+    test('compare a custom property by its isEqual to know whether it changed', () => {
+        class Drawing {
+            // a value of the field of its own, which counts as the same while its id is
+            @Property.custom({
+                displayName: 'Sketch',
+                component: async () => await Promise.reject(new Error('Not shown.')),
+                isEqual: (a, b) => findSketchId(a) === findSketchId(b)
+            })
+            sketch!: { id: string, strokes: number };
+        }
+
+        expect(EntityUtilities.resolveChanges(Drawing, { sketch: { id: 's1', strokes: 3 } }, { sketch: { id: 's1', strokes: 4 } })).toEqual({});
+        expect(EntityUtilities.resolveChanges(Drawing, { sketch: { id: 's1', strokes: 3 } }, { sketch: { id: 's2', strokes: 3 } }))
+            .toEqual({ sketch: { id: 's2', strokes: 3 } });
+    });
+
+    test('show a number by the label of its option, and one no option has in the locale', () => {
+        class Plan {
+            @Property.number({ displayName: 'Billed', options: plan => plan.trial === true ? [] : [{ label: 'Yearly', value: 12 }] })
+            months!: number;
+
+            @Property.boolean({ displayName: 'Trial' })
+            trial!: boolean;
+        }
+        const [months] = EntityUtilities.resolveProperties(Plan);
+        const labels: EntityTextLabels = { yesLabel: 'Yes', noLabel: 'No' };
+
+        expect(EntityTextUtilities.resolveText(months.metadata, 12, { trial: false }, labels, 'en-US')).toBe('Yearly');
+        expect(EntityTextUtilities.resolveText(months.metadata, 1200, { trial: true }, labels, 'en-US')).toBe('1,200');
+    });
 });
+
+// the id of a value of a custom field, which may be of any shape.
+function findSketchId(value: unknown): unknown {
+    return typeof value === 'object' && value != undefined ? Reflect.get(value, 'id') : undefined;
+}
 
 // a stand-in for the services, which only the fields use.
 @Injectable({ providedIn: 'root' })

@@ -59,7 +59,7 @@
                                 [attr.aria-current]="day.today ? 'date' : null"
                                 (selectedChange)="select(day, $event)"
                             >
-                                <ui-event-calendar-cell [day]="day" />
+                                <ui-event-calendar-cell [day]="day" (open)="openEntry($event)" />
                             </td>
                         }
                     </tr>

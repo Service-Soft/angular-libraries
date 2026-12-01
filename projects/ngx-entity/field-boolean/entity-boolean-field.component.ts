@@ -1,20 +1,27 @@
 import { Component, computed, inject, Signal } from '@angular/core';
 import { BooleanPropertyMetadata, EntityUtilities, PropertyMetadata } from '@service-soft/ngx-entity/entity';
 import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
-import { INPUT_CONFIG, InputBooleanAppearance, InputConfig } from '@service-soft/ui/input';
+import { INPUT_CONFIG, InputBooleanAppearance, InputConfig, InputOption, InputValidation } from '@service-soft/ui/input';
 import { InputBooleanComponent } from '@service-soft/ui/input-boolean';
+import { InputSelectComponent } from '@service-soft/ui/input-select';
+
+import { EntityBooleanFieldConfig } from './entity-boolean-field-config.model';
+import { ENTITY_BOOLEAN_FIELD_CONFIG } from './entity-boolean-field-config.provider';
 
 /**
- * The field of a boolean property, a checkbox or a switch. It has to be checked when the property says it must be.
+ * The field of a boolean property, a checkbox, a switch or a select of two labelled answers. It has to be true when the
+ * property says it must be checked.
  */
 @Component({
     selector: 'ngx-entity-boolean-field',
     templateUrl: './entity-boolean-field.component.html',
-    imports: [InputBooleanComponent],
+    imports: [InputBooleanComponent, InputSelectComponent],
     host: { class: 'contents' }
 })
 export class EntityBooleanFieldComponent<T extends object> extends BaseEntityFieldDirective<T, boolean> {
     private readonly config: InputConfig = inject(INPUT_CONFIG);
+
+    private readonly labels: EntityBooleanFieldConfig = inject(ENTITY_BOOLEAN_FIELD_CONFIG);
 
     /**
      * What the boolean property says about itself.
@@ -35,9 +42,31 @@ export class EntityBooleanFieldComponent<T extends object> extends BaseEntityFie
     });
 
     /**
-     * A checkbox or a switch, by the property, or else by what the inputs of the app use.
+     * A checkbox or a switch, by the property, or else by what the inputs of the app use. Undefined for a select.
      */
-    protected readonly appearance: Signal<InputBooleanAppearance> = computed(() => {
-        return this.metadata().displayStyle ?? this.config.booleanAppearance;
+    protected readonly appearance: Signal<InputBooleanAppearance | undefined> = computed(() => {
+        const displayStyle: BooleanPropertyMetadata<T>['displayStyle'] = this.metadata().displayStyle;
+        return displayStyle === 'dropdown' ? undefined : displayStyle ?? this.config.booleanAppearance;
     });
+
+    /**
+     * The two answers of a select, named by the property or by the config of the field.
+     */
+    protected readonly options: Signal<InputOption<boolean>[]> = computed(() => {
+        const { trueLabel, falseLabel } = this.metadata();
+        return [
+            { label: trueLabel ?? this.labels.trueLabel, value: true },
+            { label: falseLabel ?? this.labels.falseLabel, value: false }
+        ];
+    });
+
+    /**
+     * The error of a select that has to be true while it isn't, then the problem of the server. A checkbox checks
+     * required itself.
+     * @param value - The answer of the select.
+     * @returns The error, or undefined when there is none.
+     */
+    protected readonly selectValidation: InputValidation<boolean | undefined> = value => {
+        return this.mustBeChecked() && value !== true ? this.config.errorMessages.valueMissing : this.problemValidation()?.();
+    };
 }

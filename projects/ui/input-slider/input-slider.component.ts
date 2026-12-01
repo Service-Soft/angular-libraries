@@ -75,6 +75,17 @@ export class InputSliderComponent extends BaseInputDirective<number> {
     readonly color: InputSignal<InputColor> = input(this.config.color);
 
     /**
+     * Turns the number into the text next to the slider, which screen readers read as well, like `value => \`${value} %\``.
+     * Undefined shows the number as it is.
+     */
+    readonly formatValue: InputSignal<((value: number) => string) | undefined> = input<(value: number) => string>();
+
+    /**
+     * The text of the number, undefined while it shows as it is.
+     */
+    protected readonly valueText: Signal<string | undefined> = computed(() => this.formatValue()?.(this.value()));
+
+    /**
      * The tailwind classes of the native range input.
      */
     protected readonly sliderClasses: Signal<string> = computed(() => `${SLIDER_CLASSES} ${ACCENT_CLASSES[this.color()]}`);

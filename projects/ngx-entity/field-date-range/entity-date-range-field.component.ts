@@ -1,5 +1,5 @@
 import { Component, computed, inject, Signal } from '@angular/core';
-import { DateBound, DateRange, DateRangePropertyMetadata, PropertyMetadata } from '@service-soft/ngx-entity/entity';
+import { DateBound, DateFilter, DateRange, DateRangePropertyMetadata, PropertyMetadata } from '@service-soft/ngx-entity/entity';
 import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
 import { INPUT_CONFIG, InputConfig, InputValidation } from '@service-soft/ui/input';
 import { InputDateComponent, InputDateType } from '@service-soft/ui/input-date';
@@ -59,6 +59,15 @@ export class EntityDateRangeFieldComponent<T extends object> extends BaseEntityF
     protected readonly max: Signal<Date | undefined> = computed(() => this.resolveBound(this.metadata().before));
 
     /**
+     * Whether a day can be the start or the end, which may depend on the entity.
+     */
+    protected readonly dayFilter: Signal<((day: Date) => boolean) | undefined> = computed(() => {
+        const filter: DateFilter<T> | undefined = this.metadata().filter;
+        const entity: Partial<T> = this.entity();
+        return filter == undefined ? undefined : day => filter(day, entity);
+    });
+
+    /**
      * The start.
      */
     protected readonly start: Signal<Date | undefined> = computed(() => this.value()?.start);
@@ -67,6 +76,30 @@ export class EntityDateRangeFieldComponent<T extends object> extends BaseEntityF
      * The end.
      */
     protected readonly end: Signal<Date | undefined> = computed(() => this.value()?.end);
+
+    /**
+     * The latest start: the earliest of the end, startBefore and the latest end.
+     */
+    protected readonly startMax: Signal<Date | undefined> = computed(() => {
+        return this.resolveEarliest([this.end(), this.resolveBound(this.metadata().startBefore), this.max()]);
+    });
+
+    /**
+     * The earliest end: the latest of the start, endAfter and the earliest start.
+     */
+    protected readonly endMin: Signal<Date | undefined> = computed(() => {
+        return this.resolveLatest([this.start(), this.resolveBound(this.metadata().endAfter), this.min()]);
+    });
+
+    /**
+     * The label of the input of the start.
+     */
+    protected readonly startLabel: Signal<string> = computed(() => this.metadata().startLabel ?? this.labels.startLabel);
+
+    /**
+     * The label of the input of the end.
+     */
+    protected readonly endLabel: Signal<string> = computed(() => this.metadata().endLabel ?? this.labels.endLabel);
 
     /**
      * The error of a missing start while there is an end, then the problem of the server.
@@ -93,6 +126,16 @@ export class EntityDateRangeFieldComponent<T extends object> extends BaseEntityF
 
     private resolveError(date: Date | undefined, other: Date | undefined): string | undefined {
         return date == undefined && other != undefined ? this.inputConfig.errorMessages.valueMissing : this.problemValidation()?.();
+    }
+
+    private resolveEarliest(dates: (Date | undefined)[]): Date | undefined {
+        const given: Date[] = dates.filter(date => date != undefined);
+        return given.length === 0 ? undefined : new Date(Math.min(...given.map(date => date.getTime())));
+    }
+
+    private resolveLatest(dates: (Date | undefined)[]): Date | undefined {
+        const given: Date[] = dates.filter(date => date != undefined);
+        return given.length === 0 ? undefined : new Date(Math.max(...given.map(date => date.getTime())));
     }
 
     private resolveBound(bound: DateBound<T> | undefined): Date | undefined {

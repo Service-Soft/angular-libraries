@@ -1,7 +1,10 @@
 <!-- decorative, the category says in text what the color says. As high as the details. -->
 <span aria-hidden="true" [class]="entry().barClasses"></span>
 <div class="grid min-w-0 content-start gap-1">
-    <p class="text-label-lg wrap-break-word text-on-surface">{{ entry().title }}</p>
+    <!-- a dialog puts a heading here, which names it -->
+    <ng-content select="h2">
+        <p class="text-label-lg wrap-break-word text-on-surface">{{ entry().title }}</p>
+    </ng-content>
     <p class="text-body-sm text-on-surface-variant">
         <time [attr.datetime]="entry().start.dateTime">{{ entry().start.text }}</time>
         @if (entry().end; as end) {

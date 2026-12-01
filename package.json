@@ -49,6 +49,7 @@
         "colorjs.io": "^0.7.1",
         "eslint": "^9.39.5",
         "eslint-plugin-better-tailwindcss": "^4.9.1",
+        "fake-indexeddb": "^6.2.8",
         "jsdom": "^30.0.0",
         "marked": "^18.2.0",
         "ng-packagr": "^22.2.0",

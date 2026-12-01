@@ -61,8 +61,9 @@ While the browser is offline, a marked request isn't sent. It is kept on the dev
 | `type` | required — the type of the entity, which `applyOfflineData` looks for |
 | `idKey` | `'id'` — the property that holds the id of the entity |
 | `displayValue` | the url — what the user sees of the change in the sync dialog, as plain text |
+| `body` | the texts of its fields — for a multipart body, its values as json, which it is answered with offline and `applyOfflineData` applies, like a file by its name, type and size |
 
-Bodies are kept as json, like `HttpClient` sends them. Of the headers, only the ones of [`provideOfflineConfig`](#who-and-where-they-belong-to) are kept: when they are synced, your interceptors add the others again, like a fresh token.
+Bodies are kept as json, like `HttpClient` sends them. A `FormData` body, like an upload, is kept field by field: its texts with the request, its files in IndexedDB (`OfflineFilesService`), and it is sent as the same multipart body once synced. Its files are deleted once it is synced or discarded. A browser without IndexedDB can't keep it, and the request fails. Of the headers, only the ones of [`provideOfflineConfig`](#who-and-where-they-belong-to) are kept: when they are synced, your interceptors add the others again, like a fresh token.
 
 ## Who and where they belong to
 On a device that several users share, or in an app with tenants, a change belongs to the user who made it and to the tenant they made it in. `provideOfflineConfig` tells them apart:

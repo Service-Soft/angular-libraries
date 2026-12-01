@@ -41,7 +41,7 @@ function getInput(root: HTMLElement, label: string): HTMLInputElement {
     return input;
 }
 
-async function enter(fixture: ComponentFixture<HostComponent>, input: HTMLInputElement, date: string): Promise<void> {
+async function enter(fixture: ComponentFixture<unknown>, input: HTMLInputElement, date: string): Promise<void> {
     input.value = date;
     input.dispatchEvent(new Event('change'));
     input.dispatchEvent(new Event('input'));
@@ -78,4 +78,47 @@ describe('EntityDateRangeFieldComponent', () => {
         await enter(fixture, getInput(root, 'Start'), '');
         expect(fixture.componentInstance.value()).toEqual({ stay: undefined });
     });
+
+    test('bounds the start and the end on their own, and names their inputs by the property', async () => {
+        const fixture: ComponentFixture<TripHostComponent> = TestBed.createComponent(TripHostComponent);
+        await fixture.whenStable();
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+        const start: HTMLInputElement = getInput(root, 'Departure');
+        const end: HTMLInputElement = getInput(root, 'Return');
+
+        await enter(fixture, start, '08/25/2026');
+        start.dispatchEvent(new Event('blur'));
+        await fixture.whenStable();
+        expect(start.checkValidity()).toBe(false);
+        expect(document.getElementById(start.getAttribute('aria-describedby') ?? '')?.textContent?.trim()).toBe('The value is too large.');
+
+        await enter(fixture, start, '08/10/2026');
+        await enter(fixture, end, '08/12/2026');
+        expect(end.checkValidity()).toBe(false);
+        await enter(fixture, end, '08/16/2026');
+        expect(end.checkValidity()).toBe(true);
+    });
 });
+
+class Trip {
+    // starts in the first three weeks of August and ends after the 15th
+    @Property.dateRange({
+        displayName: 'Trip',
+        required: false,
+        startBefore: new Date(2026, 7, 21),
+        endAfter: new Date(2026, 7, 15),
+        startLabel: 'Departure',
+        endLabel: 'Return'
+    })
+    trip?: DateRange;
+}
+
+@Component({
+    selector: 'ngx-trip-host',
+    template: '<ngx-entity-form [entity]="entity" [(value)]="value" />',
+    imports: [EntityFormComponent]
+})
+class TripHostComponent {
+    readonly entity: EntityClass<Trip> = Trip;
+    readonly value: WritableSignal<Partial<Trip>> = signal({});
+}

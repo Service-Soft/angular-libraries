@@ -15,5 +15,10 @@ export type OfflineRequestMetadata = {
     /**
      * What the user sees of the request in the sync dialog, like 'New todo: Buy milk'. Defaults to its url.
      */
-    displayValue?: string
+    displayValue?: string,
+    /**
+     * The values of a request with a multipart body, as json, like a file by its name, type and size: what it is
+     * answered with offline, and what applyOfflineData applies. Without it, the texts of its fields.
+     */
+    body?: unknown
 };

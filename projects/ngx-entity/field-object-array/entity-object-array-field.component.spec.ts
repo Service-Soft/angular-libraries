@@ -19,6 +19,9 @@ class Position {
 class Invoice {
     @Property.array({ displayName: 'Positions', required: true, items: { type: 'object', cls: () => Position } })
     positions!: Position[];
+
+    @Property.array({ displayName: 'Extras', items: { type: 'object', cls: () => Position, addLabel: 'Add extra', addTitle: 'New extra' } })
+    extras!: Position[];
 }
 
 @Component({
@@ -112,6 +115,22 @@ describe('EntityObjectArrayFieldComponent', () => {
         findButton(root, 'Remove Design and build').click();
         await fixture.whenStable();
         expect(fixture.componentInstance.value().positions).toEqual([]);
+    });
+
+    test('names its button and dialog as the items say, and doesn\'t submit while an item is in it twice', async () => {
+        const [fixture, root] = await render();
+        findButton(root, 'Add extra').click();
+        expect(document.querySelector('dialog[open] h2')?.textContent?.trim()).toBe('New extra');
+        await type(fixture, await findDialogInput(fixture, 'Title'), 'Travel');
+        await save(fixture);
+
+        fixture.componentInstance.value.update(value => ({ ...value, positions: [{ title: 'Design', amount: 1 }, { title: 'Design', amount: 1 }] }));
+        await fixture.whenStable();
+        expect(root.textContent).toContain('This is in the list already.');
+        root.querySelector('form')?.requestSubmit();
+        await fixture.whenStable();
+        expect(fixture.componentInstance.submits()).toBe(0);
+        expect(fixture.componentInstance.value().extras).toEqual([{ title: 'Travel', amount: 1 }]);
     });
 
     test('takes nothing when the dialog is cancelled', async () => {

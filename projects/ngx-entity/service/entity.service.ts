@@ -4,6 +4,7 @@ import { EntityClass, EntityUtilities } from '@service-soft/ngx-entity/entity';
 import { firstValueFrom } from 'rxjs';
 import { FilterConfig, OrderConfig, PaginationResult } from 'zibri-contract';
 
+import { EntityFormDataUtilities } from './entity-form-data.utilities';
 import { EntityOfflineWrites } from './entity-offline-writes.model';
 import { ENTITY_OFFLINE_WRITES } from './entity-offline-writes.provider';
 import { EntityPageQuery } from './entity-page-query.model';
@@ -94,22 +95,28 @@ export abstract class EntityService<
     /**
      * Creates an entity.
      * By default it sends a POST request to the baseUrl with the values, without the relations, which zibri takes by
-     * their joinColumns. With provideOfflineEntities, it is kept while the user is offline, and answered with the
-     * entity and an offline id.
+     * their joinColumns, as json, or as a multipart body for an entity with file properties, like zibri's CrudController
+     * takes it. With provideOfflineEntities, it is kept while the user is offline, and answered with the entity and an
+     * offline id.
      * @param values - The values of the new entity.
      * @returns The entity the server created.
      */
     async create(values: Partial<T>): Promise<T> {
         const body: Partial<T> = EntityUtilities.resolveWritableValues(this.entity, values);
-        const json: T = await firstValueFrom(this.http.post<T>(this.baseUrl, body, { context: this.resolveWriteContext(values) }));
+        const json: T = await firstValueFrom(this.http.post<T>(
+            this.baseUrl,
+            this.resolveBody(body),
+            { context: this.resolveWriteContext(values, body) }
+        ));
         return EntityUtilities.resolveFromJson(this.entity, json);
     }
 
     /**
      * Changes an entity, sending only the values that changed, without the relations, which zibri takes by their
      * joinColumns.
-     * By default it sends a PATCH request to `${baseUrl}/${id}` with them. With provideOfflineEntities, it is kept while
-     * the user is offline, and answered with the changes.
+     * By default it sends a PATCH request to `${baseUrl}/${id}` with them, as json, or as a multipart body for an entity
+     * with file properties: a chosen File replaces the file, null removes it, and an unchanged one is kept. With
+     * provideOfflineEntities, it is kept while the user is offline, and answered with the changes.
      * @param original - The entity as it was loaded.
      * @param current - The entity with the user's changes.
      * @returns The entity as the server saved it.
@@ -118,8 +125,8 @@ export abstract class EntityService<
         const changes: Partial<T> = EntityUtilities.resolveChanges(this.entity, original, current);
         const json: T = await firstValueFrom(this.http.patch<T>(
             `${this.baseUrl}/${this.getId(original)}`,
-            changes,
-            { context: this.resolveWriteContext({ ...original, ...current }) }
+            this.resolveBody(changes),
+            { context: this.resolveWriteContext({ ...original, ...current }, changes) }
         ));
         return EntityUtilities.resolveFromJson(this.entity, json);
     }
@@ -185,9 +192,20 @@ export abstract class EntityService<
         return id;
     }
 
+    // zibri's CrudController writes an entity with files only from multipart bodies, also when none of them changed. A
+    // relation to many entities is sent as their ids.
+    private resolveBody(values: Partial<T>): Partial<T> | FormData {
+        const body: Partial<T> = EntityUtilities.resolveWithRelationIds(this.entity, values);
+        return EntityFormDataUtilities.hasFiles(this.entity) ? EntityFormDataUtilities.resolveFormData(this.entity, body) : body;
+    }
+
     // the baseUrl is the type of the entities: unlike the name of their class, it survives minifying, and the changes
-    // of a type are the ones of its url.
-    private resolveWriteContext(entity: Partial<T>): HttpContext | undefined {
-        return this.offlineWrites?.resolveWriteContext(this.baseUrl, this.getLabel(entity));
+    // of a type are the ones of its url. A multipart body is kept offline with its values as json, which the entity
+    // shows as until it is synced.
+    private resolveWriteContext(entity: Partial<T>, values?: Partial<T>): HttpContext | undefined {
+        const body: unknown = values != undefined && EntityFormDataUtilities.hasFiles(this.entity)
+            ? EntityFormDataUtilities.resolveJsonValues(values)
+            : undefined;
+        return this.offlineWrites?.resolveWriteContext(this.baseUrl, this.getLabel(entity), body);
     }
 }

@@ -1,3 +1,4 @@
+import { CachedFormDataEntry } from './cached-form-data-entry.model';
 import { CachedRequestMethod } from './cached-request-method.type';
 import { CachedRequest } from './cached-request.model';
 import { EntityId } from './entity-id.type';
@@ -60,8 +61,31 @@ export abstract class CachedRequestUtilities {
         return {
             ...request,
             url: request.url.replaceAll(offlineId, String(id)),
-            body: this.replaceIdInValue(request.body, offlineId, id)
+            body: this.replaceIdInValue(request.body, offlineId, id),
+            // the texts of a multipart body, like the joinColumn of an entity created offline, are what is sent.
+            formData: request.formData?.map(entry => entry.value == undefined
+                ? entry
+                : { ...entry, value: entry.value.replaceAll(offlineId, String(id)) })
         };
+    }
+
+    /**
+     * Resolves a copy of a value as json, the way the browser keeps it and HttpClient sends it: later changes of the
+     * original don't change the copy, and dates are strings.
+     * @param value - The value.
+     * @returns The copy, undefined for undefined or null.
+     */
+    static resolveJsonCopy(value: unknown): unknown {
+        return value == undefined ? undefined : JSON.parse(JSON.stringify(value));
+    }
+
+    /**
+     * Resolves the texts of the fields of a multipart body by their names, without its files.
+     * @param formData - The fields.
+     * @returns The texts.
+     */
+    static resolveTexts(formData: CachedFormDataEntry[]): Record<string, string> {
+        return Object.fromEntries(formData.flatMap(entry => entry.value == undefined ? [] : [[entry.name, entry.value]]));
     }
 
     /**

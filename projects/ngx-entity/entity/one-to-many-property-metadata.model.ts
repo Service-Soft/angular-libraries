@@ -28,7 +28,19 @@ export type OneToManyPropertyMetadata<T> = BasePropertyMetadata<T, never> & {
     /**
      * The columns of the table of the other entities, by the keys of their properties.
      */
-    columns: string[]
+    columns: string[],
+    /**
+     * Whether the table creates other entities.
+     */
+    canCreate: boolean,
+    /**
+     * Whether the table lets the user change the other entities, else it opens them read-only.
+     */
+    canUpdate: boolean,
+    /**
+     * Whether the table deletes other entities, after asking.
+     */
+    canDelete: boolean
 };
 
 /**
@@ -52,5 +64,17 @@ export type OneToManyPropertyMetadataInput<T, R> = BasePropertyMetadataInput<T, 
     /**
      * The columns of the table of the other entities, by the keys of their properties.
      */
-    columns: (keyof R & string)[]
+    columns: (keyof R & string)[],
+    /**
+     * Whether the table creates other entities. True by default.
+     */
+    canCreate?: boolean,
+    /**
+     * Whether the table lets the user change the other entities, else it opens them read-only. True by default.
+     */
+    canUpdate?: boolean,
+    /**
+     * Whether the table deletes other entities, after asking. True by default.
+     */
+    canDelete?: boolean
 };

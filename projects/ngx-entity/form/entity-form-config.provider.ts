@@ -16,8 +16,24 @@ function getDefaultEntityFormConfig(): EntityFormConfig {
             : $localize`:@@ngx-entity.form.tabLabel.other:Tab ${tab}:tab:`,
         createTitle: $localize`:@@ngx-entity.form.createTitle:Create`,
         editTitle: $localize`:@@ngx-entity.form.editTitle:Edit`,
+        viewTitle: $localize`:@@ngx-entity.form.viewTitle:Details`,
         saveLabel: $localize`:@@ngx-entity.form.saveLabel:Save`,
-        cancelLabel: $localize`:@@ngx-entity.form.cancelLabel:Cancel`
+        cancelLabel: $localize`:@@ngx-entity.form.cancelLabel:Cancel`,
+        closeLabel: $localize`:@@ngx-entity.form.closeLabel:Close`,
+        backLabel: $localize`:@@ngx-entity.form.backLabel:Back`,
+        unsavedChangesLabel: $localize`:@@ngx-entity.form.unsavedChangesLabel:Unsaved changes`,
+        deleteLabel: $localize`:@@ngx-entity.form.deleteLabel:Delete`,
+        // a text of its own for each form, as $localize has no plurals.
+        changesLabel: count => count === 1
+            ? $localize`:@@ngx-entity.form.changesLabel.one:1 change`
+            : $localize`:@@ngx-entity.form.changesLabel.other:${count}:count: changes`,
+        changesTitle: $localize`:@@ngx-entity.form.changesTitle:Changed fields`,
+        confirmCreate: false,
+        confirmSave: false,
+        confirmCreateTitle: $localize`:@@ngx-entity.form.confirmCreateTitle:Create this entry?`,
+        confirmSaveTitle: $localize`:@@ngx-entity.form.confirmSaveTitle:Save your changes?`,
+        confirmParagraphs: [],
+        confirmCancelLabel: $localize`:@@ngx-entity.form.confirmCancelLabel:Back to editing`
     };
 }
 

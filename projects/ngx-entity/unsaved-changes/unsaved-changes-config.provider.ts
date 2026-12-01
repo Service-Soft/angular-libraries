@@ -13,7 +13,8 @@ function getDefaultUnsavedChangesConfig(): UnsavedChangesConfig {
         title: $localize`:@@ngx-entity.unsaved-changes.title:Discard your changes?`,
         paragraphs: [$localize`:@@ngx-entity.unsaved-changes.paragraphs:What you changed hasn't been saved and will be lost.`],
         discardLabel: $localize`:@@ngx-entity.unsaved-changes.discardLabel:Discard`,
-        keepEditingLabel: $localize`:@@ngx-entity.unsaved-changes.keepEditingLabel:Keep editing`
+        keepEditingLabel: $localize`:@@ngx-entity.unsaved-changes.keepEditingLabel:Keep editing`,
+        ask: true
     };
 }
 

@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, input, InputSignal, linkedSignal, model, ModelSignal, output, OutputEmitterRef, signal, Signal, WritableSignal } from '@angular/core';
+import { afterNextRender, booleanAttribute, Component, computed, DestroyRef, ElementRef, inject, Injector, input, InputSignal, InputSignalWithTransform, linkedSignal, model, ModelSignal, output, OutputEmitterRef, signal, Signal, WritableSignal } from '@angular/core';
 import { EntityClass, EntityProperty, EntityUtilities } from '@service-soft/ngx-entity/entity';
 import { ENTITY_FORM_COMPONENT } from '@service-soft/ngx-entity/field-base';
 import { TabComponent, TabsComponent } from '@service-soft/ui/tabs';
@@ -48,6 +48,18 @@ export class EntityFormComponent<T extends object> {
     readonly mode: InputSignal<EntityFormMode> = input<EntityFormMode>('create');
 
     /**
+     * Whether every field shows its value without letting the user change it, like for a user who may only read the
+     * entity.
+     */
+    readonly readonly: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
+
+    /**
+     * The properties the form leaves out, by their keys, like ones a page of your own shows elsewhere. Their values stay
+     * as they are.
+     */
+    readonly omit: InputSignal<string[]> = input<string[]>([]);
+
+    /**
      * The problems of the values the server refused, like the problems of zibri's error response.
      */
     readonly problems: InputSignal<ValidationProblem[]> = input<ValidationProblem[]>([]);
@@ -68,8 +80,9 @@ export class EntityFormComponent<T extends object> {
      * The tabs of the form, with their rows and fields.
      */
     protected readonly tabs: Signal<EntityFormTab<T>[]> = computed(() => {
-        const properties: EntityProperty<T>[] = EntityUtilities.resolveProperties(this.entity());
-        return EntityFormUtilities.resolveTabs(properties, this.mode(), this.value(), this.config.tabLabel);
+        const omit: string[] = this.omit();
+        const properties: EntityProperty<T>[] = EntityUtilities.resolveProperties(this.entity()).filter(({ key }) => !omit.includes(key));
+        return EntityFormUtilities.resolveTabs(properties, this.mode(), this.value(), this.config.tabLabel, this.readonly());
     });
 
     /**
@@ -113,7 +126,9 @@ export class EntityFormComponent<T extends object> {
     protected change(change: EntityFormChange): void {
         // an optional object the user emptied again is sent as missing, not as an object without its required values.
         const values: Partial<T> = EntityUtilities.resolveWithValueAtPath(this.value(), change.key, change.value);
-        this.value.set(EntityUtilities.resolveWithoutEmptyObjects(this.entity(), values));
+        // the property of the entity the user changed may change others, like a total.
+        const changed: Partial<T> = { ...values, ...EntityUtilities.findProperty(this.entity(), change.key)?.metadata.change?.(values) };
+        this.value.set(EntityUtilities.resolveWithoutEmptyObjects(this.entity(), changed));
         this.openProblems.update(problems => problems.filter(problem => problem.key !== change.key));
     }
 

@@ -1,16 +1,18 @@
 // the routes of EntityRouteUtilities, with the page loaded like an app loads it. Its dialogs render into the body.
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
-import { Component, Injectable } from '@angular/core';
+import { Component, ErrorHandler, Injectable } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Title } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { EntityClass, Property } from '@service-soft/ngx-entity/entity';
 import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
-import { EntityRouteUtilities } from '@service-soft/ngx-entity/routes';
+import { EntityRouteOptions, EntityRouteUtilities } from '@service-soft/ngx-entity/routes';
 import { EntityService } from '@service-soft/ngx-entity/service';
 import { DialogTestingUtilities } from 'testing/dialog';
 import { FormTestingUtilities } from 'testing/form';
+import { HttpTestingUtilities } from 'testing/http';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 // like a field that loads the task again, after somebody else changed it.
@@ -43,12 +45,12 @@ class TasksComponent {}
 
 const TASK: Task = { id: 'a1', title: 'Write the docs' };
 
-async function open(url: string): Promise<[RouterTestingHarness, HttpTestingController]> {
+async function open(url: string, options: EntityRouteOptions<Task> = { editTitle: 'Edit task' }): Promise<[RouterTestingHarness, HttpTestingController]> {
     TestBed.configureTestingModule({
         providers: [
             provideHttpClient(),
             provideHttpClientTesting(),
-            provideRouter([{ path: 'tasks', children: [{ path: '', component: TasksComponent }, ...EntityRouteUtilities.resolveRoutes(TaskService, { editTitle: 'Edit task' })] }])
+            provideRouter([{ path: 'tasks', children: [{ path: '', component: TasksComponent }, ...EntityRouteUtilities.resolveRoutes(TaskService, options)] }])
         ]
     });
     const harness: RouterTestingHarness = await RouterTestingHarness.create();
@@ -121,9 +123,13 @@ describe('EntityPageComponent', () => {
         });
         expect((await findInput(page, 'Title')).value).toBe('Write the docs');
         expect(FormTestingUtilities.getText(page, 'h1')).toBe('Edit task');
+        expect(page.querySelector('[aria-label="Unsaved changes"]')).toBeNull();
         await type(page, 'Title', 'Write the README');
+        // the back button warns of the changes, and the editor has no button that cancels besides it
+        expect(page.querySelector('[aria-label="Unsaved changes"]')).not.toBeNull();
+        expect([...page.querySelectorAll('button')].some(button => button.textContent.trim() === 'Cancel')).toBe(false);
 
-        FormTestingUtilities.click(page, 'Cancel');
+        FormTestingUtilities.click(page, 'Back');
         await vi.waitFor(() => {
             TestBed.tick();
             expect(document.querySelector('dialog[open] h2')?.textContent).toBe('Discard your changes?');
@@ -152,7 +158,67 @@ describe('EntityPageComponent', () => {
         FormTestingUtilities.click(page, 'Reload');
         TestBed.tick();
         expect((await findInput(page, 'Title')).value).toBe('Write the README');
-        FormTestingUtilities.click(page, 'Cancel');
+        FormTestingUtilities.click(page, 'Back');
+        await waitForUrl('/tasks');
+    });
+
+    test('makes its heading and the title of its tab of the entity, when its route says so', async () => {
+        const [harness, http] = await open('/tasks/a1', { editTitle: task => `Edit ${task.title}` });
+        await vi.waitFor(() => http.expectOne({ method: 'GET', url: '/api/tasks/a1' })).then(request => request.flush(TASK));
+        await vi.waitFor(() => {
+            TestBed.tick();
+            expect(FormTestingUtilities.getText(harness.routeNativeElement ?? document.body, 'h1')).toBe('Edit Write the docs');
+        });
+        expect(TestBed.inject(Title).getTitle()).toBe('Edit Write the docs');
+    });
+
+    test('shows a spinner while the entity loads, and goes back when it can\'t be loaded', async () => {
+        const errors: unknown[] = [];
+        TestBed.configureTestingModule({ providers: [{ provide: ErrorHandler, useValue: { handleError: (error: unknown) => errors.push(error) } }] });
+        const [harness, http] = await open('/tasks/a1');
+        const request: TestRequest = await vi.waitFor(() => http.expectOne({ method: 'GET', url: '/api/tasks/a1' }));
+        TestBed.tick();
+        expect(harness.routeNativeElement?.querySelector('ui-spinner')).not.toBeNull();
+
+        request.flush({ message: 'Not found' }, { status: 404, statusText: 'Not Found' });
+        await waitForUrl('/tasks');
+        expect(errors).toHaveLength(1);
+    });
+
+    test('shows an entity canUpdate refuses read-only, and goes back without asking', async () => {
+        // its title says it is edited, which the heading and the tab of an entity that only shows don't
+        const [harness, http] = await open('/tasks/a1', { editTitle: 'Edit task', canUpdate: task => task.title !== TASK.title });
+        await vi.waitFor(() => http.expectOne({ method: 'GET', url: '/api/tasks/a1' })).then(request => request.flush(TASK));
+        const page: HTMLElement = await vi.waitFor(() => {
+            TestBed.tick();
+            return harness.routeNativeElement ?? document.body;
+        });
+        expect((await findInput(page, 'Title')).readOnly).toBe(true);
+        expect(FormTestingUtilities.getText(page, 'h1')).toBe('Details');
+        expect(TestBed.inject(Title).getTitle()).toBe('Details');
+        expect(page.querySelector('button[type="submit"]')).toBeNull();
+
+        FormTestingUtilities.click(page, 'Back');
+        await waitForUrl('/tasks');
+    });
+
+    test('deletes the entity canDelete allows after asking, also with changes, and goes back to the table', async () => {
+        const [harness, http] = await open('/tasks/a1', { canDelete: true });
+        await vi.waitFor(() => http.expectOne({ method: 'GET', url: '/api/tasks/a1' })).then(request => request.flush(TASK));
+        const page: HTMLElement = await vi.waitFor(() => {
+            TestBed.tick();
+            return harness.routeNativeElement ?? document.body;
+        });
+        await type(page, 'Title', 'Something else');
+
+        FormTestingUtilities.click(page, 'Delete');
+        await vi.waitFor(() => {
+            TestBed.tick();
+            expect(document.querySelector('dialog[open] h2')?.textContent).toBe('Delete this?');
+        });
+        FormTestingUtilities.click(document.querySelector('dialog[open]') ?? document, 'Delete');
+        HttpTestingUtilities.flushNoContent(await vi.waitFor(() => http.expectOne({ method: 'DELETE', url: '/api/tasks/a1' })));
+        // the changes are gone with the entity, so leaving asks nothing
         await waitForUrl('/tasks');
     });
 });
