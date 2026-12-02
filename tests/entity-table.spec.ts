@@ -48,7 +48,8 @@ describe('entity table in the browser', () => {
         await page.getByRole('option', { name: 'Open', exact: true }).click();
         await page.getByLabel('Hours').fill('3');
         await page.getByLabel('Due').fill('12/01/2026');
-        await page.getByRole('button', { name: 'Save' }).click();
+        // exact, since the back button says "Unsaved changes" while the form is dirty
+        await page.getByRole('button', { name: 'Save', exact: true }).click();
         await expect.poll(() => page.getByRole('button', { name: 'Ship the release', exact: true }).count()).toBe(1);
 
         // the page of a task loads it into the form
@@ -58,7 +59,7 @@ describe('entity table in the browser', () => {
         const title: Locator = page.getByLabel('Title');
         await expect.poll(() => title.inputValue()).toBe('Write the docs 1');
         await title.fill('Write the README');
-        await page.getByRole('button', { name: 'Save' }).click();
+        await page.getByRole('button', { name: 'Save', exact: true }).click();
         await expect.poll(() => page.getByRole('button', { name: 'Write the README', exact: true }).count()).toBe(1);
         await page.close();
     });

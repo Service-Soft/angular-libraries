@@ -91,6 +91,13 @@ const CALLOUT_REQUIREMENTS: ContrastRequirement[] = [
     { foreground: WARNING_TEXT, background: 'warning-tint', minimum: TEXT_CONTRAST }
 ];
 
+// a colored row of a table is drawn on the tint of its color and holds what any row holds, see FAINT_FOREGROUNDS.
+// on-surface and primary are checked with the callouts already.
+const ROW_REQUIREMENTS: ContrastRequirement[] = CALLOUT_TINTS.flatMap(background => [
+    { foreground: ON_SURFACE_VARIANT, background, minimum: TEXT_CONTRAST },
+    { foreground: 'error', background, minimum: TEXT_CONTRAST }
+]);
+
 const CONTRAST_REQUIREMENTS: ContrastRequirement[] = [
     { foreground: 'on-primary', background: 'primary', minimum: TEXT_CONTRAST },
     { foreground: 'on-secondary', background: 'secondary', minimum: TEXT_CONTRAST },
@@ -114,6 +121,7 @@ const CONTRAST_REQUIREMENTS: ContrastRequirement[] = [
     { foreground: WARNING_TEXT, background: SURFACE_CONTAINER, minimum: TEXT_CONTRAST },
     ...STATE_CONTRAST_REQUIREMENTS,
     ...CALLOUT_REQUIREMENTS,
+    ...ROW_REQUIREMENTS,
     ...COLORED_SURFACE_REQUIREMENTS,
     ...TABLE_REQUIREMENTS,
     ...FAINT_REQUIREMENTS,

@@ -38,6 +38,9 @@
   Angular's warning.
 
 ### Fixes
+- `on-surface-variant` is a little darker in light mode and a little lighter in dark mode, so secondary text in a
+  colored row of `ui-table` meets 4.5:1 on the tint of every color. It missed it on all of them in light mode and on
+  the warning tint in dark mode.
 - `ui-input-chips` opens its list for options that arrive after the text that asked for them, like the results of a
   search on a server, like `ui-input-autocomplete` does. It stayed closed until the user typed again.
 - The calendar of the date inputs opens on a month within `min` and `max` when there is no value, instead of on the
