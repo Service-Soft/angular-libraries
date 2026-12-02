@@ -1,0 +1,32 @@
+<div class="flex flex-wrap items-start gap-x-4 gap-y-2">
+    <ui-input-autocomplete class="min-w-64" [label]="commonLabels.account" [options]="accountOptions()" [(value)]="accountId" />
+    <ui-input-select class="min-w-40" [label]="commonLabels.fiscalYear" [options]="fiscalYearOptions()" [(value)]="fiscalYearId" />
+    <ui-input-date-range
+        class="min-w-72"
+        [label]="commonLabels.period"
+        [startLabel]="commonLabels.periodStart"
+        [endLabel]="commonLabels.periodEnd"
+        [hint]="commonLabels.periodHint"
+        [required]="false"
+        [min]="fiscalYearStart()"
+        [max]="fiscalYearEnd()"
+        [(value)]="period"
+    />
+</div>
+<div class="mt-2 flex flex-wrap gap-2">
+    <button ui-button type="button" variant="outlined" [disabled]="!hasAccount()" (click)="downloadPdf()">{{ commonLabels.downloadPdf }}</button>
+</div>
+@if (alert(); as alert) {
+    <p class="mt-4 text-body text-error" role="alert">{{ alert }}</p>
+}
+@if (hasNoFiscalYears()) {
+    <ui-empty-state class="mt-4" size="compact" [title]="commonLabels.noFiscalYears" />
+} @else if (!hasAccount()) {
+    <p class="mt-4 text-body text-on-surface-variant">{{ labels.chooseAccount }}</p>
+} @else {
+    <div class="mt-4 min-h-24 rounded-table" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+        @if (view(); as view) {
+            <ngx-ledger-table [ledger]="view" />
+        }
+    </div>
+}

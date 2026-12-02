@@ -14,7 +14,11 @@ export type NavbarLabels = {
     /**
      * What screen readers call the button that opens the drawer.
      */
-    openNavigation: string
+    openNavigation: string,
+    /**
+     * The text of the first stop of the keyboard, which moves the focus past the navigation to the content.
+     */
+    skipToContent: string
 };
 
 /**
@@ -36,7 +40,11 @@ export type NavbarConfig = {
     /**
      * The icon of the button that opens the drawer.
      */
-    menuIcon: IconDefinition
+    menuIcon: IconDefinition,
+    /**
+     * The selector of the content of the page, which the skip button moves the focus to, like 'main'.
+     */
+    content: string
 };
 
 /**

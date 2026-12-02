@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, booleanAttribute, Component, computed, contentChild, ElementRef, inject, Injector, input, InputSignal, InputSignalWithTransform, model, ModelSignal, output, OutputEmitterRef, Signal, TemplateRef, viewChild } from '@angular/core';
-import { faShieldHalved } from '@fortawesome/free-solid-svg-icons';
+import { faShieldHalved } from '@fortawesome/free-solid-svg-icons/faShieldHalved';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { LinkComponent } from '@service-soft/ui/link';

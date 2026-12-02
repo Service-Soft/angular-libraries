@@ -1,0 +1,11 @@
+<ul class="grid list-disc gap-1 ps-5">
+    @for (view of views(); track view.id) {
+        <li class="text-body wrap-break-word">
+            {{ view.text }}
+            @for (detail of view.details; track $index) {
+                <!-- in the text color of the callout: on-surface-variant lacks the contrast on its tint -->
+                <span class="block text-body-sm">{{ detail }}</span>
+            }
+        </li>
+    }
+</ul>

@@ -1,15 +1,15 @@
 import { Base64UrlUtilities } from './base64-url.utilities';
 
 /**
- * Utilities for passkeys, with the WebAuthn api of the browser: zibri sends the options as json, and takes the answer
- * of the device as json.
+ * Utilities for passkeys, with the WebAuthn api of the browser: the api sends the options as json, and takes the
+ * answer of the device as json.
  */
 export abstract class PasskeyUtilities {
     /**
      * Has the browser use a passkey, which the user picks and confirms on their device. With the mediation
      * 'conditional', the browser offers the passkeys in the autofill of an input with `autocomplete="username webauthn"`
      * instead of a dialog, and the request waits until the user picks one there, or the signal aborts it.
-     * @param options - The options zibri answered with, like the challenge.
+     * @param options - The options the api answered with, like the challenge.
      * @param mediation - How the browser asks, a dialog by default.
      * @param signal - Aborts the request, like a waiting one of the autofill before a dialog asks.
      * @returns The answer of the device.
@@ -45,7 +45,7 @@ export abstract class PasskeyUtilities {
 
     /**
      * Has the browser create a passkey, which the user confirms on their device.
-     * @param options - The options zibri answered with, like the challenge and the name of the account.
+     * @param options - The options the api answered with, like the challenge and the name of the account.
      * @returns The answer of the device.
      * @throws {DOMException} A NotAllowedError when the user cancelled or no passkey was created.
      */
@@ -62,7 +62,7 @@ export abstract class PasskeyUtilities {
     }
 
     /**
-     * Encodes the answer of a device as the header of a second factor, base64url encoded json as zibri reads it.
+     * Encodes the answer of a device as the header of a second factor, base64url encoded json as the api reads it.
      * @param answer - The answer of the device.
      * @returns The value of the header.
      */

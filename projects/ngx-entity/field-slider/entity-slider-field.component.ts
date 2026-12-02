@@ -18,12 +18,17 @@ type SliderRange = {
     /**
      * The steps the number moves in.
      */
-    step: number
+    step: number,
+    /**
+     * Turns the number into the text next to the slider, undefined to show it as it is.
+     */
+    formatValue: ((value: number) => string) | undefined
 };
 
 /**
- * The field of a number property as a slider between its min and max. An integer moves in whole numbers, any other
- * number in hundredths of the range.
+ * The field of a number property as a slider between its min and max, in the steps of the property. Without them, an
+ * integer moves in whole numbers, any other number in hundredths of the range. The text next to it is the one the
+ * formatValue of the property makes.
  */
 @Component({
     selector: 'ngx-entity-slider-field',
@@ -41,7 +46,7 @@ export class EntitySliderFieldComponent<T extends object> extends BaseEntityFiel
             throw this.resolveKindError('number');
         }
         // the native default of 1 would leave a slider from 0 to 1 with nothing between its ends.
-        const step: number = metadata.format === 'integer' ? 1 : (metadata.max - metadata.min) / 100;
-        return { min: metadata.min, max: metadata.max, step };
+        const step: number = metadata.step ?? (metadata.format === 'integer' ? 1 : (metadata.max - metadata.min) / 100);
+        return { min: metadata.min, max: metadata.max, step, formatValue: metadata.formatValue };
     });
 }

@@ -41,10 +41,19 @@ describe('PricingCardComponent', () => {
 
         expect(root.querySelector('h3')?.textContent).toBe('Family');
         expect(root.querySelector('h3 + p, ui-heading + p')?.textContent).toBe('For two adults and their children.');
-        // the actions come last wherever they are written, and the features take the space that is left
+        // the actions come last wherever they are written
         expect(getParts(root)).toEqual(['div', 'ui-price', 'div', 'ui-pricing-card-actions']);
-        expect(root.querySelector('ui-card > div > div.grow ui-check-list')).not.toBeNull();
-        expect(root.querySelector('ui-card')?.classList).toContain('h-full');
+        expect(root.querySelector('ui-card > div > div ui-check-list')).not.toBeNull();
+    });
+
+    test('shares four rows of the grid it is in down to its content, so the prices of a row stand at the same height', async () => {
+        const [, root] = await render();
+
+        // the card, the card around its content, and the column of the four parts
+        for (const element of [root.querySelector('ui-pricing-card'), root.querySelector('ui-card'), root.querySelector('ui-card > div')]) {
+            expect(element?.classList).toContain('row-span-4');
+            expect(element?.classList).toContain('grid-rows-subgrid');
+        }
     });
 
     test('a highlighted plan gets the highlight color and a badge before its name', async () => {

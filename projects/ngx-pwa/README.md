@@ -61,8 +61,9 @@ While the browser is offline, a marked request isn't sent. It is kept on the dev
 | `type` | required — the type of the entity, which `applyOfflineData` looks for |
 | `idKey` | `'id'` — the property that holds the id of the entity |
 | `displayValue` | the url — what the user sees of the change in the sync dialog, as plain text |
+| `body` | the texts of its fields — for a multipart body, its values as json, which it is answered with offline and `applyOfflineData` applies, like a file by its name, type and size |
 
-Bodies are kept as json, like `HttpClient` sends them. Of the headers, only the ones of [`provideOfflineConfig`](#who-and-where-they-belong-to) are kept: when they are synced, your interceptors add the others again, like a fresh token.
+Bodies are kept as json, like `HttpClient` sends them. A `FormData` body, like an upload, is kept field by field: its texts with the request, its files in IndexedDB (`OfflineFilesService`), and it is sent as the same multipart body once synced. Its files are deleted once it is synced or discarded. A browser without IndexedDB can't keep it, and the request fails. Of the headers, only the ones of [`provideOfflineConfig`](#who-and-where-they-belong-to) are kept: when they are synced, your interceptors add the others again, like a fresh token.
 
 ## Who and where they belong to
 On a device that several users share, or in an app with tenants, a change belongs to the user who made it and to the tenant they made it in. `provideOfflineConfig` tells them apart:
@@ -210,6 +211,8 @@ To check for a new version yourself, call `checkForUpdate()` of `SwUpdate`.
 
 # Translating
 The default texts are `$localize` with an id of their own, like `@@ngx-pwa.sync-dialog.title`, so `ng extract-i18n` puts them into the messages of your app, and you translate them like its own texts. The offline status bar, the sync dialog and the update dialog need `@angular/localize` for that, `ng add @angular/localize`, also in an app of one language. A build with `localize` fills the texts in, so no part of `@angular/localize` reaches the browser. The defaults are made once a config is injected, so translations an app loads at runtime with `loadTranslations` apply as well. A text of `provideOfflineStatusBarConfig`, `provideSyncDialogConfig` or `provideUpdates` replaces the default in every language. So translate a default in your messages, and change it in the config only to say something else: a default the config replaces stays in your messages, though nothing shows it.
+
+German ships with the library: `locale/messages.de.xlf` of the package is an XLIFF 1.2 file with a German target for each of its texts, and its `package.json` names it in `"translations": { "de": "./locale/messages.de.xlf" }`. A merge of the translations of an app's dependencies reads that field and fills these targets into the German messages of the app, so German needs no translation of your own. Only the texts your app uses end up there, since its `ng extract-i18n` decides which units its messages have. Other languages you translate in your messages.
 
 # Moving from ngx-pwa
 - The package is `@service-soft/ngx-pwa`, with an entry point each for `/offline`, `/offline-status-bar`, `/sync-dialog`, `/push-notifications` and `/updates`. It needs `@service-soft/ui` and Tailwind instead of Angular Material, and no longer lodash, uuid and dompurify.

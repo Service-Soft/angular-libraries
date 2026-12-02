@@ -3,7 +3,7 @@
  */
 export type LoginProvider = {
     /**
-     * The name of its authenticator in zibri, like 'google'.
+     * The name of its authenticator in the api, like 'google'.
      */
     authenticator: string,
     /**
@@ -11,8 +11,8 @@ export type LoginProvider = {
      */
     label: string,
     /**
-     * The scopes of the provider's apis the login asks for as well, like a calendar the app reads, whose tokens zibri
-     * keeps for the user. Each has to be one of the `apiScopes` of the authenticator. None by default.
+     * The scopes of the provider's apis the login asks for as well, like a calendar the app reads, whose tokens the
+     * api keeps for the user. Each has to be one of the `apiScopes` of the authenticator. None by default.
      */
     apiScopes?: string[]
 };

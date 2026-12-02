@@ -1,0 +1,142 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideApprovalRequestsConfig } from '@service-soft/ngx-approval-requests/api';
+import { FormTestingUtilities } from 'testing/form';
+import { describe, expect, test } from 'vitest';
+import { ApprovalActorKind, ApprovalRequestModel, ApprovalRequestStatus, PaginationResult } from 'zibri-contract';
+
+import { ApprovalRequestsComponent } from './approval-requests.component';
+
+function createRequest(id: string, action: string, summary: string, status: ApprovalRequestStatus): ApprovalRequestModel {
+    return {
+        id,
+        tenantId: 'tenant-1',
+        action,
+        input: {},
+        summary,
+        changes: [],
+        preconditions: [],
+        proposedBy: 'task-cleanup',
+        proposedByKind: ApprovalActorKind.SYSTEM,
+        proposedAt: new Date('2026-11-24T09:30:00'),
+        status,
+        expiresAt: new Date('2026-12-01T09:30:00')
+    };
+}
+
+const REQUESTS: ApprovalRequestModel[] = [
+    createRequest('request-2', 'tasks.close', 'Close the task "Write the release notes"', ApprovalRequestStatus.PENDING),
+    createRequest('request-1', 'tasks.archive', 'Archive the project "Website"', ApprovalRequestStatus.PENDING)
+];
+
+@Component({
+    selector: 'ngx-host',
+    template: '<ngx-approval-requests />',
+    imports: [ApprovalRequestsComponent]
+})
+class HostComponent {}
+
+// what the api sends: json, whose dates are strings.
+function toJson(value: unknown): object {
+    return JSON.parse(JSON.stringify(value)) as object;
+}
+
+// answers the request for a page of requests, and renders it.
+async function flushRequests(
+    fixture: ComponentFixture<HostComponent>,
+    page: PaginationResult<ApprovalRequestModel> = { items: REQUESTS, totalAmount: REQUESTS.length }
+): Promise<TestRequest> {
+    // a request that is still open keeps the fixture from becoming stable, so it is answered first.
+    TestBed.tick();
+    const request: TestRequest = TestBed.inject(HttpTestingController)
+        .expectOne(({ method, url }) => method === 'GET' && url === '/api/approval-requests');
+    request.flush(toJson(page));
+    await fixture.whenStable();
+    return request;
+}
+
+async function render(page?: PaginationResult<ApprovalRequestModel>): Promise<[ComponentFixture<HostComponent>, HTMLElement, TestRequest]> {
+    TestBed.configureTestingModule({
+        providers: [
+            provideHttpClient(),
+            provideHttpClientTesting(),
+            provideRouter([]),
+            provideApprovalRequestsConfig({
+                baseUrl: '/api/approval-requests',
+                reviewPath: '/approval-requests',
+                actions: { 'tasks.close': 'Close a task', 'tasks.label': 'Label a task' }
+            })
+        ]
+    });
+    const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
+    const request: TestRequest = await flushRequests(fixture, page);
+    return [fixture, fixture.nativeElement as HTMLElement, request];
+}
+
+function getQuery(request: TestRequest): string {
+    return request.request.params.toString();
+}
+
+// opens a select by its label and picks an option, like a user does.
+async function choose(fixture: ComponentFixture<HostComponent>, root: HTMLElement, label: string, option: string): Promise<void> {
+    const labelElement: HTMLLabelElement | undefined = [...root.querySelectorAll('label')].find(candidate => candidate.textContent.trim() === label);
+    const combobox: HTMLElement | null = root.querySelector(`[role="combobox"][aria-labelledby="${labelElement?.id ?? ''}"]`);
+    combobox?.click();
+    await fixture.whenStable();
+    [...root.querySelectorAll<HTMLElement>('[role="option"]')].find(candidate => candidate.textContent.trim() === option)
+        ?.click();
+}
+
+describe('ApprovalRequestsComponent', () => {
+    test('loads the pending requests, and shows each with its status, action and date, linking to its review', async () => {
+        const [, root, request] = await render();
+
+        expect(getQuery(request)).toBe('page=1&limit=10&status=PENDING');
+        const items: HTMLLIElement[] = [...root.querySelectorAll('li')];
+        // the parts of each request, which are separated by a gap instead of spaces.
+        expect(items.map(item => [...item.querySelectorAll('ui-badge, span, time, a')].map(part => part.textContent.trim()).join(' '))).toEqual([
+            'Pending Close a task 11/24/2026, 09:30 AM Close the task "Write the release notes"',
+            // an action the config doesn't name shows by its name
+            'Pending tasks.archive 11/24/2026, 09:30 AM Archive the project "Website"'
+        ]);
+        expect(items[0]?.querySelector('a')?.getAttribute('href')).toBe('/approval-requests/request-2');
+        expect(items[0]?.querySelector('time')?.getAttribute('datetime')).toBe(new Date('2026-11-24T09:30:00').toISOString());
+    });
+
+    test('filters by status and action, and starts over at the first page when a filter changes', async () => {
+        const [fixture, root] = await render({ items: REQUESTS, totalAmount: 25 });
+
+        FormTestingUtilities.click(root, '3');
+        expect(getQuery(await flushRequests(fixture))).toBe('page=3&limit=10&status=PENDING');
+
+        await choose(fixture, root, 'Status', 'All statuses');
+        expect(getQuery(await flushRequests(fixture))).toBe('page=1&limit=10');
+
+        await choose(fixture, root, 'Status', 'Rejected');
+        expect(getQuery(await flushRequests(fixture))).toBe('page=1&limit=10&status=REJECTED');
+
+        await choose(fixture, root, 'Action', 'Label a task');
+        expect(getQuery(await flushRequests(fixture, { items: [], totalAmount: 0 }))).toBe('page=1&limit=10&status=REJECTED&action=tasks.label');
+        expect(FormTestingUtilities.getText(root, 'li')).toBe('No approval request matches the filters.');
+        expect(root.querySelector('nav')).toBeNull();
+    });
+
+    test('says when the requests couldn\'t be loaded', async () => {
+        TestBed.configureTestingModule({
+            providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideApprovalRequestsConfig({ baseUrl: '/api/approval-requests' })]
+        });
+        const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
+        TestBed.tick();
+        TestBed.inject(HttpTestingController).expectOne(({ url }) => url === '/api/approval-requests')
+            .flush('Unavailable', { status: 503, statusText: 'Service Unavailable' });
+        await fixture.whenStable();
+
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+        expect(FormTestingUtilities.getText(root, '[role="alert"]')).toBe('The approval requests couldn\'t be loaded.');
+        // without actions in the config, there is no filter of the action
+        expect([...root.querySelectorAll('label')].map(label => label.textContent.trim())).toEqual(['Status']);
+    });
+});

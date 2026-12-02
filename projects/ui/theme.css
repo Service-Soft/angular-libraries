@@ -114,8 +114,8 @@
     --color-on-surface: light-dark(#131c23, #f5f5f5);
     /* areas set apart from the surface, eg. input fields or table headers */
     --color-surface-container: light-dark(#f0f4f7, #1a1a26);
-    /* secondary text like hints, placeholders and captions, on surface and surface-container */
-    --color-on-surface-variant: light-dark(#646f78, #ababbd);
+    /* secondary text like hints, placeholders and captions, on surface, surface-container and the tints of a colored row */
+    --color-on-surface-variant: light-dark(#606b74, #b0b0c2);
 
     /* borders that identify a control, eg. of an input */
     --color-outline: light-dark(#808b96, #7d7d91);
@@ -328,6 +328,33 @@
         --color-secondary-text: var(--surface-on-color);
         --color-secondary-tint: var(--color-on-secondary-tint);
         --color-secondary-tint-pressed: var(--color-on-secondary-tint-pressed);
+    }
+}
+
+/*
+ * The colors of the page again inside a colored surface, for what keeps them there, like a screenshot frame, a drawing
+ * or a card on a primary hero: every token the surface swaps gets the value of the theme back, the one of the app when
+ * it overrides it. A colored surface is always light, so they are the colors of the light mode. Outside of a colored
+ * surface, it changes nothing. Above the swap of the surface, which a direct child of it gets as well.
+ */
+@utility surface-page {
+    :is(.surface-primary, .surface-secondary) & {
+        --color-surface: --theme(--color-surface inline);
+        --color-on-surface: --theme(--color-on-surface inline);
+        --color-surface-container: --theme(--color-surface-container inline);
+        --color-on-surface-variant: --theme(--color-on-surface-variant inline);
+        --color-outline: --theme(--color-outline inline);
+        --color-outline-variant: --theme(--color-outline-variant inline);
+        --color-primary: --theme(--color-primary inline);
+        --color-on-primary: --theme(--color-on-primary inline);
+        --color-primary-hover: --theme(--color-primary-hover inline);
+        --color-primary-pressed: --theme(--color-primary-pressed inline);
+        --color-primary-tint: --theme(--color-primary-tint inline);
+        --color-primary-tint-pressed: --theme(--color-primary-tint-pressed inline);
+        --color-secondary-text: --theme(--color-secondary-text inline);
+        --color-secondary-tint: --theme(--color-secondary-tint inline);
+        --color-secondary-tint-pressed: --theme(--color-secondary-tint-pressed inline);
+        color: var(--color-on-surface);
     }
 }
 

@@ -54,9 +54,22 @@ export default [
     {
         // zibri is a node backend: a type of it would end up in the published declarations, and every consumer would need
         // zibri to compile. What a library shares with it is in zibri-contract, which zibri checks its models against.
+        // The index of an icon package of Font Awesome is one module, which a build only splits as a whole: every icon an
+        // app uses anywhere, on any page, would load with the first page that uses one. Its file per icon is a module of
+        // its own, which loads with the pages that use it.
         files: ['projects/**/*.ts', 'tests/**/*.ts'],
         rules: {
-            'no-restricted-imports': ['warn', { paths: [{ name: 'zibri', message: 'Import the shared models from zibri-contract.' }] }]
+            'no-restricted-imports': [
+                'warn', {
+                    paths: [
+                        { name: 'zibri', message: 'Import the shared models from zibri-contract.' },
+                        ...['solid', 'regular', 'brands'].map(style => ({
+                            name: `@fortawesome/free-${style}-svg-icons`,
+                            message: `Import each icon from its own file, like @fortawesome/free-${style}-svg-icons/faClock.`
+                        }))
+                    ]
+                }
+            ]
         }
     },
     {
@@ -69,15 +82,22 @@ export default [
     },
     {
         files: [
+            'projects/ngx-approval-requests/**/*.ts',
             'projects/ngx-auth/**/*.ts',
+            'projects/ngx-backup/**/*.ts',
+            'projects/ngx-bank/**/*.ts',
+            'projects/ngx-bookkeeping/**/*.ts',
             'projects/ngx-change-sets/**/*.ts',
             'projects/ngx-ecommerce/**/*.ts',
             'projects/ngx-entity/**/*.ts',
             'projects/ngx-error-handling/**/*.ts',
             'projects/ngx-navigation/**/*.ts',
             'projects/ngx-persistence-logger/**/*.ts',
+            'projects/ngx-projects/**/*.ts',
             'projects/ngx-tracking/**/*.ts',
-            'projects/ngx-pwa/**/*.ts'
+            'projects/ngx-pwa/**/*.ts',
+            'projects/ngx-web-dav/**/*.ts',
+            'projects/ngx-websocket/**/*.ts'
         ],
         rules: {
             'angular/component-selector': ['warn', { style: 'kebab-case', type: 'element', prefix: 'ngx' }],

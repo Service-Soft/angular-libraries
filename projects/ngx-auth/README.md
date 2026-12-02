@@ -1,5 +1,7 @@
 # ngx-auth
-Logging in for Angular apps against the auth routes of [zibri](https://www.npmjs.com/package/zibri): passwords, a second factor, password resets, and staying logged in with tokens or with cookies. Guards protect routes by login and permission, and an interceptor sends the login with every request to your api and to nothing else.
+Logging in for Angular apps against an api with the auth models of [zibri-contract](https://www.npmjs.com/package/zibri-contract): passwords, links sent by email, a second factor, password resets, and staying logged in with tokens or with cookies. Guards protect routes by login and permission, and an interceptor sends the login with every request to your api and to nothing else.
+
+Any api that answers the routes with these models works. [zibri](https://www.npmjs.com/package/zibri) is one, and this README names its features as the example of what such an api does.
 
 Everything works with server-side rendering: on the server nobody is logged in, and nothing is stored or sent.
 
@@ -19,24 +21,26 @@ Everything works with server-side rendering: on the server nobody is logged in, 
 - [Providers](#providers)
 - [Sessions and email](#sessions-and-email)
 - [Passwords](#passwords)
+- [Login links](#login-links)
 - [Invitations](#invitations)
+- [Service accounts](#service-accounts)
 - [The pages](#the-pages)
   - [Translating](#translating)
 - [Moving from ngx-material-auth](#moving-from-ngx-material-auth)
 - [License](#license)
 
 # Requirements
-Angular 22 with the router and `@angular/localize`, which [translates the texts](#translating), and a backend with the `AuthController` of zibri 3.1 or later, 3.2 with `invitationRoutes: true` for [invitations](#invitations). What the routes answer and take, like `CurrentUserProfile`, `UserLogin` and `OtpRegistration`, comes from [zibri-contract](https://www.npmjs.com/package/zibri-contract), the package zibri declares it in.
+Angular 22 with the router and `@angular/localize`, which [translates the texts](#translating), and an api whose routes answer and take the models of [zibri-contract](https://www.npmjs.com/package/zibri-contract) 3.3 or later, like `CurrentUserProfile`, `UserLogin` and `OtpRegistration`. With zibri, that is its `AuthController` (3.1 or later), with `invitationRoutes: true` (3.2) for [invitations](#invitations), and its `LoginLinkAuthenticator` and `ServiceAccountController` (3.3) for [login links](#login-links) and [service accounts](#service-accounts).
 
 ```sh
 npm install @service-soft/ngx-auth zibri-contract
 ng add @angular/localize
 ```
 
-[The pages](#the-pages) and [second factors](#second-factors) are built on [@service-soft/ui](https://www.npmjs.com/package/@service-soft/ui). The login and `@service-soft/ngx-auth/two-factor` draw the qr code of an authenticator app with [uqr](https://www.npmjs.com/package/uqr):
+[The pages](#the-pages) and [second factors](#second-factors) are built on [@service-soft/ui](https://www.npmjs.com/package/@service-soft/ui). The login and `@service-soft/ngx-auth/two-factor` draw the qr code of an authenticator app with [uqr](https://www.npmjs.com/package/uqr), and the inputs of `@service-soft/ngx-auth/service-accounts` need `@angular/aria`:
 
 ```sh
-npm install @service-soft/ui uqr
+npm install @service-soft/ui uqr @angular/aria
 ```
 
 # Setup
@@ -242,16 +246,68 @@ The links of these emails open `ConfirmEmailComponent` of `@service-soft/ngx-aut
 # Passwords
 `requestPasswordReset(email)` mails a link, `verifyPasswordResetToken(token)` says whether its token still works, and `confirmPasswordReset(token, newPassword)` sets the new password. `changePassword(currentPassword, newPassword)` changes the password of the logged in user.
 
+# Login links
+With the `LoginLinkAuthenticator` of zibri, a user logs in by a link mailed to their email, without a password: they type their email, and the link in the mail opens a page that logs them in.
+
+| Where | How |
+|---|---|
+| The login | The `LoginComponent` offers "Email me a link" next to the password, or in its place, as `GET /login-methods` answers, which zibri serves with `loginMethodsRoute: true` of the `AuthController`. An api without that route takes passwords only, and the login stays as it was. Once a link was asked for, it says that a link is on its way if the email has an account: zibri answers the same for every email, so only a refusal for too many links (`429`) shows its message |
+| The page of the link | `LoginLinkComponent` of `@service-soft/ngx-auth/login-link`, see [the pages](#the-pages). It logs in when the user presses its button, never when it loads, so a scanner of a mail provider that opens the link spends nothing. A login that waits for a second factor, or for the first one of a user who has none, goes on with the steps of the `LoginComponent`, and then to `afterLogin`. A link zibri refuses, like one that expired or was used, shows zibri's message and asks for the email to mail a new one |
+| In code | `resolveLoginMethods()` answers the `LoginMethods`, `{ password: true, loginLink: false }` for an api without the route. `requestLoginLink(email)` mails a link, and `loginWithLink(token)` logs in with its token and answers a `LoginResult` like `login` |
+
+A code by email never counts as the second factor of a login by a link, which proved the mailbox already: zibri doesn't offer it, and the login doesn't offer to enroll it. For a user with neither a password nor a second factor, like one an [invitation without a password](#invitations) created, a login by a link is a recent login, and once that is too old, zibri's answer to a route that asks for one says to log in with a new link.
+
+zibri's `bindToBrowser` makes a link work only in the browser that asked for it, by a cookie. Browsers send that cookie to an api on another origin only with credentials, which the `cookie` strategy sends and the `jwt` strategy doesn't: with `jwt`, bind links only when the api is on the origin of the app.
+
 # Invitations
 With `invitationRoutes: true` of the `AuthController` of zibri 3.2, zibri mails invitations to an app or to a tenant, whose link is answered here:
 
 | Method | Does |
 |---|---|
-| `verifyInvitationToken(token)` | Answers an `InvitationTokenValidity`: whether the link works, whether a new one was mailed for one that ran out, and for a link that works the invited email, its tenant, whether accepting needs a login (`requiresLogin`) and whether it may be declined (`declinable`) |
+| `verifyInvitationToken(token)` | Answers an `InvitationTokenValidity`: whether the link works, whether a new one was mailed for one that ran out, and for a link that works the invited email, its tenant, whether accepting needs a login (`requiresLogin`), whether the account it creates gets no password (`withoutPassword`) and whether it may be declined (`declinable`) |
 | `acceptInvitation(token, password?)` | Accepts with the password of the account the invitation creates, or, without one, as the logged in account of the invited email |
+| `acceptInvitationWithoutPassword(token)` | Accepts an invitation that creates its account without a password, which logs the new account in, and answers a `LoginResult` like `login`. Later, the user logs in with a [link sent by email](#login-links) |
 | `declineInvitation(token)` | Declines it, which needs no login |
 
 zibri finds an invitation by its token in every tenant, so the requests name none, and a link zibri refuses ends no login. The [`AcceptInvitationComponent`](#the-pages) does all of it.
+
+# Service accounts
+`ServiceAccountsComponent` of `@service-soft/ngx-auth/service-accounts` manages the accounts of AI assistants and integrations, which never log in and call the api with their API keys, for the `ServiceAccountController` of zibri 3.3 or any api answering the same models of zibri-contract. Give it the url of the routes, what can be chosen for an account and, for an api with the MCP server of zibri, the url of the route of its tools:
+
+```ts
+// app.config.ts
+import { provideServiceAccountsConfig } from '@service-soft/ngx-auth/service-accounts';
+
+export const appConfig: ApplicationConfig = {
+    providers: [
+        provideServiceAccountsConfig({
+            baseUrl: 'https://api.example.com/service-accounts',
+            mcpToolsBaseUrl: 'https://api.example.com/service-account-tools',
+            roles: [{ label: 'User', value: 'user' }],
+            tenantRoles: [{ label: 'Member', value: 'member' }],
+            permissions: [{ label: 'Read tasks', value: 'tasks.read' }, { label: 'Propose changes of tasks', value: 'tasks.propose' }]
+        })
+    ]
+};
+```
+
+```html
+<ngx-service-accounts [canManage]="mayManageServiceAccounts" />
+```
+
+It lists every service account by name with its roles, its roles in the tenant the user acts in and its API keys: their permissions, whether they act in that tenant only or in every tenant of the account, when they expire, were last used and were created, never their secret. With `mcpToolsBaseUrl` it shows the MCP tools each account's roles open in the tenant, by their title and name, and whether they read or propose changes a person approves. With `canManage`, like with `service-accounts.manage`, it creates an account from its name and roles, changes its roles, and adds a key from its name, its permissions, the day it expires, whether it acts only in the tenant the user acts in, which is on by default, and whether it requires DPoP, which an MCP client leaves off. The secret of a new key shows once, with a button that copies it and a warning that it won't show again, until the user is done with it. Revoking a key and deleting an account, which revokes its keys, ask first. What the api refuses, like a role the user may not hand out, shows its message.
+
+| Route | Sent for | Needs in zibri |
+|---|---|---|
+| `GET {baseUrl}` | The list | `service-accounts.read` |
+| `POST {baseUrl}` | Creating an account | `service-accounts.manage` |
+| `PUT {baseUrl}/:id/roles` | Changing its roles | `service-accounts.manage` |
+| `POST {baseUrl}/:id/api-keys` | Adding a key | `service-accounts.manage`, and a [second factor](#a-second-factor-for-a-request) or a recent login |
+| `DELETE {baseUrl}/:id/api-keys/:apiKeyId` | Revoking a key | `service-accounts.manage` |
+| `DELETE {baseUrl}/:id` | Deleting an account | `service-accounts.manage` |
+| `GET {mcpToolsBaseUrl}/:id` | The MCP tools of an account | `service-accounts.read` |
+
+The permissions are platform permissions, `ZIBRI_SERVICE_ACCOUNT_PLATFORM_PERMISSIONS` of zibri-contract, and giving or taking a role takes the permission for that as well, which zibri checks. The interceptor of `provideAuth` sends the login and the tenant the user acts in with every request, and asks for the second factor adding a key takes. The `ServiceAccountsService` sends the same requests from code of your own. `provideServiceAccountsConfig` also changes `canManage`, the default of the input, `dateTimeFormat`, `headingLevel`, 2 by default, and the `labels`.
 
 # The pages
 Ready pages for these, built on [@service-soft/ui](https://www.npmjs.com/package/@service-soft/ui), each in its own entry point, so an app only loads the ones it uses:
@@ -267,6 +323,11 @@ const routes: Routes = [
         path: 'reset-password/:token',
         loadComponent: () => import('@service-soft/ngx-auth/confirm-password-reset').then(m => m.ConfirmPasswordResetComponent)
     },
+    {
+        path: 'login-link/:token',
+        loadComponent: () => import('@service-soft/ngx-auth/login-link').then(m => m.LoginLinkComponent),
+        canActivate: [notLoggedInGuard]
+    },
     // no guard: accepting works logged out and logged in
     {
         path: 'accept-invitation/:token',
@@ -277,22 +338,25 @@ const routes: Routes = [
 
 | Component | Does |
 |---|---|
-| `LoginComponent` | The email and password, then the code of a second factor, the first second factor of a user who has none, or a new password, when the login waits for one. Codes by email or text message are sent when the user picks the method, and once more on request. Opens the `returnUrl` the `loggedInGuard` adds, or `afterLogin` |
+| `LoginComponent` | The email and password, then the code of a second factor, the first second factor of a user who has none, or a new password, when the login waits for one. Codes by email or text message are sent when the user picks the method, and once more on request. Offers a [login link](#login-links) next to the password or in its place, as the api answers. Opens the `returnUrl` the `loggedInGuard` adds, or `afterLogin`. Its input `pendingLogin` continues a login that waits for a step, like one a page of your own started |
+| `LoginLinkComponent` | The page of a [login link](#login-links): zibri adds the token to the `loginLinkUrl` of its `LOGIN_LINK_OPTIONS` as the last segment, so set that to the url of this route, like `https://app.example.com/login-link`. Logs in on a press of its button, through the steps of the `LoginComponent` when the login waits for one, and opens `afterLogin`. A link that doesn't work anymore shows zibri's message, and offers to mail a new one |
 | `RequestPasswordResetComponent` | Has zibri mail a link to reset the password |
 | `ConfirmPasswordResetComponent` | The page of that link: zibri adds the token to its `CONFIRM_PASSWORD_RESET_URL` as the last segment, so set that to the url of this route, like `https://app.example.com/reset-password`. Checks the link in the browser, and offers a new one when it doesn't work anymore |
 | `ChangePasswordComponent` | The current and a new password, for the page of the user's account, with a `h2` heading |
-| `AcceptInvitationComponent` | The page of the link of an [invitation](#invitations): zibri adds the token to the `acceptInvitationUrl` of its `INVITATION_OPTIONS` as the last segment, so set that to the url of this route, like `https://app.example.com/accept-invitation`. Checks the link in the browser, and says when it doesn't work, and when a new one was mailed. An invitation that creates its account asks for its password, then links to the login. One to an email with an account links to the login while nobody is logged in, and back here once they are; offers logging out to another account; and accepts with one button as that account, which then acts in the tenant of the invitation. A decline button shows next to accepting when the invitation may be declined |
+| `AcceptInvitationComponent` | The page of the link of an [invitation](#invitations): zibri adds the token to the `acceptInvitationUrl` of its `INVITATION_OPTIONS` as the last segment, so set that to the url of this route, like `https://app.example.com/accept-invitation`. Checks the link in the browser, and says when it doesn't work, and when a new one was mailed. An invitation that creates its account asks for its password, then links to the login. One that creates its account without a password (`withoutPassword`) asks for none: accepting logs the user in, through the steps of the `LoginComponent` when the login waits for one, like a second factor to enroll, and opens `afterLogin`. One to an email with an account links to the login while nobody is logged in, and back here once they are; offers logging out to another account; and accepts with one button as that account, which then acts in the tenant of the invitation. A decline button shows next to accepting when the invitation may be declined |
 
 A refused attempt shows the message of zibri, in the language of the request, and keeps what the user typed. Each page has a `provideXConfig`, like `provideLoginConfig`, for its texts and options. Values you leave out keep their defaults, so a translation can change single labels:
 
 | Option | Default |
 |---|---|
 | `labels` | English texts, see [translating](#translating). The texts of the second factor are those of `provideSecondFactorConfig`, see [second factors](#second-factors) |
-| `requestPasswordResetRoute` of the login and the confirm page | `'/request-password-reset'`. Undefined hides the link of the login, for an app without passwords to reset |
+| `requestPasswordResetRoute` of the login and the confirm page | `'/request-password-reset'`. Undefined hides the link of the login, for an app without passwords to reset. The login hides it as well while the api takes no password |
 | `newPasswordMinLength` | — the `minLength` of zibri's password policy, so the browser checks it before sending |
 
 ## Translating
 The default texts are `$localize` with an id of their own, like `@@ngx-auth.login.title`, so `ng extract-i18n` puts them into the messages of your app, and you translate them like its own texts. The library needs `@angular/localize` for that, `ng add @angular/localize`, also in an app of one language. A build with `localize` fills the texts in, so no part of `@angular/localize` reaches the browser. The defaults are made once a config is injected, so translations an app loads at runtime with `loadTranslations` apply as well. A text of `provideXConfig` replaces the default in every language. So translate a default in your messages, and change it in the config only to say something else: a default the config replaces stays in your messages, though nothing shows it. The messages zibri refuses a request with come in the language of the request, from zibri.
+
+German ships with the library: `locale/messages.de.xlf` of the package is an XLIFF 1.2 file with a German target for each of its texts, and its `package.json` names it in `"translations": { "de": "./locale/messages.de.xlf" }`. A merge of the translations of an app's dependencies reads that field and fills these targets into the German messages of the app, so German needs no translation of your own. Only the texts your app uses end up there, since its `ng extract-i18n` decides which units its messages have. Other languages you translate in your messages.
 
 # Moving from ngx-material-auth
 - The package is `@service-soft/ngx-auth`, and it works with zibri instead of lbx-jwt: the routes, bodies and errors are zibri's.

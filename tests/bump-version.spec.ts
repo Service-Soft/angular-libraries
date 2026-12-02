@@ -45,15 +45,22 @@ describe('BumpVersionUtilities', () => {
             .sort((a, b) => a.localeCompare(b));
 
         expect(names).toEqual([
+            'ngx-approval-requests',
             'ngx-auth',
+            'ngx-backup',
+            'ngx-bank',
+            'ngx-bookkeeping',
             'ngx-change-sets',
             'ngx-ecommerce',
             'ngx-entity',
             'ngx-error-handling',
             'ngx-navigation',
             'ngx-persistence-logger',
+            'ngx-projects',
             'ngx-pwa',
             'ngx-tracking',
+            'ngx-web-dav',
+            'ngx-websocket',
             'ui'
         ]);
     });

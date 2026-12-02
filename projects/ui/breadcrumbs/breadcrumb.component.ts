@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { faChevronRight } from '@fortawesome/free-solid-svg-icons';
+import { faChevronRight } from '@fortawesome/free-solid-svg-icons/faChevronRight';
 import { IconComponent } from '@service-soft/ui/icon';
 
 /**

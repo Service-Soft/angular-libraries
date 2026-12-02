@@ -1,5 +1,6 @@
 <ui-input-string
     [label]="label()"
+    [name]="name()"
     [hint]="hint()"
     [type]="type()"
     [required]="required()"
@@ -7,6 +8,7 @@
     [minLength]="metadata().minLength"
     [maxLength]="metadata().maxLength"
     [pattern]="pattern()"
+    [autocomplete]="metadata().autocomplete"
     [customValidation]="problemValidation()"
     [value]="value() ?? ''"
     [(showValidationError)]="showError"

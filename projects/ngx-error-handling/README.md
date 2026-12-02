@@ -68,6 +68,8 @@ Errors your code catches show none, like the ones the forms of [@service-soft/ng
 ## Translating
 The default texts are `$localize` with an id of their own, like `@@ngx-error-handling.error-dialog.failedTitle`, so `ng extract-i18n` puts them into the messages of your app, and you translate them like its own texts. The dialog needs `@angular/localize` for that, `ng add @angular/localize`, also in an app of one language. A build with `localize` fills the texts in, so no part of `@angular/localize` reaches the browser. The defaults are made once an error is handled, so translations an app loads at runtime with `loadTranslations` apply as well. A text of `showDialogErrorHandler` replaces the default in every language. So translate a default in your messages, and change it in the config only to say something else: a default the config replaces stays in your messages, though nothing shows it.
 
+German ships with the library: `locale/messages.de.xlf` of the package is an XLIFF 1.2 file with a German target for each of its texts, and its `package.json` names it in `"translations": { "de": "./locale/messages.de.xlf" }`. A merge of the translations of an app's dependencies reads that field and fills these targets into the German messages of the app, so German needs no translation of your own. Only the texts your app uses end up there, since its `ng extract-i18n` decides which units its messages have. Other languages you translate in your messages.
+
 # The error body of zibri
 `@service-soft/ngx-error-handling/error-response` reads what zibri answers a refused or failed request with, without any ui:
 
@@ -75,7 +77,7 @@ The default texts are `$localize` with an id of their own, like `@@ngx-error-han
 const body: ErrorResponseBody | undefined = ErrorResponseUtilities.findErrorResponseBody(error);
 ```
 
-It has the `status`, `name`, `message` and `paragraphs` of the error, the `problems` of a request that failed validation, and the `traceId`.
+It has the `status`, `name`, `message` and `paragraphs` of the error, the `problems` of a request that failed validation, and the `traceId`. `findMessage(error)` answers the message to show the user, its paragraphs one per line, or `undefined` for an error without a body of zibri, like without a connection.
 
 # Moving from ngx-material-auth
 The `HttpErrorInterceptor` of ngx-material-auth showed an error dialog for every failed request, the ones the app handled itself as well. `provideErrorHandler(showDialogErrorHandler())` shows the errors nothing caught, read from the error body of zibri.

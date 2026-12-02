@@ -19,7 +19,8 @@ export type ConsentConfig = {
      */
     ui: () => Promise<Type<ConsentUi>>,
     /**
-     * How long the choices of the user are kept before they are asked again, in milliseconds.
+     * How long the choices of the user are kept before they are asked again, in milliseconds. Once they expired, every
+     * tracking that needs consent is forbidden until the user chooses again.
      */
     choicesDuration: number,
     /**
@@ -31,5 +32,11 @@ export type ConsentConfig = {
      * When the user is asked, unless they chose already: at the first navigation, or at their first interaction with
      * the page, which keeps the dialog out of how fast the page loads. Undefined asks only where the consentGuard is.
      */
-    askOn: ConsentAskOn | undefined
+    askOn: ConsentAskOn | undefined,
+    /**
+     * The pages askOn never asks on, by the path of the router, like '/privacy' and '/imprint', so the user reads the
+     * privacy policy before they choose. A path matches its page and the pages below it. The user is asked on the next
+     * page instead. Where a consentGuard is, it asks as before.
+     */
+    askExcept: string[]
 };

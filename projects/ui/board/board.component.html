@@ -1,0 +1,86 @@
+<!-- the columns keep their width and the board scrolls sideways, which the drop lists scroll as well while a card is
+     dragged towards an edge -->
+<div class="overflow-x-auto" cdkScrollable [uiScrollRegion]="label()">
+    <div class="flex items-start gap-4 p-1" cdkDropListGroup>
+        @for (entry of view(); track entry.column.key; let columnIndex = $index, columnCount = $count) {
+            <section class="flex w-72 shrink-0 flex-col gap-3 rounded-card bg-surface-container p-3">
+                <div class="flex flex-wrap items-center gap-2" [attr.data-board-focus]="'header:' + entry.column.key">
+                    <ui-heading class="grow font-heading text-label-lg font-semibold wrap-break-word" [id]="entry.headingId" [level]="headingLevel()">
+                        {{ entry.column.label }}
+                    </ui-heading>
+                    <!-- renders nothing without a header -->
+                    <ng-container
+                        [ngTemplateOutlet]="columnHeader() ?? null"
+                        [ngTemplateOutletContext]="{ $implicit: entry.column, index: columnIndex, count: columnCount }"
+                    />
+                </div>
+                <!-- an empty column keeps a height to drop a card into -->
+                <ul
+                    class="flex min-h-16 flex-col gap-2"
+                    cdkDropList
+                    [cdkDropListData]="entry.column.key"
+                    [cdkDropListDisabled]="!movable()"
+                    [attr.aria-labelledby]="entry.headingId"
+                    (cdkDropListDropped)="drop($event)"
+                >
+                    @for (cardView of entry.cards; track cardView.key; let index = $index) {
+                        <!-- the place a dragged card leaves shows as an outline, its content hidden rather than faded. The
+                             whole card drags, the cdk only starts after the pointer moved, so clicks on its links and
+                             buttons still reach them -->
+                        <li
+                            class="
+                                flex items-start gap-1 rounded-card border border-outline-variant bg-surface p-2 text-on-surface shadow-1
+                                [&.cdk-drag-placeholder]:border-dashed [&.cdk-drag-placeholder]:border-outline
+                                [&.cdk-drag-placeholder]:shadow-none
+                                [&.cdk-drag-placeholder>*]:invisible
+                            "
+                            cdkDrag
+                            cdkDragPreviewClass="shadow-4"
+                            [class.cursor-grab]="movable()"
+                            [cdkDragData]="cardView.item"
+                            [cdkDragDisabled]="!movable()"
+                            [attr.data-board-focus]="'card:' + cardView.key"
+                            [attr.data-board-column]="entry.column.key"
+                        >
+                            <div class="min-w-0 grow">
+                                <ng-container [ngTemplateOutlet]="card()" [ngTemplateOutletContext]="{ $implicit: cardView.item, column: entry.column }" />
+                            </div>
+                            @if (movable()) {
+                                <button
+                                    ui-button
+                                    type="button"
+                                    variant="text"
+                                    size="sm"
+                                    iconOnly
+                                    class="shrink-0"
+                                    aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight"
+                                    [uiMenuTrigger]="menu"
+                                    [attr.aria-label]="cardView.moveLabel"
+                                    [attr.aria-describedby]="hintId"
+                                    (keydown)="moveByKey($event, columnIndex, index)"
+                                >
+                                    <ui-icon [icon]="menuIcon" />
+                                </button>
+                                <ui-menu #menu>
+                                    <ui-menu-item [disabled]="cardView.first" (click)="moveItem(columnIndex, index, columnIndex, index - 1)">{{ moveUpLabel }}</ui-menu-item>
+                                    <ui-menu-item [disabled]="cardView.last" (click)="moveItem(columnIndex, index, columnIndex, index + 1)">{{ moveDownLabel }}</ui-menu-item>
+                                    @for (target of entry.targets; track target.index) {
+                                        <ui-menu-item (click)="moveItem(columnIndex, index, target.index, target.count)">{{ target.label }}</ui-menu-item>
+                                    }
+                                </ui-menu>
+                            }
+                        </li>
+                    }
+                </ul>
+                @if (columnFooter(); as footer) {
+                    <div [attr.data-board-focus]="'footer:' + entry.column.key">
+                        <ng-container [ngTemplateOutlet]="footer" [ngTemplateOutletContext]="{ $implicit: entry.column, index: columnIndex, count: columnCount }" />
+                    </div>
+                }
+            </section>
+        }
+    </div>
+</div>
+<!-- always rendered, screen readers only announce changes of live regions that already exist -->
+<p class="sr-only" role="status">{{ announcement() }}</p>
+<p hidden [id]="hintId">{{ keyboardHint }}</p>

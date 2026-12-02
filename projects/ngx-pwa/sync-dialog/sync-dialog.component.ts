@@ -1,5 +1,6 @@
 import { afterNextRender, Component, computed, ElementRef, inject, Injector, Signal, signal, viewChild, WritableSignal } from '@angular/core';
-import { faCloudArrowUp, faTrashCan } from '@fortawesome/free-solid-svg-icons';
+import { faCloudArrowUp } from '@fortawesome/free-solid-svg-icons/faCloudArrowUp';
+import { faTrashCan } from '@fortawesome/free-solid-svg-icons/faTrashCan';
 import { CachedRequest, OfflineService } from '@service-soft/ngx-pwa/offline';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { ConfirmDialogComponent, ConfirmDialogData, DIALOG_DATA, DialogRef, DialogService } from '@service-soft/ui/dialog';

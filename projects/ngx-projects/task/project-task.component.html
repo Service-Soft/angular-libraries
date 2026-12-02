@@ -1,0 +1,94 @@
+<div class="grid min-h-24 gap-8" [uiLoading]="taskResource.isLoading() && !task()" [loadingLabel]="commonLabels.loading">
+    <ngx-projects-alerts [loadingFailed]="loadingFailed()" />
+    @if (taskDeleted()) {
+        <ui-empty-state [title]="labels.taskDeleted" [headingLevel]="headingLevel" />
+    } @else if (task(); as task) {
+        <section class="grid gap-4">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <ui-heading class="grow font-heading text-headline wrap-break-word" [level]="headingLevel">{{ task.title }}</ui-heading>
+                @if (board()?.project?.archivedAt) {
+                    <ui-badge variant="tinted">{{ commonLabels.archived }}</ui-badge>
+                }
+                @if (editable() && !editing()) {
+                    <button ui-button type="button" variant="outlined" (click)="startEditing()">{{ commonLabels.edit }}</button>
+                    <button ui-button type="button" variant="outlined" color="error" (click)="deleteTask()">{{ labels.deleteTask }}</button>
+                }
+            </div>
+            <ngx-projects-alerts [error]="error()" />
+            @if (editing()) {
+                <ui-form class="grid max-w-3xl gap-x-4 gap-y-2 sm:grid-cols-2" (submit)="save()">
+                    <ui-input-string class="sm:col-span-2" name="title" [label]="labels.title" [maxLength]="limits.TITLE_MAX_LENGTH" [(value)]="title" />
+                    <ui-input-textarea
+                        class="sm:col-span-2"
+                        name="description"
+                        [label]="labels.description"
+                        [hint]="labels.markdownHint"
+                        [required]="false"
+                        [rows]="6"
+                        [maxLength]="limits.DESCRIPTION_MAX_LENGTH"
+                        [(value)]="description"
+                    />
+                    <ui-input-date name="dueOn" [label]="labels.dueOn" [required]="false" [(value)]="dueOn" />
+                    <ui-input-select
+                        name="parentTaskId"
+                        [label]="labels.parent"
+                        [placeholder]="labels.noParent"
+                        [required]="false"
+                        [options]="parentOptions()"
+                        [(value)]="parentTaskId"
+                    />
+                    <ui-input-chips class="sm:col-span-2" name="assigneeIds" [label]="labels.assignees" [required]="false" [options]="assigneeOptions()" [(value)]="assigneeIds" />
+                    <ui-input-chips class="sm:col-span-2" name="labelIds" [label]="labels.labels" [required]="false" [options]="labelOptions()" [(value)]="labelIds" />
+                    <div class="flex flex-wrap gap-2 sm:col-span-2">
+                        <button ui-button type="submit">{{ commonLabels.save }}</button>
+                        <button ui-button type="button" variant="outlined" (click)="stopEditing()">{{ commonLabels.cancel }}</button>
+                    </div>
+                </ui-form>
+            } @else {
+                <ngx-task-details
+                    [columnName]="columnName()"
+                    [dueDay]="dueDay()"
+                    [due]="due()"
+                    [assignees]="assignees()"
+                    [taskLabels]="taskLabels()"
+                    [parent]="parent()"
+                    [description]="task.description"
+                    [headingLevel]="sectionLevel"
+                />
+            }
+        </section>
+
+        <ngx-task-subtasks
+            [subtasks]="subtasks()"
+            [editable]="editable()"
+            [headingLevel]="sectionLevel"
+            [(title)]="subtaskTitle"
+            (add)="addSubtask()"
+        />
+
+        <ngx-task-comments
+            [comments]="commentViews()"
+            [hasMore]="hasMoreComments()"
+            [commentable]="commentable()"
+            [editedCommentId]="editedCommentId()"
+            [headingLevel]="sectionLevel"
+            [(newComment)]="newComment"
+            [(editedCommentText)]="editedCommentText"
+            (comment)="comment()"
+            (loadMore)="loadMoreComments()"
+            (startEditing)="startEditingComment($event)"
+            (stopEditing)="stopEditingComment()"
+            (save)="saveComment()"
+            (remove)="deleteComment($event)"
+        />
+
+        @if (history(); as history) {
+            <section class="grid gap-3">
+                <ui-heading class="font-heading text-title" [level]="sectionLevel">{{ labels.history }}</ui-heading>
+                <ngx-change-sets [entity]="history" [changeSetsApiBaseUrl]="tasksUrl" [canResetAndRollback]="false" [canOpenCreatedBy]="false" />
+            </section>
+        }
+    }
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <p class="sr-only" role="status">{{ announcement() }}</p>
+</div>

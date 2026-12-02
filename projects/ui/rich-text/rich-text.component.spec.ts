@@ -24,6 +24,13 @@ class RichTextHostComponent {
     readonly html: string = HTML;
 }
 
+@Component({
+    selector: 'ui-rich-text-content-host',
+    template: '<ui-rich-text><h2>Liability for content</h2><p>As a service provider, we are responsible.</p></ui-rich-text>',
+    imports: [RichTextComponent]
+})
+class RichTextContentHostComponent {}
+
 /**
  * The config of the stand-in for DOMPurify, which allows the tags it names.
  */
@@ -69,6 +76,17 @@ describe('RichTextComponent', () => {
         expect(root.querySelector('a')?.getAttribute('href')).toBe('/contact');
         expect(root.querySelector('script, iframe')).toBeNull();
         // the elements of the html are styled through the element that holds them
+        expect(root.querySelector('ui-rich-text > div')?.classList).toContain('[&_h2]:text-title');
+    });
+
+    test('styles the content of the template like html without one', async () => {
+        const fixture: ComponentFixture<RichTextContentHostComponent> = TestBed.createComponent(RichTextContentHostComponent);
+        await fixture.whenStable();
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+
+        // the same direct children of the styled element as the html would be, so its spacing reaches them
+        expect(root.querySelector('ui-rich-text > div > h2')?.textContent).toBe('Liability for content');
+        expect(root.querySelector('ui-rich-text > div > p')).not.toBeNull();
         expect(root.querySelector('ui-rich-text > div')?.classList).toContain('[&_h2]:text-title');
     });
 

@@ -1,5 +1,6 @@
 import { Component, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { DialogTestingUtilities } from 'testing/dialog';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { provideEventCalendarConfig } from './event-calendar-config.provider';
@@ -82,14 +83,18 @@ async function click(fixture: ComponentFixture<unknown>, element: HTMLElement): 
 }
 
 describe('EventCalendarComponent', () => {
+    let removeModalDialogs: () => void = () => undefined;
+
     beforeEach(() => {
         // only the clock, so today is the same day in every run, and Angular's own timers keep working
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date(2026, 10, 5, 12, 0));
+        removeModalDialogs = DialogTestingUtilities.addModalDialogs();
     });
 
     afterEach(() => {
         vi.useRealTimers();
+        removeModalDialogs();
     });
 
     test('shows the weeks of the month in a grid named by the month, each day with its events', async () => {
@@ -173,6 +178,28 @@ describe('EventCalendarComponent', () => {
         expect(getText(file)).toBe('Add to calendar: Training');
         expect(file?.getAttribute('download')).toBe('training.ics');
         expect(decodeURIComponent(file?.getAttribute('href') ?? '')).toContain('SUMMARY:Training');
+    });
+
+    test('shows the details of an event in a dialog named by its title when its title in a day is clicked', async () => {
+        const [fixture, root] = await render();
+        const training: HTMLElement | undefined = Array.from(findDay(root, 'Thursday, November 12, 2026').querySelectorAll<HTMLElement>('li'))
+            .find(title => getText(title) === '6:00 PM Training');
+        if (training == undefined) {
+            throw new Error('The day shows no title Training.');
+        }
+
+        await click(fixture, training);
+        const dialog: HTMLDialogElement | null = document.querySelector('dialog[open]');
+        const heading: HTMLHeadingElement | null | undefined = dialog?.querySelector('h2');
+        expect(getText(heading)).toBe('Training');
+        expect(dialog?.getAttribute('aria-labelledby')).toBe(heading?.id);
+        expect(getText(dialog?.querySelector('ui-icon + span'))).toBe('Location: Sports hall');
+        expect(getText(dialog?.querySelector('a'))).toBe('Details: Training');
+        // the click selects its day as well
+        expect(findTitles(root)).toEqual(['Match', 'Training', 'Board meeting']);
+
+        await click(fixture, findButton(dialog ?? root, 'Close'));
+        expect(document.querySelector('ui-dialog')).toBeNull();
     });
 
     test('writes the days of an event of whole days, and the date of a time on another day', async () => {

@@ -1,6 +1,6 @@
 {
     "name": "@service-soft/ngx-auth",
-    "version": "22.3.2",
+    "version": "22.4.1",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -19,17 +19,21 @@
         }
     },
     "peerDependencies": {
+        "@angular/aria": "^22.2.0",
         "@angular/common": "^22.2.0",
         "@angular/core": "^22.2.0",
         "@angular/localize": "^22.2.0",
         "@angular/router": "^22.2.0",
         "@fortawesome/free-solid-svg-icons": "^7.3.1",
-        "@service-soft/ui": "^22.3.2",
+        "@service-soft/ui": "^22.4.1",
         "tailwindcss": "^4.3.3",
         "uqr": "^0.1.3",
-        "zibri-contract": "^3.2.0"
+        "zibri-contract": "^3.3.0"
     },
     "peerDependenciesMeta": {
+        "@angular/aria": {
+            "optional": true
+        },
         "@angular/localize": {
             "optional": true
         },
@@ -46,5 +50,8 @@
             "optional": true
         }
     },
-    "sideEffects": false
+    "sideEffects": false,
+    "translations": {
+        "de": "./locale/messages.de.xlf"
+    }
 }

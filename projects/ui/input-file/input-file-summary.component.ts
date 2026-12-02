@@ -1,5 +1,5 @@
 import { Component, input, InputSignal } from '@angular/core';
-import { faFile } from '@fortawesome/free-solid-svg-icons';
+import { faFile } from '@fortawesome/free-solid-svg-icons/faFile';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 
 import { InputFileView } from './input-file-view.model';

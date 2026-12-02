@@ -1,0 +1,25 @@
+@if (pendingLogin(); as pending) {
+    <!-- the steps of the login page, which leads to its email when the user goes back -->
+    <ngx-login [pendingLogin]="pending" />
+} @else {
+    <h1 class="font-heading text-headline text-on-surface">{{ labels.title }}</h1>
+    @if (!refused()) {
+        <p class="mt-2 text-body text-on-surface-variant">{{ labels.message }}</p>
+    }
+    <!-- always rendered, screen readers only announce changes of live regions that already exist. Above the form, as it
+         says why the form is there. empty:hidden: it takes no space while nothing was refused -->
+    <div class="mt-4 text-body text-error empty:hidden" role="alert">
+        @for (paragraph of errorParagraphs(); track $index) {
+            <p>{{ paragraph }}</p>
+        }
+    </div>
+    @if (refused()) {
+        <ui-form class="mt-6 grid gap-4" (submit)="requestLoginLink()">
+            <ui-input-string #emailInput name="email" type="email" autocomplete="username" required [label]="labels.email" [(value)]="email" />
+            <div><button ui-button type="submit">{{ labels.requestLoginLink }}</button></div>
+        </ui-form>
+    } @else {
+        <div class="mt-6"><button ui-button type="button" (click)="login()">{{ labels.login }}</button></div>
+    }
+    <p class="mt-4 text-body text-on-surface" role="status">{{ status() }}</p>
+}

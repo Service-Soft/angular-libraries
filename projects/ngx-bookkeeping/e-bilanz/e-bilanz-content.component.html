@@ -1,0 +1,21 @@
+<p class="text-body-sm text-on-surface-variant">{{ note() }}</p>
+<ui-data-list [items]="facts()" />
+<p class="text-body-sm text-on-surface-variant">{{ labels.nilText }}</p>
+<ui-tabs [selected]="tab()" (selectedChange)="selectTab($event)">
+    @for (statementTab of statementTabs(); track statementTab.value) {
+        <ui-tab [value]="statementTab.value" [label]="statementTab.label">
+            <div class="grid gap-4">
+                @for (statement of statementTab.statements; track statement.name) {
+                    <ngx-e-bilanz-statement-table [statement]="statement" />
+                }
+            </div>
+        </ui-tab>
+    }
+    <ui-tab value="fixedAssets" [label]="labels.fixedAssets">
+        @if (fixedAssets().length) {
+            <ngx-e-bilanz-fixed-assets-table [columns]="fixedAssetColumns()" [rows]="fixedAssets()" />
+        } @else {
+            <p class="text-body text-on-surface-variant">{{ labels.noFixedAssets }}</p>
+        }
+    </ui-tab>
+</ui-tabs>

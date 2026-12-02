@@ -1,0 +1,683 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="de" datatype="plaintext" original="ng2.template">
+    <body>
+      <trans-unit id="ngx-projects.api.board.addColumn" datatype="html">
+        <source>Add a column</source>
+        <target state="translated">Spalte hinzufügen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.addTask" datatype="html">
+        <source>Add a task</source>
+        <target state="translated">Aufgabe hinzufügen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.archivedHint" datatype="html">
+        <source>The project is archived, so nothing of it can be changed.</source>
+        <target state="translated">Das Projekt ist archiviert, daher kann nichts daran geändert werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.assignedTo" datatype="html">
+        <source>Assigned to <x id="names" equiv-text="names"/></source>
+        <target state="translated">Zugewiesen an <x id="names" equiv-text="names"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.board" datatype="html">
+        <source>Board of <x id="project" equiv-text="project"/></source>
+        <target state="translated">Board von <x id="project" equiv-text="project"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.columnAdded" datatype="html">
+        <source>The column <x id="name" equiv-text="name"/> was added.</source>
+        <target state="translated">Die Spalte <x id="name" equiv-text="name"/> wurde hinzugefügt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.columnIsDone" datatype="html">
+        <source>Its tasks are done</source>
+        <target state="translated">Ihre Aufgaben sind erledigt</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.columnName" datatype="html">
+        <source>Name of the column</source>
+        <target state="translated">Name der Spalte</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.deleteColumn" datatype="html">
+        <source>Delete the column</source>
+        <target state="translated">Spalte löschen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.deleted" datatype="html">
+        <source>The project was deleted.</source>
+        <target state="translated">Das Projekt wurde gelöscht.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.done" datatype="html">
+        <source>Done</source>
+        <target state="translated">Erledigt</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.due" datatype="html">
+        <source>Due <x id="date" equiv-text="date"/></source>
+        <target state="translated">Fällig am <x id="date" equiv-text="date"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.markDone" datatype="html">
+        <source>Mark its tasks as done</source>
+        <target state="translated">Aufgaben als erledigt markieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.markNotDone" datatype="html">
+        <source>Mark its tasks as not done</source>
+        <target state="translated">Aufgaben als nicht erledigt markieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.moveColumnBack" datatype="html">
+        <source>Move back</source>
+        <target state="translated">Nach vorne verschieben</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.moveColumnForward" datatype="html">
+        <source>Move forward</source>
+        <target state="translated">Nach hinten verschieben</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.moveFailed" datatype="html">
+        <source>The task couldn&apos;t be moved. The board shows it where it is.</source>
+        <target state="translated">Die Aufgabe konnte nicht verschoben werden. Das Board zeigt sie dort, wo sie ist.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.noColumns" datatype="html">
+        <source>The board has no column yet.</source>
+        <target state="translated">Das Board hat noch keine Spalte.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.overdue" datatype="html">
+        <source>Overdue</source>
+        <target state="translated">Überfällig</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.partOf" datatype="html">
+        <source>Part of <x id="title" equiv-text="title"/></source>
+        <target state="translated">Teil von <x id="title" equiv-text="title"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.renameColumn" datatype="html">
+        <source>Rename the column</source>
+        <target state="translated">Spalte umbenennen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.taskAdded" datatype="html">
+        <source><x id="title" equiv-text="title"/> was added.</source>
+        <target state="translated"><x id="title" equiv-text="title"/> wurde hinzugefügt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.board.taskTitle" datatype="html">
+        <source>Title of the task</source>
+        <target state="translated">Titel der Aufgabe</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.calendarConnection" datatype="html">
+        <source>Connection</source>
+        <target state="translated">Verbindung</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.calendarPath" datatype="html">
+        <source>Path of the calendar</source>
+        <target state="translated">Pfad des Kalenders</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.calendarPathHint" datatype="html">
+        <source>Where the calendar is on the server of the connection, like calendars/ada/projects</source>
+        <target state="translated">Wo der Kalender auf dem Server der Verbindung liegt, wie calendars/ada/projects</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.calendarSync" datatype="html">
+        <source>Calendar of the due dates</source>
+        <target state="translated">Kalender der Fälligkeiten</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.calendarSyncTarget" datatype="html">
+        <source><x id="path" equiv-text="path"/> on <x id="connection" equiv-text="connection"/></source>
+        <target state="translated"><x id="path" equiv-text="path"/> auf <x id="connection" equiv-text="connection"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.holidayCalendar" datatype="html">
+        <source>Holiday calendar</source>
+        <target state="translated">Feiertagskalender</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.holidayCalendarHint" datatype="html">
+        <source>The holidays your app knows by this name are days off, like de-by</source>
+        <target state="translated">Die Feiertage, die Ihre App unter diesem Namen kennt, sind freie Tage, wie de-by</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.inherit" datatype="html">
+        <source>As above</source>
+        <target state="translated">Wie darüber</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.inherited" datatype="html">
+        <source>Above: <x id="value" equiv-text="value"/></source>
+        <target state="translated">Darüber: <x id="value" equiv-text="value"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.noCalendarSync" datatype="html">
+        <source>None</source>
+        <target state="translated">Keiner</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.noHolidayCalendar" datatype="html">
+        <source>None</source>
+        <target state="translated">Keiner</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.nonWorkingDay" datatype="html">
+        <source>A due date on a day off</source>
+        <target state="translated">Ein Fälligkeitsdatum an einem freien Tag</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.projectCalendar" datatype="html">
+        <source>Working calendar</source>
+        <target state="translated">Arbeitskalender</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.rules.keep" datatype="html">
+        <source>Stays on that day</source>
+        <target state="translated">Bleibt an diesem Tag</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.rules.next" datatype="html">
+        <source>Moves to the working day after</source>
+        <target state="translated">Rückt auf den Arbeitstag danach</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.rules.previous" datatype="html">
+        <source>Moves to the working day before</source>
+        <target state="translated">Rückt auf den Arbeitstag davor</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.saved" datatype="html">
+        <source>The working calendar was saved.</source>
+        <target state="translated">Der Arbeitskalender wurde gespeichert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.tenantCalendar" datatype="html">
+        <source>Working calendar of all projects</source>
+        <target state="translated">Arbeitskalender aller Projekte</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.workingWeekdays" datatype="html">
+        <source>Working days</source>
+        <target state="translated">Arbeitstage</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.common.actionsOf" datatype="html">
+        <source>Actions of <x id="name" equiv-text="name"/></source>
+        <target state="translated">Aktionen von <x id="name" equiv-text="name"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.common.archived" datatype="html">
+        <source>Archived</source>
+        <target state="translated">Archiviert</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.common.cancel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.common.delete" datatype="html">
+        <source>Delete</source>
+        <target state="translated">Löschen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.common.edit" datatype="html">
+        <source>Edit</source>
+        <target state="translated">Bearbeiten</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.common.loading" datatype="html">
+        <source>Loading</source>
+        <target state="translated">Wird geladen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.common.loadingFailed" datatype="html">
+        <source>The projects couldn&apos;t be loaded.</source>
+        <target state="translated">Die Projekte konnten nicht geladen werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.common.requestFailed" datatype="html">
+        <source>The request couldn&apos;t be sent. Please try again.</source>
+        <target state="translated">Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.common.roles.commenter" datatype="html">
+        <source>Commenter</source>
+        <target state="translated">Kommentator</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.common.roles.editor" datatype="html">
+        <source>Editor</source>
+        <target state="translated">Bearbeiter</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.common.roles.viewer" datatype="html">
+        <source>Viewer</source>
+        <target state="translated">Betrachter</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.common.save" datatype="html">
+        <source>Save</source>
+        <target state="translated">Speichern</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.common.unknownUser" datatype="html">
+        <source>Unknown user</source>
+        <target state="translated">Unbekannter Benutzer</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.projects.addBelow" datatype="html">
+        <source>Add a project below</source>
+        <target state="translated">Unterprojekt hinzufügen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.projects.archive" datatype="html">
+        <source>Archive</source>
+        <target state="translated">Archivieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.projects.archivedProject" datatype="html">
+        <source><x id="name" equiv-text="name"/> was archived.</source>
+        <target state="translated"><x id="name" equiv-text="name"/> wurde archiviert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.projects.create" datatype="html">
+        <source>Create a project</source>
+        <target state="translated">Projekt anlegen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.projects.created" datatype="html">
+        <source>The project <x id="name" equiv-text="name"/> was created.</source>
+        <target state="translated">Das Projekt <x id="name" equiv-text="name"/> wurde angelegt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.projects.includeArchived" datatype="html">
+        <source>Show archived projects</source>
+        <target state="translated">Archivierte Projekte anzeigen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.projects.name" datatype="html">
+        <source>Name</source>
+        <target state="translated">Name</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.projects.noMatches" datatype="html">
+        <source>No project matches the search.</source>
+        <target state="translated">Kein Projekt passt zur Suche.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.projects.noParent" datatype="html">
+        <source>At the top</source>
+        <target state="translated">Oberste Ebene</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.projects.noProjects" datatype="html">
+        <source>There is no project yet.</source>
+        <target state="translated">Es gibt noch kein Projekt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.projects.parent" datatype="html">
+        <source>Below</source>
+        <target state="translated">Unterhalb von</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.projects.projects" datatype="html">
+        <source>Projects</source>
+        <target state="translated">Projekte</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.projects.search" datatype="html">
+        <source>Search by name</source>
+        <target state="translated">Nach Name suchen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.projects.unarchive" datatype="html">
+        <source>Bring back</source>
+        <target state="translated">Wiederherstellen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.projects.unarchivedProject" datatype="html">
+        <source><x id="name" equiv-text="name"/> was brought back.</source>
+        <target state="translated"><x id="name" equiv-text="name"/> wurde wiederhergestellt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.change" datatype="html">
+        <source>Change the recurring task</source>
+        <target state="translated">Wiederkehrende Aufgabe ändern</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.count" datatype="html">
+        <source>At most this many times</source>
+        <target state="translated">Höchstens so oft</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.create" datatype="html">
+        <source>Add a recurring task</source>
+        <target state="translated">Wiederkehrende Aufgabe hinzufügen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.createdAhead" datatype="html">
+        <source>Created <x id="days" equiv-text="days"/> days ahead</source>
+        <target state="translated"><x id="days" equiv-text="days"/> Tage vorher angelegt</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.dayOfMonth" datatype="html">
+        <source>Day of the month</source>
+        <target state="translated">Tag des Monats</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.dayOfMonthHint" datatype="html">
+        <source>A month without it takes its last day</source>
+        <target state="translated">Ein Monat ohne diesen Tag nimmt seinen letzten</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.deleteQuestion" datatype="html">
+        <source>Delete this recurring task?</source>
+        <target state="translated">Diese wiederkehrende Aufgabe löschen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.deleteWarning" datatype="html">
+        <source>No task is created for it anymore. The tasks created for it stay.</source>
+        <target state="translated">Für sie wird keine Aufgabe mehr angelegt. Die bereits angelegten Aufgaben bleiben.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.description" datatype="html">
+        <source>Description</source>
+        <target state="translated">Beschreibung</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.every" datatype="html">
+        <source>Every</source>
+        <target state="translated">Alle</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.everyUnit.day" datatype="html">
+        <source>Every day</source>
+        <target state="translated">Jeden Tag</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.everyUnit.month" datatype="html">
+        <source>Every month</source>
+        <target state="translated">Jeden Monat</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.everyUnit.week" datatype="html">
+        <source>Every week</source>
+        <target state="translated">Jede Woche</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.everyUnit.year" datatype="html">
+        <source>Every year</source>
+        <target state="translated">Jedes Jahr</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.everyUnits.day" datatype="html">
+        <source>Every <x id="every" equiv-text="every"/> days</source>
+        <target state="translated">Alle <x id="every" equiv-text="every"/> Tage</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.everyUnits.month" datatype="html">
+        <source>Every <x id="every" equiv-text="every"/> months</source>
+        <target state="translated">Alle <x id="every" equiv-text="every"/> Monate</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.everyUnits.week" datatype="html">
+        <source>Every <x id="every" equiv-text="every"/> weeks</source>
+        <target state="translated">Alle <x id="every" equiv-text="every"/> Wochen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.everyUnits.year" datatype="html">
+        <source>Every <x id="every" equiv-text="every"/> years</source>
+        <target state="translated">Alle <x id="every" equiv-text="every"/> Jahre</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.inMonth" datatype="html">
+        <source>in <x id="month" equiv-text="month"/></source>
+        <target state="translated">im <x id="month" equiv-text="month"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.lastDayOfMonth" datatype="html">
+        <source>On the last day of the month</source>
+        <target state="translated">Am letzten Tag des Monats</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.leadTime" datatype="html">
+        <source>Days it is created ahead</source>
+        <target state="translated">Tage vorher anlegen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.month" datatype="html">
+        <source>Month</source>
+        <target state="translated">Monat</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.noRecurringTasks" datatype="html">
+        <source>There is no recurring task yet.</source>
+        <target state="translated">Es gibt noch keine wiederkehrende Aufgabe.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.nonWorkingDay" datatype="html">
+        <source>Due on a day off</source>
+        <target state="translated">Fällig an einem freien Tag</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.onDayOfMonth" datatype="html">
+        <source>on day <x id="day" equiv-text="day"/></source>
+        <target state="translated">am <x id="day" equiv-text="day"/>. Tag</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.onLastDayOfMonth" datatype="html">
+        <source>on the last day</source>
+        <target state="translated">am letzten Tag</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.onWeekdays" datatype="html">
+        <source>on <x id="weekdays" equiv-text="weekdays"/></source>
+        <target state="translated">am <x id="weekdays" equiv-text="weekdays"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.pause" datatype="html">
+        <source>Pause</source>
+        <target state="translated">Pausieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.paused" datatype="html">
+        <source>Paused</source>
+        <target state="translated">Pausiert</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.period" datatype="html">
+        <source>From <x id="from" equiv-text="from"/> until <x id="until" equiv-text="until"/></source>
+        <target state="translated">Vom <x id="from" equiv-text="from"/> bis zum <x id="until" equiv-text="until"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.periodFrom" datatype="html">
+        <source>From <x id="from" equiv-text="from"/></source>
+        <target state="translated">Ab dem <x id="from" equiv-text="from"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.projectRule" datatype="html">
+        <source>As the calendar of the project says</source>
+        <target state="translated">Wie der Kalender des Projekts es vorgibt</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.recurringTasks" datatype="html">
+        <source>Recurring tasks</source>
+        <target state="translated">Wiederkehrende Aufgaben</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.resume" datatype="html">
+        <source>Resume</source>
+        <target state="translated">Fortsetzen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.rules.keep" datatype="html">
+        <source>Stays on that day</source>
+        <target state="translated">Bleibt an diesem Tag</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.rules.next" datatype="html">
+        <source>Moves to the working day after</source>
+        <target state="translated">Rückt auf den Arbeitstag danach</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.rules.previous" datatype="html">
+        <source>Moves to the working day before</source>
+        <target state="translated">Rückt auf den Arbeitstag davor</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.saved" datatype="html">
+        <source><x id="title" equiv-text="title"/> was saved.</source>
+        <target state="translated"><x id="title" equiv-text="title"/> wurde gespeichert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.startsOn" datatype="html">
+        <source>First day</source>
+        <target state="translated">Erster Tag</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.timezone" datatype="html">
+        <source>Time zone</source>
+        <target state="translated">Zeitzone</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.title" datatype="html">
+        <source>Title</source>
+        <target state="translated">Titel</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.unit" datatype="html">
+        <source>Unit</source>
+        <target state="translated">Einheit</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.units.day" datatype="html">
+        <source>Days</source>
+        <target state="translated">Tage</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.units.month" datatype="html">
+        <source>Months</source>
+        <target state="translated">Monate</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.units.week" datatype="html">
+        <source>Weeks</source>
+        <target state="translated">Wochen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.units.year" datatype="html">
+        <source>Years</source>
+        <target state="translated">Jahre</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.until" datatype="html">
+        <source>Last day</source>
+        <target state="translated">Letzter Tag</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.recurringTasks.weekdays" datatype="html">
+        <source>On</source>
+        <target state="translated">An</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.email" datatype="html">
+        <source>Email</source>
+        <target state="translated">E-Mail</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.inheritedHint" datatype="html">
+        <source>People a project above this one is shared with see this one as well.</source>
+        <target state="translated">Wer für ein übergeordnetes Projekt freigegeben ist, sieht auch dieses.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.invited" datatype="html">
+        <source>An invitation was sent to <x id="email" equiv-text="email"/>. The project is shared once it is accepted.</source>
+        <target state="translated">Eine Einladung wurde an <x id="email" equiv-text="email"/> gesendet. Das Projekt wird freigegeben, sobald sie angenommen ist.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.member" datatype="html">
+        <source>Member</source>
+        <target state="translated">Mitglied</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.name" datatype="html">
+        <source>Name</source>
+        <target state="translated">Name</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.nameHint" datatype="html">
+        <source>How the invitation addresses them</source>
+        <target state="translated">Wie die Einladung die Person anspricht</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.noShares" datatype="html">
+        <source>The project is shared with nobody yet.</source>
+        <target state="translated">Das Projekt ist noch für niemanden freigegeben.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.role" datatype="html">
+        <source>Role</source>
+        <target state="translated">Rolle</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.roleChanged" datatype="html">
+        <source>The role of <x id="name" equiv-text="name"/> is <x id="role" equiv-text="role"/> now.</source>
+        <target state="translated">Die Rolle von <x id="name" equiv-text="name"/> ist jetzt <x id="role" equiv-text="role"/>.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.roleOf" datatype="html">
+        <source>Role of <x id="name" equiv-text="name"/></source>
+        <target state="translated">Rolle von <x id="name" equiv-text="name"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.shareByEmail" datatype="html">
+        <source>Share by email</source>
+        <target state="translated">Per E-Mail freigeben</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.shareWithMember" datatype="html">
+        <source>Share with a member</source>
+        <target state="translated">Für ein Mitglied freigeben</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.shared" datatype="html">
+        <source>The project is shared with <x id="name" equiv-text="name"/>.</source>
+        <target state="translated">Das Projekt ist für <x id="name" equiv-text="name"/> freigegeben.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.shares" datatype="html">
+        <source>Shared with</source>
+        <target state="translated">Freigegeben für</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.unshare" datatype="html">
+        <source>End the share with <x id="name" equiv-text="name"/></source>
+        <target state="translated">Freigabe für <x id="name" equiv-text="name"/> beenden</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.unshareConfirm" datatype="html">
+        <source>End the share</source>
+        <target state="translated">Freigabe beenden</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.unshareQuestion" datatype="html">
+        <source>End the share with <x id="name" equiv-text="name"/>?</source>
+        <target state="translated">Freigabe für <x id="name" equiv-text="name"/> beenden?</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.unshareWarning" datatype="html">
+        <source>They see nothing of the project from their next request on, unless a project above it is shared with them.</source>
+        <target state="translated">Ab der nächsten Anfrage sieht die Person nichts mehr vom Projekt, außer ein übergeordnetes Projekt ist für sie freigegeben.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.unshared" datatype="html">
+        <source>The share with <x id="name" equiv-text="name"/> ended.</source>
+        <target state="translated">Die Freigabe für <x id="name" equiv-text="name"/> wurde beendet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.sharing.withoutPassword" datatype="html">
+        <source>Logs in with a link sent by email, without a password</source>
+        <target state="translated">Meldet sich mit einem Link per E-Mail an, ohne Passwort</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.addSubtask" datatype="html">
+        <source>Add a sub-task</source>
+        <target state="translated">Teilaufgabe hinzufügen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.assignees" datatype="html">
+        <source>Assigned to</source>
+        <target state="translated">Zugewiesen an</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.column" datatype="html">
+        <source>Column</source>
+        <target state="translated">Spalte</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.comment" datatype="html">
+        <source>Comment</source>
+        <target state="translated">Kommentieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.commented" datatype="html">
+        <source>Your comment was added.</source>
+        <target state="translated">Ihr Kommentar wurde hinzugefügt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.commentedBy" datatype="html">
+        <source><x id="name" equiv-text="name"/> on <x id="date" equiv-text="date"/></source>
+        <target state="translated"><x id="name" equiv-text="name"/> am <x id="date" equiv-text="date"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.comments" datatype="html">
+        <source>Comments</source>
+        <target state="translated">Kommentare</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.deleteCommentQuestion" datatype="html">
+        <source>Delete this comment?</source>
+        <target state="translated">Diesen Kommentar löschen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.deleteTask" datatype="html">
+        <source>Delete the task</source>
+        <target state="translated">Aufgabe löschen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.deleteTaskQuestion" datatype="html">
+        <source>Delete this task?</source>
+        <target state="translated">Diese Aufgabe löschen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.deleteTaskWarning" datatype="html">
+        <source>Its comments are deleted with it, and its sub-tasks are a part of no task anymore. This can&apos;t be undone.</source>
+        <target state="translated">Ihre Kommentare werden mit gelöscht, und ihre Teilaufgaben gehören zu keiner Aufgabe mehr. Das kann nicht rückgängig gemacht werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.description" datatype="html">
+        <source>Description</source>
+        <target state="translated">Beschreibung</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.dueOn" datatype="html">
+        <source>Due date</source>
+        <target state="translated">Fälligkeitsdatum</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.edited" datatype="html">
+        <source>(edited)</source>
+        <target state="translated">(bearbeitet)</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.history" datatype="html">
+        <source>History</source>
+        <target state="translated">Verlauf</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.labels" datatype="html">
+        <source>Labels</source>
+        <target state="translated">Labels</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.markdownHint" datatype="html">
+        <source>Markdown, like **bold**, a - list or a [link](https://example.com)</source>
+        <target state="translated">Markdown, wie **fett**, eine - Liste oder ein [Link](https://example.com)</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.moreComments" datatype="html">
+        <source>Show more comments</source>
+        <target state="translated">Weitere Kommentare anzeigen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.noComments" datatype="html">
+        <source>No comment yet.</source>
+        <target state="translated">Noch kein Kommentar.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.noDescription" datatype="html">
+        <source>No description</source>
+        <target state="translated">Keine Beschreibung</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.noDueDate" datatype="html">
+        <source>None</source>
+        <target state="translated">Keines</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.noLabels" datatype="html">
+        <source>None</source>
+        <target state="translated">Keine</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.noParent" datatype="html">
+        <source>No other task</source>
+        <target state="translated">Keiner anderen Aufgabe</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.noSubtasks" datatype="html">
+        <source>No task is a part of this one yet.</source>
+        <target state="translated">Noch keine Aufgabe ist Teil dieser Aufgabe.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.nobody" datatype="html">
+        <source>Nobody</source>
+        <target state="translated">Niemandem</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.parent" datatype="html">
+        <source>Part of</source>
+        <target state="translated">Teil von</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.saved" datatype="html">
+        <source>The task was saved.</source>
+        <target state="translated">Die Aufgabe wurde gespeichert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.subtasks" datatype="html">
+        <source>Sub-tasks</source>
+        <target state="translated">Teilaufgaben</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.system" datatype="html">
+        <source>System</source>
+        <target state="translated">System</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.taskDeleted" datatype="html">
+        <source>The task was deleted.</source>
+        <target state="translated">Die Aufgabe wurde gelöscht.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.title" datatype="html">
+        <source>Title</source>
+        <target state="translated">Titel</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -34,6 +34,9 @@ class DeleteOrderComponent {
     // shows the story with the dialog open.
     readonly openOnRender: InputSignal<boolean> = input(false);
 
+    // the checkbox the user has to check before they can delete.
+    readonly confirmation: InputSignal<string | undefined> = input<string>();
+
     constructor() {
         afterNextRender(() => {
             if (this.openOnRender()) {
@@ -43,7 +46,8 @@ class DeleteOrderComponent {
     }
 
     async delete(): Promise<void> {
-        const confirmed: boolean | undefined = await this.dialogService.open<boolean>(ConfirmDialogComponent, DELETE_ORDER).closed;
+        const data: ConfirmDialogData = { ...DELETE_ORDER, confirmation: this.confirmation() };
+        const confirmed: boolean | undefined = await this.dialogService.open<boolean>(ConfirmDialogComponent, data).closed;
         this.answer.set(confirmed === true ? 'Deleted.' : 'Kept.');
     }
 }
@@ -88,6 +92,13 @@ export const OpenedFromCode: Story = {
 
 export const Open: Story = {
     render: () => ({ template: '<ui-delete-order [openOnRender]="true" />' })
+};
+
+// confirming waits for the checkbox.
+export const WithConfirmation: Story = {
+    render: () => ({
+        template: '<ui-delete-order [openOnRender]="true" confirmation="I know that the invoice is deleted with it" />'
+    })
 };
 
 // the MessageDialogComponent: something the user has to notice, with one button.

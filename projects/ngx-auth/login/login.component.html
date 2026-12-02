@@ -10,7 +10,13 @@
         (passkeyRequested)="confirmPasskey(secondFactor, $event)"
     />
 } @else if (enrollmentStep(); as enrollment) {
-    <ngx-login-enrollment class="mt-6" [ticket]="enrollment.ticket" [email]="email()" (enrolled)="finishEnrollment($event)" />
+    <ngx-login-enrollment
+        class="mt-6"
+        [ticket]="enrollment.ticket"
+        [email]="email()"
+        [emailCodesCount]="enrollment.emailCodesCount"
+        (enrolled)="finishEnrollment($event)"
+    />
 } @else if (passwordChangeStep(); as passwordChange) {
     <ui-form class="mt-6 grid gap-4" (submit)="changePassword(passwordChange)">
         <ui-input-string
@@ -25,23 +31,24 @@
         <div><button ui-button type="submit">{{ labels.changePassword }}</button></div>
     </ui-form>
 } @else {
-    <ui-form class="mt-6 grid gap-4" (submit)="login()">
+    <ui-form class="mt-6 grid gap-4" (submit)="submitCredentials()">
         <!-- webauthn: the browser offers the passkeys of the site in its autofill, which logs in once one is picked -->
         <ui-input-string #firstInput name="email" type="email" [autocomplete]="emailAutocomplete" [label]="labels.email" [(value)]="email" />
-        <ui-input-string
-            name="password"
-            type="password"
-            autocomplete="current-password"
-            [label]="labels.password"
-            [(value)]="password"
+        @if (offersPassword()) {
+            <ui-input-string
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                [label]="labels.password"
+                [(value)]="password"
+            />
+        }
+        <ngx-login-credentials-actions
+            [offersPassword]="offersPassword()"
+            [offersLoginLink]="offersLoginLink()"
+            [requestPasswordResetRoute]="requestPasswordResetRoute()"
+            (loginLinkRequested)="requestLoginLinkInsteadOfPassword()"
         />
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <button ui-button type="submit">{{ labels.login }}</button>
-            @if (config.requestPasswordResetRoute; as requestPasswordResetRoute) {
-                <!-- a link, which ends where the inputs end, unlike a text button with its padding -->
-                <a ui-link [routerLink]="requestPasswordResetRoute">{{ labels.forgotPassword }}</a>
-            }
-        </div>
     </ui-form>
     <!-- empty:hidden: an app with passwords only offers nothing else -->
     <ul class="mt-4 flex flex-col items-stretch gap-2 empty:hidden">

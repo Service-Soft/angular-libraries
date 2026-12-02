@@ -1,0 +1,7 @@
+<fieldset class="grid gap-2">
+    <legend class="mb-1 font-heading text-label-lg font-semibold">{{ legend() }}</legend>
+    <ui-input-boolean [name]="name()" [label]="labels.inherit" [hint]="hint()" [(value)]="inherit" />
+    @if (!inherit()) {
+        <ng-container [ngTemplateOutlet]="content()" />
+    }
+</fieldset>

@@ -27,7 +27,7 @@ export type ConfirmEmailLabels = {
      */
     login: string,
     /**
-     * Shown when the request failed without a message of zibri, like without a connection.
+     * Shown when the request failed without a message of the api, like without a connection.
      */
     failed: string
 };

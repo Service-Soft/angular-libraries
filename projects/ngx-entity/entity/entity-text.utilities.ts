@@ -1,8 +1,11 @@
 import { ArrayItemMetadata } from './array-property-metadata.model';
+import { NumberArrayItemMetadata, StringArrayItemMetadata } from './chips-array-item-metadata.model';
 import { DateDisplayStyle } from './date-property-metadata.model';
 import { EntityClass } from './entity-class.type';
 import { EntityTextLabels } from './entity-text-labels.model';
 import { EntityUtilities } from './entity.utilities';
+import { ManyToManyPropertyMetadata } from './many-to-many-property-metadata.model';
+import { NumberOption, NumberPropertyMetadata } from './number-property-metadata.model';
 import { ObjectOption } from './object-option.model';
 import { ObjectPropertyMetadata } from './object-property-metadata.model';
 import { PropertyMetadata } from './property-metadata.type';
@@ -13,9 +16,9 @@ import { PropertyMetadata } from './property-metadata.type';
 export abstract class EntityTextUtilities {
     /**
      * Resolves the text of a value of a property: a number and a date in the locale, a boolean as yes or no, the
-     * member of an enum by its name, the other entity of a relation by its label, an object of a select by the label
-     * of its option, an inline object by the texts of its values, a date range by its start and end, and an array by
-     * the texts of its items. A custom property shows a text as it is, anything else as nothing.
+     * member of an enum by its label, the other entity of a relation by its label, an object of a select by the label
+     * of its option, an inline object by the texts of its values, a date range by its start and end, a file by its
+     * name, and an array by the texts of its items. A custom property shows a text as it is, anything else as nothing.
      * @param metadata - What the property says about itself.
      * @param value - The value.
      * @param entity - The entity the value is of, which the options of a select may depend on.
@@ -40,17 +43,23 @@ export abstract class EntityTextUtilities {
         if (metadata.type === 'dateRange') {
             return this.resolveRangeText(value, metadata.displayStyle, locale);
         }
+        if (metadata.type === 'file') {
+            return this.resolveFileText(value);
+        }
+        if (metadata.type === 'manyToMany') {
+            return this.resolveRelatedText(metadata, value);
+        }
         if (metadata.type === 'array') {
             const items: unknown[] = Array.isArray(value) ? value : [];
             return items.map(item => this.resolveItemText(metadata.items, item, labels, locale)).filter(text => text !== '')
                 .join(', ');
         }
         // a value of another type than its property says, like one a custom route answers, shows nothing.
-        return this.isPropertyValue(value) ? this.resolveValueText(metadata, value, labels, locale) : '';
+        return this.isPropertyValue(value) ? this.resolveValueText(metadata, value, entity, labels, locale) : '';
     }
 
     /**
-     * Resolves the text of an item of an array: a string, a number in the locale, the member of an enum by its name, a
+     * Resolves the text of an item of an array: a string, a number in the locale, the member of an enum by its label, a
      * date or a date range in the locale, an object by the texts of its values.
      * @param items - What the items of the array say about themselves.
      * @param item - The item.
@@ -62,7 +71,7 @@ export abstract class EntityTextUtilities {
         switch (items.type) {
             case 'string':
             case 'number': {
-                return this.resolveChipText(items.enum, item, locale);
+                return this.resolveChipText(items, item, locale);
             }
             case 'date': {
                 return item instanceof Date ? this.resolveDateText(item, items.displayStyle, locale) : '';
@@ -88,10 +97,11 @@ export abstract class EntityTextUtilities {
         return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', ...time }).format(date);
     }
 
-    // a string, a number in the locale, or the member of an enum by its name.
-    private static resolveChipText(values: Record<string, string | number> | undefined, item: unknown, locale: string): string {
-        if (values != undefined) {
-            return EntityUtilities.resolveEnumMembers(values).find(member => member.value === item)?.label ?? String(item);
+    // a string, a number in the locale, or the member of an enum by its label.
+    private static resolveChipText(items: StringArrayItemMetadata | NumberArrayItemMetadata, item: unknown, locale: string): string {
+        if (items.enum != undefined) {
+            return EntityUtilities.resolveEnumMembers(items.enum, items.enumLabels).find(member => member.value === item)?.label
+                ?? String(item);
         }
         if (typeof item === 'number') {
             return new Intl.NumberFormat(locale).format(item);
@@ -134,26 +144,51 @@ export abstract class EntityTextUtilities {
             .join(', ');
     }
 
+    // the label of the option of a number, or undefined for one no option has.
+    private static findNumberOptionLabel<T>(metadata: NumberPropertyMetadata<T>, value: number, entity: Partial<T>): string | undefined {
+        const options: NumberOption[] = typeof metadata.options === 'function' ? metadata.options(entity) : metadata.options ?? [];
+        return options.find(option => option.value === value)?.label;
+    }
+
+    // the labels of the other entities of a relation through a join table, as the read included them.
+    private static resolveRelatedText<T>(metadata: ManyToManyPropertyMetadata<T>, value: unknown): string {
+        const related: unknown[] = Array.isArray(value) ? value : [];
+        return related
+            .flatMap(item => typeof item === 'object' && item != undefined ? [EntityUtilities.resolveRelationLabel(metadata, item)] : [])
+            .filter(text => text !== '')
+            .join(', ');
+    }
+
+    // a FileReference and a File are both named.
+    private static resolveFileText(value: unknown): string {
+        const name: unknown = typeof value === 'object' && value != undefined ? Reflect.get(value, 'name') : undefined;
+        return typeof name === 'string' ? name : '';
+    }
+
     // whether a value is of a type a property that isn't a relation can have.
     private static isPropertyValue(value: unknown): value is string | number | boolean | Date {
         return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || value instanceof Date;
     }
 
-    // the text of a value of a type a property can have.
+    // the text of a value of a type a property can have. A number of an option shows its label, one of loaded options
+    // its number, as a table can't wait for them.
     private static resolveValueText<T>(
         metadata: PropertyMetadata<T>,
         value: string | number | boolean | Date,
+        entity: Partial<T>,
         labels: EntityTextLabels,
         locale: string
     ): string {
         if ((metadata.type === 'string' || metadata.type === 'number') && metadata.enum != undefined) {
-            return EntityUtilities.resolveEnumMembers(metadata.enum).find(member => member.value === value)?.label ?? String(value);
+            return EntityUtilities.resolveEnumMembers(metadata.enum, metadata.enumLabels).find(member => member.value === value)?.label
+                ?? String(value);
         }
         if (metadata.type === 'number' && typeof value === 'number') {
-            return new Intl.NumberFormat(locale).format(value);
+            return this.findNumberOptionLabel(metadata, value, entity) ?? new Intl.NumberFormat(locale).format(value);
         }
+        // the answers of a select of the property, else yes or no.
         if (metadata.type === 'boolean') {
-            return value === true ? labels.yesLabel : labels.noLabel;
+            return value === true ? metadata.trueLabel ?? labels.yesLabel : metadata.falseLabel ?? labels.noLabel;
         }
         if (metadata.type === 'date' && value instanceof Date) {
             return this.resolveDateText(value, metadata.displayStyle, locale);

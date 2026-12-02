@@ -16,6 +16,8 @@ function getDefaultLoginConfig(): LoginConfig {
             password: $localize`:@@ngx-auth.login.password:Password`,
             login: $localize`:@@ngx-auth.login.login:Log in`,
             forgotPassword: $localize`:@@ngx-auth.login.forgotPassword:Forgot your password?`,
+            requestLoginLink: $localize`:@@ngx-auth.login.requestLoginLink:Email me a link`,
+            loginLinkSent: $localize`:@@ngx-auth.login.loginLinkSent:If that email has an account, a link to log in is on its way.`,
             loginWithPasskey: $localize`:@@ngx-auth.login.loginWithPasskey:Log in with a passkey`,
             secondFactorTitle: $localize`:@@ngx-auth.login.secondFactorTitle:Confirm it's you`,
             enrolledMessage: $localize`:@@ngx-auth.login.enrolledMessage:Your second factor is on. Confirm it once more to log in, with the next code.`,

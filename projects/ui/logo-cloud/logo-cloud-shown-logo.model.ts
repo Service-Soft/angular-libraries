@@ -33,5 +33,9 @@ export type LogoCloudShownLogo = {
     /**
      * Whether the image is loaded with NgOptimizedImage, which refuses data urls.
      */
-    optimized: boolean
+    optimized: boolean,
+    /**
+     * The tailwind classes of the image.
+     */
+    classes: string
 };

@@ -1,0 +1,6 @@
+<ng-content />
+@if (isShown()) {
+    <!-- the number alone would be read without saying what it counts, and capped -->
+    <span aria-hidden="true" [class]="classes()">{{ text() }}</span>
+    <span class="sr-only">{{ label() }}</span>
+}

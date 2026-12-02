@@ -9,7 +9,9 @@ const DEFAULT_ENTITY_FIELDS: EntityFieldLoaders = {
     textarea: async () => (await import('@service-soft/ngx-entity/field-textarea')).EntityTextareaFieldComponent,
     autocomplete: async () => (await import('@service-soft/ngx-entity/field-autocomplete')).EntityAutocompleteFieldComponent,
     dateRange: async () => (await import('@service-soft/ngx-entity/field-date-range')).EntityDateRangeFieldComponent,
+    file: async () => (await import('@service-soft/ngx-entity/field-file')).EntityFileFieldComponent,
     select: async () => (await import('@service-soft/ngx-entity/field-select')).EntitySelectFieldComponent,
+    cards: async () => (await import('@service-soft/ngx-entity/field-cards')).EntityCardsFieldComponent,
     number: async () => (await import('@service-soft/ngx-entity/field-number')).EntityNumberFieldComponent,
     slider: async () => (await import('@service-soft/ngx-entity/field-slider')).EntitySliderFieldComponent,
     boolean: async () => (await import('@service-soft/ngx-entity/field-boolean')).EntityBooleanFieldComponent,
@@ -18,6 +20,7 @@ const DEFAULT_ENTITY_FIELDS: EntityFieldLoaders = {
     dateArray: async () => (await import('@service-soft/ngx-entity/field-date-array')).EntityDateArrayFieldComponent,
     objectArray: async () => (await import('@service-soft/ngx-entity/field-object-array')).EntityObjectArrayFieldComponent,
     reference: async () => (await import('@service-soft/ngx-entity/field-reference')).EntityReferenceFieldComponent,
+    references: async () => (await import('@service-soft/ngx-entity/field-references')).EntityReferencesFieldComponent,
     // its table creates and edits in dialogs, which hold a form, which loads the fields: importing it here would be a
     // cycle of entry points, which ng-packagr refuses, also for a dynamic import. So the app gives it.
     hasMany: async () => await Promise.reject(new Error(

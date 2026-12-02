@@ -1,6 +1,10 @@
 import { JsonPipe } from '@angular/common';
 import { LOCALE_ID } from '@angular/core';
-import { faBicycle, faCar, faMugHot, faPaw, faSoap } from '@fortawesome/free-solid-svg-icons';
+import { faBicycle } from '@fortawesome/free-solid-svg-icons/faBicycle';
+import { faCar } from '@fortawesome/free-solid-svg-icons/faCar';
+import { faMugHot } from '@fortawesome/free-solid-svg-icons/faMugHot';
+import { faPaw } from '@fortawesome/free-solid-svg-icons/faPaw';
+import { faSoap } from '@fortawesome/free-solid-svg-icons/faSoap';
 import { applicationConfig, Meta, moduleMetadata, StoryObj } from '@storybook/angular';
 
 import { ExtraOption } from './extra-option.model';

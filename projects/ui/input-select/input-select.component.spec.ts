@@ -47,6 +47,17 @@ class OptionalHostComponent {
     readonly country: WritableSignal<Country | undefined> = signal(undefined);
 }
 
+// yes or no: always a value, without being required.
+@Component({
+    selector: 'ui-not-clearable-host',
+    template: '<ui-input-select label="Paid" [required]="false" [clearable]="false" [options]="answers" [(value)]="paid" />',
+    imports: [InputSelectComponent]
+})
+class NotClearableHostComponent {
+    readonly answers: InputOption<boolean>[] = [{ label: 'Yes', value: true }, { label: 'No', value: false }];
+    readonly paid: WritableSignal<boolean | undefined> = signal(false);
+}
+
 @Component({
     selector: 'ui-read-only-host',
     template: '<ui-input-select label="Country" readonly [options]="countries" [(value)]="country" />',
@@ -183,6 +194,15 @@ describe('InputSelectComponent', () => {
         await chooseInList(fixture, root, 'None');
         expect(fixture.componentInstance.country()).toBeUndefined();
         expect(select.value).toBe('');
+    });
+
+    test('has no empty option when it isn\'t clearable, though it is optional', async () => {
+        const [fixture, root] = await render(NotClearableHostComponent);
+        expect(getCombobox(root).getAttribute('aria-required')).toBe('false');
+
+        getCombobox(root).click();
+        await fixture.whenStable();
+        expect(findOptions(root).map(option => option.textContent?.trim())).toEqual(['Yes', 'No']);
     });
 
     test('shows that a value is missing once the user left it, and instead of the popup of the browser', async () => {

@@ -1,5 +1,7 @@
 import { afterEveryRender, afterRenderEffect, booleanAttribute, Component, computed, ElementRef, inject, input, InputSignal, InputSignalWithTransform, LOCALE_ID, model, ModelSignal, Signal, signal, viewChildren, WritableSignal } from '@angular/core';
-import { faCheck, faMinus, faPlus } from '@fortawesome/free-solid-svg-icons';
+import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
+import { faMinus } from '@fortawesome/free-solid-svg-icons/faMinus';
+import { faPlus } from '@fortawesome/free-solid-svg-icons/faPlus';
 import { MoneyUtilities } from '@service-soft/ngx-ecommerce/money';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';

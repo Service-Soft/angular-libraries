@@ -5,7 +5,7 @@ import { IdentityApiAccess } from './identity-api-access.model';
  */
 export type IdentityProvider = {
     /**
-     * The name of its authenticator in zibri, like 'google'.
+     * The name of its authenticator in the api, like 'google'.
      */
     authenticator: string,
     /**

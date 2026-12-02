@@ -1,7 +1,9 @@
 import { Grid, GridCell, GridRow } from '@angular/aria/grid';
 import { Component, computed, effect, inject, input, InputSignal, linkedSignal, LOCALE_ID, model, ModelSignal, output, OutputEmitterRef, Signal, untracked, WritableSignal } from '@angular/core';
-import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
+import { faChevronLeft } from '@fortawesome/free-solid-svg-icons/faChevronLeft';
+import { faChevronRight } from '@fortawesome/free-solid-svg-icons/faChevronRight';
 import { ButtonComponent } from '@service-soft/ui/button';
+import { DialogService } from '@service-soft/ui/dialog';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { InputCalendarColor } from '@service-soft/ui/input';
 import { INPUT_DATE_CALENDAR_BORDER_CLASSES, INPUT_DATE_CALENDAR_DAY_CLASSES, INPUT_DATE_CALENDAR_DAY_STATE_CLASSES, INPUT_DATE_CALENDAR_HEADER_CLASSES, INPUT_DATE_CALENDAR_HEADER_COLOR_CLASSES, INPUT_DATE_CALENDAR_TODAY_CLASSES, InputDateUtilities } from '@service-soft/ui/input-date';
@@ -13,6 +15,7 @@ import { EventCalendarConfig } from './event-calendar-config.model';
 import { EVENT_CALENDAR_CONFIG } from './event-calendar-config.provider';
 import { EventCalendarDay } from './event-calendar-day.model';
 import { EventCalendarEntry } from './event-calendar-entry.model';
+import { EventCalendarEventDialogComponent } from './event-calendar-event-dialog.component';
 import { EventCalendarEventListComponent } from './event-calendar-event-list.component';
 import { EventCalendarEvent } from './event-calendar-event.model';
 import { EventCalendarRange } from './event-calendar-range.model';
@@ -79,8 +82,8 @@ let nextId: number = 0;
  * of its weeks, whose days show the titles of their events, or as a list of its days with events. Buttons show the month
  * before and after it and today, and switch between the month and the list. The arrow keys move through the days of the
  * month, and the events of the day they are on show below it, with their time, category, location, description, a link
- * to their page and one that adds them to the calendar of the user. Narrow, the days of the month show a dot for each of
- * their events instead of their titles.
+ * to their page and one that adds them to the calendar of the user. A click on the title of an event in a day shows the
+ * same details in a dialog. Narrow, the days of the month show a dot for each of their events instead of their titles.
  * The events are yours: give it the ones of the days it shows, which rangeChange emits whenever they change, like
  * from a backend. Dates and names of months and days are in the language of the app (LOCALE_ID).
  * Unset inputs fall back to the values provided with provideEventCalendarConfig.
@@ -106,6 +109,8 @@ export class EventCalendarComponent {
     private readonly config: EventCalendarConfig = inject(EVENT_CALENDAR_CONFIG);
 
     private readonly locale: string = inject(LOCALE_ID);
+
+    private readonly dialogService: DialogService = inject(DialogService);
 
     /**
      * The events, of at least the days the calendar shows.
@@ -296,6 +301,14 @@ export class EventCalendarComponent {
         if (selected) {
             this.selectedDay.set(day.date);
         }
+    }
+
+    /**
+     * Shows the details of an event in a dialog, when its title in a day of the month was clicked.
+     * @param entry - The event, as the day shows it.
+     */
+    protected openEntry(entry: EventCalendarEntry): void {
+        this.dialogService.open(EventCalendarEventDialogComponent, entry);
     }
 
     private toDay(date: Date, month: Date): EventCalendarDay {

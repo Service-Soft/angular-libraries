@@ -1,0 +1,26 @@
+<div class="grid gap-6">
+    <ui-form class="grid max-w-2xl gap-y-2" (submit)="import()">
+        <ui-input-file name="file" accept=".xml,application/xml,text/xml" [label]="labels.file" [hint]="labels.fileHint" [(value)]="files" />
+        @if (importError(); as message) {
+            <div role="alert">
+                <!-- the paragraphs of the message, one per line -->
+                <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+            </div>
+        }
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button ui-button type="submit" [disabled]="importing()">{{ labels.import }}</button>
+            <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+            <p class="text-body" role="status">{{ announcement() }}</p>
+        </div>
+    </ui-form>
+
+    @if (result(); as result) {
+        <section class="grid gap-3">
+            <ui-heading class="font-heading text-title" [level]="headingLevel">{{ labels.result }}</ui-heading>
+            <ui-data-list [items]="counts()" />
+            @if (result.statements.length) {
+                <ui-local-table [label]="labels.statements" [columns]="columns" [rows]="rows()" [rowKey]="getRowKey" />
+            }
+        </section>
+    }
+</div>

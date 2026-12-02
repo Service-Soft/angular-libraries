@@ -53,7 +53,7 @@ export type IdentitiesLabels = {
      */
     removed: string,
     /**
-     * Shown when a request failed without a message of zibri, like without a connection.
+     * Shown when a request failed without a message of the api, like without a connection.
      */
     failed: string
 };
@@ -67,12 +67,12 @@ export type IdentitiesConfig = {
      */
     labels: IdentitiesLabels,
     /**
-     * The providers the user can connect, which zibri needs to allow the page as a redirect.
+     * The providers the user can connect, which the api needs to allow the page as a redirect.
      */
     providers: IdentityProvider[],
     /**
-     * The name of the passkey authenticator of zibri, which offers to add a passkey, or undefined for an app without
-     * one.
+     * The name of the passkey authenticator of the api, like a `PasskeyAuthenticator` of zibri, which offers to add a
+     * passkey, or undefined for an app without one.
      */
     passkeyAuthenticator: string | undefined
 };

@@ -12,6 +12,11 @@ export type DateDisplayStyle = 'date' | 'datetime';
 export type DateBound<T> = Date | ((entity: Partial<T>) => Date | undefined);
 
 /**
+ * Whether a day can be chosen, like `day => day.getDay() !== 0` for no Sundays, which may depend on the entity.
+ */
+export type DateFilter<T> = (day: Date, entity: Partial<T>) => boolean;
+
+/**
  * What a date property says about itself, with every value set.
  */
 export type DatePropertyMetadata<T> = BasePropertyMetadata<T, Date> & {
@@ -30,7 +35,23 @@ export type DatePropertyMetadata<T> = BasePropertyMetadata<T, Date> & {
     /**
      * The latest date.
      */
-    before: DateBound<T> | undefined
+    before: DateBound<T> | undefined,
+    /**
+     * Whether a day can be chosen. The calendar doesn't offer the others.
+     */
+    filter: DateFilter<T> | undefined,
+    /**
+     * The only times a date with the display style 'datetime' may have, like `['09:00', '14:30']`.
+     */
+    times: string[] | undefined,
+    /**
+     * The earliest time of any day with the display style 'datetime', like '08:00'.
+     */
+    minTime: string | undefined,
+    /**
+     * The latest time of any day with the display style 'datetime', like '18:00'.
+     */
+    maxTime: string | undefined
 };
 
 /**

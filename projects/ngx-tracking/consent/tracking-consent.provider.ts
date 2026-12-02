@@ -16,7 +16,13 @@ const ONE_MONTH: number = 2_629_746_000;
  * @returns The providers for the consent.
  */
 export function provideTrackingConsent(config: ConsentConfigChanges): EnvironmentProviders {
-    const consentConfig: ConsentConfig = { choicesDuration: ONE_MONTH, respectDoNotTrack: true, askOn: undefined, ...config };
+    const consentConfig: ConsentConfig = {
+        choicesDuration: ONE_MONTH,
+        respectDoNotTrack: true,
+        askOn: undefined,
+        askExcept: [],
+        ...config
+    };
     return makeEnvironmentProviders([
         { provide: CONSENT_CONFIG, useValue: consentConfig },
         provideAppInitializer(() => {

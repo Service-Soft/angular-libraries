@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@a
 import { Component, inject, Injectable, Signal, signal, viewChild, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { EntityClass, Property } from '@service-soft/ngx-entity/entity';
+import { EntityClass, EntityCondition, Property } from '@service-soft/ngx-entity/entity';
 import { EntityService } from '@service-soft/ngx-entity/service';
 import { DialogTestingUtilities } from 'testing/dialog';
 import { FormTestingUtilities } from 'testing/form';
@@ -26,7 +26,7 @@ class Task {
     @Property.string({ displayName: 'Title' })
     title!: string;
 
-    @Property.string({ displayName: 'Status', enum: TaskStatus })
+    @Property.string({ displayName: 'Status', enum: TaskStatus, enumLabels: { [TaskStatus.DONE]: 'Done' } })
     status!: TaskStatus;
 
     @Property.number({ displayName: 'Hours' })
@@ -54,10 +54,9 @@ const TASK_JSON: object = { id: 'a1', title: 'Write the docs', status: 'done', h
 
 @Component({
     selector: 'ngx-host',
-    template: `
-        <ngx-entity-table #table label="Tasks" [service]="service" [columns]="columns" [pageSize]="5" [edit]="edit()" [canCreate]="canCreate()"
-            [canDelete]="canDelete()" [canImport]="canImport()" [canExport]="canExport()" />
-    `,
+    template: `<ngx-entity-table #table label="Tasks" [service]="service" [columns]="columns" [pageSize]="5" [edit]="edit()" [create]="create()"
+        [canCreate]="canCreate()" [canDelete]="canDelete()" [canUpdate]="canUpdate()" [canImport]="canImport()" [canExport]="canExport()">
+        <button type="button" entityTableAction>Archive</button><p>The tasks of the team.</p></ngx-entity-table>`,
     imports: [EntityTableComponent]
 })
 class HostComponent {
@@ -66,8 +65,10 @@ class HostComponent {
     readonly service: TaskService = inject(TaskService);
     readonly columns: EntityTableColumnInput<Task>[] = ['title', 'status', 'hours', 'billable', 'dueAt', { key: 'id', label: 'Code', value: task => task.id.toUpperCase() }];
     readonly edit: WritableSignal<EntityTableEdit | undefined> = signal(undefined);
+    readonly create: WritableSignal<EntityTableEdit | undefined> = signal(undefined);
     readonly canCreate: WritableSignal<boolean> = signal(false);
-    readonly canDelete: WritableSignal<boolean> = signal(false);
+    readonly canDelete: WritableSignal<EntityCondition<Task>> = signal(false);
+    readonly canUpdate: WritableSignal<EntityCondition<Task>> = signal(true);
     readonly table: Signal<EntityTableComponent<Task, TaskFilter, TaskOrder>> = viewChild.required('table');
 }
 
@@ -135,7 +136,7 @@ describe('EntityTableComponent', () => {
             .join('')
             .trim());
         expect(headers).toEqual(['Title', 'Status', 'Hours', 'Billable', 'Due', 'Code']);
-        expect(findCells(root)).toEqual(['Write the docs', 'done', '1,234.5', 'Yes', 'Mar 1, 2026', 'A1']);
+        expect(findCells(root)).toEqual(['Write the docs', 'Done', '1,234.5', 'Yes', 'Mar 1, 2026', 'A1']);
     });
 
     test('orders by the columns of the order config, and asks the server for that order', async () => {
@@ -156,6 +157,8 @@ describe('EntityTableComponent', () => {
         const billable: HTMLSelectElement | undefined = findFilterSelect(root, 'Filter Billable');
         // a range has no input in the table
         expect(root.querySelector('[aria-label="Filter Hours"]')).toBeNull();
+        // the members of an enum by their labels, a member without one by its value
+        expect([...status?.options ?? []].map(option => option.text.trim())).toEqual(expect.arrayContaining(['open', 'Done']));
 
         if (title != undefined && status != undefined && billable != undefined) {
             title.value = 'docs';
@@ -194,6 +197,13 @@ describe('EntityTableComponent', () => {
         await fixture.whenStable();
         expect(router.url).toBe('/new');
     });
+
+    test('shows the actions of its content next to its buttons, and the rest of it below its label', async () => {
+        const [, root] = await render(host => host.canCreate.set(true));
+        expect([...root.querySelectorAll('ui-table-actions button')].map(button => button.textContent.trim())).toEqual(['Archive', 'Create']);
+        expect(root.querySelector('ui-table-actions')?.textContent).not.toContain('The tasks of the team.');
+        expect(root.textContent).toContain('The tasks of the team.');
+    });
 });
 
 // the DialogService renders the dialogs into the body, so the tests find them there.
@@ -219,6 +229,23 @@ describe('EntityTableComponent with dialogs', () => {
         }
         return dialog;
     }
+
+    test('creates where create says, apart from where it edits', async () => {
+        const [fixture, root] = await render(host => {
+            host.edit.set('page');
+            host.create.set('dialog');
+            host.canCreate.set(true);
+        });
+
+        FormTestingUtilities.click(root, 'Create');
+        await vi.waitFor(() => {
+            TestBed.tick();
+            expect(FormTestingUtilities.getText(findDialog(), 'h2')).toBe('Create');
+        });
+        expect(TestBed.inject(Router).url).toBe('/');
+        FormTestingUtilities.click(findDialog(), 'Cancel');
+        await fixture.whenStable();
+    });
 
     test('edits the entity of an opened row in a dialog, and loads the page again once it is saved', async () => {
         const [fixture, root, http] = await render(host => host.edit.set('dialog'));
@@ -262,6 +289,48 @@ describe('EntityTableComponent with dialogs', () => {
         // the table reloads once the task is deleted.
         await new Promise(resolve => setTimeout(resolve));
         await answer(fixture, http, []);
+        expect(root.querySelector('tbody')?.textContent).toContain('Nothing found.');
+    });
+
+    test('has no button that deletes the entity of a row canDelete refuses', async () => {
+        const [, root] = await render(host => host.canDelete.set(task => task.status !== TaskStatus.DONE));
+        expect(root.querySelector('button[aria-label="Delete Write the docs"]')).toBeNull();
+    });
+
+    test('opens a row canUpdate refuses read-only, and deletes it from the dialog when canDelete allows it', async () => {
+        const [fixture, root, http] = await render(host => {
+            host.edit.set('dialog');
+            host.canUpdate.set(task => task.status !== TaskStatus.DONE);
+            host.canDelete.set(task => task.id === 'a1');
+        });
+
+        root.querySelector<HTMLButtonElement>('tbody button')?.click();
+        const title: HTMLInputElement = await vi.waitFor(() => {
+            TestBed.tick();
+            const input: HTMLInputElement | undefined = FormTestingUtilities.findLabelledInput(findDialog(), 'Title');
+            if (input == undefined) {
+                throw new TypeError('The form has no title field yet.');
+            }
+            return input;
+        });
+        expect(FormTestingUtilities.getText(findDialog(), 'h2')).toBe('Details');
+        expect(title.readOnly).toBe(true);
+        // the buttons with a text, not the icon of the date field
+        expect([...findDialog().querySelectorAll('button')].map(button => button.textContent.trim()).filter(text => text !== ''))
+            .toEqual(['Delete', 'Close']);
+
+        FormTestingUtilities.click(findDialog(), 'Delete');
+        await vi.waitFor(() => {
+            TestBed.tick();
+            expect(FormTestingUtilities.getText(findDialog(), 'h2')).toBe('Delete this?');
+        });
+        FormTestingUtilities.click(findDialog(), 'Delete');
+        await new Promise(resolve => setTimeout(resolve));
+        HttpTestingUtilities.flushNoContent(http.expectOne({ method: 'DELETE', url: '/api/tasks/a1' }));
+        // the dialog closes, and the table reloads without the task.
+        await new Promise(resolve => setTimeout(resolve));
+        await answer(fixture, http, []);
+        expect(document.querySelector('dialog[open]')).toBeNull();
         expect(root.querySelector('tbody')?.textContent).toContain('Nothing found.');
     });
 

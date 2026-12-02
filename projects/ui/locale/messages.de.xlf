@@ -1,0 +1,607 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="de" datatype="plaintext" original="ng2.template">
+    <body>
+      <trans-unit id="ui.address.emailLabel" datatype="html">
+        <source>Email</source>
+        <target state="translated">E-Mail</target>
+      </trans-unit>
+      <trans-unit id="ui.address.faxLabel" datatype="html">
+        <source>Fax</source>
+        <target state="translated">Fax</target>
+      </trans-unit>
+      <trans-unit id="ui.address.phoneLabel" datatype="html">
+        <source>Phone</source>
+        <target state="translated">Telefon</target>
+      </trans-unit>
+      <trans-unit id="ui.back-to-top.label" datatype="html">
+        <source>Back to top</source>
+        <target state="translated">Nach oben</target>
+      </trans-unit>
+      <trans-unit id="ui.board.keyboardHint" datatype="html">
+        <source>Alt and the arrow keys move it.</source>
+        <target state="translated">Alt und die Pfeiltasten verschieben sie.</target>
+      </trans-unit>
+      <trans-unit id="ui.board.moveDownLabel" datatype="html">
+        <source>Move down</source>
+        <target state="translated">Nach unten verschieben</target>
+      </trans-unit>
+      <trans-unit id="ui.board.moveLabel" datatype="html">
+        <source>Move <x id="item" equiv-text="item"/></source>
+        <target state="translated"><x id="item" equiv-text="item"/> verschieben</target>
+      </trans-unit>
+      <trans-unit id="ui.board.moveToLabel" datatype="html">
+        <source>Move to <x id="column" equiv-text="column"/></source>
+        <target state="translated">Nach <x id="column" equiv-text="column"/> verschieben</target>
+      </trans-unit>
+      <trans-unit id="ui.board.moveUpLabel" datatype="html">
+        <source>Move up</source>
+        <target state="translated">Nach oben verschieben</target>
+      </trans-unit>
+      <trans-unit id="ui.board.movedLabel" datatype="html">
+        <source><x id="item" equiv-text="item"/> moved to <x id="column" equiv-text="column"/>, position <x id="position" equiv-text="position"/> of <x id="count" equiv-text="count"/>.</source>
+        <target state="translated"><x id="item" equiv-text="item"/> ist jetzt in <x id="column" equiv-text="column"/>, an Position <x id="position" equiv-text="position"/> von <x id="count" equiv-text="count"/>.</target>
+      </trans-unit>
+      <trans-unit id="ui.breadcrumbs.label" datatype="html">
+        <source>Breadcrumbs</source>
+        <target state="translated">Pfadnavigation</target>
+      </trans-unit>
+      <trans-unit id="ui.byline.readingTimeLabel" datatype="html">
+        <source><x id="minutes" equiv-text="minutes"/> min read</source>
+        <target state="translated"><x id="minutes" equiv-text="minutes"/> Min. Lesezeit</target>
+      </trans-unit>
+      <trans-unit id="ui.callout.toneLabels.error" datatype="html">
+        <source>Error</source>
+        <target state="translated">Fehler</target>
+      </trans-unit>
+      <trans-unit id="ui.callout.toneLabels.info" datatype="html">
+        <source>Information</source>
+        <target state="translated">Information</target>
+      </trans-unit>
+      <trans-unit id="ui.callout.toneLabels.success" datatype="html">
+        <source>Success</source>
+        <target state="translated">Erfolg</target>
+      </trans-unit>
+      <trans-unit id="ui.callout.toneLabels.warning" datatype="html">
+        <source>Warning</source>
+        <target state="translated">Warnung</target>
+      </trans-unit>
+      <trans-unit id="ui.check-list.excludedLabel" datatype="html">
+        <source>not included</source>
+        <target state="translated">nicht enthalten</target>
+      </trans-unit>
+      <trans-unit id="ui.consent-gate.alwaysAllowLabel" datatype="html">
+        <source>Always allow <x id="provider" equiv-text="provider"/></source>
+        <target state="translated"><x id="provider" equiv-text="provider"/> immer erlauben</target>
+      </trans-unit>
+      <trans-unit id="ui.consent-gate.description" datatype="html">
+        <source>To show it, your browser loads it from <x id="provider" equiv-text="provider"/>, which receives data like your IP address and may set cookies.</source>
+        <target state="translated">Um diesen Inhalt anzuzeigen, lädt Ihr Browser ihn von <x id="provider" equiv-text="provider"/>. Dabei werden Daten wie Ihre IP-Adresse übertragen, und es können Cookies gesetzt werden.</target>
+      </trans-unit>
+      <trans-unit id="ui.consent-gate.loadLabel" datatype="html">
+        <source>Load <x id="provider" equiv-text="provider"/></source>
+        <target state="translated"><x id="provider" equiv-text="provider"/> laden</target>
+      </trans-unit>
+      <trans-unit id="ui.consent-gate.privacyPolicyLabel" datatype="html">
+        <source>Privacy policy</source>
+        <target state="translated">Datenschutzerklärung</target>
+      </trans-unit>
+      <trans-unit id="ui.consent-gate.providerPrivacyPolicyLabel" datatype="html">
+        <source>Privacy policy of <x id="provider" equiv-text="provider"/></source>
+        <target state="translated">Datenschutzerklärung von <x id="provider" equiv-text="provider"/></target>
+      </trans-unit>
+      <trans-unit id="ui.consent-gate.title" datatype="html">
+        <source>Content from <x id="provider" equiv-text="provider"/></source>
+        <target state="translated">Inhalt von <x id="provider" equiv-text="provider"/></target>
+      </trans-unit>
+      <trans-unit id="ui.date-period.openEndLabel" datatype="html">
+        <source>today</source>
+        <target state="translated">heute</target>
+      </trans-unit>
+      <trans-unit id="ui.drawer.closeLabel" datatype="html">
+        <source>Close</source>
+        <target state="translated">Schließen</target>
+      </trans-unit>
+      <trans-unit id="ui.event-calendar.addToCalendarLabel" datatype="html">
+        <source>Add to calendar</source>
+        <target state="translated">Zum Kalender hinzufügen</target>
+      </trans-unit>
+      <trans-unit id="ui.event-calendar.agendaViewLabel" datatype="html">
+        <source>List</source>
+        <target state="translated">Liste</target>
+      </trans-unit>
+      <trans-unit id="ui.event-calendar.allDayLabel" datatype="html">
+        <source>All day</source>
+        <target state="translated">Ganztägig</target>
+      </trans-unit>
+      <trans-unit id="ui.event-calendar.closeLabel" datatype="html">
+        <source>Close</source>
+        <target state="translated">Schließen</target>
+      </trans-unit>
+      <trans-unit id="ui.event-calendar.eventCountLabel.none" datatype="html">
+        <source>no events</source>
+        <target state="translated">keine Termine</target>
+      </trans-unit>
+      <trans-unit id="ui.event-calendar.eventCountLabel.one" datatype="html">
+        <source>1 event</source>
+        <target state="translated">1 Termin</target>
+      </trans-unit>
+      <trans-unit id="ui.event-calendar.eventCountLabel.other" datatype="html">
+        <source><x id="count" equiv-text="count"/> events</source>
+        <target state="translated"><x id="count" equiv-text="count"/> Termine</target>
+      </trans-unit>
+      <trans-unit id="ui.event-calendar.linkLabel" datatype="html">
+        <source>Details</source>
+        <target state="translated">Details</target>
+      </trans-unit>
+      <trans-unit id="ui.event-calendar.locationLabel" datatype="html">
+        <source>Location</source>
+        <target state="translated">Ort</target>
+      </trans-unit>
+      <trans-unit id="ui.event-calendar.monthViewLabel" datatype="html">
+        <source>Month</source>
+        <target state="translated">Monat</target>
+      </trans-unit>
+      <trans-unit id="ui.event-calendar.moreEventsLabel" datatype="html">
+        <source>+<x id="count" equiv-text="count"/> more</source>
+        <target state="translated">+<x id="count" equiv-text="count"/> weitere</target>
+      </trans-unit>
+      <trans-unit id="ui.event-calendar.nextMonthLabel" datatype="html">
+        <source>Next month</source>
+        <target state="translated">Nächster Monat</target>
+      </trans-unit>
+      <trans-unit id="ui.event-calendar.noEventsLabel" datatype="html">
+        <source>No events this month.</source>
+        <target state="translated">Keine Termine in diesem Monat.</target>
+      </trans-unit>
+      <trans-unit id="ui.event-calendar.noEventsOnDayLabel" datatype="html">
+        <source>No events on this day.</source>
+        <target state="translated">Keine Termine an diesem Tag.</target>
+      </trans-unit>
+      <trans-unit id="ui.event-calendar.previousMonthLabel" datatype="html">
+        <source>Previous month</source>
+        <target state="translated">Vorheriger Monat</target>
+      </trans-unit>
+      <trans-unit id="ui.event-calendar.todayLabel" datatype="html">
+        <source>Today</source>
+        <target state="translated">Heute</target>
+      </trans-unit>
+      <trans-unit id="ui.event-calendar.viewLabel" datatype="html">
+        <source>View</source>
+        <target state="translated">Ansicht</target>
+      </trans-unit>
+      <trans-unit id="ui.expandable-text.lessLabel" datatype="html">
+        <source>Show less</source>
+        <target state="translated">Weniger anzeigen</target>
+      </trans-unit>
+      <trans-unit id="ui.expandable-text.moreLabel" datatype="html">
+        <source>Read more</source>
+        <target state="translated">Mehr lesen</target>
+      </trans-unit>
+      <trans-unit id="ui.filter-tiles.allLabel" datatype="html">
+        <source>All</source>
+        <target state="translated">Alle</target>
+      </trans-unit>
+      <trans-unit id="ui.filter-tiles.countLabel.one" datatype="html">
+        <source>1 item</source>
+        <target state="translated">1 Eintrag</target>
+      </trans-unit>
+      <trans-unit id="ui.filter-tiles.countLabel.other" datatype="html">
+        <source><x id="count" equiv-text="count"/> items</source>
+        <target state="translated"><x id="count" equiv-text="count"/> Einträge</target>
+      </trans-unit>
+      <trans-unit id="ui.footnotes.backLabel" datatype="html">
+        <source>Back to reference <x id="number" equiv-text="number"/></source>
+        <target state="translated">Zurück zum Verweis <x id="number" equiv-text="number"/></target>
+      </trans-unit>
+      <trans-unit id="ui.footnotes.label" datatype="html">
+        <source>Footnotes</source>
+        <target state="translated">Fußnoten</target>
+      </trans-unit>
+      <trans-unit id="ui.footnotes.referenceLabel" datatype="html">
+        <source>Footnote <x id="number" equiv-text="number"/></source>
+        <target state="translated">Fußnote <x id="number" equiv-text="number"/></target>
+      </trans-unit>
+      <trans-unit id="ui.gallery.closeLabel" datatype="html">
+        <source>Close</source>
+        <target state="translated">Schließen</target>
+      </trans-unit>
+      <trans-unit id="ui.gallery.label" datatype="html">
+        <source>Pictures</source>
+        <target state="translated">Bilder</target>
+      </trans-unit>
+      <trans-unit id="ui.gallery.nextLabel" datatype="html">
+        <source>Next picture</source>
+        <target state="translated">Nächstes Bild</target>
+      </trans-unit>
+      <trans-unit id="ui.gallery.positionLabel" datatype="html">
+        <source>Picture <x id="position" equiv-text="position"/> of <x id="count" equiv-text="count"/></source>
+        <target state="translated">Bild <x id="position" equiv-text="position"/> von <x id="count" equiv-text="count"/></target>
+      </trans-unit>
+      <trans-unit id="ui.gallery.previousLabel" datatype="html">
+        <source>Previous picture</source>
+        <target state="translated">Vorheriges Bild</target>
+      </trans-unit>
+      <trans-unit id="ui.input-time.timePickerLabel" datatype="html">
+        <source>Choose a time</source>
+        <target state="translated">Uhrzeit auswählen</target>
+      </trans-unit>
+      <trans-unit id="ui.input.chooseFileLabel" datatype="html">
+        <source>Choose a file</source>
+        <target state="translated">Datei auswählen</target>
+      </trans-unit>
+      <trans-unit id="ui.input.chooseFilesLabel" datatype="html">
+        <source>Choose files</source>
+        <target state="translated">Dateien auswählen</target>
+      </trans-unit>
+      <trans-unit id="ui.input.chooseYearLabel" datatype="html">
+        <source>Choose a year</source>
+        <target state="translated">Jahr auswählen</target>
+      </trans-unit>
+      <trans-unit id="ui.input.clearSearchLabel" datatype="html">
+        <source>Clear search</source>
+        <target state="translated">Suche leeren</target>
+      </trans-unit>
+      <trans-unit id="ui.input.datePickerLabel" datatype="html">
+        <source>Choose a date</source>
+        <target state="translated">Datum auswählen</target>
+      </trans-unit>
+      <trans-unit id="ui.input.datePlaceholderParts.day" datatype="html">
+        <source>DD</source>
+        <target state="translated">TT</target>
+      </trans-unit>
+      <trans-unit id="ui.input.datePlaceholderParts.hour" datatype="html">
+        <source>hh</source>
+        <target state="translated">hh</target>
+      </trans-unit>
+      <trans-unit id="ui.input.datePlaceholderParts.minute" datatype="html">
+        <source>mm</source>
+        <target state="translated">mm</target>
+      </trans-unit>
+      <trans-unit id="ui.input.datePlaceholderParts.month" datatype="html">
+        <source>MM</source>
+        <target state="translated">MM</target>
+      </trans-unit>
+      <trans-unit id="ui.input.datePlaceholderParts.year" datatype="html">
+        <source>YYYY</source>
+        <target state="translated">JJJJ</target>
+      </trans-unit>
+      <trans-unit id="ui.input.dateRangePickerLabel" datatype="html">
+        <source>Choose the dates</source>
+        <target state="translated">Zeitraum auswählen</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.badInput" datatype="html">
+        <source>The value can&apos;t be read.</source>
+        <target state="translated">Der Wert kann nicht gelesen werden.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.dateNotAllowed" datatype="html">
+        <source>This day isn&apos;t available.</source>
+        <target state="translated">Dieser Tag ist nicht verfügbar.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.fileTooLarge" datatype="html">
+        <source>This file is too large.</source>
+        <target state="translated">Diese Datei ist zu groß.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.fileTypeMismatch" datatype="html">
+        <source>This file is of a type that isn&apos;t accepted.</source>
+        <target state="translated">Dateien dieses Typs werden nicht angenommen.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.invalidFiles" datatype="html">
+        <source>Remove the marked files, they can&apos;t be uploaded.</source>
+        <target state="translated">Entfernen Sie die markierten Dateien, sie können nicht hochgeladen werden.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.optionNotChosen" datatype="html">
+        <source>Choose one of the options.</source>
+        <target state="translated">Wählen Sie eine der Optionen.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.patternMismatch" datatype="html">
+        <source>The value has the wrong format.</source>
+        <target state="translated">Der Wert hat das falsche Format.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.rangeIncomplete" datatype="html">
+        <source>Choose the start and the end.</source>
+        <target state="translated">Wählen Sie Beginn und Ende.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.rangeOverflow" datatype="html">
+        <source>The value is too large.</source>
+        <target state="translated">Der Wert ist zu groß.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.rangeReversed" datatype="html">
+        <source>The end is before the start.</source>
+        <target state="translated">Das Ende liegt vor dem Beginn.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.rangeTooLong" datatype="html">
+        <source>The period is too long.</source>
+        <target state="translated">Der Zeitraum ist zu lang.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.rangeTooShort" datatype="html">
+        <source>The period is too short.</source>
+        <target state="translated">Der Zeitraum ist zu kurz.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.rangeUnderflow" datatype="html">
+        <source>The value is too small.</source>
+        <target state="translated">Der Wert ist zu klein.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.stepMismatch" datatype="html">
+        <source>The value is not one of the allowed steps.</source>
+        <target state="translated">Der Wert ist keiner der erlaubten Schritte.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.timeNotAllowed" datatype="html">
+        <source>This time isn&apos;t available.</source>
+        <target state="translated">Diese Uhrzeit ist nicht verfügbar.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.tooLong" datatype="html">
+        <source>The value is too long.</source>
+        <target state="translated">Der Wert ist zu lang.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.tooShort" datatype="html">
+        <source>The value is too short.</source>
+        <target state="translated">Der Wert ist zu kurz.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.typeMismatch" datatype="html">
+        <source>The value has the wrong format.</source>
+        <target state="translated">Der Wert hat das falsche Format.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.valueMissing" datatype="html">
+        <source>This field is required.</source>
+        <target state="translated">Dieses Feld ist erforderlich.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.nextMonthLabel" datatype="html">
+        <source>Next month</source>
+        <target state="translated">Nächster Monat</target>
+      </trans-unit>
+      <trans-unit id="ui.input.passwordStrengthLabels.medium" datatype="html">
+        <source>Password strength: medium</source>
+        <target state="translated">Passwortstärke: mittel</target>
+      </trans-unit>
+      <trans-unit id="ui.input.passwordStrengthLabels.strong" datatype="html">
+        <source>Password strength: strong</source>
+        <target state="translated">Passwortstärke: stark</target>
+      </trans-unit>
+      <trans-unit id="ui.input.passwordStrengthLabels.weak" datatype="html">
+        <source>Password strength: weak</source>
+        <target state="translated">Passwortstärke: schwach</target>
+      </trans-unit>
+      <trans-unit id="ui.input.previousMonthLabel" datatype="html">
+        <source>Previous month</source>
+        <target state="translated">Vorheriger Monat</target>
+      </trans-unit>
+      <trans-unit id="ui.input.rangeEndLabel" datatype="html">
+        <source>End</source>
+        <target state="translated">Ende</target>
+      </trans-unit>
+      <trans-unit id="ui.input.rangeStartLabel" datatype="html">
+        <source>Start</source>
+        <target state="translated">Beginn</target>
+      </trans-unit>
+      <trans-unit id="ui.input.removeLabel" datatype="html">
+        <source>Remove</source>
+        <target state="translated">Entfernen</target>
+      </trans-unit>
+      <trans-unit id="ui.input.showPasswordLabel" datatype="html">
+        <source>Show password</source>
+        <target state="translated">Passwort anzeigen</target>
+      </trans-unit>
+      <trans-unit id="ui.input.timeLabel" datatype="html">
+        <source>Time</source>
+        <target state="translated">Uhrzeit</target>
+      </trans-unit>
+      <trans-unit id="ui.link.newTabLabel" datatype="html">
+        <source>opens in a new tab</source>
+        <target state="translated">öffnet in einem neuen Tab</target>
+      </trans-unit>
+      <trans-unit id="ui.loading.label" datatype="html">
+        <source>Loading</source>
+        <target state="translated">Wird geladen</target>
+      </trans-unit>
+      <trans-unit id="ui.map.label" datatype="html">
+        <source>Map</source>
+        <target state="translated">Karte</target>
+      </trans-unit>
+      <trans-unit id="ui.map.routeLabel" datatype="html">
+        <source>Plan route</source>
+        <target state="translated">Route planen</target>
+      </trans-unit>
+      <trans-unit id="ui.news-ticker.label" datatype="html">
+        <source>News</source>
+        <target state="translated">Neuigkeiten</target>
+      </trans-unit>
+      <trans-unit id="ui.news-ticker.pauseLabel" datatype="html">
+        <source>Pause news</source>
+        <target state="translated">Neuigkeiten anhalten</target>
+      </trans-unit>
+      <trans-unit id="ui.news-ticker.playLabel" datatype="html">
+        <source>Play news</source>
+        <target state="translated">Neuigkeiten abspielen</target>
+      </trans-unit>
+      <trans-unit id="ui.opening-hours.closedLabel" datatype="html">
+        <source>Closed</source>
+        <target state="translated">Geschlossen</target>
+      </trans-unit>
+      <trans-unit id="ui.opening-hours.closedNowLabel" datatype="html">
+        <source>Closed now</source>
+        <target state="translated">Jetzt geschlossen</target>
+      </trans-unit>
+      <trans-unit id="ui.opening-hours.label" datatype="html">
+        <source>Opening hours</source>
+        <target state="translated">Öffnungszeiten</target>
+      </trans-unit>
+      <trans-unit id="ui.opening-hours.openNowLabel" datatype="html">
+        <source>Open now</source>
+        <target state="translated">Jetzt geöffnet</target>
+      </trans-unit>
+      <trans-unit id="ui.opening-hours.toLabel" datatype="html">
+        <source>to</source>
+        <target state="translated">bis</target>
+      </trans-unit>
+      <trans-unit id="ui.opening-hours.todayLabel" datatype="html">
+        <source>Today</source>
+        <target state="translated">Heute</target>
+      </trans-unit>
+      <trans-unit id="ui.pagination.firstLabel" datatype="html">
+        <source>First page</source>
+        <target state="translated">Erste Seite</target>
+      </trans-unit>
+      <trans-unit id="ui.pagination.label" datatype="html">
+        <source>Pages</source>
+        <target state="translated">Seiten</target>
+      </trans-unit>
+      <trans-unit id="ui.pagination.lastLabel" datatype="html">
+        <source>Last page</source>
+        <target state="translated">Letzte Seite</target>
+      </trans-unit>
+      <trans-unit id="ui.pagination.nextLabel" datatype="html">
+        <source>Next page</source>
+        <target state="translated">Nächste Seite</target>
+      </trans-unit>
+      <trans-unit id="ui.pagination.pageLabel" datatype="html">
+        <source>Page <x id="page" equiv-text="page"/></source>
+        <target state="translated">Seite <x id="page" equiv-text="page"/></target>
+      </trans-unit>
+      <trans-unit id="ui.pagination.previousLabel" datatype="html">
+        <source>Previous page</source>
+        <target state="translated">Vorherige Seite</target>
+      </trans-unit>
+      <trans-unit id="ui.price.oldPriceLabel" datatype="html">
+        <source>previously</source>
+        <target state="translated">vorher</target>
+      </trans-unit>
+      <trans-unit id="ui.price.perLabel" datatype="html">
+        <source>per</source>
+        <target state="translated">pro</target>
+      </trans-unit>
+      <trans-unit id="ui.pricing-card.badge" datatype="html">
+        <source>Recommended</source>
+        <target state="translated">Empfohlen</target>
+      </trans-unit>
+      <trans-unit id="ui.rating.label" datatype="html">
+        <source><x id="value" equiv-text="value"/> out of <x id="max" equiv-text="max"/> stars</source>
+        <target state="translated"><x id="value" equiv-text="value"/> von <x id="max" equiv-text="max"/> Sternen</target>
+      </trans-unit>
+      <trans-unit id="ui.search-toolbar.activeFiltersLabel" datatype="html">
+        <source><x id="count" equiv-text="count"/> active</source>
+        <target state="translated"><x id="count" equiv-text="count"/> aktiv</target>
+      </trans-unit>
+      <trans-unit id="ui.search-toolbar.resultCountLabel.one" datatype="html">
+        <source>1 result</source>
+        <target state="translated">1 Ergebnis</target>
+      </trans-unit>
+      <trans-unit id="ui.search-toolbar.resultCountLabel.other" datatype="html">
+        <source><x id="count" equiv-text="count"/> results</source>
+        <target state="translated"><x id="count" equiv-text="count"/> Ergebnisse</target>
+      </trans-unit>
+      <trans-unit id="ui.search-toolbar.searchLabel" datatype="html">
+        <source>Search</source>
+        <target state="translated">Suchen</target>
+      </trans-unit>
+      <trans-unit id="ui.showcase-card.tagsLabel" datatype="html">
+        <source>Tags</source>
+        <target state="translated">Schlagwörter</target>
+      </trans-unit>
+      <trans-unit id="ui.spam-protection.label" datatype="html">
+        <source>Leave this field empty</source>
+        <target state="translated">Dieses Feld leer lassen</target>
+      </trans-unit>
+      <trans-unit id="ui.spinner.label" datatype="html">
+        <source>Loading</source>
+        <target state="translated">Wird geladen</target>
+      </trans-unit>
+      <trans-unit id="ui.stepper.backLabel" datatype="html">
+        <source>Back</source>
+        <target state="translated">Zurück</target>
+      </trans-unit>
+      <trans-unit id="ui.stepper.busyLabel" datatype="html">
+        <source>Checking</source>
+        <target state="translated">Wird geprüft</target>
+      </trans-unit>
+      <trans-unit id="ui.stepper.doneLabel" datatype="html">
+        <source>completed</source>
+        <target state="translated">abgeschlossen</target>
+      </trans-unit>
+      <trans-unit id="ui.stepper.finishLabel" datatype="html">
+        <source>Finish</source>
+        <target state="translated">Abschließen</target>
+      </trans-unit>
+      <trans-unit id="ui.stepper.label" datatype="html">
+        <source>Steps</source>
+        <target state="translated">Schritte</target>
+      </trans-unit>
+      <trans-unit id="ui.stepper.nextLabel" datatype="html">
+        <source>Next</source>
+        <target state="translated">Weiter</target>
+      </trans-unit>
+      <trans-unit id="ui.stepper.progressLabel" datatype="html">
+        <source>Step <x id="current" equiv-text="current"/> of <x id="total" equiv-text="total"/></source>
+        <target state="translated">Schritt <x id="current" equiv-text="current"/> von <x id="total" equiv-text="total"/></target>
+      </trans-unit>
+      <trans-unit id="ui.table-of-contents.label" datatype="html">
+        <source>On this page</source>
+        <target state="translated">Auf dieser Seite</target>
+      </trans-unit>
+      <trans-unit id="ui.table.actionsLabel" datatype="html">
+        <source>Actions</source>
+        <target state="translated">Aktionen</target>
+      </trans-unit>
+      <trans-unit id="ui.table.allLabel" datatype="html">
+        <source>All</source>
+        <target state="translated">Alle</target>
+      </trans-unit>
+      <trans-unit id="ui.table.filterLabel" datatype="html">
+        <source>Filter <x id="column" equiv-text="column"/></source>
+        <target state="translated"><x id="column" equiv-text="column"/> filtern</target>
+      </trans-unit>
+      <trans-unit id="ui.table.filtersLabel" datatype="html">
+        <source>Filters</source>
+        <target state="translated">Filter</target>
+      </trans-unit>
+      <trans-unit id="ui.table.loadingLabel" datatype="html">
+        <source>Loading</source>
+        <target state="translated">Wird geladen</target>
+      </trans-unit>
+      <trans-unit id="ui.table.noRowsLabel" datatype="html">
+        <source>Nothing found.</source>
+        <target state="translated">Nichts gefunden.</target>
+      </trans-unit>
+      <trans-unit id="ui.table.pageSizeLabel" datatype="html">
+        <source>Rows per page</source>
+        <target state="translated">Zeilen pro Seite</target>
+      </trans-unit>
+      <trans-unit id="ui.table.paginationLabel" datatype="html">
+        <source>Pages of <x id="table" equiv-text="table"/></source>
+        <target state="translated">Seiten von <x id="table" equiv-text="table"/></target>
+      </trans-unit>
+      <trans-unit id="ui.table.rangeLabel" datatype="html">
+        <source>Showing <x id="first" equiv-text="first"/>–<x id="last" equiv-text="last"/> of <x id="total" equiv-text="total"/></source>
+        <target state="translated"><x id="first" equiv-text="first"/>–<x id="last" equiv-text="last"/> von <x id="total" equiv-text="total"/></target>
+      </trans-unit>
+      <trans-unit id="ui.table.removeFilterLabel" datatype="html">
+        <source>Remove filter <x id="filter" equiv-text="filter"/></source>
+        <target state="translated">Filter <x id="filter" equiv-text="filter"/> entfernen</target>
+      </trans-unit>
+      <trans-unit id="ui.table.selectAllLabel" datatype="html">
+        <source>Select all rows of this page</source>
+        <target state="translated">Alle Zeilen dieser Seite auswählen</target>
+      </trans-unit>
+      <trans-unit id="ui.table.selectRowLabel" datatype="html">
+        <source>Select</source>
+        <target state="translated">Auswählen</target>
+      </trans-unit>
+      <trans-unit id="ui.theme-switcher.darkLabel" datatype="html">
+        <source>Dark</source>
+        <target state="translated">Dunkel</target>
+      </trans-unit>
+      <trans-unit id="ui.theme-switcher.label" datatype="html">
+        <source>Theme</source>
+        <target state="translated">Farbschema</target>
+      </trans-unit>
+      <trans-unit id="ui.theme-switcher.lightLabel" datatype="html">
+        <source>Light</source>
+        <target state="translated">Hell</target>
+      </trans-unit>
+      <trans-unit id="ui.theme-switcher.systemLabel" datatype="html">
+        <source>System</source>
+        <target state="translated">System</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

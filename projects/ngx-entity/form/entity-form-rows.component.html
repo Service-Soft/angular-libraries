@@ -27,6 +27,7 @@
                         [problem]="problems()[field.valueKey]"
                         [value]="getValue(field.valueKey)"
                         (valueChange)="changed.emit({ key: field.valueKey, value: $event })"
+                        (entityChange)="replace(field, $event)"
                     />
                 }
             </div>

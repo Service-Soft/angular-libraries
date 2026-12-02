@@ -1,8 +1,6 @@
 import { IconDefinition } from '@service-soft/ui/icon';
 import { ChangeSet } from 'zibri-contract';
 
-import { ChangeView } from './change-view.model';
-
 /**
  * A change set as the change sets component shows it.
  */
@@ -38,9 +36,5 @@ export type ChangeSetView = {
     /**
      * Whether the entity can be rolled back to it. Rolling back to the newest one would change nothing.
      */
-    canRollback: boolean,
-    /**
-     * The values that changed.
-     */
-    changes: ChangeView[]
+    canRollback: boolean
 };

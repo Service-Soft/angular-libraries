@@ -7,7 +7,7 @@ export type OtherLogin = {
      */
     kind: 'passkey' | 'provider',
     /**
-     * The name of its authenticator in zibri.
+     * The name of its authenticator in the api.
      */
     authenticator: string,
     /**

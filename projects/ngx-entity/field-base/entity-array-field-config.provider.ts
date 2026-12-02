@@ -20,7 +20,8 @@ function getDefaultEntityArrayFieldConfig(): EntityArrayFieldConfig {
         saveLabel: $localize`:@@ngx-entity.field-base.saveLabel:Save`,
         cancelLabel: $localize`:@@ngx-entity.field-base.cancelLabel:Cancel`,
         yesLabel: $localize`:@@ngx-entity.field-base.yesLabel:Yes`,
-        noLabel: $localize`:@@ngx-entity.field-base.noLabel:No`
+        noLabel: $localize`:@@ngx-entity.field-base.noLabel:No`,
+        duplicateError: $localize`:@@ngx-entity.field-base.duplicateError:This is in the list already.`
     };
 }
 

@@ -5,6 +5,33 @@
     },
     "newProjectRoot": "projects",
     "projects": {
+        "ngx-approval-requests": {
+            "architect": {
+                "build": {
+                    "builder": "@angular/build:ng-packagr",
+                    "configurations": {
+                        "development": {
+                            "tsConfig": "projects/ngx-approval-requests/tsconfig.lib.json"
+                        },
+                        "production": {
+                            "tsConfig": "projects/ngx-approval-requests/tsconfig.lib.prod.json"
+                        }
+                    },
+                    "defaultConfiguration": "production"
+                },
+                "test": {
+                    "builder": "@angular/build:unit-test",
+                    "options": {
+                        "buildTarget": "testing:test-polyfills",
+                        "tsConfig": "projects/ngx-approval-requests/tsconfig.spec.json"
+                    }
+                }
+            },
+            "prefix": "ngx",
+            "projectType": "library",
+            "root": "projects/ngx-approval-requests",
+            "sourceRoot": "projects/ngx-approval-requests"
+        },
         "ngx-auth": {
             "architect": {
                 "build": {
@@ -31,6 +58,90 @@
             "projectType": "library",
             "root": "projects/ngx-auth",
             "sourceRoot": "projects/ngx-auth"
+        },
+        "ngx-backup": {
+            "architect": {
+                "build": {
+                    "builder": "@angular/build:ng-packagr",
+                    "configurations": {
+                        "development": {
+                            "tsConfig": "projects/ngx-backup/tsconfig.lib.json"
+                        },
+                        "production": {
+                            "tsConfig": "projects/ngx-backup/tsconfig.lib.prod.json"
+                        }
+                    },
+                    "defaultConfiguration": "production"
+                },
+                "test": {
+                    "builder": "@angular/build:unit-test",
+                    "options": {
+                        "buildTarget": "testing:test-polyfills",
+                        "setupFiles": ["projects/ngx-backup/test-setup.ts"],
+                        "tsConfig": "projects/ngx-backup/tsconfig.spec.json"
+                    }
+                }
+            },
+            "prefix": "ngx",
+            "projectType": "library",
+            "root": "projects/ngx-backup",
+            "sourceRoot": "projects/ngx-backup"
+        },
+        "ngx-bank": {
+            "architect": {
+                "build": {
+                    "builder": "@angular/build:ng-packagr",
+                    "configurations": {
+                        "development": {
+                            "tsConfig": "projects/ngx-bank/tsconfig.lib.json"
+                        },
+                        "production": {
+                            "tsConfig": "projects/ngx-bank/tsconfig.lib.prod.json"
+                        }
+                    },
+                    "defaultConfiguration": "production"
+                },
+                "test": {
+                    "builder": "@angular/build:unit-test",
+                    "options": {
+                        "buildTarget": "testing:test-polyfills",
+                        "setupFiles": ["projects/ngx-bank/test-setup.ts"],
+                        "tsConfig": "projects/ngx-bank/tsconfig.spec.json"
+                    }
+                }
+            },
+            "prefix": "ngx",
+            "projectType": "library",
+            "root": "projects/ngx-bank",
+            "sourceRoot": "projects/ngx-bank"
+        },
+        "ngx-bookkeeping": {
+            "architect": {
+                "build": {
+                    "builder": "@angular/build:ng-packagr",
+                    "configurations": {
+                        "development": {
+                            "tsConfig": "projects/ngx-bookkeeping/tsconfig.lib.json"
+                        },
+                        "production": {
+                            "tsConfig": "projects/ngx-bookkeeping/tsconfig.lib.prod.json"
+                        }
+                    },
+                    "defaultConfiguration": "production"
+                },
+                "test": {
+                    "builder": "@angular/build:unit-test",
+                    "options": {
+                        "buildTarget": "testing:test-polyfills",
+                        "setupFiles": ["projects/ngx-bookkeeping/test-setup.ts"],
+                        "tsConfig": "projects/ngx-bookkeeping/tsconfig.spec.json"
+                    }
+                }
+            },
+            "prefix": "ngx",
+            "projectType": "library",
+            "root": "projects/ngx-bookkeeping",
+            "sourceRoot": "projects/ngx-bookkeeping"
         },
         "ngx-change-sets": {
             "architect": {
@@ -195,6 +306,34 @@
             "root": "projects/ngx-persistence-logger",
             "sourceRoot": "projects/ngx-persistence-logger"
         },
+        "ngx-projects": {
+            "architect": {
+                "build": {
+                    "builder": "@angular/build:ng-packagr",
+                    "configurations": {
+                        "development": {
+                            "tsConfig": "projects/ngx-projects/tsconfig.lib.json"
+                        },
+                        "production": {
+                            "tsConfig": "projects/ngx-projects/tsconfig.lib.prod.json"
+                        }
+                    },
+                    "defaultConfiguration": "production"
+                },
+                "test": {
+                    "builder": "@angular/build:unit-test",
+                    "options": {
+                        "buildTarget": "testing:test-polyfills",
+                        "setupFiles": ["projects/ngx-projects/test-setup.ts"],
+                        "tsConfig": "projects/ngx-projects/tsconfig.spec.json"
+                    }
+                }
+            },
+            "prefix": "ngx",
+            "projectType": "library",
+            "root": "projects/ngx-projects",
+            "sourceRoot": "projects/ngx-projects"
+        },
         "ngx-pwa": {
             "architect": {
                 "build": {
@@ -248,6 +387,61 @@
             "projectType": "library",
             "root": "projects/ngx-tracking",
             "sourceRoot": "projects/ngx-tracking"
+        },
+        "ngx-web-dav": {
+            "architect": {
+                "build": {
+                    "builder": "@angular/build:ng-packagr",
+                    "configurations": {
+                        "development": {
+                            "tsConfig": "projects/ngx-web-dav/tsconfig.lib.json"
+                        },
+                        "production": {
+                            "tsConfig": "projects/ngx-web-dav/tsconfig.lib.prod.json"
+                        }
+                    },
+                    "defaultConfiguration": "production"
+                },
+                "test": {
+                    "builder": "@angular/build:unit-test",
+                    "options": {
+                        "buildTarget": "testing:test-polyfills",
+                        "setupFiles": ["projects/ngx-web-dav/test-setup.ts"],
+                        "tsConfig": "projects/ngx-web-dav/tsconfig.spec.json"
+                    }
+                }
+            },
+            "prefix": "ngx",
+            "projectType": "library",
+            "root": "projects/ngx-web-dav",
+            "sourceRoot": "projects/ngx-web-dav"
+        },
+        "ngx-websocket": {
+            "architect": {
+                "build": {
+                    "builder": "@angular/build:ng-packagr",
+                    "configurations": {
+                        "development": {
+                            "tsConfig": "projects/ngx-websocket/tsconfig.lib.json"
+                        },
+                        "production": {
+                            "tsConfig": "projects/ngx-websocket/tsconfig.lib.prod.json"
+                        }
+                    },
+                    "defaultConfiguration": "production"
+                },
+                "test": {
+                    "builder": "@angular/build:unit-test",
+                    "options": {
+                        "buildTarget": "testing:test-polyfills",
+                        "tsConfig": "projects/ngx-websocket/tsconfig.spec.json"
+                    }
+                }
+            },
+            "prefix": "ngx",
+            "projectType": "library",
+            "root": "projects/ngx-websocket",
+            "sourceRoot": "projects/ngx-websocket"
         },
         "showcase": {
             "architect": {

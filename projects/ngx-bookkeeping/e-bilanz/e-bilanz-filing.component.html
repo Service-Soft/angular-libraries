@@ -1,0 +1,55 @@
+<p class="text-body">{{ labels.filingText }}</p>
+<!-- the two ways side by side where there is room. Each button is one of its own, not a submit button: the form of the
+     step submits to go on -->
+<div class="grid gap-4 md:grid-cols-2">
+    @if (canTransmit()) {
+        <section class="grid content-start gap-3 rounded-card border border-outline-variant p-4">
+            <ui-heading class="font-heading text-label-lg font-semibold" [level]="headingLevel()">{{ labels.sendHeading }}</ui-heading>
+            <div class="grid gap-1">
+                <div>
+                    <button
+                        ui-button
+                        type="button"
+                        color="error"
+                        [disabled]="transmitAction().disabled"
+                        [attr.aria-describedby]="transmitAction().reason ? transmitAction().reasonId : null"
+                        (click)="transmit()"
+                    >
+                        {{ labels.transmission }}
+                    </button>
+                </div>
+                <ngx-e-bilanz-action-reason [action]="transmitAction()" />
+            </div>
+        </section>
+    }
+    @if (canPrepare() || canTransmit()) {
+        <section class="grid content-start gap-3 rounded-card border border-outline-variant p-4">
+            <ui-heading class="font-heading text-label-lg font-semibold" [level]="headingLevel()">{{ labels.manualHeading }}</ui-heading>
+            @if (canPrepare()) {
+                <ngx-e-bilanz-downloads
+                    [exporters]="exporters()"
+                    [action]="exportAction()"
+                    [failed]="downloadFailed()"
+                    (chosen)="downloadExport($event)"
+                />
+            }
+            @if (canTransmit()) {
+                <div class="grid gap-1">
+                    <div>
+                        <button
+                            ui-button
+                            type="button"
+                            variant="outlined"
+                            [disabled]="manualFilingAction().disabled"
+                            [attr.aria-describedby]="manualFilingAction().reason ? manualFilingAction().reasonId : null"
+                            (click)="recordManualFiling()"
+                        >
+                            {{ labels.manualFiling }}
+                        </button>
+                    </div>
+                    <ngx-e-bilanz-action-reason [action]="manualFilingAction()" />
+                </div>
+            }
+        </section>
+    }
+</div>

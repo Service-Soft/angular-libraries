@@ -1,4 +1,4 @@
-import { DateBound, DateDisplayStyle } from './date-property-metadata.model';
+import { DateBound, DateDisplayStyle, DateFilter } from './date-property-metadata.model';
 
 /**
  * What the dates or date ranges of an array say about themselves, with every value set: they show in a table, with the
@@ -20,7 +20,11 @@ export type DateArrayItemMetadata<T> = {
     /**
      * The latest date.
      */
-    before: DateBound<T> | undefined
+    before: DateBound<T> | undefined,
+    /**
+     * Whether a day can be chosen, of an item or of the start or end of a range. The calendar doesn't offer the others.
+     */
+    filter: DateFilter<T> | undefined
 };
 
 /**

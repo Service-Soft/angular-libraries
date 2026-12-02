@@ -25,6 +25,11 @@ export type ArrayPropertyMetadata<T> = BasePropertyMetadata<T, unknown[]> & {
      */
     type: 'array',
     /**
+     * Whether an item may be in the array more than once, compared by its value. False by default, so the field shows
+     * an error while an item is in it twice.
+     */
+    allowDuplicates: boolean,
+    /**
      * What its items are.
      */
     items: ArrayItemMetadata<T>
@@ -39,5 +44,9 @@ export type ArrayPropertyMetadataInput<T, O> = BasePropertyMetadataInput<T, unkn
      * What its items are, by their `type`: strings and numbers show as chips, dates and date ranges in a table with
      * the inputs that add one, objects in a table with a dialog of their fields.
      */
-    items: ArrayItemMetadataInput<T, O>
+    items: ArrayItemMetadataInput<T, O>,
+    /**
+     * Whether an item may be in the array more than once, compared by its value. False by default.
+     */
+    allowDuplicates?: boolean
 };

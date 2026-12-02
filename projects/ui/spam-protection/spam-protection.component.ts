@@ -68,4 +68,12 @@ export class SpamProtectionComponent {
         const minimumFillTime: number = this.minimumFillTime();
         return minimumFillTime > 0 && (this.shownAt == undefined || Date.now() - this.shownAt < minimumFillTime);
     }
+
+    /**
+     * What is in the hidden field, to send it along, so the server checks it as well.
+     * @returns The value, empty for a person.
+     */
+    getValue(): string {
+        return this.honeypot().nativeElement.value;
+    }
 }

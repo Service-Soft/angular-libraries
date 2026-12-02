@@ -1,5 +1,5 @@
 import { booleanAttribute, Component, inject, input, InputSignal, InputSignalWithTransform } from '@angular/core';
-import { faChevronRight } from '@fortawesome/free-solid-svg-icons';
+import { faChevronRight } from '@fortawesome/free-solid-svg-icons/faChevronRight';
 import { IconComponent } from '@service-soft/ui/icon';
 import { LinkUtilities } from '@service-soft/ui/link';
 

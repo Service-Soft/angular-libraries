@@ -10,6 +10,7 @@ import { TableColumn } from './table-column.model';
 import { TABLE_CONFIG } from './table-config.provider';
 import { TableFilters } from './table-filters.type';
 import { TableOrder } from './table-order.model';
+import { TableRowColor } from './table-row-color.type';
 import { TableVariant } from './table-variant.type';
 import { TableComponent } from './table.component';
 
@@ -55,6 +56,8 @@ class CustomerTableComponent {
     readonly variant: InputSignal<TableVariant> = input<TableVariant>('outlined');
     readonly striped: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
     readonly initialFilters: InputSignal<TableFilters> = input<TableFilters>({});
+    // a paused customer is drawn on the warning color, which its status says as well.
+    readonly colored: InputSignal<boolean> = input(false);
 
     readonly page: WritableSignal<number> = signal(1);
     readonly order: WritableSignal<TableOrder | undefined> = signal(undefined);
@@ -109,6 +112,10 @@ class CustomerTableComponent {
                 return order?.direction === 'DESC' ? -compared : compared;
             });
         return sorted.slice((this.page() - 1) * this.pageSize(), this.page() * this.pageSize());
+    });
+
+    readonly rowColor: Signal<((customer: Customer) => TableRowColor | undefined) | undefined> = computed(() => {
+        return this.colored() ? customer => customer.status === 'Paused' ? 'warning' : undefined : undefined;
     });
 
     readonly getId: (customer: Customer) => number = customer => customer.id;
@@ -194,6 +201,14 @@ export const Striped: Story = {
                 <ui-customer-table striped variant="card" label="Card customers" />
             </div>
         `,
+        moduleMetadata: { imports: [CustomerTableComponent] }
+    })
+};
+
+// rows drawn on a color, which a cell of them says as well.
+export const ColoredRows: Story = {
+    render: () => ({
+        template: '<ui-customer-table striped [colored]="true" />',
         moduleMetadata: { imports: [CustomerTableComponent] }
     })
 };

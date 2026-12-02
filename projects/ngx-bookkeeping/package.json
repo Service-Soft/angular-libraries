@@ -1,0 +1,36 @@
+{
+    "name": "@service-soft/ngx-bookkeeping",
+    "version": "22.4.1",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Service-Soft/angular-libraries.git",
+        "directory": "projects/ngx-bookkeeping"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "dependencies": {
+        "tslib": "^2.3.0"
+    },
+    "exports": {
+        ".": {
+            "style": "./tailwind.css"
+        }
+    },
+    "peerDependencies": {
+        "@angular/aria": "^22.2.0",
+        "@angular/common": "^22.2.0",
+        "@angular/core": "^22.2.0",
+        "@angular/localize": "^22.2.0",
+        "@service-soft/ngx-error-handling": "^22.4.1",
+        "@service-soft/ui": "^22.4.1",
+        "rxjs": "^7.8.0",
+        "tailwindcss": "^4.3.3",
+        "zibri-contract": "^3.3.0"
+    },
+    "sideEffects": false,
+    "translations": {
+        "de": "./locale/messages.de.xlf"
+    }
+}

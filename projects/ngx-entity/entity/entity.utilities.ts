@@ -2,6 +2,7 @@ import { ArrayItemMetadata } from './array-property-metadata.model';
 import { EntityClass } from './entity-class.type';
 import { EntityCondition } from './entity-condition.type';
 import { EntityProperty } from './entity-property.model';
+import { EnumLabels } from './enum-labels.type';
 import { EnumMember } from './enum-member.model';
 import { PropertyMetadata } from './property-metadata.type';
 import { PropertyRegistryUtilities } from './property-registry.utilities';
@@ -58,7 +59,8 @@ export abstract class EntityUtilities {
 
     /**
      * Resolves the values of an entity that differ from the ones it had, like for a PATCH that only sends those.
-     * Only the decorated properties count, by isEqual. A changed object or array is sent whole.
+     * Only the decorated properties count, by isEqual, or by the isEqual of a custom property. A changed object or array
+     * is sent whole.
      * @param entity - The class.
      * @param original - The entity as it was.
      * @param current - The entity as it is now.
@@ -66,9 +68,12 @@ export abstract class EntityUtilities {
      */
     static resolveChanges<T extends object>(entity: EntityClass<T>, original: Partial<T>, current: Partial<T>): Partial<T> {
         const changes: Partial<T> = {};
-        for (const { key } of this.resolveWritableProperties(entity)) {
+        for (const { key, metadata } of this.resolveWritableProperties(entity)) {
             const value: unknown = Reflect.get(current, key);
-            if (!this.isEqual(Reflect.get(original, key), value)) {
+            const isEqual: (a: unknown, b: unknown) => boolean = metadata.type === 'custom' && metadata.isEqual != undefined
+                ? metadata.isEqual
+                : (a, b) => this.isEqual(a, b);
+            if (!isEqual(Reflect.get(original, key), value)) {
                 Reflect.set(changes, key, value);
             }
         }
@@ -165,6 +170,15 @@ export abstract class EntityUtilities {
     }
 
     /**
+     * Whether an item is in an array more than once, by isEqual.
+     * @param items - The items.
+     * @returns True when one is.
+     */
+    static hasDuplicates(items: unknown[]): boolean {
+        return items.some((item, index) => items.findIndex(other => this.isEqual(other, item)) !== index);
+    }
+
+    /**
      * Whether a value holds nothing the user entered: undefined, null, an empty text, false, an empty array, or a plain
      * object whose values are all empty, like an address none of whose fields was filled in.
      * @param value - The value.
@@ -218,7 +232,7 @@ export abstract class EntityUtilities {
      * @param related - The other entity.
      * @returns The text, empty when its label is no text or number.
      */
-    static resolveRelationLabel<T>(metadata: ToOnePropertyMetadata<T>, related: object): string {
+    static resolveRelationLabel<T>(metadata: Pick<ToOnePropertyMetadata<T>, 'label'>, related: object): string {
         const label: unknown = Reflect.get(related, metadata.label);
         return typeof label === 'string' || typeof label === 'number' ? String(label) : '';
     }
@@ -254,7 +268,7 @@ export abstract class EntityUtilities {
             else if (metadata.type === 'array' && Array.isArray(value)) {
                 Reflect.set(result, key, value.map((item: unknown) => this.resolveItemFromJson(metadata.items, item)));
             }
-            else if (metadata.type === 'oneToMany' && Array.isArray(value)) {
+            else if ((metadata.type === 'oneToMany' || metadata.type === 'manyToMany') && Array.isArray(value)) {
                 Reflect.set(result, key, value.map((item: unknown) => this.resolveRelatedFromJson(metadata.target(), item)));
             }
         }
@@ -262,21 +276,45 @@ export abstract class EntityUtilities {
     }
 
     /**
-     * Resolves the members of an enum, with the text that names each: the value of a string enum, the name of the
-     * member of a number enum.
+     * Resolves the members of an enum, with the text that names each: its label, else the value of a string enum and
+     * the name of the member of a number enum.
      * @param values - The enum.
+     * @param labels - The labels of the members, by their values as strings.
      * @returns Its members, in order.
      */
     // a number enum maps its values back to the names of its members as well, which are no members.
-    static resolveEnumMembers(values: Record<string, string | number>): EnumMember[] {
+    static resolveEnumMembers(values: Record<string, string | number>, labels: EnumLabels = {}): EnumMember[] {
         const entries: [string, string | number][] = Object.entries(values);
         const numbers: [string, string | number][] = entries.filter(([, value]) => typeof value === 'number');
         return numbers.length > 0
-            ? numbers.map(([name, value]) => ({ label: name, value }))
-            : entries.map(([, value]) => ({ label: String(value), value }));
+            ? numbers.map(([name, value]) => ({ label: labels[String(value)] ?? name, value }))
+            : entries.map(([, value]) => ({ label: labels[String(value)] ?? String(value), value }));
     }
 
-    // relations are read, never written: zibri answers a body that carries one with a 400.
+    /**
+     * Resolves values with each relation to many entities through a join table as the list of their ids, `[{ id }]`,
+     * which zibri's repository writes the join table from.
+     * @param entity - The class.
+     * @param values - The values.
+     * @returns A copy, with the ids of the related entities.
+     */
+    static resolveWithRelationIds<T extends object>(entity: EntityClass<T>, values: Partial<T>): Partial<T> {
+        const result: Partial<T> = { ...values };
+        for (const { key, metadata } of this.resolveProperties(entity)) {
+            const related: unknown = Reflect.get(values, key);
+            if (metadata.type === 'manyToMany' && Array.isArray(related)) {
+                // zibri reads the id of each item, whatever else it holds
+                Reflect.set(result, key, related.map((item: unknown) => {
+                    const id: unknown = typeof item === 'object' && item != undefined ? Reflect.get(item, 'id') : item;
+                    return { id };
+                }));
+            }
+        }
+        return result;
+    }
+
+    // relations to one entity and the ones pointing to it are read, never written: zibri answers a body that carries one
+    // with a 400, and takes the joinColumn instead. A relation through a join table is written as its ids.
     private static resolveWritableProperties<T>(entity: EntityClass<T>): EntityProperty<T>[] {
         return this.resolveProperties(entity).filter(({ metadata }) => {
             return !this.isToOneRelation(metadata) && metadata.type !== 'oneToMany';

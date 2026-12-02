@@ -7,7 +7,8 @@ export type IdentityApiAccess = {
      */
     label: string,
     /**
-     * The scopes of the provider's apis it needs. Each has to be one of the `apiScopes` of the authenticator in zibri.
+     * The scopes of the provider's apis it needs. Each has to be one of the `apiScopes` of its authenticator in the
+     * api.
      */
     scopes: string[]
 };

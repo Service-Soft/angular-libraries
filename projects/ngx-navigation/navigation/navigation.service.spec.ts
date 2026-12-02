@@ -2,7 +2,7 @@ import { Component, inject, InjectionToken } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Route } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { faBox } from '@fortawesome/free-solid-svg-icons';
+import { faBox } from '@fortawesome/free-solid-svg-icons/faBox';
 import { describe, expect, test } from 'vitest';
 
 import { NavBreadcrumb } from './nav-breadcrumb.model';

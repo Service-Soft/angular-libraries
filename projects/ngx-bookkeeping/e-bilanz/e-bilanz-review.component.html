@@ -1,0 +1,22 @@
+@if (findings().length) {
+    <ngx-e-bilanz-findings
+        [findings]="findings()"
+        [content]="content()"
+        [accountNumbers]="accountNumbers()"
+        [idPrefix]="idPrefix()"
+        (chosen)="chosen.emit($event)"
+    />
+}
+@if (content(); as content) {
+    @if (format(); as format) {
+        <ngx-e-bilanz-content
+            [content]="content"
+            [note]="note()"
+            [format]="format"
+            [idPrefix]="idPrefix()"
+            [(tab)]="tab"
+        />
+    }
+} @else {
+    <p class="text-body text-on-surface-variant">{{ labels.noContent }}</p>
+}

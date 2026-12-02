@@ -4,6 +4,7 @@ import { booleanAttribute, Component, computed, input, InputSignal, InputSignalW
 import { TableBodyCellComponent } from './table-body-cell.component';
 import { TABLE_CHECKBOX_CLASSES } from './table-classes';
 import { TableColumn } from './table-column.model';
+import { TableRowColor } from './table-row-color.type';
 import { TableRowContext } from './table-row-context.model';
 
 // a row that opens is a target as a whole for a pointer. On a phone every row is a card of its values.
@@ -26,6 +27,16 @@ const ROW_CLASSES: Record<'opens' | 'fixed', Record<'striped' | 'plain', string>
         striped: 'border-b border-outline-variant even:bg-primary-faint max-sm:block max-sm:rounded-input max-sm:border max-sm:p-3',
         plain: 'border-b border-outline-variant max-sm:block max-sm:rounded-input max-sm:border max-sm:p-3'
     }
+};
+
+// a colored row is drawn on the tint of its color, whose contrast with the text and the primary of the row is checked
+// like the one of a callout. It takes the place of the stripe, whose even: would win over it.
+const ROW_COLOR_CLASSES: Record<TableRowColor, string> = {
+    primary: 'bg-primary-tint',
+    secondary: 'bg-secondary-tint',
+    success: 'bg-success-tint',
+    warning: 'bg-warning-tint',
+    error: 'bg-error-tint'
 };
 
 // the elements a click on which does what they do, rather than opening the row.
@@ -77,6 +88,11 @@ export class TableRowComponent<T> {
     readonly striped: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
 
     /**
+     * The color the row is drawn on, undefined for none.
+     */
+    readonly color: InputSignal<TableRowColor | undefined> = input<TableRowColor>();
+
+    /**
      * The template of the actions of the row.
      */
     readonly actions: InputSignal<TemplateRef<TableRowContext<T>> | undefined> = input<TemplateRef<TableRowContext<T>>>();
@@ -104,9 +120,11 @@ export class TableRowComponent<T> {
     /**
      * The tailwind classes of the row.
      */
-    protected readonly classes: Signal<string> = computed(
-        () => ROW_CLASSES[this.opens() ? 'opens' : 'fixed'][this.striped() ? 'striped' : 'plain']
-    );
+    protected readonly classes: Signal<string> = computed(() => {
+        const rows: Record<'striped' | 'plain', string> = ROW_CLASSES[this.opens() ? 'opens' : 'fixed'];
+        const color: TableRowColor | undefined = this.color();
+        return color == undefined ? rows[this.striped() ? 'striped' : 'plain'] : `${rows.plain} ${ROW_COLOR_CLASSES[color]}`;
+    });
 
     /**
      * The tailwind classes of the checkbox.

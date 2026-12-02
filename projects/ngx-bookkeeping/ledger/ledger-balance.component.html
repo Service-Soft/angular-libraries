@@ -1,0 +1,5 @@
+{{ balance().amount }}
+@if (balance().side) {
+    <!-- the abbreviation of the side for the eye, its name for screen readers -->
+    <span aria-hidden="true">{{ balance().side }}</span><span class="sr-only">{{ balance().sideLabel }}</span>
+}

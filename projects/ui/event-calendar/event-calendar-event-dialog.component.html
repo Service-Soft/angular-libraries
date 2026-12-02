@@ -1,0 +1,7 @@
+<ui-event-calendar-event [entry]="entry">
+    <h2 class="font-heading text-title wrap-break-word text-on-surface">{{ entry.title }}</h2>
+</ui-event-calendar-event>
+<!-- a visible way to close it, for touch users who neither have escape nor think of tapping next to it -->
+<div class="mt-6 flex justify-end">
+    <button ui-button type="button" (click)="dialogRef.close()">{{ labels.closeLabel }}</button>
+</div>

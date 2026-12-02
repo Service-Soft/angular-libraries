@@ -1,0 +1,53 @@
+<div class="overflow-x-auto rounded-table border border-outline-variant" [uiScrollRegion]="labels.mappedAccounts">
+    <table class="w-full border-collapse text-body-sm">
+        <caption class="px-3 pt-3 pb-2 text-start text-label">{{ labels.mappedAccounts }}</caption>
+        <thead class="bg-table-header">
+            <tr>
+                <th class="px-3 py-2 text-start text-label" scope="col">{{ commonLabels.account }}</th>
+                <th class="px-3 py-2 text-start text-label" scope="col">{{ labels.position }}</th>
+                <th class="px-3 py-2 text-start text-label" scope="col">{{ labels.creditPosition }}</th>
+                @if (canManage()) {
+                    <td></td>
+                }
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-outline-variant">
+            @for (view of views(); track view.mapping.accountId) {
+                <tr>
+                    <th class="px-3 py-2 text-start font-normal wrap-break-word" scope="row">{{ view.account }}</th>
+                    <td class="px-3 py-2 wrap-anywhere">{{ view.mapping.position }}</td>
+                    <td class="px-3 py-2 wrap-anywhere">{{ view.creditPosition }}</td>
+                    @if (canManage()) {
+                        <td class="px-3 py-2">
+                            <div class="flex flex-wrap justify-end gap-2">
+                                <button
+                                    ui-button
+                                    type="button"
+                                    variant="text"
+                                    size="sm"
+                                    [disabled]="sending()"
+                                    [attr.aria-label]="view.editLabel"
+                                    (click)="editChosen.emit(view.mapping)"
+                                >
+                                    {{ labels.edit }}
+                                </button>
+                                <button
+                                    ui-button
+                                    type="button"
+                                    variant="text"
+                                    size="sm"
+                                    color="error"
+                                    [disabled]="sending()"
+                                    [attr.aria-label]="view.removeLabel"
+                                    (click)="removeChosen.emit(view.mapping)"
+                                >
+                                    {{ labels.remove }}
+                                </button>
+                            </div>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

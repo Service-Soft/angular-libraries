@@ -1,4 +1,4 @@
-import { Component, computed, Signal, signal, WritableSignal } from '@angular/core';
+import { Component, computed, input, InputSignal, model, ModelSignal, Signal, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EntityProperty, EntityUtilities, Property, PropertyMetadata } from '@service-soft/ngx-entity/entity';
 import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
@@ -40,6 +40,23 @@ class Task {
     // a field of its own, which reads what it needs from data.
     @Property.custom({ displayName: 'Color', data: ['red', 'green'], component: async () => await Promise.resolve(ColorFieldComponent) })
     color?: string;
+
+    // a field of its own that takes the inputs without extending BaseEntityFieldDirective, so it can't replace the entity
+    @Property.custom({ displayName: 'Rating', required: false, component: async () => await Promise.resolve(RatingFieldComponent) })
+    rating?: number;
+}
+
+@Component({
+    selector: 'ngx-rating-field',
+    template: '<button type="button" (click)="value.set(5)">{{ property().metadata.displayName }} of {{ entity().title }}</button>'
+})
+class RatingFieldComponent {
+    readonly property: InputSignal<EntityProperty<Task>> = input.required<EntityProperty<Task>>();
+    readonly entity: InputSignal<Partial<Task>> = input.required<Partial<Task>>();
+    readonly required: InputSignal<boolean> = input(false);
+    readonly readonly: InputSignal<boolean> = input(false);
+    readonly problem: InputSignal<string | undefined> = input<string>();
+    readonly value: ModelSignal<number | undefined> = model<number>();
 }
 
 @Component({
@@ -124,8 +141,8 @@ describe('EntityFieldComponent', () => {
         expect([estimate.type, estimate.step, estimate.min]).toEqual(['number', '1', '0']);
         const progress: HTMLInputElement = findControl(root, 'Progress', HTMLInputElement);
         expect([progress.type, progress.step, progress.value]).toEqual(['range', '0.01', '0']);
-        // a date with its time, its example in the placeholder shows that
-        expect(findControl(root, 'Due', HTMLInputElement).placeholder).toMatch(/^12\/31\/\d{4}, 06:30\sPM$/);
+        // a date with its time, the parts in the placeholder show that
+        expect(findControl(root, 'Due', HTMLInputElement).placeholder).toMatch(/^MM\/DD\/YYYY, hh:mm\sAM\/PM$/);
     });
 
     test('allows a date only from the one its decorator says on', async () => {
@@ -185,6 +202,19 @@ describe('EntityFieldComponent', () => {
         await fixture.whenStable();
         expect(fixture.componentInstance.values().color).toBe('green');
         expect(buttons[1]?.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    // the entity became two-way so a field can replace it, which broke the fields that only take the inputs
+    test('shows a custom component that takes the inputs without extending the directive, and binds its value', async () => {
+        const [fixture, root] = await render();
+        fixture.componentInstance.setValue('title', 'Write');
+        await fixture.whenStable();
+        const button: HTMLButtonElement | null = root.querySelector('ngx-rating-field button');
+        expect(button?.textContent.trim()).toBe('Rating of Write');
+
+        button?.click();
+        await fixture.whenStable();
+        expect(fixture.componentInstance.values().rating).toBe(5);
     });
 
     test('shows a kind with the component the app gives for it', async () => {

@@ -10,9 +10,9 @@ import { EMAIL_SETTINGS_CONFIG } from './email-settings-config.provider';
 
 /**
  * The email of the logged in user, for the page of their account: whether it is verified, a link to verify it, and
- * changing it, which zibri mails a link for. To change it, zibri wants the second factor or a recent login, which the
- * interceptor asks the user for with the secondFactorPrompt. Its heading is a h2, below the heading of that page. Its
- * texts come from provideEmailSettingsConfig.
+ * changing it, which the api mails a link for. To change it, the api wants the second factor or a recent login, which
+ * the interceptor asks the user for with the secondFactorPrompt. Its heading is a h2, below the heading of that page.
+ * Its texts come from provideEmailSettingsConfig.
  */
 @Component({
     selector: 'ngx-email-settings',
@@ -59,7 +59,7 @@ export class EmailSettingsComponent {
     protected readonly newEmailErrorShown: WritableSignal<boolean> = signal(false);
 
     /**
-     * What zibri answered the last refused request with, empty while nothing was refused.
+     * What the api answered the last refused request with, empty while nothing was refused.
      */
     protected readonly errorParagraphs: WritableSignal<string[]> = signal([]);
 

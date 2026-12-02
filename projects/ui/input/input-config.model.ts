@@ -3,6 +3,7 @@ import { InputCalendarColor } from './input-calendar-color.type';
 import { InputCardsAppearance } from './input-cards-appearance.type';
 import { InputColor } from './input-color.type';
 import { InputControlError } from './input-control-error.type';
+import { InputDatePart } from './input-date-part.type';
 import { InputPasswordStrength } from './input-password-strength.type';
 import { InputSize } from './input-size.type';
 import { InputValidityError } from './input-validity-error.type';
@@ -65,6 +66,11 @@ export type InputConfig = {
      * The name of the button next to a date input that opens the calendar.
      */
     datePickerLabel: string,
+    /**
+     * What the placeholder of a date input writes each part of a date as, in the order and with the separators of the
+     * language, like 'MM/DD/YYYY' in 'en-US'. Replaced as a whole by provideInputConfig.
+     */
+    datePlaceholderParts: Record<InputDatePart, string>,
     /**
      * The name of the button of the calendar that shows the month before.
      */

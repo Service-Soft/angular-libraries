@@ -1,5 +1,5 @@
 import { Component, computed, effect, ElementRef, inject, input, InputSignal, LOCALE_ID, model, ModelSignal, signal, Signal, untracked, viewChild, WritableSignal } from '@angular/core';
-import { faClock } from '@fortawesome/free-solid-svg-icons';
+import { faClock } from '@fortawesome/free-solid-svg-icons/faClock';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { BaseInputDirective, InputCalendarColor, InputFieldComponent, InputValidityError } from '@service-soft/ui/input';
 import { INPUT_DATE_CALENDAR_BORDER_CLASSES, INPUT_DATE_CALENDAR_BUTTON_CLASSES, INPUT_DATE_CALENDAR_CLASSES } from '@service-soft/ui/input-date';

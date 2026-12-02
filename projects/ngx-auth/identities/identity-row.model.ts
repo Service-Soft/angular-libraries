@@ -9,7 +9,7 @@ export type IdentityRow = {
      */
     id: string,
     /**
-     * The name of its authenticator in zibri.
+     * The name of its authenticator in the api.
      */
     authenticator: string,
     /**

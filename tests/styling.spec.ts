@@ -73,6 +73,26 @@ describe('consumer styling setup', () => {
 
         expect(findTokenValues(css, '--text-display')).toEqual([]);
     });
+
+    test('surface-page gives every token a colored surface swaps its value of the theme back, the override of the app', async () => {
+        const css: string = await compileShowcaseCss([
+            CONSUMER_HEADER,
+            '@source inline("surface-primary surface-page");',
+            CONSUMER_OVERRIDES
+        ].join('\n'));
+        const swapped: string | undefined = /\.surface-primary>\*\{([^}]+)\}/.exec(css)?.[1];
+        // the minifier moves the tokens mixed with color-mix() to blocks of their own, behind @supports
+        const restored: string = [...css.matchAll(/\.surface-page\{([^}]+)\}/g)].map(match => match[1]).join(';');
+        const getTokens: (block: string | undefined) => string[] = block => {
+            return [...new Set([...block?.matchAll(/(--color-[\w-]+):/g) ?? []].map(match => match[1]))];
+        };
+        const primary: string[] = findTokenValues(restored, '--color-primary').map(value => value.replaceAll(' ', ''));
+
+        expect(getTokens(restored)).toEqual(getTokens(swapped));
+        expect(primary).toEqual([PRIMARY_OVERRIDE.replaceAll(' ', '')]);
+        // only inside a colored surface
+        expect(css).toContain(':is(.surface-primary,.surface-secondary) .surface-page{');
+    });
 });
 
 describe('css size by scan strategy', () => {
@@ -106,10 +126,10 @@ describe('css size by scan strategy', () => {
         // eslint-disable-next-line no-console
         console.table(sizes);
 
-        // object-cover is only used by the file input of ui, which the showcase doesn't use
+        // object-contain is only used by the gallery and the logo cloud of ui, which the showcase doesn't use
         for (const name of ['whole packages', 'used entry points only', '2nd pass over build output']) {
             expect(hasClass(results[name], 'bg-warning'), name).toBe(true);
-            expect(hasClass(results[name], 'object-cover'), name).toBe(name === 'whole packages');
+            expect(hasClass(results[name], 'object-contain'), name).toBe(name === 'whole packages');
         }
         expect(sizes['used entry points only'].raw).toBeLessThan(sizes['whole packages'].raw);
         expect(sizes['2nd pass over build output'].raw).toBeLessThan(sizes['whole packages'].raw);

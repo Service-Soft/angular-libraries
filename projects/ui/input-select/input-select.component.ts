@@ -1,7 +1,7 @@
 import { Combobox, ComboboxPopup, ComboboxWidget } from '@angular/aria/combobox';
 import { Listbox, Option } from '@angular/aria/listbox';
 import { Component, computed, input, InputSignal, model, ModelSignal, Signal, viewChild } from '@angular/core';
-import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
+import { faChevronDown } from '@fortawesome/free-solid-svg-icons/faChevronDown';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { BaseInputDirective, INPUT_OPTION_CLASSES, INPUT_POPUP_CLASSES, InputFieldComponent, InputOption, InputPopupDirective, InputSize, InputValidityError } from '@service-soft/ui/input';
 
@@ -71,6 +71,17 @@ export class InputSelectComponent<T> extends BaseInputDirective<T | undefined, H
      */
     readonly options: InputSignal<InputOption<T>[]> = input.required<InputOption<T>[]>();
 
+    /**
+     * Whether the list has an empty option that chooses none again. By default only an optional select has one; false
+     * for one that always has a value without being required, like yes or no.
+     */
+    readonly clearable: InputSignal<boolean | undefined> = input<boolean>();
+
+    /**
+     * Whether the list has the empty option.
+     */
+    protected readonly hasEmptyOption: Signal<boolean> = computed(() => this.clearable() ?? !this.required());
+
     private readonly combobox: Signal<Combobox> = viewChild.required(Combobox);
 
     /**
@@ -100,7 +111,7 @@ export class InputSelectComponent<T> extends BaseInputDirective<T | undefined, H
         if (this.selectedIndex() !== -1) {
             return [this.value()];
         }
-        return this.required() ? [] : [undefined];
+        return this.hasEmptyOption() ? [undefined] : [];
     });
 
     /**

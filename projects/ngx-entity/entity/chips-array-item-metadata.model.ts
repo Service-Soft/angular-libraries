@@ -1,3 +1,5 @@
+import { EntityOptionsLoader } from './entity-options-loader.type';
+import { EnumLabels } from './enum-labels.type';
 import { NumberFormat } from './number-property-metadata.model';
 
 /**
@@ -13,9 +15,18 @@ export type StringArrayItemMetadata = {
      */
     enum: Record<string, string> | undefined,
     /**
+     * The labels of the members of the enum, by their values. A member without one shows its value.
+     */
+    enumLabels: EnumLabels,
+    /**
      * Strings the input suggests while the user types, like tags used before.
      */
     options: string[] | undefined,
+    /**
+     * Loads the strings the input suggests, like from the server, in place of options: once when the field shows, with
+     * the values the form has then.
+     */
+    loadOptions: EntityOptionsLoader<object, string> | undefined,
     /**
      * Whether only the options can be chosen, nothing the user types.
      */
@@ -46,6 +57,10 @@ export type NumberArrayItemMetadata = {
      * The enum the items are of, which makes the chips choose from the names of its members.
      */
     enum: Record<string, string | number> | undefined,
+    /**
+     * The labels of the members of the enum, by their values as strings. A member without one shows its name.
+     */
+    enumLabels: EnumLabels,
     /**
      * Any number, or a whole one.
      */

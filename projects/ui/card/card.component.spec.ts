@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, test } from 'vitest';
 
 import { provideCardConfig } from './card-config.provider';
+import { CardMediaComponent } from './card-media.component';
 import { CardComponent } from './card.component';
 
 @Component({
@@ -21,6 +22,15 @@ class CardHostComponent {}
     imports: [CardComponent]
 })
 class FlushCardHostComponent {}
+
+@Component({
+    selector: 'ui-media-card-host',
+    template: `
+        <ui-card><ui-card-media class="h-52"><img src="website.svg" alt="A drawing of a website" /></ui-card-media><h2>Websites</h2></ui-card>
+    `,
+    imports: [CardComponent, CardMediaComponent]
+})
+class MediaCardHostComponent {}
 
 async function render(): Promise<HTMLElement[]> {
     const fixture: ComponentFixture<CardHostComponent> = TestBed.createComponent(CardHostComponent);
@@ -59,5 +69,19 @@ describe('CardComponent', () => {
         expect(padded?.classList).toContain('p-4');
         expect(flush?.classList).not.toContain('p-4');
         expect(flush?.classList).toContain('shadow-1');
+    });
+
+    test('puts its media up to its edges, past the padding of the card, with the padding below it', async () => {
+        const fixture: ComponentFixture<MediaCardHostComponent> = TestBed.createComponent(MediaCardHostComponent);
+        await fixture.whenStable();
+        const media: HTMLElement | null = (fixture.nativeElement as HTMLElement).querySelector('ui-card > ui-card-media');
+
+        expect(media?.querySelector('img')?.alt).toBe('A drawing of a website');
+        // the padding of the card, p-4 sm:p-6, the other way round
+        expect(media?.classList).toContain('-mt-4');
+        expect(media?.classList).toContain('-mx-4');
+        expect(media?.classList).toContain('mb-4');
+        expect(media?.classList).toContain('sm:-mt-6');
+        expect(media?.classList).toContain('rounded-ss-card');
     });
 });

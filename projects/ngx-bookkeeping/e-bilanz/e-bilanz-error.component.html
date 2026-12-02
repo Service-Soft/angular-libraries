@@ -1,0 +1,11 @@
+<ui-callout tone="error">
+    <!-- the paragraphs of a message of the api, one per line -->
+    <p class="text-body whitespace-pre-line wrap-break-word">{{ outcome().message }}</p>
+    @if (outcome().messages.length) {
+        <ul class="mt-1 list-disc ps-5">
+            @for (message of outcome().messages; track $index) {
+                <li class="text-body wrap-break-word">{{ message }}</li>
+            }
+        </ul>
+    }
+</ui-callout>

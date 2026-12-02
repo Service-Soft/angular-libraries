@@ -17,10 +17,12 @@ export class OfflineEntityWrites implements EntityOfflineWrites {
      * while the user is offline.
      * @param type - The type of the entity, the baseUrl of its service.
      * @param displayValue - What the sync dialog shows of the change, the label of the entity.
+     * @param body - The values of a multipart body as json, which the change shows as until it is synced, while its
+     * files are kept in IndexedDB.
      * @returns The context, with the OFFLINE_REQUEST_METADATA.
      */
-    resolveWriteContext(type: string, displayValue: string): HttpContext {
-        return new HttpContext().set(OFFLINE_REQUEST_METADATA, { type, displayValue });
+    resolveWriteContext(type: string, displayValue: string, body?: unknown): HttpContext {
+        return new HttpContext().set(OFFLINE_REQUEST_METADATA, { type, displayValue, body });
     }
 
     /**

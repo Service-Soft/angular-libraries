@@ -1,5 +1,8 @@
 import { afterNextRender, Component, computed, inject, Injector, input, InputSignal, linkedSignal, LOCALE_ID, output, OutputEmitterRef, signal, Signal, viewChild, WritableSignal } from '@angular/core';
-import { faChevronDown, faChevronLeft, faChevronRight, faChevronUp } from '@fortawesome/free-solid-svg-icons';
+import { faChevronDown } from '@fortawesome/free-solid-svg-icons/faChevronDown';
+import { faChevronLeft } from '@fortawesome/free-solid-svg-icons/faChevronLeft';
+import { faChevronRight } from '@fortawesome/free-solid-svg-icons/faChevronRight';
+import { faChevronUp } from '@fortawesome/free-solid-svg-icons/faChevronUp';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { INPUT_CONFIG, InputCalendarColor, InputConfig, InputValidation } from '@service-soft/ui/input';
@@ -171,10 +174,14 @@ export class InputDateCalendarComponent {
     private readonly longWeekdayFormat: Intl.DateTimeFormat = new Intl.DateTimeFormat(this.locale, { weekday: 'long' });
 
     /**
-     * The first day of the month that shows: the one of the value, or the current one.
+     * The first day of the month that shows: the one of the value, or the current one, moved within min and max, since a
+     * month that is all outside of them offers nothing to choose.
      */
     protected readonly shownMonth: WritableSignal<Date> = linkedSignal(() => {
-        return InputDateUtilities.resolveMonthStart(this.value() ?? this.today);
+        const min: Date | undefined = this.min();
+        const max: Date | undefined = this.max();
+        const fallback: Date = min != undefined && this.today < min ? min : max != undefined && this.today > max ? max : this.today;
+        return InputDateUtilities.resolveMonthStart(this.value() ?? fallback);
     });
 
     /**

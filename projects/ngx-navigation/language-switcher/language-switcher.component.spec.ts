@@ -54,9 +54,9 @@ class IconPageComponent {
 // the text, the href, the hreflang, the lang and the aria-current of a link.
 type LinkAttributes = [string, ...(string | undefined)[]];
 
-async function render(): Promise<HTMLElement[]> {
+async function render(url: string = '/orders?page=2'): Promise<HTMLElement[]> {
     const harness: RouterTestingHarness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/orders?page=2');
+    await harness.navigateByUrl(url);
     return [...harness.routeNativeElement?.children ?? []].filter(element => element instanceof HTMLElement);
 }
 
@@ -112,6 +112,25 @@ describe('LanguageSwitcherComponent', () => {
             ['Deutsch', '/de/orders?page=2', 'de-CH', 'de-CH', undefined],
             ['Français', '/fr/orders?page=2', 'fr-CH', 'fr-CH', 'page']
         ]);
+    });
+
+    test('leaves out the path of a language the url of the app starts with, so a switch never adds one more', async () => {
+        // like the page for unknown urls of a dev server that serves only the build of the other language
+        TestBed.configureTestingModule({ providers: [provideRouter([{ path: '**', component: RegionalPageComponent }])] });
+        const [list] = await render('/fr/orders?page=2');
+
+        expect(findLinks(list).map(([, href]) => href)).toEqual(['/de/orders?page=2', '/fr/orders?page=2']);
+    });
+
+    test('leaves out the path of a language that is all of the url, but not one that only starts like it', async () => {
+        TestBed.configureTestingModule({ providers: [provideRouter([{ path: '**', component: RegionalPageComponent }])] });
+        const [home] = await render('/fr?page=2');
+        expect(findLinks(home).map(([, href]) => href)).toEqual(['/de/?page=2', '/fr/?page=2']);
+
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ providers: [provideRouter([{ path: '**', component: RegionalPageComponent }])] });
+        const [page] = await render('/frames');
+        expect(findLinks(page).map(([, href]) => href)).toEqual(['/de/frames', '/fr/frames']);
     });
 
     test('gives the href of the config the code and the path of a language', async () => {

@@ -38,11 +38,9 @@ const meta: Meta<SecondFactorRequestComponent> = {
         applicationConfig({
             providers: [
                 provideRouter([]),
-                provideHttpClient(withInterceptors([
-                    authInterceptor,
-                    HttpTestingUtilities.answerWith({ 'POST /api/auth/2fa/request': { status: 204 } })
-                ])),
-                provideAuth(StoryAuthService, { apiUrl: '/api/auth', strategy: 'cookie' })
+                provideHttpClient(withInterceptors([authInterceptor])),
+                provideAuth(StoryAuthService, { apiUrl: '/api/auth', strategy: 'cookie' }),
+                HttpTestingUtilities.provideAnswers({ 'POST /api/auth/2fa/request': { status: 204 } })
             ]
         })
     ],

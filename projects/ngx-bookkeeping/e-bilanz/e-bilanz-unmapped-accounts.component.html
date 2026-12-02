@@ -1,0 +1,31 @@
+<ui-heading class="font-heading text-label" [level]="headingLevel()">{{ labels.unmappedAccounts }}</ui-heading>
+<ul class="grid gap-2">
+    @for (account of accounts(); track account.accountId) {
+        <!-- a finding links to the account, which takes the focus then and is outlined while it is the target -->
+        <li
+            class="
+                flex flex-wrap items-center gap-x-3 gap-y-1 rounded-table border border-outline-variant px-4 py-3
+                target:outline-2 target:outline-offset-2 target:outline-primary
+            "
+            tabindex="-1"
+            [id]="account.id"
+        >
+            <span class="text-body font-semibold wrap-break-word">{{ account.label }}</span>
+            <span class="text-body tabular-nums">{{ account.balance }}</span>
+            @if (canManage()) {
+                <button
+                    ui-button
+                    class="ms-auto"
+                    type="button"
+                    size="sm"
+                    [disabled]="sending()"
+                    [attr.aria-label]="account.mapLabel"
+                    (click)="chosen.emit(account.accountId)"
+                >
+                    {{ labels.map }}
+                </button>
+            }
+            <span class="w-full text-body-sm text-on-surface-variant wrap-break-word">{{ account.message }}</span>
+        </li>
+    }
+</ul>

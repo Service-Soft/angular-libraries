@@ -1,5 +1,10 @@
 import { inject, InjectionToken, Provider } from '@angular/core';
-import { faCircleCheck, faCircleExclamation, faCircleInfo, faLightbulb, faStar, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
+import { faCircleCheck } from '@fortawesome/free-solid-svg-icons/faCircleCheck';
+import { faCircleExclamation } from '@fortawesome/free-solid-svg-icons/faCircleExclamation';
+import { faCircleInfo } from '@fortawesome/free-solid-svg-icons/faCircleInfo';
+import { faLightbulb } from '@fortawesome/free-solid-svg-icons/faLightbulb';
+import { faStar } from '@fortawesome/free-solid-svg-icons/faStar';
+import { faTriangleExclamation } from '@fortawesome/free-solid-svg-icons/faTriangleExclamation';
 
 import { CalloutConfig } from './callout-config.model';
 

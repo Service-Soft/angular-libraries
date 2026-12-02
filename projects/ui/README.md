@@ -83,6 +83,8 @@ Every component lives in its own entry point, so a project only ships the code o
   - [Article card](#article-card)
   - [Showcase card](#showcase-card)
   - [Rich text](#rich-text)
+  - [Markdown](#markdown)
+  - [Board](#board)
   - [Table of contents](#table-of-contents)
   - [Footnotes](#footnotes)
   - [Search toolbar](#search-toolbar)
@@ -90,6 +92,7 @@ Every component lives in its own entry point, so a project only ships the code o
   - [Category overview](#category-overview)
   - [Gallery](#gallery)
   - [Badge](#badge)
+  - [Count badge](#count-badge)
   - [Expandable text](#expandable-text)
 - [Components given as a map](#components-given-as-a-map)
 - [License](#license)
@@ -103,6 +106,8 @@ ng add @angular/localize
 ```
 
 The icons it draws itself, like the one that shows a password, come from `@fortawesome/free-solid-svg-icons`, a peer dependency npm installs with it. Your app and every library share that one copy, and only the icons that are imported end up in the bundle.
+
+A few entry points need a package of their own, an optional peer dependency that only they load: [`@angular/aria`](https://angular.dev/guide/aria/overview) for the inputs with a list, like [Input select](#input-select), [`@angular/cdk`](https://material.angular.dev/cdk/drag-drop/overview) for dragging the cards of the [board](#board), and [marked](https://www.npmjs.com/package/marked) for rendering [markdown](#markdown). Install them when you use those components.
 
 ## Styling setup
 The libraries ship no css of their own. Instead, your Tailwind generates it, together with the css of your app. Add `@service-soft/ui` and every other library you use to your global stylesheet:
@@ -167,6 +172,14 @@ The content takes them from the direct children of the element, so wrap it in on
 
 A colored surface looks the same in light and dark mode: it is always light, so every `light-dark()` inside of it, and the `dark:` variant, take their light value. Primary is a color for text in dark mode, light on the dark surface, while a navbar, a hero or a call to action wants the deep brand color with its white text in both modes.
 
+`surface-page` gives an element inside of a colored surface the colors of the page back, for what keeps them there, like a screenshot frame, a drawing or a card on a primary hero. They are the ones of your theme, in their light value like everything on the surface. Outside of a colored surface, it changes nothing:
+
+```html
+<section class="surface-primary">
+    <div><img class="surface-page bg-surface p-2" src="screenshot.png" alt="…" /></div>
+</section>
+```
+
 Text uses the roles of the type scale: `text-display`, `text-headline`, `text-title`, `text-body`, `text-body-sm`, `text-label-sm` (for dense content like a badge or a count), `text-label` and `text-label-lg`. Each sets the size, line height and weight together, so you can change the whole scale through the `--text-*` tokens. The page uses `--font-body`, and headings use `font-heading`, which follows the body font until you set it:
 
 ```css
@@ -204,6 +217,8 @@ Tailwind's `dark:` variant follows the same rules. You rarely need it, since the
 
 ## Translating
 The default texts are `$localize` with an id of their own, like `@@ui.table.selectAllLabel`, so `ng extract-i18n` puts them into the messages of your app, and you translate them like its own texts. The library needs `@angular/localize` for that, `ng add @angular/localize`, also in an app of one language. A build with `localize` fills the texts in, so no part of `@angular/localize` reaches the browser. The defaults are made once a config is injected, so translations an app loads at runtime with `loadTranslations` apply as well. A text of `provideXConfig` replaces the default in every language. So translate a default in your messages, and change it in the config only to say something else: a default the config replaces stays in your messages, though nothing shows it.
+
+German ships with the library: `locale/messages.de.xlf` of the package is an XLIFF 1.2 file with a German target for each of its texts, and its `package.json` names it in `"translations": { "de": "./locale/messages.de.xlf" }`. A merge of the translations of an app's dependencies reads that field and fills these targets into the German messages of the app, so German needs no translation of your own. Only the texts your app uses end up there, since its `ng extract-i18n` decides which units its messages have. Other languages you translate in your messages.
 
 # Components
 Every input of a component has a default you can change for the whole app, or for only a part of it, with its `provideXConfig` function. Values you leave out keep the defaults of the parent.
@@ -401,6 +416,7 @@ protected readonly countries: InputOption<Country>[] = [
 | `value` | `T \| undefined` | `undefined` — the value of the chosen option, bind it with `[(value)]` |
 | `options` | `InputOption<T>[]` | required — `label`, `value` and `disabled` of each option, in the order they show, from `@service-soft/ui/input` |
 | `placeholder` | `string` | — shows while nothing is chosen, and is the option that empties an optional select again |
+| `clearable` | `boolean` | not `required` — whether the list has the empty option; `false` for a select that always has a value without being required, like yes or no |
 | `customValidation` | `(value: T \| undefined) => string \| undefined` | — a rule the browser can't check, returns the error message or `undefined` |
 
 `label`, `hint`, `required`, `disabled`, `readonly`, `autocomplete`, `name`, `size` and `inputId` are the same as for Input string. Values are compared by identity, so pass the value of one of the options, not a copy of it.
@@ -448,10 +464,13 @@ An input for a date, like a birthday or a deadline, or a date and a time of it. 
 | `value` | `Date \| undefined` | `undefined` — the date, bind it with `[(value)]` |
 | `type` | `date`, `datetime-local` | `date` — a day, or a day and a time of it |
 | `min`, `max` | `Date` | — the earliest and latest allowed date; with `date`, any time of their day is allowed |
-| `placeholder` | `string` | an example date in the format of the input, like `12/31/2026` |
+| `times` | `string[]` | — with `datetime-local`, the only times a value may have, like `['09:00', '14:30']`; another one has the message `timeNotAllowed` |
+| `minTime`, `maxTime` | `string` | — with `datetime-local`, the earliest and latest time of any day, like `'08:00'` and `'18:00'`; another one has the message `timeNotAllowed` |
+| `filter` | `(day: Date) => boolean` | — whether a day can be chosen, like `day => day.getDay() !== 0` for no Sundays; the calendar doesn't offer the others, and a typed one has the message `dateNotAllowed` |
+| `placeholder` | `string` | the parts of a date in the format of the input, like `MM/DD/YYYY`, or `MM/DD/YYYY, hh:mm AM/PM` with `datetime-local` |
 | `customValidation` | `(value: Date \| undefined) => string \| undefined` | — a rule the browser can't check, returns the error message or `undefined` |
 
-`label`, `hint`, `required`, `disabled`, `readonly`, `autocomplete`, `name`, `size` and `inputId` are the same as for Input string. A text that is no date has the message `badInput` of `provideInputConfig`, and a date outside of `min` and `max` `rangeUnderflow` and `rangeOverflow`. They make the native input invalid like the rules of the browser, so a form doesn't submit.
+`label`, `hint`, `required`, `disabled`, `readonly`, `autocomplete`, `name`, `size` and `inputId` are the same as for Input string. The default placeholder writes what each part is rather than an example date, which would read like a value the input already holds; `datePlaceholderParts` of `provideInputConfig` has the words of the parts, `YYYY`, `MM`, `DD`, `hh` and `mm` by default and `JJJJ`, `MM`, `TT`, `hh` and `mm` in German. A text that is no date has the message `badInput` of `provideInputConfig`, and a date outside of `min` and `max` `rangeUnderflow` and `rangeOverflow`. They make the native input invalid like the rules of the browser, so a form doesn't submit.
 
 The user types the date in the format of the `LOCALE_ID` of the app, like `11/12/2026` in `en-US` or `12.11.2026` in `de`, with the time like `11/12/2026, 09:30 AM` or `12.11.2026, 09:30`. Leading zeros and the separators don't matter, a year has four digits, and without AM or PM a time is read as 24-hour. Leaving the input writes the date in the format. It is a text input rather than the native date input, whose picker looks different in every browser and can't be hidden in all of them.
 
@@ -536,6 +555,7 @@ A slider for a number within a range, like a volume or a rating, with the number
 | `min`, `max` | `number` | `0` and `100` — like the native `min` and `max` |
 | `step` | `number` | `1` — the steps the number moves in, like the native `step` |
 | `color` | `neutral`, `primary`, `secondary`, `success` | `color` of `provideInputConfig`, `primary` — the color of the filled part of the track and the thumb |
+| `formatValue` | `(value: number) => string` | — the text of the number next to the track, like ``value => `${value} %` ``, which screen readers read as well |
 | `required` | `boolean` | `false` — only whether the label says so, as a slider always holds a number |
 | `customValidation` | `(value: number) => string \| undefined` | — a rule the browser can't check, returns the error message or `undefined` |
 
@@ -723,7 +743,20 @@ import { FormDraftDirective } from '@service-soft/ui/form-draft';
 </ui-form>
 ```
 
-It keeps the value of every field of the form that has a `name`, in the `sessionStorage` under `ui-form-draft:<key>`, while the user types, and forgets it once the form is submitted, which the browser only does when it is valid. Give every field a `name` that is unique in the form, and each form its own key. The draft lives as long as the tab: closing it forgets the draft.
+It keeps the value of every field of the form that has a `name`, in the `sessionStorage` under `ui-form-draft:<key>`, while the user types, and forgets it once the form is submitted, which the browser only does when it is valid. Give every field a `name` that is unique in the form, and each form its own key. The draft lives as long as the tab: closing it forgets the draft. A field that appears later, like an optional one, one on another tab or one whose control is loaded on demand, is filled in as it appears, and the draft of a field that isn't shown stays while the user types in the others.
+
+A form that sends what it holds to a server should keep the draft until the request succeeded, so a failed one, like when the user is offline, loses nothing. Turn off `clearOnSubmit` and call `clear()` yourself:
+
+```html
+<ui-form #draft="uiFormDraft" uiFormDraft="contact" [clearOnSubmit]="false" (submit)="send(draft)">
+```
+
+```ts
+async send(draft: FormDraftDirective): Promise<void> {
+    await firstValueFrom(this.http.post(url, this.request()));
+    draft.clear();
+}
+```
 
 It works on the native fields, so it needs no `@angular/forms`: it fills in the native field and fires the `input` and `change` events the user would, which the inputs of ui take their value from. That covers the inputs of text, numbers, dates, the textarea, the checkbox and the switch, the slider and the select, and plain native fields as well. The select keeps the position of the option, so a draft fills in another one when the options change. Chips and an autocomplete only get back what was typed into their field, not the values that were chosen. Passwords, also one that shows as text, files and hidden fields are never kept, nor is anything inside an element with `data-form-draft="off"`, like the field of the [spam protection](#spam-protection). The draft is only read in the browser, after the first render, so it works with server-side rendering; values your app sets after that, like loaded data, replace it.
 
@@ -747,7 +780,7 @@ It adds a honeypot: a text field that people never see and bots that fill in eve
 
 Know what it doesn't do:
 - It only keeps out bots that fill in forms without rendering the page like a browser. A bot that renders the page, or one written for your site, leaves the field empty and waits long enough.
-- It runs in the browser, so a bot that sends the request to your backend directly isn't stopped at all. Check on the server as well, like by a rate limit, and send the honeypot along to check it there too.
+- It runs in the browser, so a bot that sends the request to your backend directly isn't stopped at all. Check on the server as well, like by a rate limit, and send the honeypot along to check it there too: `getValue()` is what is in the field, empty for a person.
 - Autofill or a password manager that ignores `autocomplete="off"` may fill in the field, which drops the message of a real person. Tell users a way to reach you that doesn't need the form.
 - A minimum fill time drops a person who sends a form fast, like one whose [form draft](#form-draft) was filled in again, which is why it is off by default.
 
@@ -785,11 +818,13 @@ protected readonly checkAvailability: StepperBeforeNext = async step => step !==
 ```
 
 ## Icon
-Draws an icon definition, like the ones of Font Awesome, without Font Awesome's own components or runtime. Import single icons, so every other icon stays out of the bundle:
+Draws an icon definition, like the ones of Font Awesome, without Font Awesome's own components or runtime. Import each icon from its own file:
 
 ```ts
-import { faClock } from '@fortawesome/free-solid-svg-icons';
+import { faClock } from '@fortawesome/free-solid-svg-icons/faClock';
 ```
+
+The index, `@fortawesome/free-solid-svg-icons`, is a single module, and a build splits code only by whole modules: every icon your app imports from it, on any page, would load with the first page that uses one, usually every page. A file per icon loads with the pages that use it. Those files are CommonJS, so allow them in the build options of your app in `angular.json`, which silences Angular's warning about them: `"allowedCommonJsDependencies": ["@fortawesome/free-solid-svg-icons", "@fortawesome/free-brands-svg-icons"]`. The components of `@service-soft/ui` import their icons that way.
 
 ```html
 <ui-icon [icon]="faClock" /> 12.10.2026
@@ -959,6 +994,16 @@ A surface that groups related content, like a widget of a dashboard. The heading
 | `variant` | `'elevated'` \| `'outlined'` \| `'filled'` | `'elevated'` — raised by `shadow-1`, outlined with a border in `outline-variant`, or filled with `surface-container` |
 | `color` | `'neutral'` \| `'primary'` \| `'secondary'` | `'neutral'` — elevated, a bar at the top in the color; outlined, the border; filled, the background, whose content takes the on- colors of it like on a [colored surface](#colored-surfaces), so its text, links and controls keep their contrast |
 | `flush` | `boolean` | `false` — the content goes up to the edges, like an image at the top, and brings its own padding, like the [article card](#article-card) |
+
+Media at the top, like an image or a drawing, goes in a `<ui-card-media>` as the first child of a card that isn't flush. It reaches the edges and the corners of the card and keeps the padding of the card below it. It centers what it holds; its height and background, like a tint behind a drawing, are yours:
+
+```html
+<ui-card>
+    <ui-card-media class="h-52 bg-primary-faint p-4"><img class="h-full" src="website.svg" alt="" /></ui-card-media>
+    <h2 class="mb-2 font-heading text-title">Websites</h2>
+    <p>Built for the club, looked after for years.</p>
+</ui-card>
+```
 
 Place cards with a grid of your own, like `grid gap-4 md:grid-cols-12` with `md:col-span-4` on each card. The corner radius is the token `--radius-card`. Change the default `variant` and `color` with `provideCardConfig`.
 
@@ -1255,6 +1300,15 @@ The steps of a process, like how to become a member, as a numbered list. Each st
 |---|---|---|
 | `orientation` | `'vertical'` \| `'horizontal'` | `'vertical'` — below each other, or next to each other once the list is 48rem wide, and below each other where it is narrower |
 
+An image or a drawing of a step goes in a `<ui-step-media>`. It sits below the heading, next to the line that joins the numbers, and at the top, above the number, once the steps stand next to each other, where equally high media keep the numbers level. It centers what it holds; its height and background are yours:
+
+```html
+<ui-step heading="Sign up">
+    <ui-step-media class="h-48 rounded-card bg-primary-faint p-4"><img class="h-full" src="form.svg" alt="" /></ui-step-media>
+    <p>Online or in the office.</p>
+</ui-step>
+```
+
 It is an ordered list, so screen readers read the number of each step and how many there are; the numbers in the circles are decorative. The heading of a step is the title of the step, not a heading of the page. Change the default with `provideStepsConfig({ orientation })`.
 
 ## Timeline
@@ -1310,6 +1364,7 @@ The logos of sponsors, partners or certificates, next to each other and wrapping
 | `width`, `height` | `number` | — the size of the image in pixels, which keeps the page from moving while it loads |
 | `href` | `string` | — where the logo links to; without one, it is no link |
 | `openInNewTab` | `boolean` | `true` — the default comes from `provideLogoCloudConfig({ openInNewTab })` |
+| `invertInDark` | `boolean` | `false` — inverted in dark mode, for a logo drawn dark on a transparent background that would vanish on the dark surface. Its colors keep their hue. A logo on a [colored surface](#colored-surfaces) stays as it is, as that surface is always light |
 
 | Input | Values | Default |
 |---|---|---|
@@ -1356,7 +1411,7 @@ A plan with its price, like a membership or a product, on a [card](#card): the n
 | `badge` | `string` | `'Recommended'` — the text of the badge |
 | `headingLevel` | `1` to `6` | `3` — below the `h2` of the section of the plans |
 
-The card follows `provideCardConfig`: a highlighted elevated card gets a bar at its top, an outlined one its border, a filled one is a [colored surface](#colored-surfaces), whose price, features and buttons take its on- colors. Next to each other in a grid, every card is as high as the highest of its row, with the actions at the same height and their buttons over the full width. The badge is a [badge](#badge), whose corner radius is the token `--radius-badge`. Change the defaults with `providePricingCardConfig({ headingLevel, badge, highlightColor })`.
+The card follows `provideCardConfig`: a highlighted elevated card gets a bar at its top, an outlined one its border, a filled one is a [colored surface](#colored-surfaces), whose price, features and buttons take its on- colors. Next to each other in a grid, the cards of a row share four of its rows through `subgrid`: the header, the price, the features and the actions. So the prices and the actions of a row stand at the same height, whatever the badge and the length of the descriptions above them, and every card is as high as the highest of its row, the buttons over the full width. Each card takes four rows of the grid, which places them on its own. A card outside of a grid stacks the four as well. The badge is a [badge](#badge), whose corner radius is the token `--radius-badge`. Change the defaults with `providePricingCardConfig({ headingLevel, badge, highlightColor })`.
 
 ## FAQ
 Frequently asked questions, each one a [details section](#details) that opens to its answer:
@@ -1391,7 +1446,7 @@ const confirmed: boolean | undefined = await inject(DialogService).open<boolean>
 }).closed;
 ```
 
-Its cancel button comes first and gets focus, so pressing enter right away never confirms. `MessageDialogComponent` tells the user something they have to notice, like an error, with one button that closes it:
+Its cancel button comes first and gets focus, so pressing enter right away never confirms. `confirmation: 'I know that the invoice is deleted with it'` adds a checkbox the user has to check before they can confirm, for what is worth a second thought. `MessageDialogComponent` tells the user something they have to notice, like an error, with one button that closes it:
 
 ```ts
 inject(DialogService).open(MessageDialogComponent, {
@@ -1661,6 +1716,7 @@ protected readonly columns: Signal<TableColumn<Customer>[]> = computed(() => [
 | `variant` | `flat`, `outlined`, `card` | `outlined` — no frame, a border around header, rows and footer, or a raised card |
 | `striped` | `boolean` | `false` — whether every second row has a slightly different background |
 | `rowKey` | `(row: T) => unknown` | the row itself — what identifies a row, like its id, which keeps it selected when it is loaded again |
+| `rowColor` | `(row: T) => TableRowColor \| undefined` | — the tint a row is drawn on, `'primary'`, `'secondary'`, `'success'`, `'warning'` or `'error'`, in place of its stripe; never the only cue, so a cell of the row says what it means as well |
 | `selectable` | `boolean` | `false` — whether the rows have checkboxes that select them |
 | `opens` | `boolean` | `false` — whether the rows open, which `(opened)` says with the row |
 | `actions` | `TemplateRef` | none — the actions of a row, like a menu; the template gets the row as `let-row` |
@@ -1781,7 +1837,7 @@ readonly events: ResourceRef<EventCalendarEvent[]> = resource({ params: () => th
 | `url` | `string` | — the address of its page, like its registration |
 | `id` | `string` | its title and start — what identifies it, also in the calendar file |
 
-The arrow keys move through the days of the month, Home and End to the start and end of a week, and the events of the day they are on show below the month, with when they take place in `<time>` elements, their category, location, description, a link to their page (`linkLabel`) and one that downloads them as an iCalendar file (`addToCalendarLabel`), which calendar apps like the one of a phone import. A day shows `maxEventsPerDay` events, then how many more it has (`moreEventsLabel`), and screen readers read its date, how many events it has and their titles (`eventCountLabel`). Below a width of 42rem of the calendar itself, not of the screen, the days show a dot for each event instead of their titles; the list puts the date of a day above its events where it is narrower than 36rem.
+The arrow keys move through the days of the month, Home and End to the start and end of a week, and the events of the day they are on show below the month, with when they take place in `<time>` elements, their category, location, description, a link to their page (`linkLabel`) and one that downloads them as an iCalendar file (`addToCalendarLabel`), which calendar apps like the one of a phone import. A click on the title of an event in a day shows the same details in a [dialog](#dialog), with a button that closes it (`closeLabel`). A day shows `maxEventsPerDay` events, then how many more it has (`moreEventsLabel`), and screen readers read its date, how many events it has and their titles (`eventCountLabel`). Below a width of 42rem of the calendar itself, not of the screen, the days show a dot for each event instead of their titles; the list puts the date of a day above its events where it is narrower than 36rem.
 
 Dates, times and the names of months and days are in the language of the app (`LOCALE_ID`), in the time zone of the browser. Change the default `view`, `color`, `headerColor`, `firstDayOfWeek` (`1`, Monday), `maxEventsPerDay` (`2`) and every text with `provideEventCalendarConfig`. The events of a day of the month are as wide as the day, and their titles wrap. The corner radius is the token `--radius-card`. `EventCalendarUtilities` finds the events of a day (`findEventsOfDay`), resolves the days of a month (`resolveRange`) and writes an event as an iCalendar file (`resolveCalendarFile`, `resolveCalendarFileUrl`). It is built on the grid of [`@angular/aria`](https://angular.dev/guide/aria/overview).
 
@@ -1876,6 +1932,15 @@ Html from elsewhere, like the content of a post from a cms, in the look of your 
 <ui-rich-text class="max-w-prose" [html]="post.content" />
 ```
 
+Without `html`, it styles its own content the same way, like a long text of a template that is translated with `i18n`, such as the imprint or the privacy policy:
+
+```html
+<ui-rich-text class="max-w-prose">
+    <h2 i18n>Liability for content</h2>
+    <p i18n>…</p>
+</ui-rich-text>
+```
+
 Its headings start at the level that fits the page, like `<h2>` below the `<h1>` of the article. Code wraps instead of scrolling, the header cells of tables are `surface-container`, and images never get wider than the text. The corners of images and code blocks are the token `--radius-rich-text`.
 
 By default the sanitizer of Angular makes the html safe to show. It is strict: it removes ids, inline styles and every element it doesn't know, like iframes. For a less strict one, install [DOMPurify](https://github.com/cure53/DOMPurify) and provide it; `@service-soft/ui` doesn't depend on it, and only the pages that show rich texts load it:
@@ -1888,6 +1953,57 @@ provideRichTextDomPurify(DOMPurify, { config: { ADD_TAGS: ['iframe'] } })
 ```
 
 DOMPurify needs a dom, which a page rendered on the server doesn't have. Without one, the sanitizer of Angular sanitizes there, and DOMPurify once the page runs in the browser, which may show what Angular removed a moment later. For the same html on both, give it a dom on the server, like the one of [jsdom](https://github.com/jsdom/jsdom): `provideRichTextDomPurify(DOMPurify, { serverWindow: new JSDOM('').window })` in the config of the server only. Any other sanitizer is a function that gets the html and returns it safe: `provideRichTextConfig({ sanitize: html => mySanitizer(html) })`. The rich text trusts what it returns.
+
+## Markdown
+Markdown someone wrote, like a comment or the description of a task, in the look of a [rich text](#rich-text):
+
+```html
+<ui-markdown [markdown]="comment.text" />
+```
+
+| Input | Values | Default |
+|---|---|---|
+| `markdown` | `string` | required |
+| `breaks` | `boolean` | `breaks` of `provideMarkdownConfig`, `true` — whether a single line break is one, like in a comment someone typed; without, only an empty line starts a new paragraph, like in a document |
+
+It is rendered with [marked](https://www.npmjs.com/package/marked), with the extensions of GitHub like tables and links written as they are, and made safe to show, as what a user writes must never run in the page:
+
+- Html inside of the markdown shows as the text it is, `<b>` included.
+- Every link opens in a new tab with `rel="noopener noreferrer"`, so the page it opens has no access to yours.
+- The sanitizer of Angular sanitizes the result, also when your app gives the rich texts a less strict one, like DOMPurify: a link to `javascript:` becomes a dead one, and event handlers are removed.
+
+Install `marked`, an optional peer of ui, which only this entry point loads. A markdown parser is a lot of code to write and to keep right, and marked is small, fast, has no dependencies, and turns off the html of the markdown through its renderer. Headings keep the level the markdown gives them, `##` an `<h2>`, whatever the heading around the markdown is.
+
+## Board
+A board of columns with cards, like the tasks of a project or the deals of a sales pipeline. It knows nothing about what its cards are: the card is your template, which gets the item:
+
+```html
+<ui-board label="Sales pipeline" [card]="card" [itemKey]="getId" [itemLabel]="getCustomer" [(columns)]="columns" (move)="save($event)" />
+<ng-template #card let-deal><a ui-link [routerLink]="['/deals', deal.id]">{{ deal.customer }}</a></ng-template>
+```
+
+```ts
+protected readonly columns: WritableSignal<BoardColumn<Deal>[]> = signal([
+    { key: 'lead', label: 'Lead', items: [exampleLtd, sampleCorp] },
+    { key: 'won', label: 'Won', items: [] }
+]);
+```
+
+| Input | Values | Default |
+|---|---|---|
+| `columns` | `BoardColumn<T>[]` | required — the `key`, `label` and `items` of each column, bind them with `[(columns)]` |
+| `label` | `string` | required — the name of the board, read by screen readers once it scrolls sideways |
+| `card` | `TemplateRef<BoardCardContext<T>>` | required — the content of a card, which gets the item and its column |
+| `itemKey`, `itemLabel` | `(item: T) => string` | required — what tells an item apart, and what it is called, which names its handle and the announcements |
+| `columnHeader`, `columnFooter` | `TemplateRef<BoardColumnContext<T>>` | — what shows next to the heading of a column, like a menu of its actions, and below its cards, like a form that adds one; they get the column, its index and the number of columns |
+| `movable` | `boolean` | `movable` of `provideBoardConfig`, `true` — whether the cards move; without, they have no handle |
+| `headingLevel` | `1` to `6` | `headingLevel` of `provideBoardConfig`, `2` — the level of the headings of the columns |
+
+A card moves in three ways, so it never needs to be dragged (WCAG 2.5.7): by dragging its handle with a pointer, by alt and the arrow keys on its handle, up and down in its column and to the same place of the column before or after it, and by the menu the handle opens, which moves it up, down or to the end of another column. The board updates `columns` and emits `move`, a `BoardMove` with the item, the keys of the columns it left and went to, the item it is after now, or `undefined` for the first, and its index. Screen readers announce where it went, like "Example Ltd. moved to Won, position 1 of 1."; the handle says the arrow keys move it. Save the move from `move`, and set `columns` again when your api refuses it.
+
+`columns` set from outside, like a card another user moved, replace the ones shown. The focus stays with the element it was on, also when its card moved or the board re-rendered it, and goes to the card at its place when its card was removed. `BoardUtilities.moveItem` moves an item in columns the same way, for an app that applies a move itself.
+
+Dragging is built on the drop lists of [`@angular/cdk`](https://material.angular.dev/cdk/drag-drop/overview), an optional peer of ui that only this entry point loads: moving items between lists by pointer and touch, with the scrolling of the board while a card is dragged towards its edge, is hard to get right, and the cdk does it accessibly and is maintained with Angular. Install it when you use the board. The texts of the handle, its menu and the announcements are `moveLabel`, `keyboardHint`, `moveUpLabel`, `moveDownLabel`, `moveToLabel` and `movedLabel` of `provideBoardConfig`.
 
 ## Table of contents
 Links to the sections of a page, nested by their levels, like next to a legal text. While the page scrolls, the link of the section that is being read is highlighted and has `aria-current`:
@@ -2002,6 +2118,35 @@ It only uses pairs of colors whose contrast is checked, and on a [colored surfac
 ```
 
 For something the user removes or chooses, use the chips of the [chips input](#input-chips) or a [button](#button). The corner radius is the token `--radius-badge`. Change the defaults with `provideBadgeConfig({ color, variant, size })`.
+
+## Count badge
+A number on or next to something, like the pending approvals after a link of the navigation or the unread messages on the icon of a bell. It counts anything, so the app says what in its `label`:
+
+```ts
+import { CountBadgeComponent } from '@service-soft/ui/count-badge';
+```
+
+```html
+<a ui-link routerLink="/dashboard">Dashboard <ui-count-badge [count]="pending()" [label]="pending() + ' pending approvals'" /></a>
+```
+
+| Input | Values | Default |
+|---|---|---|
+| `count` | `number` | required — nothing shows at 0 or below |
+| `label` | `string` | required — what screen readers read instead of the number, with the whole count, like `'120 pending approvals'` |
+| `max` | `number` | `99` — a higher count shows as `99+` |
+| `color` | `'neutral'` \| `'primary'` \| `'secondary'` \| `'error'` \| `'success'` | `'error'` — it is filled with it, like a filled [badge](#badge) |
+| `placement` | `'inline'` \| `'corner'` | `'inline'` — after its content, or on the top end corner of it |
+
+Screen readers read the `label` as part of the element around it, so the link above is "Dashboard 3 pending approvals", and the number itself is hidden from them: alone it wouldn't say what it counts, and above `max` not how many. At 0 neither shows. With `placement="corner"` it shows on the corner of its content, a little inside of its end, and grows outwards with more digits:
+
+```html
+<button ui-button type="button" variant="text" iconOnly [attr.aria-label]="'Notifications, ' + unread() + ' unread'">
+    <ui-count-badge placement="corner" [count]="unread()" [label]="unread() + ' unread'"><ui-icon [icon]="bell" /></ui-count-badge>
+</button>
+```
+
+An element named by an `aria-label`, like a button that is only an icon, is read by that label alone, without its content, so put the count into it as well. The badge is round for a single digit and a pill for more, has a transparent border that keeps its shape in forced colors mode, grows with the text, and on a [colored surface](#colored-surfaces) takes the colors of the surface, like a badge. It only shows a number the app hands it, so it announces no change of it by itself. Change the defaults with `provideCountBadgeConfig({ max, color, placement })`.
 
 ## Expandable text
 A longer text that shows its first lines, with a "Read more" button that shows all of it in place, like the description of a project. The last line fades out while it is closed:

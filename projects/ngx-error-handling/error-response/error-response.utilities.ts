@@ -32,6 +32,19 @@ export abstract class ErrorResponseUtilities {
         };
     }
 
+    /**
+     * Finds the message of zibri in what a request failed with, to show it to the user, like why a request was refused.
+     * @param error - What the request failed with.
+     * @returns The paragraphs of the message, one per line, or undefined for an error that isn't one of zibri's.
+     */
+    static findMessage(error: unknown): string | undefined {
+        const body: ErrorResponseBody | undefined = this.findErrorResponseBody(error);
+        if (body == undefined) {
+            return undefined;
+        }
+        return body.paragraphs.length ? body.paragraphs.join('\n') : body.message;
+    }
+
     private static findProblems(problems: unknown): ValidationProblem[] | undefined {
         return Array.isArray(problems) ? problems.filter((problem: unknown) => this.isProblem(problem)) : undefined;
     }

@@ -21,9 +21,9 @@ type BackLink = {
 };
 
 /**
- * The page a login at a provider lands on when it failed, for the errorUrl of zibri: it says what went wrong by the
- * `error` zibri adds, and leads back to the login, or into the app for a logged in user whose provider couldn't be
- * connected. Its texts come from provideProviderErrorConfig.
+ * The page a login at a provider lands on when it failed, for the url the api sends it to then, like the errorUrl of
+ * zibri: it says what went wrong by the `error` the api adds, and leads back to the login, or into the app for a logged
+ * in user whose provider couldn't be connected. Its texts come from provideProviderErrorConfig.
  */
 @Component({
     selector: 'ngx-provider-error',

@@ -26,7 +26,11 @@ type LayoutContext<T> = {
     /**
      * Whether the fields are optional, as those of an object that isn't required and is empty.
      */
-    optional: boolean
+    optional: boolean,
+    /**
+     * Whether every field is read-only, whatever its property says.
+     */
+    readonly: boolean
 };
 
 /**
@@ -35,28 +39,46 @@ type LayoutContext<T> = {
 export abstract class EntityFormUtilities {
     /**
      * Resolves the tabs of a form, their rows and the fields in them, from the positions of the properties. A property
-     * without a tab is on the first, the properties without a row share one after the others, and the ones without an
-     * order come last in their row; otherwise they keep the order of the class. A property the form doesn't display,
-     * or leaves out when creating or editing, is left out. An inline object gets the rows of the properties of its
-     * class, laid out the same way, whose values are at the path of the object.
+     * without a tab is on the first, and a tab 'last' comes after every numbered one, with the number after the highest
+     * of the class. The properties without a row share one after the others, and the ones without an order come last in
+     * their row; otherwise they keep the order of the class. A property the form doesn't display, or leaves out when
+     * creating or editing, is left out. An inline object gets the rows of the properties of its class, laid out the
+     * same way, whose values are at the path of the object.
      * @param properties - The properties of the entity.
      * @param mode - Whether the form creates an entity or edits one.
      * @param values - The values of the form, which conditions depend on.
      * @param tabLabel - The label of a tab none of whose properties names it.
+     * @param readonly - Whether every field is read-only, whatever its property says.
      * @returns The tabs, in order.
      */
     static resolveTabs<T>(
         properties: EntityProperty<T>[],
         mode: EntityFormMode,
         values: Partial<T>,
-        tabLabel: (tab: number) => string
+        tabLabel: (tab: number) => string,
+        readonly: boolean = false
     ): EntityFormTab<T>[] {
         const shown: EntityProperty<T>[] = this.resolveShown(properties, mode, values);
-        return this.resolveGroups(shown, property => property.metadata.position.tab ?? 1).map(([tab, inTab]) => ({
+        const lastTab: number = this.resolveLastTab(properties);
+        return this.resolveGroups(shown, property => this.resolveTab(property, lastTab)).map(([tab, inTab]) => ({
             tab,
             label: inTab.find(property => property.metadata.position.tabName != undefined)?.metadata.position.tabName ?? tabLabel(tab),
-            rows: this.resolveRows(inTab, { mode, values, path: undefined, optional: false })
+            rows: this.resolveRows(inTab, { mode, values, path: undefined, optional: false, readonly })
         }));
+    }
+
+    // counted from every property, also the ones the form doesn't show right now: the last tab keeps its number, which
+    // is its value in the tabs, when a condition hides another tab. Never 1, whose default label is the first tab's.
+    private static resolveLastTab<T>(properties: EntityProperty<T>[]): number {
+        const tabs: number[] = properties.flatMap(({ metadata }) => {
+            return typeof metadata.position.tab === 'number' ? [metadata.position.tab] : [];
+        });
+        return Math.max(1, ...tabs) + 1;
+    }
+
+    private static resolveTab<T>(property: EntityProperty<T>, lastTab: number): number {
+        const tab: number | 'last' | undefined = property.metadata.position.tab;
+        return tab === 'last' ? lastTab : tab ?? 1;
     }
 
     private static resolveShown<T>(properties: EntityProperty<T>[], mode: EntityFormMode, values: Partial<T>): EntityProperty<T>[] {
@@ -83,14 +105,14 @@ export abstract class EntityFormUtilities {
         const { metadata } = property;
         const { mode, values, path, optional } = context;
         const [large, medium, small] = metadata.defaultWidths;
-        const readonly: boolean = EntityUtilities.resolveCondition(metadata.readonly, values);
+        const readonly: boolean = context.readonly || EntityUtilities.resolveCondition(metadata.readonly, values);
         // an entity that exists has a password already, which an empty field keeps.
         const keepsPassword: boolean = mode === 'update' && metadata.type === 'string' && metadata.password;
         // the user can't fill in what they can't change, like an id the server set.
         const required: boolean = !readonly && !keepsPassword && !optional && EntityUtilities.resolveCondition(metadata.required, values);
         const key: string = EntityUtilities.getValueKey(property);
         const valueKey: string = path == undefined ? key : `${path}.${key}`;
-        const objectContext: LayoutContext<object> = { mode, values: {}, path: valueKey, optional: !required };
+        const objectContext: LayoutContext<object> = { mode, values: {}, path: valueKey, optional: !required, readonly };
         return {
             property,
             valueKey,
@@ -99,16 +121,21 @@ export abstract class EntityFormUtilities {
             required,
             readonly,
             rows: metadata.type === 'object' && metadata.displayStyle === 'inline'
-                ? this.resolveObjectRows(metadata.cls(), Reflect.get(values, property.key), objectContext)
+                ? this.resolveObjectRows(metadata.cls(), metadata.omit, Reflect.get(values, property.key), objectContext)
                 : undefined
         };
     }
 
     // the conditions of the properties of an object get the object, not the entity. Its fields are only optional while
-    // the object is: until one of them has a value.
-    private static resolveObjectRows(cls: EntityClass<object>, value: unknown, context: LayoutContext<object>): EntityFormRow<object>[] {
+    // the object is: until one of them has a value. The ones the property omits aren't there at all.
+    private static resolveObjectRows(
+        cls: EntityClass<object>,
+        omit: string[],
+        value: unknown,
+        context: LayoutContext<object>
+    ): EntityFormRow<object>[] {
         const values: Partial<object> = typeof value === 'object' && value != undefined ? value : {};
-        const properties: EntityProperty<object>[] = EntityUtilities.resolveProperties(cls);
+        const properties: EntityProperty<object>[] = EntityUtilities.resolveProperties(cls).filter(({ key }) => !omit.includes(key));
         const optional: boolean = context.optional && EntityUtilities.isEmpty(values);
         return this.resolveRows(this.resolveShown(properties, context.mode, values), { ...context, values, optional });
     }

@@ -10,8 +10,8 @@ import { CONFIRM_PASSWORD_RESET_CONFIG } from './confirm-password-reset-config.p
 import { PasswordResetState } from './password-reset-state.type';
 
 /**
- * The page the link of a password reset opens, which sets a new password. Zibri adds the token to the
- * CONFIRM_PASSWORD_RESET_URL as the last segment, so its route reads it as the parameter token:
+ * The page the link of a password reset opens, which sets a new password. The api adds the token to the link as the
+ * last segment, like zibri to its CONFIRM_PASSWORD_RESET_URL, so its route reads it as the parameter token:
  * `{ path: 'reset-password/:token', component: ConfirmPasswordResetComponent }`. It checks the link once it shows in the
  * browser, and offers a new one when it doesn't work anymore. Changing the password ends every login of the user.
  * Its texts come from provideConfirmPasswordResetConfig.
@@ -63,7 +63,7 @@ export class ConfirmPasswordResetComponent {
     protected readonly newPassword: WritableSignal<string> = signal('');
 
     /**
-     * What zibri answered a refused request with, empty while nothing was refused.
+     * What the api answered a refused request with, empty while nothing was refused.
      */
     protected readonly errorParagraphs: WritableSignal<string[]> = signal([]);
 

@@ -1,6 +1,6 @@
 /**
- * The texts of the question before deleting an entity. The texts of the dialogs that create and edit entities come from
- * provideEntityFormConfig.
+ * Whether to ask before deleting an entity, and the texts of the question. The texts of the dialogs that create and edit
+ * entities come from provideEntityFormConfig.
  */
 export type EntityDialogConfig = {
     /**
@@ -18,5 +18,14 @@ export type EntityDialogConfig = {
     /**
      * The button that keeps the entity.
      */
-    keepLabel: string
+    keepLabel: string,
+    /**
+     * Whether deleting asks first. Set it to false where deleting is easy to undo, like in a list of drafts.
+     */
+    confirmDelete: boolean,
+    /**
+     * The label of a checkbox the user has to check before they can delete, like 'I know that its invoices are deleted
+     * with it'. None by default.
+     */
+    deleteConfirmation: string | undefined
 };

@@ -1,5 +1,5 @@
 import { booleanAttribute, Component, computed, inject, input, InputSignal, InputSignalWithTransform, model, ModelSignal, output, OutputEmitterRef, Signal } from '@angular/core';
-import { faDiamondTurnRight } from '@fortawesome/free-solid-svg-icons';
+import { faDiamondTurnRight } from '@fortawesome/free-solid-svg-icons/faDiamondTurnRight';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { CONSENT_GATE_CONFIG, ConsentGate, ConsentGateComponent } from '@service-soft/ui/consent-gate';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';

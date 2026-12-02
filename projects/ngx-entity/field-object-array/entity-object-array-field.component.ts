@@ -73,14 +73,27 @@ export class EntityObjectArrayFieldComponent<T extends object> extends BaseEntit
             key,
             label: metadata.displayName,
             value: row => EntityTextUtilities.resolveText(metadata, Reflect.get(row, key), row, this.labels, this.locale),
-            align: metadata.type === 'number' && metadata.enum == undefined ? 'end' : 'start'
+            // a number named by a label reads like a text
+            align: metadata.type === 'number' && metadata.enum == undefined && metadata.options == undefined ? 'end' : 'start'
         }));
     });
 
     /**
-     * The error of a required array without an item, else the problem of the server.
+     * Whether an item is in the array twice, while it doesn't allow duplicates.
+     */
+    protected readonly hasDuplicates: Signal<boolean> = computed(() => {
+        const metadata: PropertyMetadata<T> = this.property().metadata;
+        return metadata.type === 'array' && !metadata.allowDuplicates && EntityUtilities.hasDuplicates(this.rows());
+    });
+
+    /**
+     * The error of an item that is in the array twice, which shows right away, as the user just added it. Else, once
+     * shown, the error of a required array without an item, or the problem of the server.
      */
     protected readonly error: Signal<string | undefined> = computed(() => {
+        if (this.hasDuplicates()) {
+            return this.labels.duplicateError;
+        }
         if (!this.showError()) {
             return undefined;
         }
@@ -108,7 +121,8 @@ export class EntityObjectArrayFieldComponent<T extends object> extends BaseEntit
      */
     protected async add(): Promise<void> {
         const defaults: Partial<object> = EntityUtilities.resolveDefaults(this.items().cls());
-        const item: object | undefined = await this.openDialog(this.labels.addTitle(this.label()), 'create', defaults);
+        const title: string = this.items().addTitle ?? this.labels.addTitle(this.label());
+        const item: object | undefined = await this.openDialog(title, 'create', defaults);
         if (item != undefined) {
             this.value.set([...this.rows(), item]);
         }
@@ -119,7 +133,8 @@ export class EntityObjectArrayFieldComponent<T extends object> extends BaseEntit
      * @param item - The item.
      */
     protected async edit(item: object): Promise<void> {
-        const edited: object | undefined = await this.openDialog(this.labels.editTitle(this.label()), 'update', { ...item });
+        const title: string = this.items().editTitle ?? this.labels.editTitle(this.label());
+        const edited: object | undefined = await this.openDialog(title, 'update', { ...item });
         if (edited != undefined) {
             this.value.set(this.rows().map(candidate => candidate === item ? edited : candidate));
         }

@@ -4,9 +4,10 @@
  */
 export type PropertyPosition = {
     /**
-     * The tab, from 1 on. A form whose fields are all on one tab shows no tabs.
+     * The tab, from 1 on, or 'last' for the tab after every numbered one, like a history. A form whose fields are all
+     * on one tab shows no tabs.
      */
-    tab?: number,
+    tab?: number | 'last',
     /**
      * The label of the tab. One field of a tab is enough to name it.
      */

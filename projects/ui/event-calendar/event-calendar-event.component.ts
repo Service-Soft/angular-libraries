@@ -1,5 +1,5 @@
 import { Component, inject, input, InputSignal } from '@angular/core';
-import { faLocationDot } from '@fortawesome/free-solid-svg-icons';
+import { faLocationDot } from '@fortawesome/free-solid-svg-icons/faLocationDot';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { LinkComponent } from '@service-soft/ui/link';
 
@@ -9,7 +9,8 @@ import { EventCalendarEntry } from './event-calendar-entry.model';
 
 /**
  * The details of an event of ui-event-calendar on one of its days: a bar in its color, its title, when it takes place,
- * its category, location and description, a link to its page and one that adds it to the calendar of the user.
+ * its category, location and description, a link to its page and one that adds it to the calendar of the user. A
+ * projected h2 takes the place of its title.
  */
 @Component({
     selector: 'ui-event-calendar-event',

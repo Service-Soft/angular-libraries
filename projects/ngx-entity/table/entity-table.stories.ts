@@ -2,8 +2,9 @@ import { HttpInterceptorFn, HttpRequest, HttpResponse, provideHttpClient, withIn
 import { afterNextRender, Component, computed, inject, Injectable, input, InputSignal, Signal } from '@angular/core';
 import { provideRouter, Router, RouterOutlet, Routes, withHashLocation } from '@angular/router';
 import { EntityClass, Property } from '@service-soft/ngx-entity/entity';
-import { EntityRouteUtilities } from '@service-soft/ngx-entity/routes';
+import { EntityRouteOptions, EntityRouteUtilities } from '@service-soft/ngx-entity/routes';
 import { EntityService } from '@service-soft/ngx-entity/service';
+import { TableRowColor } from '@service-soft/ui/table';
 import { applicationConfig, Meta, StoryObj } from '@storybook/angular';
 import { from } from 'rxjs';
 import { PaginationResult } from 'zibri-contract';
@@ -156,20 +157,40 @@ class TaskTableComponent {
     readonly columns: EntityTableColumnInput<Task>[] = ['title', 'status', 'hours', 'billable', 'dueAt'];
 }
 
+const ROW_COLORS: Record<TaskStatus, TableRowColor | undefined> = {
+    [TaskStatus.OPEN]: undefined,
+    [TaskStatus.RUNNING]: 'warning',
+    [TaskStatus.DONE]: 'success'
+};
+
+// the tasks that are done on success, the running ones on warning. Their status says it as well.
+@Component({
+    selector: 'ngx-colored-task-table',
+    template: '<ngx-entity-table label="Tasks" [service]="service" [columns]="columns" [rowColor]="rowColor" />',
+    imports: [EntityTableComponent]
+})
+class ColoredTaskTableComponent {
+    readonly service: TaskService = inject(TaskService);
+    readonly columns: EntityTableColumnInput<Task>[] = ['title', 'status', 'hours', 'billable', 'dueAt'];
+    readonly rowColor: (task: Task) => TableRowColor | undefined = task => ROW_COLORS[task.status];
+}
+
 // the route of the table, which creates and edits on the pages next to it.
 @Component({ selector: 'ngx-task-table-page', template: '<ngx-task-table edit="page" />', imports: [TaskTableComponent] })
 class TaskTablePageComponent {}
 
-const PAGE_ROUTES: Routes = [
-    {
-        path: 'tasks',
-        children: [
-            { path: '', component: TaskTablePageComponent },
-            ...EntityRouteUtilities.resolveRoutes(TaskService, { createTitle: 'New task', editTitle: 'Edit task' })
-        ]
-    },
-    { path: '**', redirectTo: 'tasks' }
-];
+function resolvePageRoutes(options: EntityRouteOptions<Task>): Routes {
+    return [
+        {
+            path: 'tasks',
+            children: [
+                { path: '', component: TaskTablePageComponent },
+                ...EntityRouteUtilities.resolveRoutes(TaskService, { createTitle: 'New task', editTitle: 'Edit task', ...options })
+            ]
+        },
+        { path: '**', redirectTo: 'tasks' }
+    ];
+}
 
 // an app with the routes of the table and its pages, which starts at the url of the story.
 @Component({ selector: 'ngx-task-pages', template: '<router-outlet />', imports: [RouterOutlet] })
@@ -187,9 +208,11 @@ function renderPages(url: string): ReturnType<NonNullable<Story['render']>> {
 }
 
 // the hash keeps the router off the path of the iframe storybook renders in.
-const PAGE_ROUTER: ReturnType<typeof applicationConfig> = applicationConfig({
-    providers: [provideRouter(PAGE_ROUTES, withHashLocation())]
-});
+function providePageRouter(options: EntityRouteOptions<Task> = {}): ReturnType<typeof applicationConfig> {
+    return applicationConfig({ providers: [provideRouter(resolvePageRoutes(options), withHashLocation())] });
+}
+
+const PAGE_ROUTER: ReturnType<typeof applicationConfig> = providePageRouter();
 
 const meta: Meta<EntityTableComponent<Task>> = {
     title: 'Entity/Table',
@@ -226,6 +249,18 @@ export const CreatePage: Story = {
 export const EditPage: Story = {
     decorators: [provideBackend(TASKS), PAGE_ROUTER],
     render: () => renderPages('/tasks/task-1')
+};
+
+// the page of a task the user may not change: only Back, without Save.
+export const ReadOnlyPage: Story = {
+    decorators: [provideBackend(TASKS), providePageRouter({ canUpdate: false })],
+    render: () => renderPages('/tasks/task-1')
+};
+
+// rows tinted by their status, which their cells name as well.
+export const ColoredRows: Story = {
+    decorators: [provideBackend(TASKS)],
+    render: () => ({ template: '<ngx-colored-task-table />', moduleMetadata: { imports: [ColoredTaskTableComponent] } })
 };
 
 // exports the selected tasks.

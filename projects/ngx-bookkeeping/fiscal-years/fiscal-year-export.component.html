@@ -1,0 +1,14 @@
+<ui-heading class="font-heading text-title" [level]="headingLevel()">{{ labels.export }}</ui-heading>
+<p class="text-body">{{ labels.exportText }}</p>
+@if (isOpen()) {
+    <p class="text-body text-on-surface-variant">{{ labels.exportOpenHint }}</p>
+}
+<ui-input-boolean [label]="labels.withDocuments" [hint]="labels.withDocumentsHint" [(value)]="withDocuments" />
+@if (downloadFailed()) {
+    <p class="text-body text-error" role="alert">{{ commonLabels.downloadFailed }}</p>
+}
+<div>
+    <button ui-button type="button" variant="outlined" [disabled]="exporting()" [attr.aria-busy]="exporting() ? 'true' : null" (click)="downloadExport()">
+        {{ exporting() ? labels.exporting : labels.downloadExport }}
+    </button>
+</div>

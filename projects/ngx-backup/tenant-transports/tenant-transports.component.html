@@ -1,0 +1,50 @@
+<div class="grid min-h-24 gap-6" [uiLoading]="isLoading()" [loadingLabel]="labels.loading">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <ui-heading class="grow font-heading text-headline" [level]="headingLevel">{{ labels.transports }}</ui-heading>
+        @if (canAdd()) {
+            <button #addButton ui-button type="button" [attr.aria-expanded]="adding()" (click)="toggleAdd($event)">{{ labels.add }}</button>
+        }
+    </div>
+    @if (loadingFailed()) {
+        <p class="text-body text-error" role="alert">{{ labels.loadingFailed }}</p>
+    }
+    @if (error().length) {
+        <div role="alert">
+            <ui-callout tone="error">
+                @for (paragraph of error(); track $index) {
+                    <p class="text-body wrap-break-word">{{ paragraph }}</p>
+                }
+            </ui-callout>
+        </div>
+    }
+
+    @if (adding()) {
+        <section class="grid gap-3 rounded-card border border-outline-variant p-4">
+            <ui-heading class="font-heading text-title" [level]="sectionLevel">{{ labels.add }}</ui-heading>
+            <ngx-backup-transport-form
+                [kindOptions]="kindOptions()"
+                [connections]="connections()"
+                [saving]="saving()"
+                [error]="formError()"
+                (created)="add($event)"
+                (cancelled)="closeForm()"
+            />
+        </section>
+    }
+
+    <ngx-backup-transport-list
+        [rows]="rows()"
+        [isEmpty]="isEmpty()"
+        [canManage]="canManage()"
+        [sectionLevel]="sectionLevel"
+        [connections]="connections()"
+        [saving]="saving()"
+        [formError]="formError()"
+        (editToggled)="toggleEdit($event)"
+        (deleting)="delete($event)"
+        (changed)="save($event)"
+        (cancelled)="closeForm()"
+    />
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <p class="sr-only" role="status">{{ announcement() }}</p>
+</div>

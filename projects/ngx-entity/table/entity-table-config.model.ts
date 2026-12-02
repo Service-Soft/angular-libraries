@@ -1,7 +1,9 @@
 import type { EntityExportFormat } from '@service-soft/ngx-entity/export';
 
+import { EntityTableEdit } from './entity-table-edit.type';
+
 /**
- * The texts of entity tables.
+ * The texts of entity tables, and where they create and edit their entities unless they say so themselves.
  */
 export type EntityTableConfig = {
     /**
@@ -40,5 +42,33 @@ export type EntityTableConfig = {
     /**
      * What separates the fields of a row of an exported csv, like ';' for spreadsheets in languages with a decimal comma.
      */
-    csvSeparator: string
+    csvSeparator: string,
+    /**
+     * Where a table edits its entities unless it says so itself, undefined for neither.
+     */
+    edit: EntityTableEdit | undefined,
+    /**
+     * Where a table creates an entity unless it says so itself, undefined for where it edits.
+     */
+    create: EntityTableEdit | undefined,
+    /**
+     * Whether the table asks before it imports the entities of a file.
+     */
+    confirmImport: boolean,
+    /**
+     * The question before importing.
+     */
+    importTitle: string,
+    /**
+     * The text below that question.
+     */
+    importParagraphs: string[],
+    /**
+     * The button that imports.
+     */
+    importConfirmLabel: string,
+    /**
+     * The button that doesn't import.
+     */
+    importCancelLabel: string
 };

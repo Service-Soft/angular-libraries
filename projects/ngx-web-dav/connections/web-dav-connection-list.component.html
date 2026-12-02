@@ -1,0 +1,68 @@
+@if (rows().length) {
+    <ul class="divide-y divide-outline-variant rounded-table border border-outline-variant">
+        @for (row of rows(); track row.connection.id) {
+            <li class="grid gap-3 px-4 py-3">
+                <div class="flex flex-wrap items-start gap-x-4 gap-y-2">
+                    <div class="grid min-w-48 grow basis-64 gap-1">
+                        <ui-heading class="font-heading text-title wrap-break-word" [id]="row.headingId" [level]="headingLevel()">
+                            {{ row.connection.name }}
+                        </ui-heading>
+                        <dl class="grid gap-x-4 gap-y-1 text-body sm:grid-cols-[auto_1fr]">
+                            <dt class="text-on-surface-variant">{{ labels.kind }}</dt>
+                            <dd class="wrap-break-word">{{ row.kind }}</dd>
+                            <dt class="text-on-surface-variant">{{ labels.url }}</dt>
+                            <dd class="wrap-break-word">{{ row.connection.url }}</dd>
+                            <dt class="text-on-surface-variant">{{ labels.username }}</dt>
+                            <dd class="wrap-break-word">{{ row.connection.username }}</dd>
+                        </dl>
+                    </div>
+                    @if (canManage()) {
+                        <div class="flex flex-wrap gap-2">
+                            <button
+                                ui-button
+                                type="button"
+                                variant="text"
+                                size="sm"
+                                [attr.aria-expanded]="row.editing"
+                                [attr.aria-describedby]="row.headingId"
+                                (click)="editToggled.emit({ connection: row.connection, event: $event })"
+                            >
+                                {{ labels.edit }}
+                            </button>
+                            <button
+                                ui-button
+                                type="button"
+                                variant="text"
+                                size="sm"
+                                [attr.aria-expanded]="row.changingPassword"
+                                [attr.aria-describedby]="row.headingId"
+                                (click)="passwordToggled.emit({ connection: row.connection, event: $event })"
+                            >
+                                {{ labels.changePassword }}
+                            </button>
+                            <button
+                                ui-button
+                                type="button"
+                                variant="text"
+                                size="sm"
+                                color="error"
+                                [attr.aria-describedby]="row.headingId"
+                                (click)="deleteRequested.emit(row.connection)"
+                            >
+                                {{ labels.delete }}
+                            </button>
+                        </div>
+                    }
+                </div>
+                @if (row.editing) {
+                    <ng-container [ngTemplateOutlet]="editForm()" [ngTemplateOutletContext]="{ $implicit: row.connection }" />
+                }
+                @if (row.changingPassword) {
+                    <ng-container [ngTemplateOutlet]="passwordForm()" [ngTemplateOutletContext]="{ $implicit: row.connection }" />
+                }
+            </li>
+        }
+    </ul>
+} @else if (empty()) {
+    <p class="text-body text-on-surface-variant">{{ labels.noConnections }}</p>
+}

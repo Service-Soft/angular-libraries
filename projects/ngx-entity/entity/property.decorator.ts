@@ -6,12 +6,14 @@ import { DatePropertyMetadataInput } from './date-property-metadata.model';
 import { DateRangePropertyMetadataInput } from './date-range-property-metadata.model';
 import { EntityPropertyDecorator } from './entity-property-decorator.type';
 import { EntityUtilities } from './entity.utilities';
+import { FilePropertyMetadataInput } from './file-property-metadata.model';
+import { ManyToManyPropertyMetadataInput } from './many-to-many-property-metadata.model';
 import { NumberPropertyMetadata, NumberPropertyMetadataInput } from './number-property-metadata.model';
 import { ObjectPropertyMetadataInput } from './object-property-metadata.model';
 import { OneToManyPropertyMetadataInput } from './one-to-many-property-metadata.model';
 import { PropertyMetadata } from './property-metadata.type';
 import { PropertyRegistryUtilities } from './property-registry.utilities';
-import { StringPropertyMetadataInput } from './string-property-metadata.model';
+import { StringPropertyMetadata, StringPropertyMetadataInput } from './string-property-metadata.model';
 import { ToOnePropertyMetadataInput } from './to-one-property-metadata.model';
 
 /**
@@ -31,9 +33,10 @@ export abstract class Property {
      * Describes a string property.
      * @param data - The label, and every other value that differs from its default.
      * @returns The decorator.
+     * @throws {Error} When it shows segmented or as cards without an enum.
      */
     static string<T extends object>(data: StringPropertyMetadataInput<T>): EntityPropertyDecorator<T> {
-        return this.resolveDecorator<T>({
+        const metadata: StringPropertyMetadata<T> = {
             ...this.resolveBase(data),
             type: 'string',
             displayStyle: 'line',
@@ -42,21 +45,26 @@ export abstract class Property {
             maxLength: undefined,
             regex: undefined,
             enum: undefined,
+            enumLabels: {},
             options: undefined,
+            loadOptions: undefined,
             restrictToOptions: false,
             password: false,
             confirmation: true,
             confirmationDisplayName: undefined,
             passwordStrength: true,
+            autocomplete: undefined,
             ...data
-        });
+        };
+        this.validateChoices(metadata);
+        return this.resolveDecorator<T>(metadata);
     }
 
     /**
      * Describes a number property. A slider without a default starts at its min.
      * @param data - The label, and every other value that differs from its default.
      * @returns The decorator.
-     * @throws {Error} When it is a slider without a min and a max.
+     * @throws {Error} When it is a slider without a min and a max, or shows segmented or as cards without an enum.
      */
     static number<T extends object>(data: NumberPropertyMetadataInput<T>): EntityPropertyDecorator<T> {
         const metadata: NumberPropertyMetadata<T> = {
@@ -66,9 +74,15 @@ export abstract class Property {
             format: 'number',
             min: undefined,
             max: undefined,
+            step: undefined,
+            formatValue: undefined,
             enum: undefined,
+            enumLabels: {},
+            options: undefined,
+            loadOptions: undefined,
             ...data
         };
+        this.validateChoices(metadata);
         if (metadata.displayStyle !== 'slider') {
             return this.resolveDecorator<T>(metadata);
         }
@@ -91,6 +105,8 @@ export abstract class Property {
             type: 'boolean',
             displayStyle: undefined,
             mustBeChecked: false,
+            trueLabel: undefined,
+            falseLabel: undefined,
             // a checkbox the user never touched is unchecked, so a new entity sends false rather than nothing.
             default: false,
             ...data
@@ -109,6 +125,10 @@ export abstract class Property {
             displayStyle: 'date',
             after: undefined,
             before: undefined,
+            filter: undefined,
+            times: undefined,
+            minTime: undefined,
+            maxTime: undefined,
             ...data
         });
     }
@@ -126,6 +146,27 @@ export abstract class Property {
             displayStyle: 'date',
             after: undefined,
             before: undefined,
+            filter: undefined,
+            startBefore: undefined,
+            endAfter: undefined,
+            startLabel: undefined,
+            endLabel: undefined,
+            ...data
+        });
+    }
+
+    /**
+     * Describes a file property, like a receipt: a file the server keeps in a file store, which it answers as a
+     * FileReference, and a File the user chose, which the service uploads in a multipart body, like zibri's
+     * CrudController takes it. The field lists the file with a preview of an image, and checks its type and size.
+     * @param data - The label, the mime types it takes, and every other value that differs from its default.
+     * @returns The decorator.
+     */
+    static file<T extends object>(data: FilePropertyMetadataInput<T>): EntityPropertyDecorator<T> {
+        return this.resolveDecorator<T>({
+            ...this.resolveBase(data),
+            type: 'file',
+            maxSize: undefined,
             ...data
         });
     }
@@ -138,7 +179,7 @@ export abstract class Property {
      * @returns The decorator.
      */
     static custom<T extends object, V = unknown>(data: CustomPropertyMetadataInput<T, V>): EntityPropertyDecorator<T> {
-        return this.resolveDecorator<T>({ ...this.resolveBase(data), data: undefined, ...data, type: 'custom' });
+        return this.resolveDecorator<T>({ ...this.resolveBase(data), data: undefined, isEqual: undefined, ...data, type: 'custom' });
     }
 
     /**
@@ -153,17 +194,19 @@ export abstract class Property {
     static object<T extends object, O extends object>(data: ObjectPropertyMetadataInput<T, O>): EntityPropertyDecorator<T> {
         const base: BasePropertyMetadata<T, O> = this.resolveBase(data);
         if (data.displayStyle === 'dropdown') {
-            return this.resolveDecorator<T>({ ...base, ...data, type: 'object' });
+            return this.resolveDecorator<T>({ ...base, omit: [], options: undefined, loadOptions: undefined, ...data, type: 'object' });
         }
         return this.resolveDecorator<T>({
             ...base,
             defaultWidths: [12, 12, 12],
             // the defaults would fill an object the user may leave empty.
             default: data.required === false ? undefined : () => EntityUtilities.resolveDefaults(data.cls()),
+            omit: [],
             ...data,
             type: 'object',
             displayStyle: 'inline',
-            options: undefined
+            options: undefined,
+            loadOptions: undefined
         });
     }
 
@@ -182,6 +225,7 @@ export abstract class Property {
             // a table of items needs the width of the form.
             defaultWidths: data.items.type === 'string' || data.items.type === 'number' ? [6, 6, 12] : [12, 12, 12],
             default: () => [],
+            allowDuplicates: false,
             ...data,
             type: 'array',
             items: this.resolveItems(data.items)
@@ -195,7 +239,7 @@ export abstract class Property {
      * @returns The decorator.
      */
     static manyToOne<T extends object, R extends object>(data: ToOnePropertyMetadataInput<T, R>): EntityPropertyDecorator<T> {
-        return this.resolveDecorator<T>({ ...this.resolveBase(data), ...data, type: 'manyToOne' });
+        return this.resolveDecorator<T>({ ...this.resolveBase(data), filter: undefined, details: [], ...data, type: 'manyToOne' });
     }
 
     /**
@@ -205,7 +249,7 @@ export abstract class Property {
      * @returns The decorator.
      */
     static belongsToOne<T extends object, R extends object>(data: ToOnePropertyMetadataInput<T, R>): EntityPropertyDecorator<T> {
-        return this.resolveDecorator<T>({ ...this.resolveBase(data), ...data, type: 'belongsToOne' });
+        return this.resolveDecorator<T>({ ...this.resolveBase(data), filter: undefined, details: [], ...data, type: 'belongsToOne' });
     }
 
     /**
@@ -221,8 +265,30 @@ export abstract class Property {
             ...this.resolveBase(data),
             required: false,
             defaultWidths: [12, 12, 12],
+            canCreate: true,
+            canUpdate: true,
+            canDelete: true,
             ...data,
             type: 'oneToMany'
+        });
+    }
+
+    /**
+     * Describes a relation to many entities through a join table, like the tags of an article: the form chooses them
+     * from the ones the service of the other entity finds by their label, and the service sends them as a list of their
+     * ids, `[{ id }]`, which replaces the ones the join table holds. A new entity starts without any, so it isn't
+     * required by default.
+     * @param data - The label, the other entities, their service and label, and every other value that differs from its
+     * default.
+     * @returns The decorator.
+     */
+    static manyToMany<T extends object, R extends object>(data: ManyToManyPropertyMetadataInput<T, R>): EntityPropertyDecorator<T> {
+        return this.resolveDecorator<T>({
+            ...this.resolveBase<T, object[]>(data),
+            required: false,
+            default: () => [],
+            ...data,
+            type: 'manyToMany'
         });
     }
 
@@ -237,6 +303,7 @@ export abstract class Property {
             defaultWidths: [6, 6, 12],
             position: {},
             default: undefined,
+            change: undefined,
             ...data
         };
     }
@@ -246,7 +313,9 @@ export abstract class Property {
             case 'string': {
                 return {
                     enum: undefined,
+                    enumLabels: {},
                     options: undefined,
+                    loadOptions: undefined,
                     restrictToOptions: false,
                     minLength: undefined,
                     maxLength: undefined,
@@ -255,15 +324,22 @@ export abstract class Property {
                 };
             }
             case 'number': {
-                return { enum: undefined, format: 'number', min: undefined, max: undefined, ...items };
+                return { enum: undefined, enumLabels: {}, format: 'number', min: undefined, max: undefined, ...items };
             }
             case 'date':
             case 'dateRange': {
-                return { displayStyle: 'date', after: undefined, before: undefined, ...items };
+                return { displayStyle: 'date', after: undefined, before: undefined, filter: undefined, ...items };
             }
             case 'object': {
-                return { columns: undefined, ...items };
+                return { columns: undefined, addLabel: undefined, addTitle: undefined, editTitle: undefined, ...items };
             }
+        }
+    }
+
+    // segments and cards show the members of an enum, without one they would have nothing to choose from.
+    private static validateChoices<T>(metadata: StringPropertyMetadata<T> | NumberPropertyMetadata<T>): void {
+        if ((metadata.displayStyle === 'segmented' || metadata.displayStyle === 'cards') && metadata.enum == undefined) {
+            throw new Error(`The ${metadata.displayStyle} field "${metadata.displayName}" needs an enum.`);
         }
     }
 

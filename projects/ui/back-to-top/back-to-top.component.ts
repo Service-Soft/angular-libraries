@@ -1,5 +1,5 @@
 import { afterNextRender, Component, DOCUMENT, inject, input, InputSignal, signal, WritableSignal } from '@angular/core';
-import { faArrowUp } from '@fortawesome/free-solid-svg-icons';
+import { faArrowUp } from '@fortawesome/free-solid-svg-icons/faArrowUp';
 import { ButtonColor, ButtonComponent } from '@service-soft/ui/button';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 

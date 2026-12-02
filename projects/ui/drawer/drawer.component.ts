@@ -1,5 +1,5 @@
 import { booleanAttribute, Component, computed, effect, ElementRef, inject, input, InputSignal, InputSignalWithTransform, model, ModelSignal, Signal, viewChild } from '@angular/core';
-import { faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 

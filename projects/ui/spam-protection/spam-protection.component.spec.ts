@@ -49,12 +49,15 @@ describe('SpamProtectionComponent', () => {
 
         await submit(fixture, root);
         expect(fixture.componentInstance.sent).toBe(1);
+        expect(fixture.componentInstance.spam().getValue()).toBe('');
 
         if (honeypot) {
             honeypot.value = 'https://spam.example.com';
         }
         await submit(fixture, root);
         expect(fixture.componentInstance.dropped).toBe(1);
+        // sent along, so the server checks it as well
+        expect(fixture.componentInstance.spam().getValue()).toBe('https://spam.example.com');
     });
 
     test('looks like spam when the form is sent faster than a person could fill it in', async () => {

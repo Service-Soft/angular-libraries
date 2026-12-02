@@ -1,5 +1,8 @@
 import { signal } from '@angular/core';
-import { faBaby, faShieldHalved, faTeethOpen, faTooth } from '@fortawesome/free-solid-svg-icons';
+import { faBaby } from '@fortawesome/free-solid-svg-icons/faBaby';
+import { faShieldHalved } from '@fortawesome/free-solid-svg-icons/faShieldHalved';
+import { faTeethOpen } from '@fortawesome/free-solid-svg-icons/faTeethOpen';
+import { faTooth } from '@fortawesome/free-solid-svg-icons/faTooth';
 import { Meta, StoryObj } from '@storybook/angular';
 
 import { FilterTileOption } from './filter-tile-option.model';

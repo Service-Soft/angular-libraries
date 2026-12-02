@@ -2,12 +2,19 @@ import { Injectable } from '@angular/core';
 import { describe, expect, test } from 'vitest';
 
 import { EntityProperty } from './entity-property.model';
+import { EntityTextLabels } from './entity-text-labels.model';
+import { EntityTextUtilities } from './entity-text.utilities';
 import { EntityUtilities } from './entity.utilities';
 import { Property } from './property.decorator';
 
 enum TaskStatus {
     OPEN = 'open',
     DONE = 'done'
+}
+
+enum TaskPriority {
+    LOW = 1,
+    HIGH = 2
 }
 
 class BaseEntity {
@@ -62,6 +69,7 @@ describe('Property and EntityUtilities', () => {
             maxLength: undefined,
             regex: undefined,
             enum: undefined,
+            enumLabels: {},
             options: undefined,
             restrictToOptions: false,
             password: false,
@@ -173,7 +181,75 @@ describe('Property and EntityUtilities', () => {
     test('refuse a slider without a min and a max', () => {
         expect(() => Property.number({ displayName: 'Rating', displayStyle: 'slider', min: 1 })).toThrow('The slider "Rating" needs a min and a max.');
     });
+
+    test('refuse segments and cards without an enum, which would have nothing to choose from', () => {
+        expect(() => Property.string({ displayName: 'Topic', displayStyle: 'segmented' })).toThrow('The segmented field "Topic" needs an enum.');
+        expect(() => Property.number({ displayName: 'Plan', displayStyle: 'cards' })).toThrow('The cards field "Plan" needs an enum.');
+    });
+
+    test('name the members of an enum by their labels, the others by the value or the name of a number member', () => {
+        expect(EntityUtilities.resolveEnumMembers(TaskStatus, { [TaskStatus.DONE]: 'Done' })).toEqual([
+            { label: 'open', value: TaskStatus.OPEN },
+            { label: 'Done', value: TaskStatus.DONE }
+        ]);
+        expect(EntityUtilities.resolveEnumMembers(TaskPriority, { [TaskPriority.HIGH]: 'High' })).toEqual([
+            { label: 'LOW', value: TaskPriority.LOW },
+            { label: 'High', value: TaskPriority.HIGH }
+        ]);
+    });
+
+    test('show the members of an enum by their labels, also as the items of an array', () => {
+        class Ticket {
+            @Property.string({ displayName: 'Status', enum: TaskStatus, enumLabels: { [TaskStatus.DONE]: 'Done' } })
+            status!: TaskStatus;
+
+            @Property.array({ displayName: 'Priorities', items: { type: 'number', enum: TaskPriority, enumLabels: { [TaskPriority.LOW]: 'Low' } } })
+            priorities!: TaskPriority[];
+        }
+        const labels: EntityTextLabels = { yesLabel: 'Yes', noLabel: 'No' };
+        const ticket: Ticket = { status: TaskStatus.DONE, priorities: [TaskPriority.LOW, TaskPriority.HIGH] };
+
+        expect(EntityUtilities.resolveProperties(Ticket).map(({ key, metadata }) => {
+            return EntityTextUtilities.resolveText(metadata, Reflect.get(ticket, key), ticket, labels, 'en-US');
+        })).toEqual(['Done', 'Low, HIGH']);
+    });
+
+    test('compare a custom property by its isEqual to know whether it changed', () => {
+        class Drawing {
+            // a value of the field of its own, which counts as the same while its id is
+            @Property.custom({
+                displayName: 'Sketch',
+                component: async () => await Promise.reject(new Error('Not shown.')),
+                isEqual: (a, b) => findSketchId(a) === findSketchId(b)
+            })
+            sketch!: { id: string, strokes: number };
+        }
+
+        expect(EntityUtilities.resolveChanges(Drawing, { sketch: { id: 's1', strokes: 3 } }, { sketch: { id: 's1', strokes: 4 } })).toEqual({});
+        expect(EntityUtilities.resolveChanges(Drawing, { sketch: { id: 's1', strokes: 3 } }, { sketch: { id: 's2', strokes: 3 } }))
+            .toEqual({ sketch: { id: 's2', strokes: 3 } });
+    });
+
+    test('show a number by the label of its option, and one no option has in the locale', () => {
+        class Plan {
+            @Property.number({ displayName: 'Billed', options: plan => plan.trial === true ? [] : [{ label: 'Yearly', value: 12 }] })
+            months!: number;
+
+            @Property.boolean({ displayName: 'Trial' })
+            trial!: boolean;
+        }
+        const [months] = EntityUtilities.resolveProperties(Plan);
+        const labels: EntityTextLabels = { yesLabel: 'Yes', noLabel: 'No' };
+
+        expect(EntityTextUtilities.resolveText(months.metadata, 12, { trial: false }, labels, 'en-US')).toBe('Yearly');
+        expect(EntityTextUtilities.resolveText(months.metadata, 1200, { trial: true }, labels, 'en-US')).toBe('1,200');
+    });
 });
+
+// the id of a value of a custom field, which may be of any shape.
+function findSketchId(value: unknown): unknown {
+    return typeof value === 'object' && value != undefined ? Reflect.get(value, 'id') : undefined;
+}
 
 // a stand-in for the services, which only the fields use.
 @Injectable({ providedIn: 'root' })

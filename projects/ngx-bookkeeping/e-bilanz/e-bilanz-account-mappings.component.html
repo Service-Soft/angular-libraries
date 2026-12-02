@@ -1,0 +1,51 @@
+<ui-heading class="font-heading text-title" [level]="headingLevel()">{{ labels.accountMappings }}</ui-heading>
+<p class="text-body">{{ labels.accountMappingsText }}</p>
+@if (loadingFailed()) {
+    <p class="text-body text-error" role="alert">{{ labels.loadingFailed }}</p>
+}
+@if (unmappedAccounts().length) {
+    <ngx-e-bilanz-unmapped-accounts
+        [accounts]="unmappedAccounts()"
+        [canManage]="canManage()"
+        [sending]="sending()"
+        [headingLevel]="subLevel()"
+        (chosen)="edit($event, undefined)"
+    />
+}
+@if (mappingViews().length) {
+    <ngx-e-bilanz-mappings-table
+        [views]="mappingViews()"
+        [canManage]="canManage()"
+        [sending]="sending()"
+        (editChosen)="edit($event.accountId, $event)"
+        (removeChosen)="remove($event)"
+    />
+} @else if (!loadingFailed()) {
+    <p class="text-body text-on-surface-variant">{{ labels.noMappings }}</p>
+}
+@if (canManage()) {
+    <ui-heading class="font-heading text-label" [level]="subLevel()">{{ labels.mapAccountTitle }}</ui-heading>
+    <ui-form #form class="grid max-w-2xl gap-x-4 gap-y-2 sm:grid-cols-2" (submit)="save()">
+        <ui-input-select class="sm:col-span-2" [label]="commonLabels.account" [options]="accountOptions()" [(value)]="accountId" />
+        <ui-input-string name="position" [label]="labels.position" [hint]="labels.positionHint" [(value)]="position" />
+        <ui-input-string
+            name="creditPosition"
+            [label]="labels.creditPosition"
+            [hint]="labels.creditPositionHint"
+            [required]="false"
+            [(value)]="creditPosition"
+        />
+        @if (error(); as message) {
+            <div class="sm:col-span-2" role="alert">
+                <!-- the paragraphs of the message, one per line -->
+                <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+            </div>
+        }
+        <div class="sm:col-span-2">
+            <button ui-button type="submit" [disabled]="sending()">{{ labels.save }}</button>
+        </div>
+    </ui-form>
+}
+<!-- always rendered, screen readers only announce changes of live regions that already exist. It takes the focus after a
+     change, as the button that had it can be gone with its mapping -->
+<p #message class="text-body empty:hidden" role="status" tabindex="-1">{{ announcement() }}</p>

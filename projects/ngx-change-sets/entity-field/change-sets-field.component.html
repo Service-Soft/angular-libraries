@@ -1,0 +1,17 @@
+<!-- like the label of a table, above what it names -->
+<p class="mb-2 font-heading text-label-lg font-semibold text-on-surface">{{ label() }}</p>
+@if (hint(); as hint) {
+    <p class="mb-2 text-body-sm text-on-surface-variant">{{ hint }}</p>
+}
+@if (changeSetEntity(); as changeSetEntity) {
+    <!-- the entity the server answered after undoing goes to the form, which shows it in every field -->
+    <ngx-change-sets
+        [changeSetsApiBaseUrl]="data().changeSetsApiBaseUrl"
+        [canResetAndRollback]="canResetAndRollback()"
+        [canOpenCreatedBy]="canOpenCreatedBy()"
+        [entity]="changeSetEntity"
+        (entityChange)="entity.set($event)"
+    />
+} @else {
+    <p class="text-body text-on-surface-variant">{{ labels.createFirstLabel }}</p>
+}

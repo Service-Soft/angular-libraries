@@ -32,6 +32,18 @@ class ReadOnlyHostComponent {
     readonly chosen: string[] = ['angular', 'testing'];
 }
 
+// like a field that searches a backend for the typed text, whose options arrive after the keystroke.
+@Component({
+    selector: 'ui-search-host',
+    template: '<ui-input-chips label="Tags" [options]="found()" [(query)]="query" [(value)]="chosen" />',
+    imports: [InputChipsComponent]
+})
+class SearchHostComponent {
+    readonly found: WritableSignal<InputOption<string>[]> = signal([]);
+    readonly query: WritableSignal<string> = signal('');
+    readonly chosen: WritableSignal<string[]> = signal([]);
+}
+
 async function render<T>(component: new () => T): Promise<[ComponentFixture<T>, HTMLElement]> {
     const fixture: ComponentFixture<T> = TestBed.createComponent(component);
     await fixture.whenStable();
@@ -162,5 +174,17 @@ describe('InputChipsComponent', () => {
         expect(findChips(readOnly)).toEqual(['Angular', 'Testing']);
         expect(readOnly.querySelectorAll('li button')).toHaveLength(0);
         expect(getComputedStyle(getInput(readOnly)).display).toBe('none');
+    });
+
+    test('opens the list for options that arrive after the text that asked for them', async () => {
+        const [fixture, root] = await render(SearchHostComponent);
+        const input: HTMLInputElement = getInput(root);
+        input.focus();
+        await type(fixture, input, 'ang');
+        expect(findOptions(root)).toEqual([]);
+
+        fixture.componentInstance.found.set([{ label: 'Angular', value: 'angular' }]);
+        await fixture.whenStable();
+        expect(findOptions(root)).toEqual(['Angular']);
     });
 });

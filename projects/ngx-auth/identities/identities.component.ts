@@ -14,8 +14,9 @@ import { IdentityRow } from './identity-row.model';
 /**
  * The ways to log in of the logged in user, for the page of their account, besides their password: the providers they
  * connected and their passkeys. Connects a provider, adds a passkey, and removes one after asking. To change them,
- * zibri wants the second factor or a recent login, which the interceptor asks the user for with the secondFactorPrompt.
- * Its heading is a h2, below the heading of that page. The providers and texts come from provideIdentitiesConfig.
+ * the api wants the second factor or a recent login, which the interceptor asks the user for with the
+ * secondFactorPrompt. Its heading is a h2, below the heading of that page. The providers and texts come from
+ * provideIdentitiesConfig.
  */
 @Component({
     selector: 'ngx-identities',
@@ -51,7 +52,7 @@ export class IdentitiesComponent {
     protected readonly labels: IdentitiesLabels = this.config.labels;
 
     /**
-     * What zibri answered the last refused request with, empty while nothing was refused.
+     * What the api answered the last refused request with, empty while nothing was refused.
      */
     protected readonly errorParagraphs: WritableSignal<string[]> = signal([]);
 
@@ -74,7 +75,7 @@ export class IdentitiesComponent {
     })));
 
     /**
-     * The providers the user hasn't connected yet, once zibri said which ones they have.
+     * The providers the user hasn't connected yet, once the api said which ones they have.
      */
     protected readonly connectableProviders: Signal<ConnectableProvider[]> = computed(() => {
         const identities: LinkedIdentity[] | undefined = this.identities();
@@ -114,7 +115,7 @@ export class IdentitiesComponent {
 
     /**
      * Has the device create a passkey that logs in, listed under the email of the user.
-     * @param authenticator - The name of the passkey authenticator of zibri.
+     * @param authenticator - The name of the passkey authenticator of the api.
      */
     protected async addPasskey(authenticator: string): Promise<void> {
         await this.run(async () => {

@@ -1,6 +1,6 @@
 {
     "name": "@service-soft/ui",
-    "version": "22.3.2",
+    "version": "22.4.1",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -21,17 +21,28 @@
     },
     "peerDependencies": {
         "@angular/aria": "^22.2.0",
+        "@angular/cdk": "^22.2.0",
         "@angular/common": "^22.2.0",
         "@angular/core": "^22.2.0",
         "@angular/localize": "^22.2.0",
         "@angular/platform-browser": "^22.2.0",
         "@fortawesome/free-solid-svg-icons": "^7.3.1",
+        "marked": "^18.2.0",
         "tailwindcss": "^4.3.3"
     },
     "peerDependenciesMeta": {
         "@angular/aria": {
             "optional": true
+        },
+        "@angular/cdk": {
+            "optional": true
+        },
+        "marked": {
+            "optional": true
         }
     },
-    "sideEffects": false
+    "sideEffects": false,
+    "translations": {
+        "de": "./locale/messages.de.xlf"
+    }
 }

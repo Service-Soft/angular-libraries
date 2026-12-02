@@ -1,0 +1,35 @@
+<div class="grid gap-3">
+    @if (link(); as shown) {
+        <dl class="grid gap-x-4 gap-y-1 text-body sm:grid-cols-[auto_1fr]">
+            <dt class="text-on-surface-variant">{{ labels.link }}</dt>
+            <dd class="break-all">
+                <a ui-link target="_blank" rel="noopener noreferrer" [href]="shown.url">{{ shown.url }}</a>
+            </dd>
+        </dl>
+        @if (expiry()) {
+            <p class="text-body-sm text-on-surface-variant">{{ expiry() }}</p>
+        }
+        <div class="flex flex-wrap gap-2">
+            <button ui-button type="button" variant="outlined" size="sm" data-action="copy" (click)="copy()">{{ labels.copy }}</button>
+            <button ui-button type="button" variant="text" size="sm" color="error" [disabled]="busy()" (click)="revoke()">{{ labels.revoke }}</button>
+        </div>
+    } @else {
+        <div class="flex flex-wrap items-center gap-2">
+            <button ui-button type="button" variant="outlined" data-action="share" [disabled]="busy()" (click)="share()">{{ labels.share }}</button>
+            @if (busy()) {
+                <span class="text-body-sm text-on-surface-variant">{{ labels.sharing }}</span>
+            }
+        </div>
+    }
+    @if (error().length) {
+        <div role="alert">
+            <ui-callout tone="error">
+                @for (paragraph of error(); track $index) {
+                    <p class="text-body wrap-break-word">{{ paragraph }}</p>
+                }
+            </ui-callout>
+        </div>
+    }
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <p class="sr-only" role="status">{{ announcement() }}</p>
+</div>

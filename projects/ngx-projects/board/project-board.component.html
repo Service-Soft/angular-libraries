@@ -1,0 +1,89 @@
+<div class="grid min-h-24 gap-6" [uiLoading]="boardService.loading() && !board()" [loadingLabel]="commonLabels.loading">
+    <ngx-projects-alerts [loadingFailed]="boardService.failed()" />
+    @if (boardService.deleted()) {
+        <ui-empty-state variant="error" [title]="labels.deleted" [headingLevel]="headingLevel" />
+    } @else if (board(); as board) {
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <ui-heading class="font-heading text-headline wrap-break-word" [level]="headingLevel">{{ board.project.name }}</ui-heading>
+            @if (board.project.archivedAt) {
+                <ui-badge variant="tinted">{{ commonLabels.archived }}</ui-badge>
+            }
+        </div>
+        @if (board.project.archivedAt) {
+            <ui-callout tone="info"><p class="text-body">{{ labels.archivedHint }}</p></ui-callout>
+        }
+        <ngx-projects-alerts [error]="error()" />
+        @if (columns().length) {
+            <ui-board
+                [label]="boardLabel()"
+                [columns]="columns()"
+                [card]="card"
+                [columnHeader]="header"
+                [columnFooter]="editable() ? footer : undefined"
+                [itemKey]="getCardKey"
+                [itemLabel]="getCardTitle"
+                [movable]="editable()"
+                [headingLevel]="sectionLevel"
+                (move)="move($event)"
+            />
+        } @else {
+            <p class="text-body text-on-surface-variant">{{ labels.noColumns }}</p>
+        }
+        @if (editable()) {
+            <section class="grid gap-3">
+                <ui-heading class="font-heading text-title" [level]="sectionLevel">{{ labels.addColumn }}</ui-heading>
+                <ui-form class="grid max-w-xl gap-2" (submit)="addColumn()">
+                    <ui-input-string name="columnName" [label]="labels.columnName" [maxLength]="limits.NAME_MAX_LENGTH" [(value)]="newColumnName" />
+                    <ui-input-boolean name="columnIsDone" [label]="labels.columnIsDone" [(value)]="newColumnIsDone" />
+                    <button ui-button type="submit" class="justify-self-start">{{ labels.addColumn }}</button>
+                </ui-form>
+            </section>
+        }
+    }
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <p class="sr-only" role="status">{{ announcement() }}</p>
+</div>
+
+<ng-template #card let-task>
+    <ngx-project-task-card [task]="task" />
+</ng-template>
+
+<ng-template #header let-column let-index="index" let-count="count">
+    <ngx-project-board-column-header
+        [column]="columnsById().get(column.key)"
+        [label]="column.label"
+        [index]="index"
+        [count]="count"
+        [empty]="!column.items.length"
+        [editable]="editable()"
+        (rename)="openRename($event)"
+        (toggleDone)="toggleDone($event)"
+        (move)="moveColumn(index, $event)"
+        (remove)="deleteColumn($event)"
+    />
+</ng-template>
+
+<ng-template #footer let-column>
+    <ui-form class="grid gap-2" (submit)="addTask(column.key)">
+        <ui-input-string
+            name="taskTitle"
+            size="sm"
+            [label]="labels.taskTitle"
+            [maxLength]="limits.TITLE_MAX_LENGTH"
+            [value]="newTaskTitles()[column.key] ?? ''"
+            (valueChange)="setNewTaskTitle(column.key, $event)"
+        />
+        <button ui-button type="submit" variant="outlined" size="sm" class="justify-self-start">{{ labels.addTask }}</button>
+    </ui-form>
+</ng-template>
+
+<ui-dialog #renameDialog>
+    <h2 class="font-heading text-title">{{ labels.renameColumn }}</h2>
+    <ui-form class="mt-4 grid gap-4" (submit)="rename()">
+        <ui-input-string name="renameColumn" autofocus [label]="labels.columnName" [maxLength]="limits.NAME_MAX_LENGTH" [(value)]="renameValue" />
+        <div class="flex flex-wrap justify-end gap-2">
+            <button ui-button type="button" variant="outlined" (click)="closeRename()">{{ commonLabels.cancel }}</button>
+            <button ui-button type="submit">{{ commonLabels.save }}</button>
+        </div>
+    </ui-form>
+</ui-dialog>

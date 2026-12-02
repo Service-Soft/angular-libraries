@@ -1,0 +1,18 @@
+<section class="grid gap-3">
+    <ui-heading class="font-heading text-title" [level]="headingLevel()">{{ labels.subtasks }}</ui-heading>
+    @if (subtasks().length) {
+        <ul class="grid list-disc gap-1 ps-6 text-body">
+            @for (subtask of subtasks(); track subtask.id) {
+                <li><a ui-link class="wrap-break-word" [routerLink]="subtask.link">{{ subtask.title }}</a></li>
+            }
+        </ul>
+    } @else {
+        <p class="text-body text-on-surface-variant">{{ labels.noSubtasks }}</p>
+    }
+    @if (editable()) {
+        <ui-form class="max-w-xl" layout="inline" (submit)="add.emit()">
+            <ui-input-string name="subtaskTitle" [label]="labels.addSubtask" [maxLength]="titleMaxLength" [(value)]="title" />
+            <button ui-button type="submit" variant="outlined">{{ labels.addSubtask }}</button>
+        </ui-form>
+    }
+</section>

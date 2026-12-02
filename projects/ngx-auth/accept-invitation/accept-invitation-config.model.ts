@@ -15,13 +15,18 @@ export type AcceptInvitationLabels = {
      */
     invalid: string,
     /**
-     * Shown when the link ran out and zibri mailed a new one to the invited email.
+     * Shown when the link ran out and the api mailed a new one to the invited email.
      */
     renewed: string,
     /**
      * The label of the input of the password of the account the invitation creates.
      */
     password: string,
+    /**
+     * Shown for an invitation that creates its account without a password: accepting logs the user in, and later they
+     * log in with a link sent by email.
+     */
+    withoutPassword: string,
     /**
      * The button that accepts the invitation.
      */
@@ -63,7 +68,7 @@ export type AcceptInvitationLabels = {
      */
     declined: string,
     /**
-     * Shown when a request failed without a message of zibri, like without a connection.
+     * Shown when a request failed without a message of the api, like without a connection.
      */
     failed: string
 };
@@ -78,7 +83,7 @@ export type AcceptInvitationConfig = {
     labels: AcceptInvitationLabels,
     /**
      * The least number of characters of the password of the account an invitation creates, the minLength of the
-     * password policy of zibri. Without it, zibri says what is too short.
+     * password policy of the api. Without it, the api says what is too short.
      */
     newPasswordMinLength: number | undefined
 };

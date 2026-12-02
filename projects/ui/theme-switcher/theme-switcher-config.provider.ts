@@ -1,5 +1,7 @@
 import { inject, InjectionToken, Provider } from '@angular/core';
-import { faCircleHalfStroke, faMoon, faSun } from '@fortawesome/free-solid-svg-icons';
+import { faCircleHalfStroke } from '@fortawesome/free-solid-svg-icons/faCircleHalfStroke';
+import { faMoon } from '@fortawesome/free-solid-svg-icons/faMoon';
+import { faSun } from '@fortawesome/free-solid-svg-icons/faSun';
 
 import { ThemeSwitcherConfig } from './theme-switcher-config.model';
 

@@ -2,11 +2,13 @@ import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@a
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { inject, InjectionToken, Provider, signal, WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { IDBFactory } from 'fake-indexeddb';
 import { firstValueFrom } from 'rxjs';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { CachedRequest } from './cached-request.model';
 import { provideOfflineConfig } from './offline-config.provider';
+import { OfflineFilesService } from './offline-files.service';
 import { OFFLINE_REQUEST_METADATA } from './offline-request-metadata.provider';
 import { offlineInterceptor } from './offline.interceptor';
 import { OfflineService } from './offline.service';
@@ -39,6 +41,8 @@ const BY_USER_AND_TENANT: Provider = provideOfflineConfig({
 
 function setup(online: boolean = false, providers: Provider[] = []): [OfflineService, HttpClient, HttpTestingController] {
     setConnection(online);
+    // jsdom has no IndexedDB, where the files of requests are kept: this one runs in memory, empty for every test.
+    vi.stubGlobal('indexedDB', new IDBFactory());
     TestBed.configureTestingModule({
         providers: [provideHttpClient(withInterceptors([offlineInterceptor])), provideHttpClientTesting(), ...providers]
     });
@@ -59,6 +63,7 @@ describe('OfflineService', () => {
     afterEach(() => {
         localStorage.clear();
         vi.restoreAllMocks();
+        vi.unstubAllGlobals();
         TestBed.inject(HttpTestingController).verify();
     });
 
@@ -266,5 +271,54 @@ describe('OfflineService', () => {
         offlineService.removeAll();
         expect(offlineService.cachedRequests()).toEqual([]);
         expect(localStorage.getItem('offlineRequests')).toBe('[]');
+    });
+
+    test('keeps a multipart body with its files, answers it with its json values, and sends the same body once synced', async () => {
+        const [offlineService, http, backend] = setup();
+        const files: OfflineFilesService = TestBed.inject(OfflineFilesService);
+        const todo: Todo = await createTodoOffline(http, 'Buy milk');
+        const body: FormData = new FormData();
+        body.append('todoId', String(todo.id));
+        body.append('receipt', new File(['%PDF'], 'receipt.pdf', { type: 'application/pdf' }));
+        const json: object = { todoId: todo.id, receipt: { name: 'receipt.pdf', mimeType: 'application/pdf', size: 4 } };
+        const context: HttpContext = new HttpContext().set(OFFLINE_REQUEST_METADATA, { type: 'item', body: json });
+
+        const answered: object = await firstValueFrom(http.post<object>('/api/items', body, { context }));
+        const [, kept] = offlineService.cachedRequests();
+        expect(answered).toEqual({ ...json, id: kept?.id });
+        // the file isn't in localStorage, which only holds its key
+        expect(localStorage.getItem('offlineRequests')).not.toContain('%PDF');
+        const key: string = kept?.formData?.[1]?.file?.key ?? '';
+        expect(await (await files.resolve(key))?.text()).toBe('%PDF');
+        setConnection(true);
+
+        const synced: Promise<void> = offlineService.syncAll();
+        (await expectRequest(backend, 'POST', '/api/todos')).flush({ id: 7, title: 'Buy milk' });
+        const upload: TestRequest = await expectRequest(backend, 'POST', '/api/items');
+        const sent: unknown = upload.request.body;
+        const entries: [string, FormDataEntryValue][] = sent instanceof FormData ? [...sent.entries()] : [];
+        // the field that used the todo created offline has the id the server gave it
+        expect(entries[0]).toEqual(['todoId', '7']);
+        const receipt: FormDataEntryValue | undefined = entries[1]?.[1];
+        expect(receipt instanceof File ? [receipt.name, receipt.type, await receipt.text()] : undefined)
+            .toEqual(['receipt.pdf', 'application/pdf', '%PDF']);
+        upload.flush({ id: 1 });
+        await synced;
+
+        expect(await files.resolve(key)).toBeUndefined();
+    });
+
+    test('deletes the files of a multipart body that is discarded', async () => {
+        const [offlineService, http] = setup();
+        const body: FormData = new FormData();
+        body.append('receipt', new File(['%PDF'], 'receipt.pdf', { type: 'application/pdf' }));
+        await firstValueFrom(http.post('/api/items', body, { context: ITEM_CONTEXT }));
+        const [kept] = offlineService.cachedRequests();
+        // without json values, it is answered with the texts of its fields, which are none
+        expect(kept?.body).toEqual({});
+        const key: string = kept?.formData?.[0]?.file?.key ?? '';
+
+        offlineService.removeAll();
+        await vi.waitFor(async () => expect(await TestBed.inject(OfflineFilesService).resolve(key)).toBeUndefined());
     });
 });

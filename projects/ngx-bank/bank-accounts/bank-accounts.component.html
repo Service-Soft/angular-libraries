@@ -1,0 +1,34 @@
+<div class="grid min-h-24 gap-8" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+    @if (loadingFailed()) {
+        <p class="text-body text-error" role="alert">{{ commonLabels.loadingFailed }}</p>
+    }
+    <ui-local-table [label]="labels.accounts" [columns]="columns" [rows]="rows()" [rowKey]="getRowKey" />
+
+    <section class="grid gap-3">
+        <ui-heading class="font-heading text-title" [level]="headingLevel">{{ labels.add }}</ui-heading>
+        <ui-form class="grid max-w-2xl gap-x-4 gap-y-2 sm:grid-cols-2" (submit)="add()">
+            <ui-input-string
+                class="sm:col-span-2"
+                name="iban"
+                autocomplete="off"
+                [label]="commonLabels.iban"
+                [hint]="labels.ibanHint"
+                [customValidation]="ibanValidation"
+                [(value)]="iban"
+            />
+            <ui-input-string name="name" [label]="commonLabels.name" [hint]="labels.nameHint" [(value)]="name" />
+            <ui-input-string name="currency" pattern="[A-Za-z]{3}" [label]="commonLabels.currency" [hint]="labels.currencyHint" [(value)]="currency" />
+            @if (addError(); as message) {
+                <div class="sm:col-span-2" role="alert">
+                    <!-- the paragraphs of the message, one per line -->
+                    <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+                </div>
+            }
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 sm:col-span-2">
+                <button ui-button type="submit" [disabled]="adding()">{{ labels.add }}</button>
+                <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+                <p class="text-body" role="status">{{ announcement() }}</p>
+            </div>
+        </ui-form>
+    </section>
+</div>

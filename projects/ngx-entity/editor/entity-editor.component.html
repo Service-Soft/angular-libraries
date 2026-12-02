@@ -4,10 +4,41 @@
     } @else {
         <h2 class="font-heading text-title">{{ heading() }}</h2>
     }
-    <ngx-entity-form [entity]="entityClass()" [mode]="mode()" [problems]="problems()" [(value)]="value" />
-    <!-- cancel comes first, like in every dialog of ui -->
-    <div class="flex flex-wrap justify-end gap-2">
-        <button ui-button type="button" variant="text" [disabled]="saving()" (click)="cancelled.emit()">{{ labels.cancelLabel }}</button>
-        <button ui-button type="submit" [disabled]="saving()">{{ labels.saveLabel }}</button>
+    <ngx-entity-form
+        [entity]="entityClass()"
+        [mode]="mode()"
+        [readonly]="readonly()"
+        [omit]="omit()"
+        [problems]="problems()"
+        [(value)]="value"
+        (replaced)="replace($event)"
+    />
+    <!-- cancel comes first, like in every dialog of ui. It stays at the bottom of the screen while a long form scrolls,
+         on the surface pages and dialogs have, so the fields don't show through -->
+    <div class="sticky bottom-0 z-1 flex flex-wrap items-center justify-end gap-2 bg-surface py-2">
+        <!-- apart from the buttons that save or leave, so neither is hit instead of them. Hidden while it has none, which
+             leaves no gap -->
+        <div class="me-auto flex flex-wrap gap-2 empty:hidden">
+            @if (deletable(); as entity) {
+                <button ui-button type="button" variant="text" color="error" [disabled]="saving()" (click)="deleteRequested.emit(entity)">
+                    {{ labels.deleteLabel }}
+                </button>
+            }
+            @for (shown of shownActions(); track $index) {
+                <button ui-button type="button" variant="outlined" [disabled]="saving() || !shown.enabled" (click)="runAction(shown.action)">
+                    {{ shown.action.label }}
+                </button>
+            }
+        </div>
+        <!-- Save is disabled until something changed, so the changes are listed where it is. It shows nothing without
+             any -->
+        <ngx-entity-editor-changes [changedLabels]="changedLabels()" />
+        <!-- Close while read-only, as the only button, else Cancel next to Save -->
+        @if (leaveButton(); as leave) {
+            <button ui-button type="button" [variant]="leave.variant" [disabled]="saving()" (click)="cancelled.emit()">{{ leave.label }}</button>
+        }
+        @if (!readonly()) {
+            <button ui-button type="submit" [disabled]="saving() || changedLabels().length === 0">{{ labels.saveLabel }}</button>
+        }
     </div>
 </ui-form>

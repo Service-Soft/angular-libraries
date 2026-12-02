@@ -1,5 +1,6 @@
 import { afterNextRender, booleanAttribute, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, input, InputSignal, InputSignalWithTransform, LOCALE_ID, model, ModelSignal, Signal, viewChild } from '@angular/core';
-import { faUpload, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faUpload } from '@fortawesome/free-solid-svg-icons/faUpload';
+import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { BaseInputDirective, InputFieldComponent, InputSize, InputValidityError } from '@service-soft/ui/input';

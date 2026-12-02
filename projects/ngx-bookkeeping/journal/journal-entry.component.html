@@ -1,0 +1,59 @@
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <span class="text-label">{{ entry().title }}</span>
+    <span class="text-body wrap-break-word">{{ entry().text }}</span>
+    @if (entry().reversal; as reversal) {
+        <ui-badge color="neutral">{{ reversal }}</ui-badge>
+    }
+    @if (entry().reversedBy; as reversedBy) {
+        <ui-badge color="neutral">{{ reversedBy }}</ui-badge>
+    }
+    @if (entry().canReverse) {
+        <button
+            ui-button
+            class="ms-auto"
+            type="button"
+            variant="text"
+            size="sm"
+            [attr.aria-label]="entry().reverseLabel"
+            (click)="reversing.emit()"
+        >
+            {{ labels.reverse }}
+        </button>
+    }
+</div>
+<dl class="flex flex-wrap gap-x-4 gap-y-1 text-body-sm text-on-surface-variant">
+    <div class="flex gap-1">
+        <dt>{{ commonLabels.postingDate }}</dt>
+        <dd><time [attr.datetime]="entry().postingDateIso">{{ entry().postingDate }}</time></dd>
+    </div>
+    <div class="flex gap-1">
+        <dt>{{ commonLabels.documentDate }}</dt>
+        <dd>{{ entry().documentDate }}</dd>
+    </div>
+    @if (entry().documentReference; as documentReference) {
+        <div class="flex gap-1">
+            <dt>{{ commonLabels.documentReference }}</dt>
+            <dd class="wrap-break-word">{{ documentReference }}</dd>
+        </div>
+    }
+</dl>
+<div class="overflow-x-auto" [uiScrollRegion]="entry().linesLabel">
+    <table class="w-full border-collapse text-body-sm" [attr.aria-label]="entry().linesLabel">
+        <thead>
+            <tr class="border-b border-outline-variant">
+                <th class="py-1 pe-4 text-start text-label" scope="col">{{ commonLabels.account }}</th>
+                <th class="py-1 ps-4 text-end text-label" scope="col">{{ commonLabels.debit }}</th>
+                <th class="py-1 ps-4 text-end text-label" scope="col">{{ commonLabels.credit }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (line of entry().lines; track line.id) {
+                <tr>
+                    <td class="py-1 pe-4 wrap-break-word">{{ line.account }}</td>
+                    <td class="py-1 ps-4 text-end tabular-nums">{{ line.debit }}</td>
+                    <td class="py-1 ps-4 text-end tabular-nums">{{ line.credit }}</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

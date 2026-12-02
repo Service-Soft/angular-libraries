@@ -1,6 +1,6 @@
 {
     "$schema": "../../node_modules/ng-packagr/ng-package.schema.json",
-    "assets": ["tailwind.css"],
+    "assets": ["tailwind.css", "locale/messages.de.xlf", "CHANGELOG.md"],
     "dest": "../../dist/ngx-auth",
     "lib": {
         "entryFile": "src/public-api.ts"

@@ -1,7 +1,7 @@
 import { Combobox, ComboboxPopup, ComboboxWidget } from '@angular/aria/combobox';
 import { Listbox, Option } from '@angular/aria/listbox';
-import { afterRenderEffect, Component, computed, effect, input, InputSignal, model, ModelSignal, Signal, viewChild } from '@angular/core';
-import { faCheck } from '@fortawesome/free-solid-svg-icons';
+import { afterRenderEffect, Component, computed, effect, input, InputSignal, model, ModelSignal, Signal, untracked, viewChild } from '@angular/core';
+import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { BaseInputDirective, INPUT_OPTION_CLASSES, INPUT_POPUP_CLASSES, InputColor, InputFieldComponent, InputOption, InputPopupDirective, InputSize, InputValidityError } from '@service-soft/ui/input';
 
@@ -189,6 +189,19 @@ export class InputChipsComponent<T> extends BaseInputDirective<T[]> {
             if (combobox.expanded() && !this.shownOptions().length) {
                 combobox.expanded.set(false);
             }
+        });
+        // the options of a backend arrive after the keystroke that asked for them, for which the combobox already opened
+        // the list and the effect above closed it again, as nothing fit yet. Only new options open it, so Escape still
+        // closes it while the user types.
+        effect(() => {
+            const options: InputOption<T>[] = this.options();
+            untracked(() => {
+                const inputElement: HTMLInputElement = this.nativeInput().nativeElement;
+                const searching: boolean = inputElement.ownerDocument.activeElement === inputElement && this.query().trim() !== '';
+                if (options.length && searching && this.shownOptions().length) {
+                    this.combobox().expanded.set(true);
+                }
+            });
         });
         // the combobox reads what the user types, but never writes the text itself, and owns the value input of the
         // element, so a [value] binding wouldn't reach it either.

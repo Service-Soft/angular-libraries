@@ -1,0 +1,20 @@
+<div class="flex flex-wrap gap-2">
+    @for (view of exporters(); track view.exporter.name) {
+        <button
+            ui-button
+            type="button"
+            variant="outlined"
+            [disabled]="action().disabled"
+            [attr.aria-describedby]="action().reason ? action().reasonId : null"
+            (click)="chosen.emit(view.exporter)"
+        >
+            {{ view.label }}
+        </button>
+    } @empty {
+        <button ui-button type="button" variant="outlined" disabled [attr.aria-describedby]="action().reasonId">{{ labels.download }}</button>
+    }
+</div>
+<ngx-e-bilanz-action-reason [action]="action()" />
+@if (failed()) {
+    <p class="text-body text-error" role="alert">{{ commonLabels.downloadFailed }}</p>
+}

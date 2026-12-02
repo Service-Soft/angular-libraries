@@ -1,4 +1,4 @@
-import { booleanAttribute, Component, computed, effect, inject, input, InputSignal, InputSignalWithTransform, inputBinding, model, ModelSignal, resource, ResourceRef, Signal, twoWayBinding, Type, untracked, viewChild, ViewContainerRef } from '@angular/core';
+import { booleanAttribute, Component, computed, effect, inject, input, InputSignal, InputSignalWithTransform, inputBinding, model, ModelSignal, reflectComponentType, resource, ResourceRef, Signal, twoWayBinding, Type, untracked, viewChild, ViewContainerRef } from '@angular/core';
 import { EntityProperty } from '@service-soft/ngx-entity/entity';
 
 import { EntityFieldLoader, EntityFieldLoaders } from './entity-field-loaders.model';
@@ -7,7 +7,8 @@ import { ENTITY_FIELDS } from './entity-fields.provider';
 
 /**
  * The field of a property of an entity: it loads the component of the kind of the property, see provideEntityFields,
- * and hands it what it takes. Bind the value two-way with [(value)].
+ * and hands it what it takes. Bind the value two-way with [(value)], and the entity with [(entity)] to take the one a
+ * field replaces it with.
  */
 @Component({
     selector: 'ngx-entity-field',
@@ -25,9 +26,10 @@ export class EntityFieldComponent<T extends object> {
     readonly property: InputSignal<EntityProperty<T>> = input.required<EntityProperty<T>>();
 
     /**
-     * The values of the whole entity, which conditions of the property depend on.
+     * The values of the whole entity, which conditions of the property depend on. The field sets it to replace the
+     * entity, like with one the server answered, bind it with [(entity)] to take it.
      */
-    readonly entity: InputSignal<Partial<T>> = input.required<Partial<T>>();
+    readonly entity: ModelSignal<Partial<T>> = model.required<Partial<T>>();
 
     /**
      * Whether the field needs a value.
@@ -74,10 +76,14 @@ export class EntityFieldComponent<T extends object> {
             // the bindings read the signals from now on, which must not recreate the component on every change.
             untracked(() => {
                 outlet.clear();
+                // two-way only for a component that can replace the entity, like one extending BaseEntityFieldDirective: a
+                // field of its own that only takes the inputs has no entityChange, which a two-way binding requires
+                const replacesEntity: boolean = reflectComponentType(component)?.outputs
+                    .some(output => output.templateName === 'entityChange') === true;
                 outlet.createComponent(component, {
                     bindings: [
                         inputBinding('property', this.property),
-                        inputBinding('entity', this.entity),
+                        replacesEntity ? twoWayBinding('entity', this.entity) : inputBinding('entity', this.entity),
                         inputBinding('required', this.required),
                         inputBinding('readonly', this.readonly),
                         inputBinding('problem', this.problem),

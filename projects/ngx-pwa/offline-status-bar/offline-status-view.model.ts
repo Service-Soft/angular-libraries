@@ -1,4 +1,4 @@
-import { IconDefinition } from '@fortawesome/free-solid-svg-icons';
+import { IconDefinition } from '@service-soft/ui/icon';
 
 /**
  * What the offline status bar says, ready to render.

@@ -52,6 +52,39 @@ class UnboundedCalendarHostComponent {
     readonly value: Date = new Date(2026, 10, 12);
 }
 
+@Component({
+    selector: 'ui-empty-calendar-host',
+    template: '<ui-input-date-calendar [min]="min()" [max]="max()" />',
+    imports: [InputDateCalendarComponent]
+})
+class EmptyCalendarHostComponent {
+    readonly min: WritableSignal<Date | undefined> = signal(new Date(2000, 2, 10));
+    readonly max: WritableSignal<Date | undefined> = signal(new Date(2000, 4, 20));
+}
+
+@Component({
+    selector: 'ui-filter-host',
+    template: '<ui-input-date label="Appointment" [filter]="isWorkday" [showValidationError]="true" [(value)]="appointment" />',
+    imports: [InputDateComponent]
+})
+class FilterHostComponent {
+    readonly appointment: WritableSignal<Date | undefined> = signal(new Date(2026, 10, 16));
+    readonly isWorkday: (day: Date) => boolean = day => day.getDay() !== 0 && day.getDay() !== 6;
+}
+
+@Component({
+    selector: 'ui-times-host',
+    template: `
+        <ui-input-date label="Slot" type="datetime-local" [times]="['09:00', '14:30']" [showValidationError]="true" [(value)]="slot" />
+        <ui-input-date label="Visit" type="datetime-local" minTime="08:00" maxTime="18:00" [showValidationError]="true" [(value)]="visit" />
+    `,
+    imports: [InputDateComponent]
+})
+class TimesHostComponent {
+    readonly slot: WritableSignal<Date | undefined> = signal(new Date(2026, 10, 16, 9, 0));
+    readonly visit: WritableSignal<Date | undefined> = signal(new Date(2026, 10, 16, 19, 0));
+}
+
 async function render<T>(component: new () => T): Promise<[ComponentFixture<T>, HTMLElement]> {
     const fixture: ComponentFixture<T> = TestBed.createComponent(component);
     await fixture.whenStable();
@@ -123,7 +156,8 @@ describe('InputDateComponent', () => {
         expect(input.type).toBe('text');
         expect(input.name).toBe('birthday');
         expect(input.value).toBe('05/17/1990');
-        expect(input.placeholder).toBe(`12/31/${new Date().getFullYear()}`);
+        // what each part is, not an example date, which would read as a value
+        expect(input.placeholder).toBe('MM/DD/YYYY');
 
         await type(fixture, input, '12/31/2001');
         expect(fixture.componentInstance.birthday()).toEqual(new Date(2001, 11, 31));
@@ -224,6 +258,38 @@ describe('InputDateComponent', () => {
         findDay(root, 'Sunday, November 15, 2026').click();
         await fixture.whenStable();
         expect(fixture.componentInstance.delivery()).toBeUndefined();
+    });
+
+    test('doesn\'t offer the days its filter refuses, and says so for one that is typed', async () => {
+        const [fixture, root] = await render(FilterHostComponent);
+        const calendar: HTMLElement | null = root.querySelector('[popover]');
+        calendar?.showPopover();
+        calendar?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
+        await fixture.whenStable();
+        expect(findDay(root, 'Saturday, November 14, 2026').getAttribute('aria-disabled')).toBe('true');
+        expect(findDay(root, 'Monday, November 16, 2026').getAttribute('aria-disabled')).toBe('false');
+
+        const input: HTMLInputElement = getInput(root);
+        await type(fixture, input, '11/15/2026');
+        expect(input.checkValidity()).toBe(false);
+        expect(findDescription(root, input)).toBe('This day isn\'t available.');
+    });
+
+    test('takes only its times, or the times between minTime and maxTime, of a date and time', async () => {
+        const [fixture, root] = await render(TimesHostComponent);
+        const [slot, visit] = [...root.querySelectorAll('input')];
+        if (slot == undefined || visit == undefined) {
+            throw new Error('The inputs did not render.');
+        }
+        expect(slot.checkValidity()).toBe(true);
+        expect(visit.checkValidity()).toBe(false);
+        expect(findDescription(root, visit)).toBe('This time isn\'t available.');
+
+        fixture.componentInstance.slot.set(new Date(2026, 10, 16, 10, 0));
+        fixture.componentInstance.visit.set(new Date(2026, 10, 16, 18, 0));
+        await fixture.whenStable();
+        expect(slot.checkValidity()).toBe(false);
+        expect(visit.checkValidity()).toBe(true);
     });
 
     test('shows that a date is missing instead of the popup of the browser', async () => {
@@ -337,6 +403,16 @@ describe('InputDateCalendarComponent', () => {
         findDay(root, 'Thursday, November 12, 2026').click();
         await fixture.whenStable();
         expect(fixture.componentInstance.chosen).toEqual([new Date(2026, 10, 16), new Date(2026, 10, 12)]);
+    });
+
+    test('without a value, shows the current month moved within min and max', async () => {
+        const [fixture, root] = await render(EmptyCalendarHostComponent);
+        expect(root.querySelector('[aria-live]')?.textContent?.trim()).toBe('May 2000');
+
+        fixture.componentInstance.min.set(new Date(2200, 6, 4));
+        fixture.componentInstance.max.set(undefined);
+        await fixture.whenStable();
+        expect(root.querySelector('[aria-live]')?.textContent?.trim()).toBe('July 2200');
     });
 
     test('switches to the months before and after', async () => {

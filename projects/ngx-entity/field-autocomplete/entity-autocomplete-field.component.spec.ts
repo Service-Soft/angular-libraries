@@ -1,4 +1,4 @@
-import { Component, signal, WritableSignal } from '@angular/core';
+import { Component, inject, Injectable, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EntityClass, Property } from '@service-soft/ngx-entity/entity';
 import { EntityFormComponent } from '@service-soft/ngx-entity/form';
@@ -11,6 +11,24 @@ class Trip {
 
     @Property.string({ displayName: 'Airport', displayStyle: 'autocomplete', options: ['BER', 'HAM'], restrictToOptions: true })
     airport!: string;
+
+    @Property.string({ displayName: 'Hotel', displayStyle: 'autocomplete', required: false, loadOptions: async trip => await loadHotels(trip) })
+    hotel?: string;
+}
+
+// like a service that asks the server, which the loader injects.
+@Injectable({ providedIn: 'root' })
+class HotelService {
+    readonly loadedFor: Partial<Trip>[] = [];
+
+    async resolveNames(trip: Partial<Trip>): Promise<string[]> {
+        this.loadedFor.push(trip);
+        return await Promise.resolve(['Harbour Inn', 'Hilltop']);
+    }
+}
+
+async function loadHotels(trip: Partial<Trip>): Promise<string[]> {
+    return await inject(HotelService).resolveNames(trip);
 }
 
 @Component({
@@ -65,5 +83,14 @@ describe('EntityAutocompleteFieldComponent', () => {
         await type(fixture, airport, 'MUC');
         expect(fixture.componentInstance.value().airport).toBeUndefined();
         expect(airport.checkValidity()).toBe(false);
+    });
+
+    test('suggests the options its loader loaded once, not again when the values change', async () => {
+        const [fixture, root] = await render();
+        await type(fixture, getInput(root, 'City'), 'Hamburg');
+
+        await type(fixture, getInput(root, 'Hotel'), 'H');
+        expect([...root.querySelectorAll('[role="option"]')].map(option => option.textContent.trim())).toEqual(['Harbour Inn', 'Hilltop']);
+        expect(TestBed.inject(HotelService).loadedFor).toEqual([{}]);
     });
 });

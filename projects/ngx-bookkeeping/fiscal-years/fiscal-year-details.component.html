@@ -1,0 +1,37 @@
+<ui-heading class="font-heading text-title" [level]="headingLevel()">{{ labels.details }}</ui-heading>
+@if (isOpen()) {
+    <ui-form class="grid max-w-2xl gap-x-4 gap-y-2" (submit)="save()">
+        <ui-input-number
+            name="averageEmployees"
+            step="any"
+            [label]="labels.averageEmployees"
+            [hint]="labels.averageEmployeesHint"
+            [required]="false"
+            [min]="0"
+            [(value)]="averageEmployees"
+        />
+        <ui-input-textarea
+            name="balanceSheetNote"
+            [label]="labels.balanceSheetNote"
+            [hint]="labels.balanceSheetNoteHint"
+            [required]="false"
+            [(value)]="balanceSheetNote"
+        />
+        @if (isFirst()) {
+            <ui-input-select [label]="labels.before" [hint]="labels.beforeHint" [required]="false" [options]="beforeOptions" [(value)]="before" />
+        }
+        @if (error(); as message) {
+            <div role="alert">
+                <!-- the paragraphs of the message, one per line -->
+                <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+            </div>
+        }
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button ui-button type="submit" [disabled]="saving()">{{ labels.save }}</button>
+            <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+            <p class="text-body" role="status">{{ savedLabel() }}</p>
+        </div>
+    </ui-form>
+} @else if (items().length) {
+    <ui-data-list [items]="items()" />
+}

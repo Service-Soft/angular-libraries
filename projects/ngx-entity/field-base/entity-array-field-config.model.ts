@@ -1,5 +1,6 @@
 /**
- * The texts of the tables of arrays of dates, date ranges and objects in entity forms.
+ * The texts of the tables of arrays of dates, date ranges and objects in entity forms, and of the error of a duplicate
+ * in any array.
  */
 export type EntityArrayFieldConfig = {
     /**
@@ -49,5 +50,9 @@ export type EntityArrayFieldConfig = {
     /**
      * The text of false in the table of objects.
      */
-    noLabel: string
+    noLabel: string,
+    /**
+     * The error of an item that is in an array already, which doesn't allow duplicates.
+     */
+    duplicateError: string
 };

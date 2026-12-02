@@ -1,6 +1,13 @@
-import { formatDate } from '@angular/common';
 import { afterNextRender, booleanAttribute, Component, computed, inject, Injector, input, InputSignal, InputSignalWithTransform, linkedSignal, LOCALE_ID, model, ModelSignal, resource, ResourceRef, Signal, viewChildren, WritableSignal } from '@angular/core';
-import { faArrowRotateLeft, faCircleLeft, faCircleMinus, faCirclePlus, faCircleUp, faClock, faClockRotateLeft, faUser } from '@fortawesome/free-solid-svg-icons';
+import { faArrowRotateLeft } from '@fortawesome/free-solid-svg-icons/faArrowRotateLeft';
+import { faCircleLeft } from '@fortawesome/free-solid-svg-icons/faCircleLeft';
+import { faCircleMinus } from '@fortawesome/free-solid-svg-icons/faCircleMinus';
+import { faCirclePlus } from '@fortawesome/free-solid-svg-icons/faCirclePlus';
+import { faCircleUp } from '@fortawesome/free-solid-svg-icons/faCircleUp';
+import { faClock } from '@fortawesome/free-solid-svg-icons/faClock';
+import { faClockRotateLeft } from '@fortawesome/free-solid-svg-icons/faClockRotateLeft';
+import { faUser } from '@fortawesome/free-solid-svg-icons/faUser';
+import { CHANGES_CONFIG, ChangesComponent, ChangesConfig, ChangeValueUtilities } from '@service-soft/ngx-change-sets/changes';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { DetailsComponent, SummaryComponent } from '@service-soft/ui/details';
 import { ConfirmDialogComponent, ConfirmDialogData, DialogService } from '@service-soft/ui/dialog';
@@ -14,8 +21,6 @@ import { ChangeSetView } from './change-set-view.model';
 import { ChangeSetService } from './change-set.service';
 import { ChangeSetsConfig, ChangeSetsLabels } from './change-sets-config.model';
 import { CHANGE_SETS_CONFIG } from './change-sets-config.provider';
-import { ChangeValueUtilities } from './change-value.utilities';
-import { ChangesTableComponent } from './changes-table.component';
 
 const TYPE_LABEL_CLASSES: string = 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-label';
 
@@ -55,7 +60,7 @@ type ChangeSetsIcons = Record<'clock' | 'user' | 'reset', IconDefinition>;
     templateUrl: './change-sets.component.html',
     imports: [
         ButtonComponent,
-        ChangesTableComponent,
+        ChangesComponent,
         DetailsComponent,
         IconComponent,
         LinkComponent,
@@ -63,6 +68,20 @@ type ChangeSetsIcons = Record<'clock' | 'user' | 'reset', IconDefinition>;
         MenuItemComponent,
         MenuTriggerDirective,
         SummaryComponent
+    ],
+    // the changes of a change set take their date format and texts from provideChangeSetsConfig, which had them before
+    // the changes were an entry point of their own, not from provideChangesConfig.
+    providers: [
+        {
+            provide: CHANGES_CONFIG,
+            useFactory: (): ChangesConfig => {
+                const config: ChangeSetsConfig = inject(CHANGE_SETS_CONFIG);
+                return {
+                    dateFormat: config.valueDateFormat,
+                    labels: { key: config.labels.key, previousValue: config.labels.previousValue, newValue: config.labels.newValue }
+                };
+            }
+        }
     ],
     host: {
         class: 'grid gap-2'
@@ -198,15 +217,10 @@ export class ChangeSetsComponent {
             typeLabel: this.config.labels.types[changeSet.type],
             typeClasses: [TYPE_LABEL_CLASSES, TYPE_CLASSES[changeSet.type]].join(' '),
             typeIcon: TYPE_ICONS[changeSet.type],
-            createdAt: formatDate(ChangeSetTimeUtilities.resolveDate(changeSet), this.config.dateFormat, this.locale),
+            createdAt: ChangeValueUtilities.formatDate(ChangeSetTimeUtilities.resolveDate(changeSet), this.config.dateFormat, this.locale),
             createdByName: this.findCreatedByName(changeSet),
             canReset: changeSet.type !== ChangeSetType.CREATE,
-            canRollback: !isNewest,
-            changes: changeSet.changes.map(change => ({
-                key: change.key,
-                previousValue: ChangeValueUtilities.format(change.previousValue, this.config.valueDateFormat, this.locale),
-                newValue: ChangeValueUtilities.format(change.newValue, this.config.valueDateFormat, this.locale)
-            }))
+            canRollback: !isNewest
         };
     }
 

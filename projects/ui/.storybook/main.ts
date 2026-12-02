@@ -12,7 +12,13 @@ const config: StorybookConfig = {
         '../../ngx-error-handling/**/*.stories.ts',
         '../../ngx-navigation/**/*.stories.ts',
         '../../ngx-entity/**/*.stories.ts',
-        '../../ngx-ecommerce/**/*.stories.ts'
+        '../../ngx-ecommerce/**/*.stories.ts',
+        '../../ngx-approval-requests/**/*.stories.ts',
+        '../../ngx-bookkeeping/**/*.stories.ts',
+        '../../ngx-bank/**/*.stories.ts',
+        '../../ngx-web-dav/**/*.stories.ts',
+        '../../ngx-backup/**/*.stories.ts',
+        '../../ngx-projects/**/*.stories.ts'
     ],
     // files the stories show, like the logo of the navigation.
     staticDirs: ['./public'],

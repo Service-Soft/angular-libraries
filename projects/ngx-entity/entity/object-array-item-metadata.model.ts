@@ -16,7 +16,19 @@ export type ObjectArrayItemMetadata = {
     /**
      * The properties the table shows, by their keys, else every one the form displays.
      */
-    columns: string[] | undefined
+    columns: string[] | undefined,
+    /**
+     * The button that adds an object, like 'Add position', the addLabel of provideEntityArrayFieldConfig by default.
+     */
+    addLabel: string | undefined,
+    /**
+     * The heading of the dialog that adds an object, the addTitle of provideEntityArrayFieldConfig by default.
+     */
+    addTitle: string | undefined,
+    /**
+     * The heading of the dialog that edits an object, the editTitle of provideEntityArrayFieldConfig by default.
+     */
+    editTitle: string | undefined
 };
 
 /**
@@ -34,5 +46,17 @@ export type ObjectArrayItemMetadataInput<O> = {
     /**
      * The properties the table shows, by their keys, else every one the form displays.
      */
-    columns?: (keyof O & string)[]
+    columns?: (keyof O & string)[],
+    /**
+     * The button that adds an object, like 'Add position'.
+     */
+    addLabel?: string,
+    /**
+     * The heading of the dialog that adds an object.
+     */
+    addTitle?: string,
+    /**
+     * The heading of the dialog that edits an object.
+     */
+    editTitle?: string
 };

@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, input, InputSignal, linkedSignal, model, ModelSignal, signal, Signal, WritableSignal } from '@angular/core';
+import { afterNextRender, booleanAttribute, Component, computed, DestroyRef, ElementRef, inject, Injector, input, InputSignal, InputSignalWithTransform, linkedSignal, model, ModelSignal, output, OutputEmitterRef, signal, Signal, WritableSignal } from '@angular/core';
 import { EntityClass, EntityProperty, EntityUtilities } from '@service-soft/ngx-entity/entity';
 import { ENTITY_FORM_COMPONENT } from '@service-soft/ngx-entity/field-base';
 import { TabComponent, TabsComponent } from '@service-soft/ui/tabs';
@@ -17,7 +17,8 @@ import { EntityFormUtilities } from './entity-form.utilities';
  * positions of the properties. Bind the values two-way with [(value)], and put it inside a ui-form with the button that
  * saves, which only submits while every field is valid. Give it the problems the server answered, which show at their
  * fields until the user changes them. An invalid field on a tab that isn't shown opens its tab when the form is
- * submitted.
+ * submitted. A field may replace the whole entity, like with the one the server answered after undoing a change set,
+ * which (replaced) emits.
  */
 @Component({
     selector: 'ngx-entity-form',
@@ -47,6 +48,18 @@ export class EntityFormComponent<T extends object> {
     readonly mode: InputSignal<EntityFormMode> = input<EntityFormMode>('create');
 
     /**
+     * Whether every field shows its value without letting the user change it, like for a user who may only read the
+     * entity.
+     */
+    readonly readonly: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
+
+    /**
+     * The properties the form leaves out, by their keys, like ones a page of your own shows elsewhere. Their values stay
+     * as they are.
+     */
+    readonly omit: InputSignal<string[]> = input<string[]>([]);
+
+    /**
      * The problems of the values the server refused, like the problems of zibri's error response.
      */
     readonly problems: InputSignal<ValidationProblem[]> = input<ValidationProblem[]>([]);
@@ -57,11 +70,19 @@ export class EntityFormComponent<T extends object> {
     readonly value: ModelSignal<Partial<T>> = model.required<Partial<T>>();
 
     /**
+     * Emits the entity a field replaced the values with, like the one the server answered after undoing a change set,
+     * which the form shows from then on. It is what the server has now: compare the values with it, not with the entity
+     * the form started with, to know what the user changed.
+     */
+    readonly replaced: OutputEmitterRef<Partial<T>> = output<Partial<T>>();
+
+    /**
      * The tabs of the form, with their rows and fields.
      */
     protected readonly tabs: Signal<EntityFormTab<T>[]> = computed(() => {
-        const properties: EntityProperty<T>[] = EntityUtilities.resolveProperties(this.entity());
-        return EntityFormUtilities.resolveTabs(properties, this.mode(), this.value(), this.config.tabLabel);
+        const omit: string[] = this.omit();
+        const properties: EntityProperty<T>[] = EntityUtilities.resolveProperties(this.entity()).filter(({ key }) => !omit.includes(key));
+        return EntityFormUtilities.resolveTabs(properties, this.mode(), this.value(), this.config.tabLabel, this.readonly());
     });
 
     /**
@@ -105,8 +126,23 @@ export class EntityFormComponent<T extends object> {
     protected change(change: EntityFormChange): void {
         // an optional object the user emptied again is sent as missing, not as an object without its required values.
         const values: Partial<T> = EntityUtilities.resolveWithValueAtPath(this.value(), change.key, change.value);
-        this.value.set(EntityUtilities.resolveWithoutEmptyObjects(this.entity(), values));
+        // the property of the entity the user changed may change others, like a total.
+        const changed: Partial<T> = { ...values, ...EntityUtilities.findProperty(this.entity(), change.key)?.metadata.change?.(values) };
+        this.value.set(EntityUtilities.resolveWithoutEmptyObjects(this.entity(), changed));
         this.openProblems.update(problems => problems.filter(problem => problem.key !== change.key));
+    }
+
+    /**
+     * Takes the entity a field replaced the values with, and emits it.
+     * @param entity - The entity, as json like the server answers it.
+     */
+    protected replace(entity: Partial<T>): void {
+        // the json of a server, like the service makes an entity of it: with dates, without passwords.
+        const values: Partial<T> = EntityUtilities.resolveFromJson<Partial<T>>(this.entity(), entity);
+        this.value.set(values);
+        // the problems were the ones of values that are gone now.
+        this.openProblems.set([]);
+        this.replaced.emit(values);
     }
 
     // the browser can't focus an invalid field on a hidden tab, so ui-form's focus doesn't reach it: the first one of a
