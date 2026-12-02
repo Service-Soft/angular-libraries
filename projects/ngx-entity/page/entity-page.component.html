@@ -1,12 +1,29 @@
+<!-- back, whether the user only looked at the entity or changed it: UnsavedChangesGuard asks before changes are lost.
+     It shows while the entity loads as well, so a slow server doesn't keep the user on the page -->
+<button ui-button type="button" variant="text" class="mb-2" (click)="leave()">
+    <ui-icon [icon]="backIcon" /> {{ labels.backLabel }}
+    @if (hasUnsavedChanges()) {
+        <ui-icon class="text-warning-text" [icon]="unsavedIcon" [label]="labels.unsavedChangesLabel" />
+    }
+</button>
 @if (ready()) {
-    <!-- the heading of the page -->
+    <!-- the heading of the page. Its back button is the one above, so the editor has none -->
     <ngx-entity-editor
         #editor
         [service]="service"
         [entity]="entity.value()"
-        [title]="title"
+        [title]="title()"
         [headingLevel]="1"
+        [readonly]="readonly()"
+        [canDelete]="canDelete()"
+        [actions]="actions"
+        [showCancel]="false"
         (saved)="leave()"
-        (cancelled)="leave()"
+        (deleteRequested)="delete($event)"
     />
+} @else if (loading()) {
+    <!-- its label, the one of the config of ui, says what happens -->
+    <div class="flex justify-center py-12">
+        <ui-spinner size="lg" />
+    </div>
 }

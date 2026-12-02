@@ -13,7 +13,7 @@
         <ui-table-actions>
             @if (!readonly()) {
                 <button #addButton ui-button type="button" [attr.aria-describedby]="error() ? errorId : null" (click)="add()">
-                    {{ labels.addLabel }}
+                    {{ items().addLabel ?? labels.addLabel }}
                 </button>
             }
         </ui-table-actions>
@@ -24,12 +24,14 @@
     }
     @if (!readonly()) {
         <!-- no control holds the items, so this input is what the browser checks: invalid while a required array has
-             none, and it hands the focus the form gives it on to the button that adds one -->
+             none, or while an item is in it twice, whose value misses the pattern. It hands the focus the form gives it
+             on to the button that adds one -->
         <input
             class="sr-only"
             tabindex="-1"
             aria-hidden="true"
-            [value]="rows().length > 0 ? 'filled' : ''"
+            pattern="filled"
+            [value]="rows().length === 0 ? '' : hasDuplicates() ? 'duplicate' : 'filled'"
             [required]="required()"
             (focus)="focusAddButton()"
             (invalid)="showInvalid($event)"

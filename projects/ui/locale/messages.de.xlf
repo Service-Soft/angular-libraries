@@ -114,6 +114,10 @@
         <source>All day</source>
         <target state="translated">Ganztägig</target>
       </trans-unit>
+      <trans-unit id="ui.event-calendar.closeLabel" datatype="html">
+        <source>Close</source>
+        <target state="translated">Schließen</target>
+      </trans-unit>
       <trans-unit id="ui.event-calendar.eventCountLabel.none" datatype="html">
         <source>no events</source>
         <target state="translated">keine Termine</target>
@@ -269,6 +273,10 @@
       <trans-unit id="ui.input.errorMessages.badInput" datatype="html">
         <source>The value can&apos;t be read.</source>
         <target state="translated">Der Wert kann nicht gelesen werden.</target>
+      </trans-unit>
+      <trans-unit id="ui.input.errorMessages.dateNotAllowed" datatype="html">
+        <source>This day isn&apos;t available.</source>
+        <target state="translated">Dieser Tag ist nicht verfügbar.</target>
       </trans-unit>
       <trans-unit id="ui.input.errorMessages.fileTooLarge" datatype="html">
         <source>This file is too large.</source>

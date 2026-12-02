@@ -1,6 +1,6 @@
 import { Provider, Type } from '@angular/core';
 import { Route, Routes } from '@angular/router';
-import { ENTITY_SERVICE, EntityService } from '@service-soft/ngx-entity/service';
+import { ENTITY_PAGE_OPTIONS, ENTITY_SERVICE, EntityPageOptions, EntityService } from '@service-soft/ngx-entity/service';
 import { unsavedChangesGuard } from '@service-soft/ngx-entity/unsaved-changes';
 
 import { EntityRouteOptions } from './entity-route-options.model';
@@ -16,16 +16,28 @@ export abstract class EntityRouteUtilities {
      * { path: 'tasks', children: [{ path: '', component: TasksComponent }, ...EntityRouteUtilities.resolveRoutes(TaskService)] }
      * ```
      * The pages are loaded when they are first opened, and ask before the user leaves them with changes they didn't
-     * save.
+     * save. `canUpdate` and `canDelete` say what the user may do on the page that edits an entity, like `canDelete` of
+     * the table: one that may not be changed shows read-only, and one that may be deleted has a button for it.
      * @param service - Your class that extends EntityService.
-     * @param options - The titles of the pages.
+     * @param options - The titles of the pages, and what the user may do.
      * @returns The routes.
      */
-    static resolveRoutes<T extends object>(service: Type<EntityService<T>>, options: EntityRouteOptions = {}): Routes {
-        const providers: Provider[] = [{ provide: ENTITY_SERVICE, useExisting: service }];
+    static resolveRoutes<T extends object>(service: Type<EntityService<T>>, options: EntityRouteOptions<T> = {}): Routes {
+        const editTitle: string | ((entity: T) => string) | undefined = options.editTitle;
+        const pageOptions: EntityPageOptions<T> = {
+            canUpdate: options.canUpdate ?? true,
+            canDelete: options.canDelete ?? false,
+            actions: options.actions ?? [],
+            editTitle: typeof editTitle === 'function' ? editTitle : undefined
+        };
+        const providers: Provider[] = [
+            { provide: ENTITY_SERVICE, useExisting: service },
+            { provide: ENTITY_PAGE_OPTIONS, useValue: pageOptions }
+        ];
         return [
             { ...this.resolvePageRoute('new', providers), title: options.createTitle },
-            { ...this.resolvePageRoute(':id', providers), title: options.editTitle }
+            // a title of the entity is set by the page once it is loaded.
+            { ...this.resolvePageRoute(':id', providers), title: typeof editTitle === 'string' ? editTitle : undefined }
         ];
     }
 

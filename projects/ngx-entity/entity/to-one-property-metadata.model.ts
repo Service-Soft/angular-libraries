@@ -33,7 +33,16 @@ export type ToOnePropertyMetadata<T> = BasePropertyMetadata<T, never> & {
      * The property of the other entity that names it, like 'name'. The user searches by it, so the filter config of its
      * service has to match it, like with iLike.
      */
-    label: string
+    label: string,
+    /**
+     * A filter the search for the other entities always has, which may depend on the entity, like
+     * `() => ({ archived: false })`, in the filter config of their service. None by default.
+     */
+    filter: ((entity: Partial<T>) => object) | undefined,
+    /**
+     * The properties of the chosen entity that show read-only below the field, like its email, by their labels.
+     */
+    details: string[]
 };
 
 /**
@@ -57,5 +66,14 @@ export type ToOnePropertyMetadataInput<T, R> = BasePropertyMetadataInput<T, neve
      * The property of the other entity that names it, like 'name'. The user searches by it, so the filter config of its
      * service has to match it, like with iLike.
      */
-    label: keyof R & string
+    label: keyof R & string,
+    /**
+     * A filter the search for the other entities always has, which may depend on the entity, like
+     * `() => ({ archived: false })`, in the filter config of their service. None by default.
+     */
+    filter?: (entity: Partial<T>) => object,
+    /**
+     * The properties of the chosen entity that show read-only below the field, like its email. None by default.
+     */
+    details?: (keyof R & string)[]
 };

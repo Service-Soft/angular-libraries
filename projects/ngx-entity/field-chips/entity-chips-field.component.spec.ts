@@ -89,6 +89,17 @@ describe('EntityChipsFieldComponent', () => {
         expect(findError(getInput(root, 'Tags'))).toBe('The value is too short.');
     });
 
+    test('takes a typed item only once, and says why', async () => {
+        const [fixture, root] = await render();
+        const scores: HTMLInputElement = getInput(root, 'Scores');
+        await typeAndEnter(fixture, scores, '7');
+        await typeAndEnter(fixture, scores, '7');
+        scores.dispatchEvent(new Event('blur'));
+        await fixture.whenStable();
+        expect(fixture.componentInstance.value().scores).toEqual([7]);
+        expect(findError(scores)).toBe('This is in the list already.');
+    });
+
     test('only chooses the members of an enum', async () => {
         const [fixture, root] = await render();
         const days: HTMLInputElement = getInput(root, 'Days');

@@ -20,6 +20,7 @@
                     [required]="false"
                     [min]="min()"
                     [max]="max()"
+                    [filter]="dayFilter()"
                     [customValidation]="validation"
                     [(value)]="start"
                     [(showValidationError)]="showError"
@@ -32,6 +33,7 @@
                         [required]="false"
                         [min]="start() ?? min()"
                         [max]="max()"
+                    [filter]="dayFilter()"
                         [(value)]="end"
                     />
                 }

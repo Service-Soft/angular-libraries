@@ -23,5 +23,10 @@ export type ConfirmDialogData = {
     /**
      * The color of the confirm button, like 'error' for something that can't be undone. Defaults to primary.
      */
-    confirmButtonColor?: ButtonColor
+    confirmButtonColor?: ButtonColor,
+    /**
+     * The label of a checkbox the user has to check before they can confirm, like 'I know that every invoice of this
+     * customer is deleted with it'. None by default.
+     */
+    confirmation?: string
 };

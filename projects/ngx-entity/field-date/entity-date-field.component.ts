@@ -1,5 +1,5 @@
 import { Component, computed, Signal } from '@angular/core';
-import { DateBound, DatePropertyMetadata, PropertyMetadata } from '@service-soft/ngx-entity/entity';
+import { DateBound, DateFilter, DatePropertyMetadata, PropertyMetadata } from '@service-soft/ngx-entity/entity';
 import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
 import { InputDateComponent, InputDateType } from '@service-soft/ui/input-date';
 
@@ -40,6 +40,15 @@ export class EntityDateFieldComponent<T extends object> extends BaseEntityFieldD
      * The latest date, which may depend on the entity.
      */
     protected readonly max: Signal<Date | undefined> = computed(() => this.resolveBound(this.metadata().before));
+
+    /**
+     * Whether a day can be chosen, which may depend on the entity.
+     */
+    protected readonly dayFilter: Signal<((day: Date) => boolean) | undefined> = computed(() => {
+        const filter: DateFilter<T> | undefined = this.metadata().filter;
+        const entity: Partial<T> = this.entity();
+        return filter == undefined ? undefined : day => filter(day, entity);
+    });
 
     private resolveBound(bound: DateBound<T> | undefined): Date | undefined {
         return typeof bound === 'function' ? bound(this.entity()) : bound;

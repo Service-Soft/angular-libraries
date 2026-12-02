@@ -1,3 +1,4 @@
+import { CachedFormDataEntry } from './cached-form-data-entry.model';
 import { CachedRequestMethod } from './cached-request-method.type';
 
 /**
@@ -17,9 +18,14 @@ export type CachedRequest = {
      */
     url: string,
     /**
-     * The body of the request, exactly as it is sent.
+     * The body of the request, exactly as it is sent. For a multipart body, the values its OfflineRequestMetadata gave
+     * as json, which the offline answer and the offline data are made of, while formData is what is sent.
      */
     body: unknown,
+    /**
+     * The fields of a multipart body, which is sent in place of body. Undefined for any other body.
+     */
+    formData?: CachedFormDataEntry[],
     /**
      * The type of the entity the request changes.
      */

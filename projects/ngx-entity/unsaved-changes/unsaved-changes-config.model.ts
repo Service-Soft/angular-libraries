@@ -1,5 +1,5 @@
 /**
- * The texts of the question before changes are lost.
+ * Whether to ask before changes are lost, and the texts of the question.
  */
 export type UnsavedChangesConfig = {
     /**
@@ -17,5 +17,10 @@ export type UnsavedChangesConfig = {
     /**
      * The button that goes back to the changes.
      */
-    keepEditingLabel: string
+    keepEditingLabel: string,
+    /**
+     * Whether to ask at all. False lets the user leave and lose the changes right away, like in a part of the app where
+     * they are easy to make again.
+     */
+    ask: boolean
 };

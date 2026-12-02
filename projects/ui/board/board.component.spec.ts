@@ -196,7 +196,7 @@ describe('BoardComponent', () => {
             { key: 'done', label: 'Done', items: [SHARE] }
         ]);
         await fixture.whenStable();
-        expect(document.activeElement).toBe(findHandle(root, 'Publish the post'));
+        expect(document.activeElement).toBe(root.querySelector('a[href="#publish"]'));
     });
 
     test('leaves the focus where the user moved it out of the board', async () => {

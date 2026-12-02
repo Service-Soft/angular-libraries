@@ -9,7 +9,15 @@ const TEXT_MATCHES: Set<unknown> = new Set(['iLike', 'fuzzy', 'equals']);
 
 // the kinds of properties a table only orders by when the order config names them: zibri doesn't order by them, or
 // what a custom one holds is unknown.
-const UNORDERED_TYPES: Set<PropertyMetadata<unknown>['type']> = new Set(['oneToMany', 'object', 'array', 'dateRange', 'custom']);
+const UNORDERED_TYPES: Set<PropertyMetadata<unknown>['type']> = new Set([
+    'oneToMany',
+    'manyToMany',
+    'object',
+    'array',
+    'dateRange',
+    'file',
+    'custom'
+]);
 
 // the matches of zibri a select of the members of an enum can fill in.
 const SELECT_MATCHES: Set<unknown> = new Set(['oneOf', 'equals']);
@@ -58,7 +66,8 @@ export abstract class EntityTableUtilities {
                     ? !EntityUtilities.isToOneRelation(metadata) && !UNORDERED_TYPES.has(metadata.type)
                     : order !== false && Reflect.get(order, column.key) === true,
                 filter: this.resolveFilterInput(metadata, filter == undefined ? undefined : Reflect.get(filter, column.key), config),
-                align: metadata.type === 'number' && metadata.enum == undefined ? 'end' : 'start'
+                // a number named by a label reads like a text
+                align: metadata.type === 'number' && metadata.enum == undefined && metadata.options == undefined ? 'end' : 'start'
             };
         });
     }

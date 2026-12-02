@@ -13,10 +13,14 @@ export class UnsavedChangesService {
     private readonly config: UnsavedChangesConfig = inject(UNSAVED_CHANGES_CONFIG);
 
     /**
-     * Asks whether to discard the changes, in a dialog whose cancel button keeps them.
+     * Asks whether to discard the changes, in a dialog whose cancel button keeps them. Discards them right away when ask
+     * of provideUnsavedChangesConfig is false.
      * @returns Whether the user discards them.
      */
     async askToDiscard(): Promise<boolean> {
+        if (!this.config.ask) {
+            return true;
+        }
         // loaded when it is first asked, so the routes that use the guard don't put the dialogs into the main bundle.
         const { ConfirmDialogComponent, DialogService } = await import('@service-soft/ui/dialog');
         const discard: boolean | undefined = await this.injector.get(DialogService).open<boolean>(ConfirmDialogComponent, {

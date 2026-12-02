@@ -13,6 +13,7 @@ import { TableFooterComponent } from './table-footer.component';
 import { TableHeaderRowComponent } from './table-header-row.component';
 import { TableLabelRowComponent } from './table-label-row.component';
 import { TableOrder } from './table-order.model';
+import { TableRowColor } from './table-row-color.type';
 import { TableRowContext } from './table-row-context.model';
 import { TableRowComponent } from './table-row.component';
 import { TableVariant } from './table-variant.type';
@@ -169,6 +170,12 @@ export class TableComponent<T> {
      * What identifies a row, which keeps it selected while it is reloaded, like its id. The row itself by default.
      */
     readonly rowKey: InputSignal<(row: T) => unknown> = input<(row: T) => unknown>(row => row);
+
+    /**
+     * The color a row is drawn on, like `invoice => invoice.overdue ? 'error' : undefined`, undefined for none. It is
+     * never the only cue: a cell of the row says what it means as well.
+     */
+    readonly rowColor: InputSignal<((row: T) => TableRowColor | undefined) | undefined> = input<(row: T) => TableRowColor | undefined>();
 
     /**
      * Whether the rows have checkboxes that select them.

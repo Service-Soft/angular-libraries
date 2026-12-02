@@ -68,6 +68,11 @@ export type EventCalendarConfig = {
      */
     addToCalendarLabel: string,
     /**
+     * The text of the button that closes the details of an event, which open when its title in a day of the month is
+     * clicked.
+     */
+    closeLabel: string,
+    /**
      * Shown by the list for a month without events.
      */
     noEventsLabel: string,

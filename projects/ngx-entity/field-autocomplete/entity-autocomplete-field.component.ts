@@ -29,11 +29,16 @@ export class EntityAutocompleteFieldComponent<T extends object> extends BaseEnti
     });
 
     /**
-     * The options, which may depend on the entity.
+     * The options a loader of the property loaded.
+     */
+    private readonly loadedOptions: Signal<string[] | undefined> = this.resolveLoadedOptions(() => this.metadata().loadOptions);
+
+    /**
+     * The options: the loaded ones, else the ones of the property, which may depend on the entity.
      */
     protected readonly options: Signal<InputOption<string>[]> = computed(() => {
         const options: StringPropertyMetadata<T>['options'] = this.metadata().options;
-        const texts: string[] = typeof options === 'function' ? options(this.entity()) : options ?? [];
+        const texts: string[] = this.loadedOptions() ?? (typeof options === 'function' ? options(this.entity()) : options ?? []);
         return texts.map(text => ({ label: text, value: text }));
     });
 

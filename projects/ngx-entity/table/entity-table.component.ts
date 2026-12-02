@@ -3,12 +3,14 @@ import { booleanAttribute, Component, computed, effect, ErrorHandler, inject, In
 import { ActivatedRoute, Router } from '@angular/router';
 // only the type: the dialogs are imported when they are first used.
 import type { EntityDialogService } from '@service-soft/ngx-entity/dialog';
-import { EntityProperty, EntityUtilities } from '@service-soft/ngx-entity/entity';
+import { EntityCondition, EntityProperty, EntityUtilities } from '@service-soft/ngx-entity/entity';
 // only the type: the export is imported when it is first used.
 import type { EntityExportFormat, EntityExportUtilities } from '@service-soft/ngx-entity/export';
-import { EntityPageQuery, EntityService } from '@service-soft/ngx-entity/service';
+import { EntityAction, EntityPageQuery, EntityService } from '@service-soft/ngx-entity/service';
 import { ButtonComponent } from '@service-soft/ui/button';
-import { TABLE_CONFIG, TableActionsComponent, TableColumn, TableComponent, TableConfig, TableFilters, TableOrder, TableRowContext } from '@service-soft/ui/table';
+// only the type: the dialogs are imported when they are first used.
+import type { ConfirmDialogData } from '@service-soft/ui/dialog';
+import { TABLE_CONFIG, TableActionsComponent, TableColumn, TableComponent, TableConfig, TableFilters, TableOrder, TableRowColor, TableRowContext } from '@service-soft/ui/table';
 import { FilterConfig, FilterValue, OrderConfig, PaginationResult } from 'zibri-contract';
 
 import { EntityTableColumnInput } from './entity-table-column.model';
@@ -23,12 +25,24 @@ const FILTER_DELAY: number = 300;
 const NO_ROWS: PaginationResult<never> = { items: [], totalAmount: 0 };
 
 /**
+ * Takes a condition input set as a bare attribute, like `<ngx-entity-table canDelete>`, which gets an empty string, as
+ * true.
+ * @param value - The value of the input.
+ * @returns The condition.
+ */
+function toCondition<T>(value: EntityCondition<T> | ''): EntityCondition<T> {
+    return value === '' || value;
+}
+
+/**
  * A table of the entities of a service, a page at a time from the server: a column per key, with its header and text
  * from the decorators of the entity, sortable and filtered as far as the filter and order of the service allow.
  * It creates, edits and deletes the entities as well, when it is told to: in dialogs, or on pages of their own. The
  * page, order, filters and selection can be bound two-way, to keep them, but don't have to be. Call reload after the
  * entities changed elsewhere.
- * What you put inside of it, like a description, shows below its label, in the frame of the table.
+ * What you put inside of it, like a description, shows below its label, in the frame of the table. An element with the
+ * attribute entityTableAction, like `<button ui-button entityTableAction>`, shows next to its buttons instead, like one
+ * that does something with the selected entities.
  */
 @Component({
     selector: 'ngx-entity-table',
@@ -96,13 +110,38 @@ export class EntityTableComponent<
     readonly actions: InputSignal<TemplateRef<TableRowContext<T>> | undefined> = input<TemplateRef<TableRowContext<T>>>();
 
     /**
-     * Where the table creates and edits its entities: in a dialog, or on a page at the routes `new` and `:id` below
-     * the route of the table. Opening a row edits its entity. Undefined for neither, which leaves opened to you.
+     * The color a row is drawn on, like `invoice => invoice.overdue ? 'error' : undefined`, like the one of ui-table.
+     * Never the only cue: a column says what it means as well.
      */
-    readonly edit: InputSignal<EntityTableEdit | undefined> = input<EntityTableEdit>();
+    readonly rowColor: InputSignal<((row: T) => TableRowColor | undefined) | undefined> = input<(row: T) => TableRowColor | undefined>();
 
     /**
-     * Whether a button above the table creates an entity, where edit says.
+     * What else the user can do with an entity in the dialog that edits it, as buttons next to Delete, like sending an
+     * invoice. A page gets them from the options of its route.
+     */
+    readonly editActions: InputSignal<EntityAction<T>[]> = input<EntityAction<T>[]>([]);
+
+    /**
+     * The heading of the dialog that edits an entity, or a function of the entity, like `task => task.title`. The one of
+     * provideEntityFormConfig by default. A page gets it from the options of its route.
+     */
+    readonly editTitle: InputSignal<string | ((entity: T) => string) | undefined> = input<string | ((entity: T) => string)>();
+
+    /**
+     * Where the table edits its entities: in a dialog, or on a page at the route `:id` below the route of the table.
+     * Opening a row edits its entity. Undefined for neither, which leaves opened to you. The default comes from
+     * provideEntityTableConfig, undefined unless it says otherwise.
+     */
+    readonly edit: InputSignal<EntityTableEdit | undefined> = input<EntityTableEdit | undefined>(this.config.edit);
+
+    /**
+     * Where the table creates an entity: in a dialog, or on a page at the route `new` below the route of the table.
+     * Where edit says by default, or provideEntityTableConfig.
+     */
+    readonly create: InputSignal<EntityTableEdit | undefined> = input<EntityTableEdit | undefined>(this.config.create);
+
+    /**
+     * Whether a button above the table creates an entity, where create says.
      */
     readonly canCreate: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
 
@@ -119,9 +158,17 @@ export class EntityTableComponent<
     readonly createValues: InputSignal<Partial<T>> = input<Partial<T>>({});
 
     /**
-     * Whether every row has a button that deletes its entity, after asking.
+     * Whether a row has a button that deletes its entity, after asking, and so does the dialog or page that edits it:
+     * for every row, or a function of its entity, like `task => task.createdBy === user.id`. A page gets it from the
+     * options of its route.
      */
-    readonly canDelete: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
+    readonly canDelete: InputSignalWithTransform<EntityCondition<T>, EntityCondition<T> | ''> = input(false, { transform: toCondition<T> });
+
+    /**
+     * Whether the user may change an entity: for every row, or a function of its entity. When they may not, its row
+     * opens it read-only. A page gets it from the options of its route.
+     */
+    readonly canUpdate: InputSignalWithTransform<EntityCondition<T>, EntityCondition<T> | ''> = input(true, { transform: toCondition<T> });
 
     /**
      * Whether a button above the table imports entities from a json file, with the import of the service.
@@ -221,7 +268,7 @@ export class EntityTableComponent<
     /**
      * Whether the rows have actions: your own, or the button that deletes.
      */
-    protected readonly hasRowActions: Signal<boolean> = computed(() => this.actions() != undefined || this.canDelete());
+    protected readonly hasRowActions: Signal<boolean> = computed(() => this.actions() != undefined || this.canDelete() !== false);
 
     /**
      * What identifies a row, its id, which keeps it selected while it is loaded again.
@@ -268,24 +315,47 @@ export class EntityTableComponent<
     }
 
     /**
-     * Opens an entity: emits it, and edits it where edit says.
+     * Whether the user may delete an entity.
+     * @param row - The entity.
+     * @returns True when canDelete says so for it.
+     */
+    protected isDeletable(row: T): boolean {
+        return EntityUtilities.resolveCondition(this.canDelete(), row);
+    }
+
+    /**
+     * Opens an entity: emits it, and edits it where edit says, read-only when canUpdate says no.
      * @param row - The entity.
      */
     protected async open(row: T): Promise<void> {
         this.opened.emit(row);
         if (this.edit() === 'page') {
             await this.navigate(this.service().getId(row));
+            return;
         }
-        else if (this.edit() === 'dialog' && await (await this.resolveDialogs()).edit(this.service(), row) != undefined) {
+        if (this.edit() !== 'dialog') {
+            return;
+        }
+        const deletable: boolean = this.isDeletable(row);
+        const readonly: boolean = !EntityUtilities.resolveCondition(this.canUpdate(), row);
+        const saved: T | undefined = await (await this.resolveDialogs()).edit(this.service(), row, {
+            readonly,
+            canDelete: deletable,
+            actions: this.editActions(),
+            title: this.editTitle()
+        });
+        // the dialog answers undefined after deleting as well, which only one that could delete may have done.
+        if (saved != undefined || deletable) {
             this.reload();
         }
     }
 
     /**
-     * Creates an entity where edit says.
+     * Creates an entity where create says, else where edit says.
      */
-    protected async create(): Promise<void> {
-        if (this.edit() === 'page') {
+    protected async startCreating(): Promise<void> {
+        const where: EntityTableEdit | undefined = this.create() ?? this.edit();
+        if (where === 'page') {
             await this.navigate('new');
         }
         else if (await (await this.resolveDialogs()).create(this.service(), { values: this.createValues() }) != undefined) {
@@ -294,7 +364,7 @@ export class EntityTableComponent<
     }
 
     /**
-     * Deletes an entity, after asking.
+     * Deletes an entity, after asking unless provideEntityDialogConfig says otherwise.
      * @param row - The entity.
      */
     protected async delete(row: T): Promise<void> {
@@ -312,7 +382,8 @@ export class EntityTableComponent<
         const file: File | undefined = inputElement.files?.[0];
         // empty, so the same file can be chosen again
         inputElement.value = '';
-        if (file == undefined) {
+        // only waits when it asks, so the import starts right away otherwise.
+        if (file == undefined || (this.config.confirmImport && !await this.confirmImport())) {
             return;
         }
         try {
@@ -347,6 +418,18 @@ export class EntityTableComponent<
                 return exporter.resolveXml(entities);
             }
         }
+    }
+
+    // the dialogs of ui are loaded when they are first used, like the ones of the form.
+    private async confirmImport(): Promise<boolean> {
+        const { DialogService: dialogService, ConfirmDialogComponent: confirmDialog } = await import('@service-soft/ui/dialog');
+        const data: ConfirmDialogData = {
+            title: this.config.importTitle,
+            paragraphs: this.config.importParagraphs,
+            confirmButtonLabel: this.config.importConfirmLabel,
+            cancelButtonLabel: this.config.importCancelLabel
+        };
+        return await this.injector.get(dialogService).open<boolean>(confirmDialog, data).closed === true;
     }
 
     // loaded when it is first used, so a table that only shows its entities doesn't ship the form.

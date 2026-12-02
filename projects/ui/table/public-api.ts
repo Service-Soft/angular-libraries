@@ -6,6 +6,7 @@ export * from './table-config.model';
 export * from './table-config.provider';
 export * from './table-filters.type';
 export * from './table-order.model';
+export * from './table-row-color.type';
 export * from './table-row-context.model';
 export * from './table-variant.type';
 export * from './table.component';

@@ -13,7 +13,9 @@ function getDefaultEntityDialogConfig(): EntityDialogConfig {
         deleteTitle: $localize`:@@ngx-entity.dialog.deleteTitle:Delete this?`,
         deleteParagraphs: [$localize`:@@ngx-entity.dialog.deleteParagraphs:This can't be undone.`],
         deleteLabel: $localize`:@@ngx-entity.dialog.deleteLabel:Delete`,
-        keepLabel: $localize`:@@ngx-entity.dialog.keepLabel:Cancel`
+        keepLabel: $localize`:@@ngx-entity.dialog.keepLabel:Cancel`,
+        confirmDelete: true,
+        deleteConfirmation: undefined
     };
 }
 

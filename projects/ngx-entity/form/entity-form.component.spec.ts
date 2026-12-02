@@ -5,7 +5,7 @@ import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
 import { FormComponent } from '@service-soft/ui/form';
 import { FormDraftDirective } from '@service-soft/ui/form-draft';
 import { FormTestingUtilities } from 'testing/form';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { ValidationProblem } from 'zibri-contract';
 
 import { EntityFormMode } from './entity-form-mode.type';
@@ -67,6 +67,59 @@ class Delivery {
     address?: Address;
 }
 
+class OrderLine {
+    @Property.number({ displayName: 'Price', change: line => ({ total: (line.price ?? 0) * (line.quantity ?? 0) }) })
+    price!: number;
+
+    @Property.number({ displayName: 'Quantity', change: line => ({ total: (line.price ?? 0) * (line.quantity ?? 0) }) })
+    quantity!: number;
+
+    @Property.number({ displayName: 'Total', readonly: true, required: false })
+    total?: number;
+
+    // an address without its city, which the order line has
+    @Property.object({ displayName: 'Delivery', cls: () => Address, omit: ['city'], required: false })
+    delivery?: Address;
+}
+
+class Appointment {
+    @Property.date({ displayName: 'Day', filter: day => day.getDay() !== 0 })
+    day!: Date;
+
+    @Property.date({ displayName: 'Start', displayStyle: 'datetime', minTime: '08:00', maxTime: '18:00' })
+    start!: Date;
+}
+
+class Invoice {
+    @Property.boolean({ displayName: 'Status', displayStyle: 'dropdown', trueLabel: 'Paid', falseLabel: 'Open' })
+    paid!: boolean;
+
+    @Property.boolean({ displayName: 'Approved', displayStyle: 'dropdown', mustBeChecked: true })
+    approved!: boolean;
+}
+
+class Offer {
+    @Property.number({ displayName: 'Discount', displayStyle: 'slider', min: 0, max: 50, step: 5, formatValue: value => `${value} %` })
+    discount!: number;
+}
+
+// a number chosen by its label, like the old dropdownValues.
+class Subscription {
+    @Property.number({ displayName: 'Billed', options: [{ label: 'Monthly', value: 1 }, { label: 'Yearly', value: 12 }] })
+    months!: number;
+}
+
+// a company whose addresses come from the server, like the offices of the tenant.
+class Branch {
+    @Property.object({
+        displayName: 'Office',
+        cls: () => Address,
+        displayStyle: 'dropdown',
+        loadOptions: async () => await Promise.resolve([{ label: 'Head office', value: HEAD_OFFICE }])
+    })
+    office!: Address;
+}
+
 enum ContactTopic {
     SOFTWARE = 'software',
     TAKEOVER = 'takeover',
@@ -115,7 +168,7 @@ class Ticket {
     selector: 'ngx-host',
     template: `
         <ui-form (submit)="submits.set(submits() + 1)">
-            <ngx-entity-form [entity]="entity()" [mode]="mode()" [problems]="problems()" [(value)]="value" (replaced)="replaced.set($event)" /><button type="submit">Save</button>
+            <ngx-entity-form [entity]="entity()" [mode]="mode()" [omit]="omit()" [problems]="problems()" [(value)]="value" (replaced)="replaced.set($event)" /><button type="submit">Save</button>
         </ui-form>
     `,
     imports: [FormComponent, EntityFormComponent]
@@ -123,6 +176,7 @@ class Ticket {
 class HostComponent {
     readonly entity: WritableSignal<EntityClass<object>> = signal(Contact);
     readonly mode: WritableSignal<EntityFormMode> = signal('create');
+    readonly omit: WritableSignal<string[]> = signal([]);
     readonly value: WritableSignal<Partial<object>> = signal(EntityUtilities.resolveDefaults(Contact));
     readonly problems: WritableSignal<ValidationProblem[]> = signal([]);
     readonly submits: WritableSignal<number> = signal(0);
@@ -302,6 +356,88 @@ describe('EntityFormComponent', () => {
         select.dispatchEvent(new Event('change'));
         await fixture.whenStable();
         expect(fixture.componentInstance.value()).toEqual({ billing: HEAD_OFFICE });
+    });
+
+    test('leaves out the properties it omits', async () => {
+        const [fixture, root] = await render(OrderLine);
+        fixture.componentInstance.omit.set(['total', 'delivery']);
+        await fixture.whenStable();
+        const labels: string[] = [...root.querySelectorAll('label')].map(label => label.textContent.replace('*', '').trim());
+        expect(labels).toEqual(['Price', 'Quantity']);
+    });
+
+    test('changes the values a changed property says, and leaves out the properties an object omits', async () => {
+        const [fixture, root] = await render(OrderLine);
+        await type(fixture, findInput(root, 'Price'), '4');
+        await type(fixture, findInput(root, 'Quantity'), '3');
+        expect(fixture.componentInstance.value()).toEqual({ price: 4, quantity: 3, total: 12 });
+        expect(findInput(root, 'Total').value).toBe('12');
+
+        expect([...root.querySelectorAll('label')].map(label => label.textContent.replace('*', '').trim())).not.toContain('City');
+        expect([...root.querySelectorAll('label')].map(label => label.textContent.replace('*', '').trim())).toContain('Street');
+    });
+
+    test('refuses a day the filter of a date refuses, and a time outside of the times of its day', async () => {
+        const [fixture, root] = await render(Appointment);
+        // a Sunday, and a time before the first of the day
+        fixture.componentInstance.value.set({ day: new Date(2026, 10, 15), start: new Date(2026, 10, 16, 7, 0) });
+        await fixture.whenStable();
+        expect(findInput(root, 'Day').checkValidity()).toBe(false);
+        expect(findInput(root, 'Start').checkValidity()).toBe(false);
+
+        fixture.componentInstance.value.set({ day: new Date(2026, 10, 16), start: new Date(2026, 10, 16, 8, 0) });
+        await fixture.whenStable();
+        expect(findInput(root, 'Day').checkValidity()).toBe(true);
+        expect(findInput(root, 'Start').checkValidity()).toBe(true);
+    });
+
+    test('chooses a boolean of a select by its labelled answers, which has to be true when it must be checked', async () => {
+        const [fixture, root] = await render(Invoice);
+        const [status, approved] = [...root.querySelectorAll('select')];
+        expect([...status?.options ?? []].map(option => option.textContent.trim()).filter(text => text !== '')).toEqual(['Paid', 'Open']);
+        expect([...approved?.options ?? []].map(option => option.textContent.trim()).filter(text => text !== '')).toEqual(['Yes', 'No']);
+        expect(approved?.checkValidity()).toBe(false);
+
+        if (status == undefined || approved == undefined) {
+            throw new Error('The selects did not render.');
+        }
+        status.value = '0';
+        status.dispatchEvent(new Event('change'));
+        approved.value = '0';
+        approved.dispatchEvent(new Event('change'));
+        await fixture.whenStable();
+        expect(fixture.componentInstance.value()).toEqual({ paid: true, approved: true });
+        expect(approved.checkValidity()).toBe(true);
+    });
+
+    test('moves a slider in the steps of its property, and shows its number as the property formats it', async () => {
+        const [, root] = await render(Offer);
+        const slider: HTMLInputElement | null = root.querySelector('input[type="range"]');
+        expect(slider?.step).toBe('5');
+        expect(root.querySelector('output')?.textContent.trim()).toBe('0 %');
+    });
+
+    test('chooses a number of its options by their labels', async () => {
+        const [fixture, root] = await render(Subscription);
+        const select: HTMLSelectElement | null = root.querySelector('select');
+        if (select == undefined) {
+            throw new Error('The select did not render.');
+        }
+        expect([...select.options].map(option => option.textContent.trim()).filter(text => text !== '')).toEqual(['Monthly', 'Yearly']);
+
+        select.value = '1';
+        select.dispatchEvent(new Event('change'));
+        await fixture.whenStable();
+        expect(fixture.componentInstance.value()).toEqual({ months: 12 });
+    });
+
+    test('chooses an object of a dropdown whose options are loaded', async () => {
+        const [fixture, root] = await render(Branch);
+        fixture.componentInstance.value.set({ office: { ...HEAD_OFFICE } });
+        await vi.waitFor(async () => {
+            await fixture.whenStable();
+            expect(root.querySelector('select')?.selectedOptions[0]?.textContent?.trim()).toBe('Head office');
+        });
     });
 
     test('shows a segmented enum as segments named by the labels of its members, and chooses one', async () => {

@@ -44,6 +44,7 @@ prerendered
 noteref
 alan
 aria-valuenow
+valuetext
 uppercased
 llms
 sitemapindex
@@ -75,3 +76,4 @@ openssh
 akiai
 akiaiosfodnn
 dhbexample
+fake-indexeddb

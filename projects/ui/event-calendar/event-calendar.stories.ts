@@ -108,6 +108,13 @@ export const Agenda: Story = {
     args: { view: 'agenda' }
 };
 
+// a click on the title of an event in a day shows its details in a dialog.
+export const EventDialog: Story = {
+    play: ({ canvasElement }) => {
+        canvasElement.querySelector<HTMLElement>('ui-event-calendar-cell li')?.click();
+    }
+};
+
 // as narrow as a phone: the days show a dot for each event instead of their titles.
 export const Narrow: Story = {
     render: () => ({

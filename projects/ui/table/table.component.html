@@ -51,6 +51,7 @@
                     [selected]="isSelected(row)"
                     [opens]="opens()"
                     [striped]="striped()"
+                    [color]="rowColor()?.(row)"
                     [actions]="actions()"
                     [valueId]="id + '-value-' + index"
                     [selectLabel]="labels.selectRowLabel"

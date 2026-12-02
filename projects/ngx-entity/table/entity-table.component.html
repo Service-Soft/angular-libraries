@@ -6,6 +6,7 @@
     [rows]="shown().items"
     [totalAmount]="shown().totalAmount"
     [rowKey]="rowKey()"
+    [rowColor]="rowColor()"
     [selectable]="rowsSelectable()"
     [opens]="rowsOpen()"
     [actions]="hasRowActions() ? rowActions : undefined"
@@ -18,6 +19,8 @@
     (opened)="open($event)"
 >
     <ui-table-actions>
+        <!-- buttons of your own, like one that archives the selected entities -->
+        <ng-content select="[entityTableAction]" />
         <!-- export what is selected, so they wait for a selection -->
         @for (format of exportFormats(); track format) {
             <button ui-button type="button" variant="text" [disabled]="selected().length === 0" (click)="export(format)">
@@ -30,7 +33,7 @@
             <button ui-button type="button" variant="text" (click)="importInput.click()">{{ labels.importLabel }}</button>
         }
         @if (canCreate()) {
-            <button ui-button type="button" (click)="create()">{{ labels.createLabel }}</button>
+            <button ui-button type="button" (click)="startCreating()">{{ labels.createLabel }}</button>
         }
     </ui-table-actions>
     <!-- an empty state of your own in place of the one of ui-table. ui-table sees the ng-content, not what it projects,
@@ -44,7 +47,7 @@
         @if (actions(); as actions) {
             <ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: row }" />
         }
-        @if (canDelete()) {
+        @if (isDeletable(row)) {
             <!-- named with the first value of the row, so the buttons of the rows can be told apart -->
             <button ui-button type="button" variant="text" size="sm" [attr.aria-label]="resolveDeleteLabel(row)" (click)="delete(row)">
                 {{ labels.deleteLabel }}

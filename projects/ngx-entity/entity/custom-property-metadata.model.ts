@@ -22,7 +22,12 @@ export type CustomPropertyMetadata<T> = BasePropertyMetadata<T, unknown> & {
     /**
      * Whatever else the component needs, which it reads from the metadata of its property.
      */
-    data: unknown
+    data: unknown,
+    /**
+     * Whether two values are the same, which decides whether the user changed the value, for Save and what update
+     * sends. Undefined compares them like EntityUtilities.isEqual.
+     */
+    isEqual: ((a: unknown, b: unknown) => boolean) | undefined
 };
 
 /**
@@ -37,5 +42,10 @@ export type CustomPropertyMetadataInput<T, V> = BasePropertyMetadataInput<T, V> 
     /**
      * Whatever else the component needs, which it reads from the metadata of its property.
      */
-    data?: unknown
+    data?: unknown,
+    /**
+     * Whether two values are the same, which decides whether the user changed the value. By value by default. The
+     * values are unknown, as the server or another field may give one of another shape.
+     */
+    isEqual?: (a: unknown, b: unknown) => boolean
 };

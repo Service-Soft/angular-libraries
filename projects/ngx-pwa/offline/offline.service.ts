@@ -3,6 +3,7 @@ import { HttpClient, HttpRequest } from '@angular/common/http';
 import { computed, DestroyRef, inject, Injector, PLATFORM_ID, runInInjectionContext, Service, Signal, signal, WritableSignal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { CachedFormDataEntry } from './cached-form-data-entry.model';
 import { CachedRequestMethod } from './cached-request-method.type';
 import { CachedRequest } from './cached-request.model';
 import { CachedRequestUtilities } from './cached-request.utilities';
@@ -10,6 +11,7 @@ import { LegacyCachedRequestUtilities } from './legacy-cached-request.utilities'
 import { OfflineConfig } from './offline-config.model';
 import { OFFLINE_CONFIG } from './offline-config.provider';
 import { OfflineContext } from './offline-context.model';
+import { OfflineFilesService } from './offline-files.service';
 import { OfflineRequestMetadata } from './offline-request-metadata.model';
 
 const STORAGE_KEY: string = 'offlineRequests';
@@ -29,6 +31,8 @@ export class OfflineService {
     private readonly config: OfflineConfig = inject(OFFLINE_CONFIG);
 
     private readonly injector: Injector = inject(Injector);
+
+    private readonly files: OfflineFilesService = inject(OfflineFilesService);
 
     private readonly isBrowser: boolean = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -86,19 +90,28 @@ export class OfflineService {
      * @param request - The request.
      * @param metadata - What the service needs to know about it.
      * @returns The request as it is kept, or undefined for a method that isn't kept, like GET.
+     * @throws {Error} When the request has a multipart body with a file, and the browser has no IndexedDB to keep it.
      */
-    cacheRequest(request: HttpRequest<unknown>, metadata: OfflineRequestMetadata): CachedRequest | undefined {
+    async cacheRequest(request: HttpRequest<unknown>, metadata: OfflineRequestMetadata): Promise<CachedRequest | undefined> {
         const method: CachedRequestMethod | undefined = CachedRequestUtilities.findMethod(request.method);
         if (method == undefined) {
             return undefined;
         }
+        const id: string = CachedRequestUtilities.createOfflineId();
+        // its files are kept before the request is, so a kept request never misses one.
+        const formData: CachedFormDataEntry[] | undefined = request.body instanceof FormData
+            ? await this.saveFormData(id, request.body)
+            : undefined;
         const cachedRequest: CachedRequest = {
-            id: CachedRequestUtilities.createOfflineId(),
+            id,
             method,
             url: request.urlWithParams,
             // a copy as json, which is how the browser keeps it and how HttpClient sends it: later changes of the
             // caller's object don't change the request, and dates are the strings the server gets.
-            body: request.body == undefined ? undefined : JSON.parse(JSON.stringify(request.body)),
+            body: formData == undefined
+                ? CachedRequestUtilities.resolveJsonCopy(request.body)
+                : CachedRequestUtilities.resolveJsonCopy(metadata.body) ?? CachedRequestUtilities.resolveTexts(formData),
+            formData,
             type: metadata.type,
             idKey: metadata.idKey ?? DEFAULT_ID_KEY,
             displayValue: metadata.displayValue ?? request.urlWithParams,
@@ -200,9 +213,11 @@ export class OfflineService {
                 + 'Sync the request that creates it first.');
         }
         // an interceptor that adds a header, like the active tenant, leaves the ones the request sets alone
+        const body: unknown = request.formData == undefined ? request.body : await this.resolveFormData(request.formData);
         const response: unknown = await firstValueFrom(
-            this.http.request<unknown>(request.method, request.url, { body: request.body, headers: request.headers ?? {} })
+            this.http.request<unknown>(request.method, request.url, { body, headers: request.headers ?? {} })
         );
+        await this.deleteFiles([request]);
         const id: unknown = request.method === 'POST' && typeof response === 'object' && response != undefined
             ? Reflect.get(response, request.idKey)
             : undefined;
@@ -234,6 +249,7 @@ export class OfflineService {
      */
     remove(request: CachedRequest): void {
         this.updateRequests(requests => requests.filter(cachedRequest => cachedRequest.id !== request.id));
+        void this.deleteFiles([request]);
     }
 
     /**
@@ -241,8 +257,10 @@ export class OfflineService {
      * of other scopes stay.
      */
     removeAll(): void {
-        const removed: Set<string> = new Set(this.cachedRequests().map(request => request.id));
+        const removedRequests: CachedRequest[] = this.cachedRequests();
+        const removed: Set<string> = new Set(removedRequests.map(request => request.id));
         this.updateRequests(requests => requests.filter(request => !removed.has(request.id)));
+        void this.deleteFiles(removedRequests);
     }
 
     /**
@@ -262,6 +280,51 @@ export class OfflineService {
     }
 
     // a request kept before headers were kept shows everywhere, like it did then.
+    // the texts as they are, each file in IndexedDB under the id of the request and its place in the body.
+    private async saveFormData(id: string, formData: FormData): Promise<CachedFormDataEntry[]> {
+        const entries: CachedFormDataEntry[] = [];
+        for (const [index, [name, value]] of [...formData.entries()].entries()) {
+            if (typeof value === 'string') {
+                entries.push({ name, value });
+                continue;
+            }
+            const key: string = `${id}/${index}`;
+            await this.files.save(key, value);
+            entries.push({ name, file: { key, name: value.name, type: value.type } });
+        }
+        return entries;
+    }
+
+    private async resolveFormData(entries: CachedFormDataEntry[]): Promise<FormData> {
+        const formData: FormData = new FormData();
+        for (const entry of entries) {
+            if (entry.file == undefined) {
+                formData.append(entry.name, entry.value ?? '');
+                continue;
+            }
+            const blob: Blob | undefined = await this.files.resolve(entry.file.key);
+            if (blob == undefined) {
+                throw new Error(`The file ${entry.file.name} of a change made offline is gone, `
+                    + 'like after the browser cleared the site data.');
+            }
+            formData.append(entry.name, new File([blob], entry.file.name, { type: entry.file.type }));
+        }
+        return formData;
+    }
+
+    // a file that can't be deleted only takes space, which is no reason to fail a sync or a discard.
+    private async deleteFiles(requests: CachedRequest[]): Promise<void> {
+        const keys: string[] = requests.flatMap(request => {
+            return request.formData?.flatMap(entry => entry.file == undefined ? [] : [entry.file.key]) ?? [];
+        });
+        try {
+            await this.files.delete(keys);
+        }
+        catch {
+            // see above
+        }
+    }
+
     private isMadeIn(request: CachedRequest, context: OfflineContext): boolean {
         const headers: Record<string, string> | undefined = request.headers;
         return headers == undefined || Object.keys(this.config.headers).every(name => headers[name] === context.headers[name]);

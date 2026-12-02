@@ -416,6 +416,7 @@ protected readonly countries: InputOption<Country>[] = [
 | `value` | `T \| undefined` | `undefined` — the value of the chosen option, bind it with `[(value)]` |
 | `options` | `InputOption<T>[]` | required — `label`, `value` and `disabled` of each option, in the order they show, from `@service-soft/ui/input` |
 | `placeholder` | `string` | — shows while nothing is chosen, and is the option that empties an optional select again |
+| `clearable` | `boolean` | not `required` — whether the list has the empty option; `false` for a select that always has a value without being required, like yes or no |
 | `customValidation` | `(value: T \| undefined) => string \| undefined` | — a rule the browser can't check, returns the error message or `undefined` |
 
 `label`, `hint`, `required`, `disabled`, `readonly`, `autocomplete`, `name`, `size` and `inputId` are the same as for Input string. Values are compared by identity, so pass the value of one of the options, not a copy of it.
@@ -463,6 +464,9 @@ An input for a date, like a birthday or a deadline, or a date and a time of it. 
 | `value` | `Date \| undefined` | `undefined` — the date, bind it with `[(value)]` |
 | `type` | `date`, `datetime-local` | `date` — a day, or a day and a time of it |
 | `min`, `max` | `Date` | — the earliest and latest allowed date; with `date`, any time of their day is allowed |
+| `times` | `string[]` | — with `datetime-local`, the only times a value may have, like `['09:00', '14:30']`; another one has the message `timeNotAllowed` |
+| `minTime`, `maxTime` | `string` | — with `datetime-local`, the earliest and latest time of any day, like `'08:00'` and `'18:00'`; another one has the message `timeNotAllowed` |
+| `filter` | `(day: Date) => boolean` | — whether a day can be chosen, like `day => day.getDay() !== 0` for no Sundays; the calendar doesn't offer the others, and a typed one has the message `dateNotAllowed` |
 | `placeholder` | `string` | the parts of a date in the format of the input, like `MM/DD/YYYY`, or `MM/DD/YYYY, hh:mm AM/PM` with `datetime-local` |
 | `customValidation` | `(value: Date \| undefined) => string \| undefined` | — a rule the browser can't check, returns the error message or `undefined` |
 
@@ -551,6 +555,7 @@ A slider for a number within a range, like a volume or a rating, with the number
 | `min`, `max` | `number` | `0` and `100` — like the native `min` and `max` |
 | `step` | `number` | `1` — the steps the number moves in, like the native `step` |
 | `color` | `neutral`, `primary`, `secondary`, `success` | `color` of `provideInputConfig`, `primary` — the color of the filled part of the track and the thumb |
+| `formatValue` | `(value: number) => string` | — the text of the number next to the track, like ``value => `${value} %` ``, which screen readers read as well |
 | `required` | `boolean` | `false` — only whether the label says so, as a slider always holds a number |
 | `customValidation` | `(value: number) => string \| undefined` | — a rule the browser can't check, returns the error message or `undefined` |
 
@@ -1441,7 +1446,7 @@ const confirmed: boolean | undefined = await inject(DialogService).open<boolean>
 }).closed;
 ```
 
-Its cancel button comes first and gets focus, so pressing enter right away never confirms. `MessageDialogComponent` tells the user something they have to notice, like an error, with one button that closes it:
+Its cancel button comes first and gets focus, so pressing enter right away never confirms. `confirmation: 'I know that the invoice is deleted with it'` adds a checkbox the user has to check before they can confirm, for what is worth a second thought. `MessageDialogComponent` tells the user something they have to notice, like an error, with one button that closes it:
 
 ```ts
 inject(DialogService).open(MessageDialogComponent, {
@@ -1711,6 +1716,7 @@ protected readonly columns: Signal<TableColumn<Customer>[]> = computed(() => [
 | `variant` | `flat`, `outlined`, `card` | `outlined` — no frame, a border around header, rows and footer, or a raised card |
 | `striped` | `boolean` | `false` — whether every second row has a slightly different background |
 | `rowKey` | `(row: T) => unknown` | the row itself — what identifies a row, like its id, which keeps it selected when it is loaded again |
+| `rowColor` | `(row: T) => TableRowColor \| undefined` | — the tint a row is drawn on, `'primary'`, `'secondary'`, `'success'`, `'warning'` or `'error'`, in place of its stripe; never the only cue, so a cell of the row says what it means as well |
 | `selectable` | `boolean` | `false` — whether the rows have checkboxes that select them |
 | `opens` | `boolean` | `false` — whether the rows open, which `(opened)` says with the row |
 | `actions` | `TemplateRef` | none — the actions of a row, like a menu; the template gets the row as `let-row` |
@@ -1831,7 +1837,7 @@ readonly events: ResourceRef<EventCalendarEvent[]> = resource({ params: () => th
 | `url` | `string` | — the address of its page, like its registration |
 | `id` | `string` | its title and start — what identifies it, also in the calendar file |
 
-The arrow keys move through the days of the month, Home and End to the start and end of a week, and the events of the day they are on show below the month, with when they take place in `<time>` elements, their category, location, description, a link to their page (`linkLabel`) and one that downloads them as an iCalendar file (`addToCalendarLabel`), which calendar apps like the one of a phone import. A day shows `maxEventsPerDay` events, then how many more it has (`moreEventsLabel`), and screen readers read its date, how many events it has and their titles (`eventCountLabel`). Below a width of 42rem of the calendar itself, not of the screen, the days show a dot for each event instead of their titles; the list puts the date of a day above its events where it is narrower than 36rem.
+The arrow keys move through the days of the month, Home and End to the start and end of a week, and the events of the day they are on show below the month, with when they take place in `<time>` elements, their category, location, description, a link to their page (`linkLabel`) and one that downloads them as an iCalendar file (`addToCalendarLabel`), which calendar apps like the one of a phone import. A click on the title of an event in a day shows the same details in a [dialog](#dialog), with a button that closes it (`closeLabel`). A day shows `maxEventsPerDay` events, then how many more it has (`moreEventsLabel`), and screen readers read its date, how many events it has and their titles (`eventCountLabel`). Below a width of 42rem of the calendar itself, not of the screen, the days show a dot for each event instead of their titles; the list puts the date of a day above its events where it is narrower than 36rem.
 
 Dates, times and the names of months and days are in the language of the app (`LOCALE_ID`), in the time zone of the browser. Change the default `view`, `color`, `headerColor`, `firstDayOfWeek` (`1`, Monday), `maxEventsPerDay` (`2`) and every text with `provideEventCalendarConfig`. The events of a day of the month are as wide as the day, and their titles wrap. The corner radius is the token `--radius-card`. `EventCalendarUtilities` finds the events of a day (`findEventsOfDay`), resolves the days of a month (`resolveRange`) and writes an event as an iCalendar file (`resolveCalendarFile`, `resolveCalendarFileUrl`). It is built on the grid of [`@angular/aria`](https://angular.dev/guide/aria/overview).
 

@@ -47,12 +47,21 @@ export const Playground: Story = {};
 export const States: Story = {
     render: () => ({
         props: {
-            validateHonest: (value: number) => value === 5 ? 'Nobody is perfect.' : undefined
+            validateHonest: (value: number) => value === 5 ? 'Nobody is perfect.' : undefined,
+            toEuro: (value: number) => `${value} €`
         },
         template: `
             <div class="grid max-w-80 gap-4">
                 <ui-input-slider label="Brightness" [value]="80" />
-                <ui-input-slider label="Price" hint="In steps of 5 €" [min]="0" [max]="200" [step]="5" [value]="45" />
+                <ui-input-slider
+                    label="Price"
+                    hint="In steps of 5 €"
+                    [min]="0"
+                    [max]="200"
+                    [step]="5"
+                    [formatValue]="toEuro"
+                    [value]="45"
+                />
                 <ui-input-slider label="Disabled" disabled [value]="30" />
                 <ui-input-slider
                     label="Rating"

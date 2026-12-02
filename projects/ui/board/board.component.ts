@@ -1,8 +1,8 @@
-import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
+import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { afterRenderEffect, booleanAttribute, Component, computed, ElementRef, inject, input, InputSignal, InputSignalWithTransform, model, ModelSignal, output, OutputEmitterRef, Signal, signal, TemplateRef, WritableSignal } from '@angular/core';
-import { faGripVertical } from '@fortawesome/free-solid-svg-icons/faGripVertical';
+import { faEllipsisVertical } from '@fortawesome/free-solid-svg-icons/faEllipsisVertical';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
 import { IconComponent } from '@service-soft/ui/icon';
@@ -117,7 +117,7 @@ let nextId: number = 0;
  * `<ui-board label="Website" [card]="card" [itemKey]="getKey" [itemLabel]="getTitle" [(columns)]="columns" (move)="save($event)" />`.
  * The cards are the template `card`, which gets the item, and each column may have a `columnHeader` and a
  * `columnFooter`, like for actions of the column or a form that adds a card.
- * A card moves by dragging its handle, by alt and the arrow keys on its handle, or by the menu the handle opens, so it
+ * A card moves by dragging it anywhere, by alt and the arrow keys on its menu button, or by the menu, so it
  * never needs to be dragged. The board updates `columns` and emits `move`, and screen readers announce where the card
  * went. Columns set from outside, like a change another user made, replace the ones shown, and the focus stays with
  * the element it was on, also when that moved.
@@ -128,7 +128,6 @@ let nextId: number = 0;
     imports: [
         ButtonComponent,
         CdkDrag,
-        CdkDragHandle,
         CdkDropList,
         CdkDropListGroup,
         CdkScrollable,
@@ -205,9 +204,9 @@ export class BoardComponent<T> {
     readonly move: OutputEmitterRef<BoardMove<T>> = output<BoardMove<T>>();
 
     /**
-     * The icon of the handle of a card.
+     * The icon of the button of a card that opens its menu.
      */
-    protected readonly gripIcon: typeof faGripVertical = faGripVertical;
+    protected readonly menuIcon: typeof faEllipsisVertical = faEllipsisVertical;
 
     /**
      * The id of the hint of the handles.

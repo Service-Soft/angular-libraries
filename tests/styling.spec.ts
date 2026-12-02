@@ -126,10 +126,10 @@ describe('css size by scan strategy', () => {
         // eslint-disable-next-line no-console
         console.table(sizes);
 
-        // object-cover is only used by the file input of ui, which the showcase doesn't use
+        // object-contain is only used by the gallery and the logo cloud of ui, which the showcase doesn't use
         for (const name of ['whole packages', 'used entry points only', '2nd pass over build output']) {
             expect(hasClass(results[name], 'bg-warning'), name).toBe(true);
-            expect(hasClass(results[name], 'object-cover'), name).toBe(name === 'whole packages');
+            expect(hasClass(results[name], 'object-contain'), name).toBe(name === 'whole packages');
         }
         expect(sizes['used entry points only'].raw).toBeLessThan(sizes['whole packages'].raw);
         expect(sizes['2nd pass over build output'].raw).toBeLessThan(sizes['whole packages'].raw);

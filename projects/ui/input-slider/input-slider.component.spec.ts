@@ -24,6 +24,16 @@ class ValidationHostComponent {
     readonly validateHonest: InputValidation<number> = value => value === 5 ? 'Nobody is perfect.' : undefined;
 }
 
+@Component({
+    selector: 'ui-format-host',
+    template: '<ui-input-slider label="Discount" [min]="0" [max]="50" [step]="5" [formatValue]="toPercent" [(value)]="discount" />',
+    imports: [InputSliderComponent]
+})
+class FormatHostComponent {
+    readonly discount: WritableSignal<number> = signal(15);
+    readonly toPercent: (value: number) => string = value => `${value} %`;
+}
+
 async function render<T>(component: new () => T): Promise<[ComponentFixture<T>, HTMLElement]> {
     const fixture: ComponentFixture<T> = TestBed.createComponent(component);
     await fixture.whenStable();
@@ -77,6 +87,17 @@ describe('InputSliderComponent', () => {
         expect(slider.name).toBe('volume');
         expect(findDescription(root, slider)).toBe('0 to 10');
         expect(root.querySelector('output')?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    test('shows the text formatValue makes of its number, which screen readers read as its value', async () => {
+        const [fixture, root] = await render(FormatHostComponent);
+        const slider: HTMLInputElement = getSlider(root);
+        expect(root.querySelector('output')?.textContent?.trim()).toBe('15 %');
+        expect(slider.getAttribute('aria-valuetext')).toBe('15 %');
+        expect(slider.step).toBe('5');
+
+        await move(fixture, slider, '30');
+        expect(slider.getAttribute('aria-valuetext')).toBe('30 %');
     });
 
     test('validates with customValidation, the one rule the browser leaves to it', async () => {
