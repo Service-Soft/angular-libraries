@@ -63,5 +63,27 @@ export type BookkeepingPaths = {
     /**
      * The income statement of a fiscal year. 'reports/income-statement' by default.
      */
-    incomeStatement: string
+    incomeStatement: string,
+    /**
+     * The expenses, a page of which a GET loads and which a POST enters as a draft. A PUT of `<path>/<id>` changes a
+     * draft and a DELETE deletes it. 'expenses' by default.
+     */
+    expenses: string,
+    /**
+     * Below an expense: records it with a POST, which posts it. 'recording' by default.
+     */
+    recording: string,
+    /**
+     * Below an expense: corrects it with a POST of the expense that replaces it. 'correction' by default.
+     */
+    correction: string,
+    /**
+     * The receipts of the expenses, which a POST uploads as the `file` of a multipart body. 'expense-receipts' by
+     * default.
+     */
+    receipts: string,
+    /**
+     * Below a receipt: its file, which a GET downloads. 'file' by default.
+     */
+    receiptFile: string
 };

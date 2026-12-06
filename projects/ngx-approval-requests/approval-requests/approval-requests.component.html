@@ -30,10 +30,19 @@
                 <span class="wrap-break-word">{{ request.action }}</span>
                 <time class="ms-auto" [attr.datetime]="request.proposedAtIso">{{ request.proposedAt }}</time>
             </div>
-            <a ui-link class="justify-self-start text-body wrap-break-word" [routerLink]="request.link">{{ request.summary }}</a>
+            <a ui-link class="justify-self-start text-body wrap-break-word" queryParamsHandling="preserve" [routerLink]="request.link">{{ request.summary }}</a>
         </li>
     } @empty {
         <li class="px-4 py-3 text-body text-on-surface-variant">{{ labels.noRequests }}</li>
     }
 </ul>
 <ui-pagination [label]="labels.pages" [totalAmount]="totalAmount()" [pageSize]="pageSize" [(page)]="page" />
+
+<!-- the full height a modal dialog gets, so the dialog keeps its size while the review loads and once decided -->
+<ui-dialog #reviewDialog size="lg" fullHeight [label]="openSummary()" (closed)="reviewClosed()">
+    @if (requestId(); as requestId) {
+        <ngx-approval-request [requestId]="requestId">
+            <button ui-button type="button" variant="outlined" (click)="reviewDialog.close()">{{ labels.close }}</button>
+        </ngx-approval-request>
+    }
+</ui-dialog>

@@ -162,7 +162,8 @@ function getDefaultEBilanzLabels(): EBilanzLabels {
                 [EBilanzFilingKind.PREPARED]: $localize`:@@ngx-bookkeeping.api.eBilanz.records.kinds.prepared:Prepared`,
                 [EBilanzFilingKind.TEST_TRANSMISSION]: $localize`:@@ngx-bookkeeping.api.eBilanz.records.kinds.testTransmission:Test transmission`,
                 [EBilanzFilingKind.TRANSMISSION]: $localize`:@@ngx-bookkeeping.api.eBilanz.records.kinds.transmission:Transmission`,
-                [EBilanzFilingKind.MANUAL_FILING]: $localize`:@@ngx-bookkeeping.api.eBilanz.records.kinds.manualFiling:Filed by hand`
+                [EBilanzFilingKind.MANUAL_FILING]: $localize`:@@ngx-bookkeeping.api.eBilanz.records.kinds.manualFiling:Filed by hand`,
+                [EBilanzFilingKind.FILED_ELSEWHERE]: $localize`:@@ngx-bookkeeping.api.eBilanz.records.kinds.filedElsewhere:Filed elsewhere`
             },
             kind: $localize`:@@ngx-bookkeeping.api.eBilanz.records.kind:Record`,
             recordedAt: $localize`:@@ngx-bookkeeping.api.eBilanz.records.recordedAt:Recorded`,

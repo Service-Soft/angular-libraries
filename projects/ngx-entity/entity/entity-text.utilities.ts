@@ -9,6 +9,7 @@ import { NumberOption, NumberPropertyMetadata } from './number-property-metadata
 import { ObjectOption } from './object-option.model';
 import { ObjectPropertyMetadata } from './object-property-metadata.model';
 import { PropertyMetadata } from './property-metadata.type';
+import { StringOption } from './string-property-metadata.model';
 
 /**
  * Turns the values of entities into the texts that show them, like in a table.
@@ -170,8 +171,8 @@ export abstract class EntityTextUtilities {
         return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || value instanceof Date;
     }
 
-    // the text of a value of a type a property can have. A number of an option shows its label, one of loaded options
-    // its number, as a table can't wait for them.
+    // the text of a value of a type a property can have. A string or a number of an option shows its label, one of
+    // loaded options its value, as a table can't wait for them.
     private static resolveValueText<T>(
         metadata: PropertyMetadata<T>,
         value: string | number | boolean | Date,
@@ -185,6 +186,10 @@ export abstract class EntityTextUtilities {
         }
         if (metadata.type === 'number' && typeof value === 'number') {
             return this.findNumberOptionLabel(metadata, value, entity) ?? new Intl.NumberFormat(locale).format(value);
+        }
+        if (metadata.type === 'string' && metadata.options != undefined && typeof value === 'string') {
+            const options: (string | StringOption)[] = typeof metadata.options === 'function' ? metadata.options(entity) : metadata.options;
+            return EntityUtilities.resolveStringOptions(options).find(option => option.value === value)?.label ?? value;
         }
         // the answers of a select of the property, else yes or no.
         if (metadata.type === 'boolean') {

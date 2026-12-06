@@ -51,7 +51,9 @@ describe('navbar in the browser', () => {
             .isVisible()).toBe(true);
         await menuButton.click();
         await expect.poll(() => drawer.getByRole('link', { name: 'Products' }).isVisible()).toBe(true);
-        expect(await drawer.getByRole('button', { name: 'Log out' }).isVisible()).toBe(true);
+        // the menu of the account, an icon in the navbar, is a section with its name like any other menu
+        await drawer.getByText('Account').click();
+        await expect.poll(() => drawer.getByRole('button', { name: 'Log out' }).isVisible()).toBe(true);
 
         await drawer.getByText('Help').click();
         await drawer.getByText('Contact').click();

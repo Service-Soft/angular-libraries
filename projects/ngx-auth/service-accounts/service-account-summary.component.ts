@@ -37,6 +37,11 @@ export class ServiceAccountSummaryComponent {
     readonly actsInTenant: InputSignal<boolean> = input.required<boolean>();
 
     /**
+     * Whether there are roles to choose from, without which the roles can't be changed.
+     */
+    readonly offersRoles: InputSignal<boolean> = input.required<boolean>();
+
+    /**
      * The level of the heading of the service account.
      */
     readonly headingLevel: InputSignal<HeadingLevel> = input.required<HeadingLevel>();

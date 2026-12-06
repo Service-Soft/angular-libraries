@@ -15,18 +15,33 @@ export type NavMenu = NavConditional & {
      */
     type: 'menu',
     /**
-     * The text of the button that opens the menu.
+     * The text of the button that opens the menu, its accessible name when the button shows only its icon.
      */
     name: string,
-    /**
-     * An icon in front of the name.
-     */
-    icon?: IconDefinition,
     /**
      * What is in the menu.
      */
     elements: NavMenuElement[]
-};
+} & ({
+    /**
+     * How the button that opens the menu looks in a row: its name, with the icon in front when it has one.
+     */
+    appearance?: 'name',
+    /**
+     * An icon in front of the name.
+     */
+    icon?: IconDefinition
+} | {
+    /**
+     * How the button that opens the menu looks in a row: only its icon, like a menu of the account. The drawer has the
+     * room for its name and shows both.
+     */
+    appearance: 'icon',
+    /**
+     * The icon the button shows.
+     */
+    icon: IconDefinition
+});
 
 /**
  * What can be inside of a menu. A custom component shows in the menu and, once the menu collapsed, in the drawer:

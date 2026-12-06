@@ -35,11 +35,11 @@ describe('form in the browser', () => {
         await expect.poll(() => name.evaluate(input => input === document.activeElement)).toBe(true);
         // angular renders the errors after the event
         await expect.poll(() => name.getAttribute('aria-invalid')).toBe('true');
-        await expect.poll(() => page.getByLabel('Email').getAttribute('aria-invalid')).toBe('true');
+        await expect.poll(() => page.getByRole('textbox', { name: 'Email', exact: true }).getAttribute('aria-invalid')).toBe('true');
         expect(await page.getByRole('status').count()).toBe(0);
 
         await name.fill('Jane');
-        await page.getByLabel('Email').fill('jane@example.com');
+        await page.getByRole('textbox', { name: 'Email', exact: true }).fill('jane@example.com');
         // exact: the button next to it is called "Show password"
         await page.getByRole('textbox', { name: 'Password', exact: true }).fill('long enough');
         await submit.click();

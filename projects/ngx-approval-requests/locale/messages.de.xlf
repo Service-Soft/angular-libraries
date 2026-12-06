@@ -54,6 +54,10 @@
         <source>Changes</source>
         <target state="translated">Änderungen</target>
       </trans-unit>
+      <trans-unit id="ngx-approval-requests.api.close" datatype="html">
+        <source>Close</source>
+        <target state="translated">Schließen</target>
+      </trans-unit>
       <trans-unit id="ngx-approval-requests.api.decidedAt" datatype="html">
         <source>Decided at</source>
         <target state="translated">Entschieden am</target>

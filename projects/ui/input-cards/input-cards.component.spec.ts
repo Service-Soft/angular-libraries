@@ -102,7 +102,7 @@ describe('InputCardsComponent', () => {
         const fieldset: HTMLFieldSetElement | null = root.querySelector('fieldset');
 
         // the star of a required input stands apart from the label
-        expect(fieldset?.querySelector('legend')?.textContent).toBe('Car *');
+        expect(findText(root, fieldset?.getAttribute('aria-labelledby'))).toBe('Car *');
         expect(findText(root, fieldset?.getAttribute('aria-describedby'))).toBe('You can change it until the pick-up');
         expect(radios.map(radio => radio.type)).toEqual(['radio', 'radio', 'radio']);
         expect(radios.map(radio => radio.name)).toEqual(['car', 'car', 'car']);
@@ -172,7 +172,7 @@ describe('InputCardsComponent segmented', () => {
         const segments: HTMLLabelElement[] = [...root.querySelectorAll<HTMLLabelElement>('fieldset label')];
         const radios: HTMLInputElement[] = findInputs(root);
 
-        expect(root.querySelector('legend')?.textContent).toBe('Size *');
+        expect(findText(root, root.querySelector('fieldset')?.getAttribute('aria-labelledby'))).toBe('Size *');
         expect(segments.map(segment => segment.textContent.trim())).toEqual(['S', 'M', 'L']);
         expect(radios.map(radio => radio.type)).toEqual(['radio', 'radio', 'radio']);
         expect(radios[0]?.classList).toContain('sr-only');

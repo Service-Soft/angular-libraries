@@ -43,7 +43,8 @@ export abstract class ProjectsTestingUtilities {
         const answered: TestRequest[] = [];
         let requests: TestRequest[] = [];
         // a request that is still open keeps the fixture from becoming stable, so every round is answered before it is
-        // awaited, and the view gets the time to send the requests of the next round.
+        // awaited, and the view gets the time to send the requests of the next round. A round may also wait for code,
+        // like the task the board defers, which sends its requests once it loaded.
         do {
             TestBed.tick();
             await new Promise(resolve => setTimeout(resolve));
@@ -52,7 +53,7 @@ export abstract class ProjectsTestingUtilities {
             answered.push(...requests);
             await new Promise(resolve => setTimeout(resolve));
         }
-        while (requests.length);
+        while (requests.length || !fixture.isStable());
         await fixture.whenStable();
         return answered;
     }

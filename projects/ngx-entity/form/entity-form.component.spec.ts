@@ -109,6 +109,16 @@ class Subscription {
     months!: number;
 }
 
+// the id of an entity of the server chosen by its name, like the connection a mirror writes through.
+class Mirror {
+    @Property.string({
+        displayName: 'Connection',
+        displayStyle: 'dropdown',
+        loadOptions: async () => await Promise.resolve([{ label: 'Nextcloud', value: 'c1' }, { label: 'Archive', value: 'c2' }])
+    })
+    connectionId!: string;
+}
+
 // a company whose addresses come from the server, like the offices of the tenant.
 class Branch {
     @Property.object({
@@ -429,6 +439,23 @@ describe('EntityFormComponent', () => {
         select.dispatchEvent(new Event('change'));
         await fixture.whenStable();
         expect(fixture.componentInstance.value()).toEqual({ months: 12 });
+    });
+
+    test('chooses a string of a dropdown whose options are loaded by their labels', async () => {
+        const [fixture, root] = await render(Mirror);
+        const select: HTMLSelectElement | null = root.querySelector('select');
+        if (select == undefined) {
+            throw new Error('The select did not render.');
+        }
+        await vi.waitFor(async () => {
+            await fixture.whenStable();
+            expect([...select.options].map(option => option.textContent.trim()).filter(text => text !== '')).toEqual(['Nextcloud', 'Archive']);
+        });
+
+        select.value = '1';
+        select.dispatchEvent(new Event('change'));
+        await fixture.whenStable();
+        expect(fixture.componentInstance.value()).toEqual({ connectionId: 'c2' });
     });
 
     test('chooses an object of a dropdown whose options are loaded', async () => {

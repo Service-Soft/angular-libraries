@@ -84,7 +84,14 @@ Screen readers hear what changed. A form takes the focus as it opens, and gives 
 <ngx-web-dav-conflicts [canManage]="mayManageFileMirror" />
 ```
 
-The files the file mirror didn't write into their folder, the latest conflict first, a page at a time. Each shows where it was mirrored to, where it is now when somebody moved it on a Nextcloud, the conflict in words, when it was found and what the file is of, like `invoice 2026-041`.
+The files the file mirror didn't write into their folder, the latest conflict first, a page at a time. Each shows where it was mirrored to, where it is now when somebody moved it on a Nextcloud, the conflict in words, when it was found and what the file is of: its `sourceType` and `sourceId`, like `invoice 7f3c…`, or the text the loader of its source type in `sourceLabelLoaders` loads, like `Invoice 2026-041`. A loader is run in the injection context of the view, once per source of a file that shows, which the view keeps while it shows, also when the conflicts load again, so it can inject the service it reads with; one that fails goes to the `ErrorHandler`, and its file shows its type and id:
+
+```ts
+provideWebDavConfig({
+    fileMirrorBaseUrl: 'https://api.example.com/file-mirror',
+    sourceLabelLoaders: { invoice: async invoiceId => `Invoice ${(await inject(InvoiceService).resolveById(invoiceId)).number}` }
+})
+```
 
 | Input | Values | What it shows |
 |---|---|---|
@@ -174,6 +181,7 @@ provideWebDavConfig({
 | `canManage` | See [the connections](#the-connections) | `false` |
 | `canManageFileMirror` | See [the conflicts](#the-conflicts) | `false` |
 | `conflictsPageSize` | How many conflicts a page shows | `20` |
+| `sourceLabelLoaders` | What a file in conflict is of, a `FileMirrorSourceLabelLoader` by its `sourceType`, see [the conflicts](#the-conflicts) | `{}` |
 | `dateTimeFormat` | How the moment a conflict was found shows, as the options of `Intl.DateTimeFormat` in the `LOCALE_ID` of the app | a medium date and a short time |
 | `dateFormat` | How the day a link expires on shows | a medium date |
 | `headingLevel` | The level of the heading of a view, the connections, the files and the form one below | `2` |

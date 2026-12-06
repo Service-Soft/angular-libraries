@@ -1,5 +1,5 @@
 /* eslint-disable unicorn/no-null -- the api answers null for every value a row doesn't have, which the fixtures mirror */
-import { BookkeepingAccountAmountModel, BookkeepingAccountModel, BookkeepingAccountType, BookkeepingClosingProposalModel, BookkeepingLedgerLineModel, BookkeepingLedgerReportModel, BookkeepingSettingsModel, BookkeepingStatementFormChoicesModel, BookkeepingStatementModel, BookkeepingStatementPositionModel, BookkeepingStatementType, BookkeepingTrialBalanceModel, FiscalYearModel, JournalEntryDetailsModel, JournalEntryLineModel, JournalEntryModel, JournalEntryPageModel } from 'zibri-contract';
+import { BookkeepingAccountAmountModel, BookkeepingAccountModel, BookkeepingAccountType, BookkeepingClosingProposalModel, BookkeepingLedgerLineModel, BookkeepingLedgerReportModel, BookkeepingSettingsModel, BookkeepingStatementFormChoicesModel, BookkeepingStatementModel, BookkeepingStatementPositionModel, BookkeepingStatementType, BookkeepingTrialBalanceModel, ExpenseDataModel, ExpenseModel, FiscalYearModel, JournalEntryDetailsModel, JournalEntryLineModel, JournalEntryModel, JournalEntryPageModel, PaginationResult } from 'zibri-contract';
 
 // The books of a small company as the bookkeeping routes of zibri answer them: a closed fiscal year 2025 with a result
 // of 950, and an open 2026 with its opening balances, a rent entry and its reversal, and an invoice. The numbers add up
@@ -566,6 +566,93 @@ export const LEGAL_RESERVE_PROPOSAL: BookkeepingClosingProposalModel = {
         text: 'Allocation to the legal reserve § 5a (3) GmbHG',
         lines: [{ accountId: ACCOUNT_IDS.reserveAllocation, debit: '250' }, { accountId: ACCOUNT_IDS.reserve, credit: '250' }]
     }
+};
+
+/**
+ * The ids of the expenses of the fixtures, and of the receipt of the draft.
+ */
+export const EXPENSE_IDS: Record<'draft' | 'recorded' | 'corrected' | 'correction' | 'receipt', string> = {
+    draft: 'c0000001-0000-4000-8000-000000000001',
+    recorded: 'c0000001-0000-4000-8000-000000000002',
+    corrected: 'c0000001-0000-4000-8000-000000000003',
+    correction: 'c0000001-0000-4000-8000-000000000004',
+    receipt: 'c0000001-0000-4000-8000-000000000005'
+};
+
+/**
+ * The rent of April, a draft with its receipt.
+ */
+export const DRAFT_EXPENSE: ExpenseModel = {
+    id: EXPENSE_IDS.draft,
+    tenantId: TENANT_ID,
+    supplier: { name: 'Example Offices Ltd.', address: '1 Example Street\n12345 Example Town', vatId: 'DE123456789' },
+    documentNumber: 'EO-2026-04',
+    documentDate: day('2026-04-01'),
+    dueDate: day('2026-04-15'),
+    totals: [{ rate: 19, net: '1000', tax: '190' }],
+    currency: 'EUR',
+    accountId: ACCOUNT_IDS.rent,
+    receiptId: EXPENSE_IDS.receipt,
+    recordedAt: null,
+    postedEntryId: null,
+    correctsExpenseId: null,
+    correctedByExpenseId: null
+};
+
+/**
+ * Paper and a book, recorded, with two rates and no receipt.
+ */
+export const RECORDED_EXPENSE: ExpenseModel = {
+    id: EXPENSE_IDS.recorded,
+    tenantId: TENANT_ID,
+    supplier: { name: 'Sample Stationery Inc.', address: null, vatId: null },
+    documentNumber: 'SS-118',
+    documentDate: day('2026-03-20'),
+    dueDate: null,
+    totals: [{ rate: 19, net: '100', tax: '19' }, { rate: 7, net: '20', tax: '1.4' }],
+    currency: 'EUR',
+    accountId: ACCOUNT_IDS.rent,
+    receiptId: null,
+    recordedAt: new Date('2026-03-21T09:30:00.000Z'),
+    postedEntryId: 'e0000001-0000-4000-8000-000000000006',
+    correctsExpenseId: null,
+    correctedByExpenseId: null
+};
+
+/**
+ * The expense that corrects an earlier one of the same supplier.
+ */
+export const CORRECTION_EXPENSE: ExpenseModel = {
+    ...RECORDED_EXPENSE,
+    id: EXPENSE_IDS.correction,
+    documentNumber: 'SS-117',
+    documentDate: day('2026-03-02'),
+    totals: [{ rate: 19, net: '50', tax: '9.5' }],
+    recordedAt: new Date('2026-03-05T08:00:00.000Z'),
+    postedEntryId: 'e0000001-0000-4000-8000-000000000007',
+    correctsExpenseId: EXPENSE_IDS.corrected
+};
+
+/**
+ * The expenses as the api answers their first page, the latest document first.
+ */
+export const EXPENSE_PAGE: PaginationResult<ExpenseModel> = {
+    items: [DRAFT_EXPENSE, RECORDED_EXPENSE, CORRECTION_EXPENSE],
+    totalAmount: 3
+};
+
+/**
+ * The rent of May as a new expense, without an address, a VAT ID, a due date and a receipt.
+ */
+export const NEW_EXPENSE: ExpenseDataModel = {
+    supplier: { name: 'Example Offices Ltd.', address: null, vatId: null },
+    documentNumber: 'EO-2026-05',
+    documentDate: day('2026-05-01'),
+    dueDate: null,
+    totals: [{ rate: 19, net: '1000.00', tax: '190.00' }],
+    currency: 'EUR',
+    accountId: ACCOUNT_IDS.rent,
+    receiptId: null
 };
 
 /**

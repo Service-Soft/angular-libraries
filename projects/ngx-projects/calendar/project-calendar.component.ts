@@ -70,7 +70,9 @@ export class ProjectCalendarComponent extends ProjectsViewDirective {
     /**
      * Whether the user changes the calendar, like with `projects.manage`. The default comes from provideProjectsConfig.
      */
-    readonly canManage: InputSignalWithTransform<boolean, unknown> = input(this.config.canManage, { transform: booleanAttribute });
+    readonly canManage: InputSignalWithTransform<boolean, unknown> = input(this.config.canManage, {
+        transform: (value: unknown) => value === undefined ? this.config.canManage : booleanAttribute(value)
+    });
 
     /**
      * The texts of the calendar.
@@ -139,6 +141,14 @@ export class ProjectCalendarComponent extends ProjectsViewDirective {
      * Whether the calendar of the due dates is changed here: with connections to choose from.
      */
     protected readonly showsCalendarSync: Signal<boolean> = computed(() => this.connections().length > 0);
+
+    /**
+     * Whether the tenant has no connection the due dates could be written into, which the user may list, so the view
+     * says where the calendar of the due dates comes from.
+     */
+    protected readonly showsNoConnections: Signal<boolean> = computed(() => {
+        return this.connectionsResource.hasValue() && this.connections().length === 0;
+    });
 
     /**
      * Whether the calendar of the due dates is taken from above.

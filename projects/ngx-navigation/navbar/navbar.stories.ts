@@ -1,6 +1,7 @@
 import { afterNextRender, Component, ElementRef, inject, input, InputSignal } from '@angular/core';
 import { provideRouter, Routes, withHashLocation } from '@angular/router';
 import { faBox } from '@fortawesome/free-solid-svg-icons/faBox';
+import { faCircleUser } from '@fortawesome/free-solid-svg-icons/faCircleUser';
 import { faRightFromBracket } from '@fortawesome/free-solid-svg-icons/faRightFromBracket';
 import { NavButtonComponent } from '@service-soft/ngx-navigation/nav-button';
 import { NavElementComponents } from '@service-soft/ngx-navigation/nav-element';
@@ -45,7 +46,17 @@ const ROWS: NavbarRow[] = [
                 ]
             },
             { type: 'link', name: 'Status', url: 'https://status.example.com', openInNewTab: true, position: 'end', collapse: 'lg' },
-            { type: 'button', name: 'Log out', icon: faRightFromBracket, position: 'end', action: () => undefined }
+            {
+                type: 'menu',
+                name: 'Account',
+                appearance: 'icon',
+                icon: faCircleUser,
+                position: 'end',
+                elements: [
+                    { type: 'link', name: 'Profile', route: 'profile' },
+                    { type: 'button', name: 'Log out', icon: faRightFromBracket, action: () => undefined }
+                ]
+            }
         ]
     }
 ];

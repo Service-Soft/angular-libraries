@@ -44,6 +44,10 @@ export type EntityFormConfig = {
      */
     deleteLabel: string,
     /**
+     * What screen readers call the button at the heading that opens the menu of the actions of the entity.
+     */
+    actionsLabel: string,
+    /**
      * The button that lists the fields the user changed, by how many they are, like '2 changes'.
      */
     changesLabel: (count: number) => string,

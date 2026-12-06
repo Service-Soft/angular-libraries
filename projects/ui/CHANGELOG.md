@@ -1,5 +1,52 @@
 # Changelog
 
+## 22.5.0
+
+### Breaking changes
+- `ui-input-date-range` is one box like one input, with a text for the start and one for the end and a line between
+  them, and one button that opens its calendar, instead of two inputs with a label and a button each, so it lines up
+  with the other inputs of a row. Where the box is too narrow for both texts, the end moves below the start. Focus moves on to
+  the end once the start is typed in full, and back with Backspace or the left arrow at the beginning of the end. With
+  `times`, each side is a day and a time in one text, and the calendar offers the times of a side next to the month
+  after its day, instead of an input of the time of each side. `startLabel` and `endLabel` only name the sides for
+  screen readers. Update tests that read the inputs of the times or the button of the end. `timeLabel` of
+  `provideInputConfig` is removed: remove it from your config.
+- The hint of an input shows in the tip of an info button beside its label instead of below the input, so inputs with
+  and without a hint line up in a row. A click on the button, Enter or Space, or resting the mouse on it opens the tip;
+  the hint still describes the input. Give a hint everyone needs, like a format, `hintDisplay="text"`, or set
+  `hintDisplay: 'text'` in `provideInputConfig` to keep every hint below its input. `hintButtonLabel` of
+  `provideInputConfig` names the button, `'More information'` by default. Update tests that read the hint below the
+  input, or the first button or popover of a field. The name of the button contains the label, so a locator that
+  matches part of a label, like `getByLabel('Email')` of Playwright, finds the button as well: find the input by its
+  role and exact name, like `getByRole('textbox', { name: 'Email', exact: true })`. `getByLabel` with `exact` doesn't
+  find a required one, as it reads the star of the label as well.
+
+### Features
+- The calendar of a date range connects its days by one band from the start to the end, behind their circles, rounded
+  where a week ends, instead of a tinted circle for each day between them. `INPUT_DATE_CALENDAR_RANGE_BAND_CLASSES` and
+  `INPUT_DATE_CALENDAR_BAND_CLASSES` of `@service-soft/ui/input-date` style it; the `inRange` state of
+  `INPUT_DATE_CALENDAR_DAY_STATE_CLASSES` has no background of its own any more.
+- `INPUT_BOX_CLASSES`, `INPUT_BOX_BACKGROUND_CLASSES` and `INPUT_BOX_SIZE_CLASSES` of `@service-soft/ui/input` style a
+  box that looks like an input and holds inputs of its own, like the chips input and the date range input.
+- `focus()` of `InputDateCalendarComponent` moves focus into the calendar again, for a control that moves it out while
+  the calendar stays open.
+- `appearance="tab"` of `ui-link` draws a link as a tab in a row of them on a line, like the underlined `ui-tabs`,
+  the current page marked by a bar below it and in bold, for a navigation that looks like tabs. Its text in an element
+  with `data-text` keeps the width of its bold text, so the tabs after it don't move on navigation.
+- `fullHeight` of `ui-dialog` and of the options of `DialogService.open` makes a dialog as high as a modal dialog gets,
+  whatever its content, so it keeps its size while the content loads or changes.
+
+### Fixes
+- The selected tab of `ui-tabs` keeps its width in bold, so the tabs after it no longer move when another one is
+  selected.
+- `ui-input-time-picker` emits a time chosen with a click once, the new one, instead of the time it had first: the list
+  deselects that one in a change of its own.
+- On a phone, the label of a column of `ui-table` no longer runs into the value beside it when it is longer than its
+  width, like "Verwendungszweck": it keeps its width, at most half of the card, and breaks a longer word, hyphenated in
+  the language of the page.
+- `ui-tabs` no longer makes `@angular/aria` 22.3 warn "ngTabPanel must have an ngTabContent structural directive to
+  render." for each of its panels in development. The panels still render their content right away.
+
 ## 22.4.0
 
 ### Breaking changes

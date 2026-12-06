@@ -32,11 +32,12 @@ describe('BankService', () => {
             accountId: IDS.business,
             from: new Date('2026-11-01T00:00:00.000Z'),
             until: new Date('2026-11-30T00:00:00.000Z'),
-            status: BankTransactionStatus.OPEN
+            status: BankTransactionStatus.OPEN,
+            awaitingApproval: false
         });
         const request: TestRequest = http.expectOne(({ url }) => url === `${BANK_BASE_URL}/transactions`);
         expect(request.request.params.toString())
-            .toBe(`page=2&limit=20&accountId=${IDS.business}&from=2026-11-01&until=2026-11-30&status=OPEN`);
+            .toBe(`page=2&limit=20&accountId=${IDS.business}&from=2026-11-01&until=2026-11-30&status=OPEN&awaitingApproval=false`);
         request.flush(toJson({ items: TRANSACTION_DETAILS, totalAmount: 26 }));
 
         await expect(loaded).resolves.toEqual({ items: TRANSACTION_DETAILS, totalAmount: 26 });

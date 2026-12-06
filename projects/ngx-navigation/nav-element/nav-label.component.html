@@ -1,4 +1,6 @@
 @if (icon(); as icon) {
     <ui-icon [icon]="icon" />
 }
-{{ name() }}
+<!-- data-text lets a tab keep the width of the bold name, see the appearance tab of ui-link. The spaces inside keep the
+     name a word of its own in the text of the page, like for crawlers, where Angular drops them outside -->
+<span [attr.data-text]="name()"> {{ name() }} </span>

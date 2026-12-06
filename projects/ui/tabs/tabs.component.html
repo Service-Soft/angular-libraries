@@ -1,7 +1,7 @@
 <div ngTabs>
     <div ngTabList [class]="tabListClasses()" [selectedTab]="shown()" (selectedTabChange)="select($event)">
         @for (tab of tabs(); track tab.value()) {
-            <button ngTab type="button" [class]="tabClasses()" [value]="tab.value()" [disabled]="tab.disabled()">{{ tab.label() }}</button>
+            <button ngTab type="button" [class]="tabClasses()" [value]="tab.value()" [disabled]="tab.disabled()"><span [class]="labelClasses" [attr.data-text]="tab.label()">{{ tab.label() }}</span></button>
         }
     </div>
     @for (tab of tabs(); track tab.value()) {
@@ -9,6 +9,9 @@
              one the user never opened, and keeps what the user typed. Inert while hidden, so nothing in it is reached -->
         <div #panel="ngTabPanel" ngTabPanel class="pt-4" [value]="tab.value()" [hidden]="!panel.visible()">
             <ng-container [ngTemplateOutlet]="tab.content()" />
+            <!-- empty: ngTabContent only renders a panel once it is shown, which the form above can't wait for, and
+                 @angular/aria reports every panel without one as a violation in development -->
+            <ng-template ngTabContent />
         </div>
     }
 </div>

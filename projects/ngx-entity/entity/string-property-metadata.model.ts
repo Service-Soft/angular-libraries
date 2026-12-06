@@ -8,16 +8,31 @@ import { EnumLabels } from './enum-labels.type';
 export type StringFormat = 'uuid' | 'email' | 'phone';
 
 /**
- * How the field of a string shows: one line, several for a longer text, or one line that suggests its options. A string
- * with an enum is a select, or its members as one row of segments or as cards to choose from with 'segmented' or
- * 'cards', which need an enum.
+ * How the field of a string shows: one line, several for a longer text, one line that suggests its options, or a select
+ * of its options with 'dropdown'. A string with an enum is a select, or its members as one row of segments or as cards
+ * to choose from with 'segmented' or 'cards', which need an enum.
  */
-export type StringDisplayStyle = 'line' | 'textarea' | 'autocomplete' | 'segmented' | 'cards';
+export type StringDisplayStyle = 'line' | 'textarea' | 'autocomplete' | 'dropdown' | 'segmented' | 'cards';
 
 /**
- * The texts the field of a string suggests: a list, or a function of the entity that resolves it.
+ * One of the texts the field of a string offers, with a label of its own, like the name of an entity whose id the
+ * property keeps. A plain string is its own label.
  */
-export type StringOptions<T> = string[] | ((entity: Partial<T>) => string[]);
+export type StringOption = {
+    /**
+     * What the option shows, like 'Nextcloud'.
+     */
+    label: string,
+    /**
+     * The text the property takes when the option is chosen.
+     */
+    value: string
+};
+
+/**
+ * The texts the field of a string offers: a list, or a function of the entity that resolves it.
+ */
+export type StringOptions<T> = (string | StringOption)[] | ((entity: Partial<T>) => (string | StringOption)[]);
 
 /**
  * What a string property says about itself, with every value set.
@@ -57,13 +72,14 @@ export type StringPropertyMetadata<T> = BasePropertyMetadata<T, string> & {
      */
     enumLabels: EnumLabels,
     /**
-     * The texts the field suggests while the user types, with the display style 'autocomplete'.
+     * The texts the field suggests while the user types, with the display style 'autocomplete', or the ones a select
+     * offers, with the display style 'dropdown'.
      */
     options: StringOptions<T> | undefined,
     /**
-     * Loads the texts the field suggests, like from the server, in place of options: once when the field shows.
+     * Loads the texts the field offers, like from the server, in place of options: once when the field shows.
      */
-    loadOptions: EntityOptionsLoader<T, string> | undefined,
+    loadOptions: EntityOptionsLoader<T, string | StringOption> | undefined,
     /**
      * Whether only the options can be the value, nothing else the user types.
      */

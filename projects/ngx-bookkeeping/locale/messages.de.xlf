@@ -122,6 +122,22 @@
         <source>Total</source>
         <target state="translated">Summe</target>
       </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.deleteExpenseConfirmDialogData.cancelButtonLabel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.deleteExpenseConfirmDialogData.confirmButtonLabel" datatype="html">
+        <source>Delete</source>
+        <target state="translated">Löschen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.deleteExpenseConfirmDialogData.paragraphs" datatype="html">
+        <source>The draft is deleted with what it states. Its receipt stays archived. This can&apos;t be undone.</source>
+        <target state="translated">Der Entwurf wird mit seinen Angaben gelöscht. Sein Beleg bleibt archiviert. Das kann nicht rückgängig gemacht werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.deleteExpenseConfirmDialogData.title" datatype="html">
+        <source>Delete this draft?</source>
+        <target state="translated">Diesen Entwurf löschen?</target>
+      </trans-unit>
       <trans-unit id="ngx-bookkeeping.api.eBilanz.accountMappings.accountMappings" datatype="html">
         <source>Account mappings</source>
         <target state="translated">Kontenzuordnungen</target>
@@ -654,6 +670,10 @@
         <source>Record</source>
         <target state="translated">Vorgang</target>
       </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.eBilanz.records.kinds.filedElsewhere" datatype="html">
+        <source>Filed elsewhere</source>
+        <target state="translated">Anderweitig eingereicht</target>
+      </trans-unit>
       <trans-unit id="ngx-bookkeeping.api.eBilanz.records.kinds.manualFiling" datatype="html">
         <source>Filed by hand</source>
         <target state="translated">Manuell eingereicht</target>
@@ -861,6 +881,214 @@
       <trans-unit id="ngx-bookkeeping.api.entryForm.unbalanced" datatype="html">
         <source>The debits and the credits differ by <x id="difference" equiv-text="difference"/>. An entry is posted once both are equal.</source>
         <target state="translated">Soll und Haben weichen um <x id="difference" equiv-text="difference"/> voneinander ab. Eine Buchung wird gebucht, sobald beide gleich sind.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.accountHint" datatype="html">
+        <source>The account the amounts before tax are posted on, like the one of the rent</source>
+        <target state="translated">Das Konto, auf das die Nettobeträge gebucht werden, etwa das der Miete</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.add" datatype="html">
+        <source>New expense</source>
+        <target state="translated">Neue Ausgabe</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.addTotal" datatype="html">
+        <source>Add a VAT rate</source>
+        <target state="translated">Steuersatz hinzufügen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.correct" datatype="html">
+        <source>Correct</source>
+        <target state="translated">Korrigieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.correctOf" datatype="html">
+        <source>Correct <x id="documentNumber" equiv-text="documentNumber"/></source>
+        <target state="translated"><x id="documentNumber" equiv-text="documentNumber"/> korrigieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.correctText" datatype="html">
+        <source>The correction is recorded in place of the expense, and the entry of the expense is reversed on the day of the new document. An expense is corrected once.</source>
+        <target state="translated">Die Korrektur wird anstelle der Ausgabe erfasst, und die Buchung der Ausgabe wird zum Datum des neuen Belegs storniert. Eine Ausgabe wird einmal korrigiert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.correctTitle" datatype="html">
+        <source>Correct <x id="documentNumber" equiv-text="documentNumber"/></source>
+        <target state="translated"><x id="documentNumber" equiv-text="documentNumber"/> korrigieren</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.corrected" datatype="html">
+        <source>The correction <x id="documentNumber" equiv-text="documentNumber"/> was recorded.</source>
+        <target state="translated">Die Korrektur <x id="documentNumber" equiv-text="documentNumber"/> wurde erfasst.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.correctedBy" datatype="html">
+        <source>Corrected by <x id="documentNumber" equiv-text="documentNumber"/></source>
+        <target state="translated">Korrigiert durch <x id="documentNumber" equiv-text="documentNumber"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.correctedExpense" datatype="html">
+        <source>Corrected</source>
+        <target state="translated">Korrigiert</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.correction" datatype="html">
+        <source>Correction</source>
+        <target state="translated">Korrektur</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.created" datatype="html">
+        <source><x id="documentNumber" equiv-text="documentNumber"/> was entered as a draft.</source>
+        <target state="translated"><x id="documentNumber" equiv-text="documentNumber"/> wurde als Entwurf angelegt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.delete" datatype="html">
+        <source>Delete</source>
+        <target state="translated">Löschen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.deleteOf" datatype="html">
+        <source>Delete <x id="documentNumber" equiv-text="documentNumber"/></source>
+        <target state="translated"><x id="documentNumber" equiv-text="documentNumber"/> löschen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.deleted" datatype="html">
+        <source><x id="documentNumber" equiv-text="documentNumber"/> was deleted.</source>
+        <target state="translated"><x id="documentNumber" equiv-text="documentNumber"/> wurde gelöscht.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.documentNumberHint" datatype="html">
+        <source>Like the number of the invoice received</source>
+        <target state="translated">Etwa die Nummer der erhaltenen Rechnung</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.draft" datatype="html">
+        <source>Draft</source>
+        <target state="translated">Entwurf</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.dueDate" datatype="html">
+        <source>Due date</source>
+        <target state="translated">Fällig am</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.edit" datatype="html">
+        <source>Edit</source>
+        <target state="translated">Bearbeiten</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.editOf" datatype="html">
+        <source>Edit <x id="documentNumber" equiv-text="documentNumber"/></source>
+        <target state="translated"><x id="documentNumber" equiv-text="documentNumber"/> bearbeiten</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.editTitle" datatype="html">
+        <source>Edit <x id="documentNumber" equiv-text="documentNumber"/></source>
+        <target state="translated"><x id="documentNumber" equiv-text="documentNumber"/> bearbeiten</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.net" datatype="html">
+        <source>Net</source>
+        <target state="translated">Netto</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.newTitle" datatype="html">
+        <source>New expense</source>
+        <target state="translated">Neue Ausgabe</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.noExpenses" datatype="html">
+        <source>No expense matches.</source>
+        <target state="translated">Keine Ausgabe passt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.pages" datatype="html">
+        <source>Pages of the expenses</source>
+        <target state="translated">Seiten der Ausgaben</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.rate" datatype="html">
+        <source>VAT rate in %</source>
+        <target state="translated">Steuersatz in %</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.rateTwice" datatype="html">
+        <source>Each VAT rate is entered once.</source>
+        <target state="translated">Jeder Steuersatz wird nur einmal angegeben.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.receipt" datatype="html">
+        <source>Receipt</source>
+        <target state="translated">Beleg</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.receiptFile" datatype="html">
+        <source>Receipt</source>
+        <target state="translated">Beleg</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.receiptHint" datatype="html">
+        <source>The document of the expense, like the pdf of the invoice. It is archived unchanged.</source>
+        <target state="translated">Das Dokument der Ausgabe, etwa das PDF der Rechnung. Es wird unverändert archiviert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.receiptOf" datatype="html">
+        <source>Download the receipt of <x id="documentNumber" equiv-text="documentNumber"/></source>
+        <target state="translated">Beleg von <x id="documentNumber" equiv-text="documentNumber"/> herunterladen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.record" datatype="html">
+        <source>Record</source>
+        <target state="translated">Erfassen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.recordOf" datatype="html">
+        <source>Record <x id="documentNumber" equiv-text="documentNumber"/></source>
+        <target state="translated"><x id="documentNumber" equiv-text="documentNumber"/> erfassen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.recorded" datatype="html">
+        <source>Recorded</source>
+        <target state="translated">Erfasst</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.recordedExpense" datatype="html">
+        <source><x id="documentNumber" equiv-text="documentNumber"/> was recorded.</source>
+        <target state="translated"><x id="documentNumber" equiv-text="documentNumber"/> wurde erfasst.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.removeTotal" datatype="html">
+        <source>Remove</source>
+        <target state="translated">Entfernen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.removeTotalOf" datatype="html">
+        <source>Remove VAT rate <x id="index" equiv-text="index"/></source>
+        <target state="translated">Steuersatz <x id="index" equiv-text="index"/> entfernen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.save" datatype="html">
+        <source>Save draft</source>
+        <target state="translated">Entwurf speichern</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.saveCorrection" datatype="html">
+        <source>Record the correction</source>
+        <target state="translated">Korrektur erfassen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.search" datatype="html">
+        <source>Search</source>
+        <target state="translated">Suche</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.searchHint" datatype="html">
+        <source>A document number or the name of a supplier</source>
+        <target state="translated">Eine Belegnummer oder der Name eines Lieferanten</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.supplier" datatype="html">
+        <source>Supplier</source>
+        <target state="translated">Lieferant</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.supplierAddress" datatype="html">
+        <source>Address of the supplier</source>
+        <target state="translated">Anschrift des Lieferanten</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.supplierAddressHint" datatype="html">
+        <source>Its lines as on the document</source>
+        <target state="translated">Ihre Zeilen wie auf dem Beleg</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.supplierName" datatype="html">
+        <source>Supplier</source>
+        <target state="translated">Lieferant</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.tax" datatype="html">
+        <source>VAT</source>
+        <target state="translated">USt</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.taxHint" datatype="html">
+        <source>Net times the rate, unless the document states another</source>
+        <target state="translated">Netto mal Steuersatz, sofern der Beleg keinen anderen Betrag ausweist</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.total" datatype="html">
+        <source>Total</source>
+        <target state="translated">Summe</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.totalOf" datatype="html">
+        <source>VAT rate <x id="index" equiv-text="index"/></source>
+        <target state="translated">Steuersatz <x id="index" equiv-text="index"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.totals" datatype="html">
+        <source>Amounts per VAT rate</source>
+        <target state="translated">Beträge je Steuersatz</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.updated" datatype="html">
+        <source><x id="documentNumber" equiv-text="documentNumber"/> was saved.</source>
+        <target state="translated"><x id="documentNumber" equiv-text="documentNumber"/> wurde gespeichert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.expenses.vatId" datatype="html">
+        <source>VAT ID of the supplier</source>
+        <target state="translated">USt-IdNr. des Lieferanten</target>
       </trans-unit>
       <trans-unit id="ngx-bookkeeping.api.fiscalYears.add" datatype="html">
         <source>Add a fiscal year</source>
@@ -1193,6 +1421,22 @@
       <trans-unit id="ngx-bookkeeping.api.postProposalConfirmDialogData.title" datatype="html">
         <source>Post this entry?</source>
         <target state="translated">Diese Buchung buchen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.recordExpenseConfirmDialogData.cancelButtonLabel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.recordExpenseConfirmDialogData.confirmButtonLabel" datatype="html">
+        <source>Record</source>
+        <target state="translated">Erfassen</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.recordExpenseConfirmDialogData.paragraphs" datatype="html">
+        <source>It is posted on its document date. A recorded expense isn&apos;t changed or deleted, only corrected.</source>
+        <target state="translated">Sie wird zu ihrem Belegdatum gebucht. Eine erfasste Ausgabe wird nicht geändert oder gelöscht, nur korrigiert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bookkeeping.api.recordExpenseConfirmDialogData.title" datatype="html">
+        <source>Record this expense?</source>
+        <target state="translated">Diese Ausgabe erfassen?</target>
       </trans-unit>
       <trans-unit id="ngx-bookkeeping.api.sizeClasses.large" datatype="html">
         <source>Existed before as a large corporation</source>

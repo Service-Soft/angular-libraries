@@ -7,7 +7,7 @@ import { ButtonComponent } from '@service-soft/ui/button';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { INPUT_CONFIG, InputCalendarColor, InputConfig, InputValidation } from '@service-soft/ui/input';
 
-import { INPUT_DATE_CALENDAR_DAY_CLASSES, INPUT_DATE_CALENDAR_DAY_STATE_CLASSES, INPUT_DATE_CALENDAR_HEADER_CLASSES, INPUT_DATE_CALENDAR_HEADER_COLOR_CLASSES, INPUT_DATE_CALENDAR_TODAY_CLASSES } from './input-date-calendar-classes';
+import { INPUT_DATE_CALENDAR_BAND_CLASSES, INPUT_DATE_CALENDAR_DAY_CLASSES, INPUT_DATE_CALENDAR_DAY_STATE_CLASSES, INPUT_DATE_CALENDAR_HEADER_CLASSES, INPUT_DATE_CALENDAR_HEADER_COLOR_CLASSES, INPUT_DATE_CALENDAR_RANGE_BAND_CLASSES, INPUT_DATE_CALENDAR_TODAY_CLASSES } from './input-date-calendar-classes';
 import { InputDateCalendarDay } from './input-date-calendar-day.model';
 import { InputDateCalendarDaysComponent } from './input-date-calendar-days.component';
 import { InputDateCalendarOption } from './input-date-calendar-option.model';
@@ -313,6 +313,14 @@ export class InputDateCalendarComponent {
         this.focusInitialCellAfterRender();
     }
 
+    /**
+     * Moves focus into the calendar again, to the chosen day, or today, like when it is created. For a control that
+     * moves focus out of it while it stays open, like to the times of a date range.
+     */
+    focus(): void {
+        (this.daysGrid() ?? this.optionsGrid())?.focusInitialCell();
+    }
+
     // choosing a year or a month removes the grid that had focus, which would leave it on the body.
     private focusInitialCellAfterRender(): void {
         afterNextRender(() => (this.daysGrid() ?? this.optionsGrid())?.focusInitialCell(), { injector: this.injector });
@@ -336,8 +344,26 @@ export class InputDateCalendarComponent {
                 INPUT_DATE_CALENDAR_DAY_CLASSES,
                 INPUT_DATE_CALENDAR_DAY_STATE_CLASSES[state],
                 today && !selected ? INPUT_DATE_CALENDAR_TODAY_CLASSES : ''
-            ].join(' ')
+            ].join(' '),
+            bandClasses: `${INPUT_DATE_CALENDAR_BAND_CLASSES} ${this.resolveBandClasses(date)}`
         };
+    }
+
+    // a range of more than one day connects its days by a band: half of it at the start and the end.
+    private resolveBandClasses(date: Date): string {
+        const start: Date | undefined = this.value();
+        const end: Date | undefined = this.end();
+        if (start == undefined || end == undefined || InputDateUtilities.isSameDay(start, end)) {
+            return '';
+        }
+        if (InputDateUtilities.isSameDay(start, date)) {
+            return INPUT_DATE_CALENDAR_RANGE_BAND_CLASSES.start;
+        }
+        if (InputDateUtilities.isSameDay(end, date)) {
+            return INPUT_DATE_CALENDAR_RANGE_BAND_CLASSES.end;
+        }
+        const between: boolean = date > InputDateUtilities.resolveDayStart(start) && date < InputDateUtilities.resolveDayStart(end);
+        return between ? INPUT_DATE_CALENDAR_RANGE_BAND_CLASSES.between : '';
     }
 
     // between the value and the end, by days: both are moments of their day.

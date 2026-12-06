@@ -1,0 +1,8 @@
+<!-- the title of a dialog is the heading of its own content -->
+<ngx-expense-form
+    [expense]="data.expense"
+    [correcting]="data.correcting"
+    [headingLevel]="2"
+    (saved)="dialogRef.close($event)"
+    (cancelled)="dialogRef.close()"
+/>

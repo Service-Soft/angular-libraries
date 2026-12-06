@@ -43,14 +43,39 @@ export const INPUT_DATE_CALENDAR_DAY_CLASSES: string = `
  */
 // the days of the months before and after only fill the weeks, so they are less prominent. The chosen day is filled,
 // with a transparent border that keeps its shape in forced colors mode, and bold, so color isn't the only cue. The days
-// between the start and the end of a range are tinted, as primary text on its tint, whose pair is checked, and bold as
-// well, like the chosen ones.
+// between the start and the end of a range lie on its band, as primary text on its tint, whose pair is checked, and
+// bold as well, like the chosen ones. Their circle only shows on hover.
 export const INPUT_DATE_CALENDAR_DAY_STATE_CLASSES: Record<'selected' | 'inRange' | 'inMonth' | 'outsideMonth', string> = {
     selected: 'border border-transparent bg-primary font-semibold text-on-primary group-hover:bg-primary-hover',
-    inRange: 'bg-primary-tint font-semibold text-primary group-hover:bg-primary-tint-pressed',
+    inRange: 'font-semibold text-primary group-hover:bg-primary-tint-pressed',
     inMonth: 'text-on-surface group-hover:bg-surface-container',
     outsideMonth: 'text-on-surface-variant group-hover:bg-surface-container'
 };
+
+/**
+ * The tailwind classes of the band behind the days of a range in a calendar, which connects its start and its end: by
+ * whether a day is its start, its end, or between them. Around the circle of the day, reaching over the padding of its
+ * cell, so the bands of neighboring days touch.
+ */
+// the start and the end only carry the half towards the other, mirrored from right to left, and none where that half
+// would lead out of their week. A hard stop in the middle of a gradient rather than a second element, the circle covers
+// the edge.
+export const INPUT_DATE_CALENDAR_RANGE_BAND_CLASSES: Record<'start' | 'end' | 'between', string> = {
+    start: 'bg-linear-to-r from-transparent from-50% to-primary-tint to-50% rtl:bg-linear-to-l [td:last-child>&]:bg-none',
+    end: 'bg-linear-to-l from-transparent from-50% to-primary-tint to-50% rtl:bg-linear-to-r [td:first-child>&]:bg-none',
+    between: 'bg-primary-tint'
+};
+
+/**
+ * The tailwind classes of the wrapper of the circle of a day, which carries the band of a range.
+ */
+// a bit wider than its cell, so the bands of neighboring days overlap rather than leave a seam where the cells round
+// their widths. Rounded where a week ends, where the band goes on in the next row.
+export const INPUT_DATE_CALENDAR_BAND_CLASSES: string = `
+    block -mx-1 px-1
+    [td:first-child>&]:rounded-s-full
+    [td:last-child>&]:rounded-e-full
+`;
 
 /**
  * The tailwind classes of the circle of today in a calendar, unless it is chosen.

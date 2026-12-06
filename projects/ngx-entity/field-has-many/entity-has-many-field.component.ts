@@ -1,5 +1,5 @@
 import { Component, computed, inject, Injector, Signal } from '@angular/core';
-import { EntityProperty, EntityUtilities, OneToManyPropertyMetadata, PropertyMetadata } from '@service-soft/ngx-entity/entity';
+import { EntityAction, EntityCondition, EntityProperty, EntityUtilities, OneToManyPropertyMetadata, PropertyMetadata, RelationCondition, RelationCreateCondition } from '@service-soft/ngx-entity/entity';
 import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
 import { ENTITY_SERVICE, EntityService } from '@service-soft/ngx-entity/service';
 import { ENTITY_TABLE_CONFIG, EntityTableColumnInput, EntityTableComponent, EntityTableConfig } from '@service-soft/ngx-entity/table';
@@ -55,6 +55,36 @@ export class EntityHasManyFieldComponent<T extends object> extends BaseEntityFie
     protected readonly columns: Signal<EntityTableColumnInput<object>[]> = computed(() => this.metadata().columns);
 
     /**
+     * Whether the user may create other entities: never in a read-only field, like in an entity the user may only read,
+     * else what the property allows.
+     */
+    protected readonly canCreate: Signal<boolean> = computed(() => {
+        const canCreate: RelationCreateCondition = this.metadata().canCreate;
+        return !this.readonly() && (typeof canCreate === 'boolean' ? canCreate : canCreate(this.injector));
+    });
+
+    /**
+     * Whether the user may change the other entities, like canCreate.
+     */
+    protected readonly canUpdate: Signal<EntityCondition<object>> = computed(
+        () => !this.readonly() && this.resolveCondition(this.metadata().canUpdate)
+    );
+
+    /**
+     * Whether the user may delete the other entities, like canCreate.
+     */
+    protected readonly canDelete: Signal<EntityCondition<object>> = computed(
+        () => !this.readonly() && this.resolveCondition(this.metadata().canDelete)
+    );
+
+    /**
+     * The actions of the dialog that edits another entity. None in a read-only field, which changes nothing.
+     */
+    protected readonly actions: Signal<EntityAction<object>[]> = computed(
+        () => this.readonly() ? [] : this.metadata().actions(this.injector)
+    );
+
+    /**
      * The id of this entity, undefined while it isn't created yet.
      */
     protected readonly parentId: Signal<string | undefined> = computed(() => this.parentService?.findId(this.entity()));
@@ -81,6 +111,11 @@ export class EntityHasManyFieldComponent<T extends object> extends BaseEntityFie
         Reflect.set(values, this.resolveJoinColumn(), this.parentId());
         return values;
     });
+
+    // a condition of the property as the table takes it, a function of the other entity only.
+    private resolveCondition(condition: RelationCondition<object>): EntityCondition<object> {
+        return typeof condition === 'boolean' ? condition : entity => condition(entity, this.injector);
+    }
 
     // the joinColumn of the manyToOne of the other entities that points back.
     private resolveJoinColumn(): string {

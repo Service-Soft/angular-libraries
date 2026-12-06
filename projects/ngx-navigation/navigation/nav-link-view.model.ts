@@ -14,6 +14,10 @@ export type NavLinkView = {
      */
     activeOptions?: IsActiveMatchOptions,
     /**
+     * The absolute urls of further routes on which the link is the current page as well, with the pages below them.
+     */
+    activeRoutes?: string[],
+    /**
      * The url, for a link to another site.
      */
     href?: string,

@@ -70,6 +70,74 @@
         <source>Accepting logs you in, without a password. Later, you log in with a link sent to your email.</source>
         <target state="translated">Wenn Sie annehmen, werden Sie ohne Passwort angemeldet. Später melden Sie sich mit einem Link an, den wir an Ihre E-Mail-Adresse senden.</target>
       </trans-unit>
+      <trans-unit id="ngx-auth.authorization-consent.allow" datatype="html">
+        <source>Allow</source>
+        <target state="translated">Erlauben</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.authorization-consent.deny" datatype="html">
+        <source>Deny</source>
+        <target state="translated">Ablehnen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.authorization-consent.description" datatype="html">
+        <source><x id="clientName" equiv-text="clientName"/> asks to act as a service account in the tenant you act in. Only grant it if you started connecting it yourself. You are sent back to <x id="redirectHost" equiv-text="redirectHost"/> afterwards.</source>
+        <target state="translated"><x id="clientName" equiv-text="clientName"/> möchte als Dienstkonto in dem Mandanten handeln, in dem Sie handeln. Erlauben Sie es nur, wenn Sie die Verbindung selbst gestartet haben. Danach werden Sie zurück zu <x id="redirectHost" equiv-text="redirectHost"/> geleitet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.authorization-consent.failed" datatype="html">
+        <source>Something went wrong. Please try again.</source>
+        <target state="translated">Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.authorization-consent.loading" datatype="html">
+        <source>Loading</source>
+        <target state="translated">Wird geladen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.authorization-consent.loadingFailed" datatype="html">
+        <source>The request couldn&apos;t be loaded. It may have expired or been decided already: start connecting the app again.</source>
+        <target state="translated">Die Anfrage konnte nicht geladen werden. Sie ist vielleicht abgelaufen oder wurde schon entschieden: Starten Sie die Verbindung der App erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.authorization-consent.noServiceAccounts" datatype="html">
+        <source>No service account is a member of the tenant you act in. Create one with roles in this tenant first.</source>
+        <target state="translated">Kein Dienstkonto ist Mitglied des Mandanten, in dem Sie handeln. Erstellen Sie zuerst eines mit Rollen in diesem Mandanten.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.authorization-consent.noTenant" datatype="html">
+        <source>Choose the tenant the app acts in first.</source>
+        <target state="translated">Wählen Sie zuerst den Mandanten, in dem die App handelt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.authorization-consent.permissions" datatype="html">
+        <source>Permissions</source>
+        <target state="translated">Berechtigungen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.authorization-consent.permissionsHint" datatype="html">
+        <source>What the app may do. You can revoke its access with the API keys of the service account.</source>
+        <target state="translated">Was die App darf. Sie können ihren Zugriff bei den API-Schlüsseln des Dienstkontos widerrufen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.authorization-consent.redirectRefused" datatype="html">
+        <source>Your decision was saved, but you weren&apos;t sent back, because the address to return to isn&apos;t on <x id="redirectHost" equiv-text="redirectHost"/>. Start connecting the app again.</source>
+        <target state="translated">Ihre Entscheidung wurde gespeichert, aber Sie wurden nicht zurückgeleitet, da die Rücksprungadresse nicht auf <x id="redirectHost" equiv-text="redirectHost"/> liegt. Verbinden Sie die App erneut.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.authorization-consent.redirecting" datatype="html">
+        <source>Returning to <x id="clientName" equiv-text="clientName"/>…</source>
+        <target state="translated">Zurück zu <x id="clientName" equiv-text="clientName"/>…</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.authorization-consent.refused" datatype="html">
+        <source>The app can&apos;t be connected, because it isn&apos;t one this application allows, or it asked in a way that isn&apos;t allowed.</source>
+        <target state="translated">Die App kann nicht verbunden werden, weil diese Anwendung sie nicht zulässt oder sie auf eine nicht erlaubte Weise angefragt hat.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.authorization-consent.serviceAccount" datatype="html">
+        <source>Service account</source>
+        <target state="translated">Dienstkonto</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.authorization-consent.serviceAccountHint" datatype="html">
+        <source>The app acts as it, as far as its roles in this tenant allow</source>
+        <target state="translated">Die App handelt als dieses Konto, soweit seine Rollen in diesem Mandanten es erlauben</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.authorization-consent.title" datatype="html">
+        <source>Connect <x id="clientName" equiv-text="clientName"/></source>
+        <target state="translated"><x id="clientName" equiv-text="clientName"/> verbinden</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.authorization-consent.titleWithoutClient" datatype="html">
+        <source>Connect an app</source>
+        <target state="translated">App verbinden</target>
+      </trans-unit>
       <trans-unit id="ngx-auth.change-password.changed" datatype="html">
         <source>Your password was changed. Your other devices were logged out.</source>
         <target state="translated">Ihr Passwort wurde geändert. Ihre anderen Geräte wurden abgemeldet.</target>
@@ -751,8 +819,8 @@
         <target state="translated">Dienstkonten</target>
       </trans-unit>
       <trans-unit id="ngx-auth.service-accounts.writeTool" datatype="html">
-        <source>Proposes changes, which a person approves</source>
-        <target state="translated">Schlägt Änderungen vor, die eine Person genehmigt</target>
+        <source>Proposes changes, which a person approves, or a rule of the app at once</source>
+        <target state="translated">Schlägt Änderungen vor, die eine Person genehmigt oder eine Regel der App sofort</target>
       </trans-unit>
       <trans-unit id="ngx-auth.sessions.cancel" datatype="html">
         <source>Cancel</source>

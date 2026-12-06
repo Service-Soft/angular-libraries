@@ -46,7 +46,9 @@ type ActorNames = {
  * The review of an approval request of the api of provideApprovalRequestsConfig: what it does, who or what proposed it
  * and why, and the values it would change, each before and after. While it waits for a decision, the user approves or
  * rejects it with a note, after confirming either, and then sees the outcome, or the message of the api when it
- * refuses the decision, like for a request whose rows changed since it was proposed. Use it as the component of a route
+ * refuses the decision, like for a request whose rows changed since it was proposed. The list shows it in a dialog,
+ * see `APPROVAL_REQUESTS_ROUTE`, and what is projected into it shows beside its heading, like a button closing it. Or use
+ * it as the component of a route
  * with the id as the parameter requestId: `{ path: 'approval-requests/:requestId', loadComponent: … }` with
  * `withComponentInputBinding()`.
  */
@@ -63,7 +65,7 @@ type ActorNames = {
         InputTextareaComponent,
         LoadingDirective
     ],
-    host: { class: 'block' }
+    host: { class: 'flex flex-col gap-6' }
 })
 export class ApprovalRequestComponent {
     private readonly config: ApprovalRequestsConfig = inject(APPROVAL_REQUESTS_CONFIG);
@@ -124,9 +126,11 @@ export class ApprovalRequestComponent {
     protected readonly isLoading: Signal<boolean> = computed(() => this.loaded.isLoading());
 
     /**
-     * Whether the request couldn't be loaded.
+     * That the request couldn't be loaded, or nothing while it could.
      */
-    protected readonly loadingFailed: Signal<boolean> = computed(() => this.loaded.error() != undefined);
+    protected readonly loadingError: Signal<string> = computed(() => {
+        return this.loaded.error() == undefined ? '' : this.labels.loadingRequestFailed;
+    });
 
     // the request as it was loaded, and as a decision answered it afterwards.
     private readonly details: WritableSignal<ApprovalRequestDetailsModel | undefined> = linkedSignal(() => {

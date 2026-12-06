@@ -3,6 +3,7 @@ import { provideRouter, Router, Routes, withHashLocation } from '@angular/router
 import { NavLink } from '@service-soft/ngx-navigation/navigation';
 import { applicationConfig, Meta, StoryObj } from '@storybook/angular';
 
+import { SecondaryNavAppearance } from './secondary-nav-appearance.type';
 import { SecondaryNavComponent } from './secondary-nav.component';
 
 @Component({ selector: 'ngx-story-page', template: '' })
@@ -21,16 +22,24 @@ const LINKS: NavLink[] = [
     { type: 'link', name: 'Association', url: 'https://example.com/football', openInNewTab: true }
 ];
 
+// the players open below the start page, which is exact so it isn't the current page of the training.
+const LINKS_WITH_ACTIVE_ROUTES: NavLink[] = [
+    { type: 'link', name: 'Start', route: 'football', activeRoutes: ['football/players'] },
+    ...LINKS.slice(1)
+];
+
 // opens a page of the section once the links are there.
 @Component({
     selector: 'ngx-secondary-nav-story',
-    template: '<ngx-secondary-nav label="Football" [links]="links" />',
+    template: '<ngx-secondary-nav label="Football" [appearance]="appearance()" [links]="links()" />',
     imports: [SecondaryNavComponent]
 })
 class SecondaryNavStoryComponent {
     readonly url: InputSignal<string> = input.required<string>();
 
-    protected readonly links: NavLink[] = LINKS;
+    readonly appearance: InputSignal<SecondaryNavAppearance> = input<SecondaryNavAppearance>('pills');
+
+    readonly links: InputSignal<NavLink[]> = input<NavLink[]>(LINKS);
 
     constructor() {
         const router: Router = inject(Router);
@@ -59,6 +68,31 @@ export const Default: Story = {
 export const Narrow: Story = {
     render: () => ({
         template: '<div class="max-w-80"><ngx-secondary-nav-story url="/football/news" /></div>',
+        moduleMetadata: { imports: [SecondaryNavStoryComponent] }
+    })
+};
+
+// tabs on a line, the current page marked by a bar below it.
+export const Tabs: Story = {
+    render: () => ({
+        template: '<ngx-secondary-nav-story url="/football/training" appearance="tabs" />',
+        moduleMetadata: { imports: [SecondaryNavStoryComponent] }
+    })
+};
+
+// tabs narrower than the row, which scrolls sideways only, never by the pixel of the line below the tabs.
+export const TabsNarrow: Story = {
+    render: () => ({
+        template: '<div class="max-w-80"><ngx-secondary-nav-story url="/football/news" appearance="tabs" /></div>',
+        moduleMetadata: { imports: [SecondaryNavStoryComponent] }
+    })
+};
+
+// on a player, which opens below the start page: Start is the current page by its activeRoutes.
+export const ActiveRoutes: Story = {
+    render: () => ({
+        props: { links: LINKS_WITH_ACTIVE_ROUTES },
+        template: '<ngx-secondary-nav-story url="/football/players/7" [links]="links" />',
         moduleMetadata: { imports: [SecondaryNavStoryComponent] }
     })
 };

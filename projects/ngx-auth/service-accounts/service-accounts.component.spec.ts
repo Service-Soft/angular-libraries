@@ -223,7 +223,7 @@ describe('ServiceAccountsComponent', () => {
         backend.expectOne(`${TOOLS}/importer-id`).flush([]);
 
         await vi.waitFor(() => expect(getText(findRow(root, 'assistant'))).toContain('Find tasks tasks.find Reads'));
-        expect(getText(findRow(root, 'assistant'))).toContain('MCP tools it can use By its roles in the tenant you act in. A key that lists fewer permissions opens fewer of them. Find tasks tasks.find Reads tasks.close Proposes changes, which a person approves');
+        expect(getText(findRow(root, 'assistant'))).toContain('MCP tools it can use By its roles in the tenant you act in. A key that lists fewer permissions opens fewer of them. Find tasks tasks.find Reads tasks.close Proposes changes, which a person approves, or a rule of the app at once');
         expect(getText(findRow(root, 'importer'))).toContain('Its roles open none of the tools.');
     });
 
@@ -237,13 +237,43 @@ describe('ServiceAccountsComponent', () => {
         await chooseChip(fixture, root, 'tenantRoles', 'Owner');
         FormTestingUtilities.click(root.querySelector('form') ?? root, 'Save');
         const create: TestRequest = await vi.waitFor(() => backend.expectOne({ method: 'POST', url: ACCOUNTS }));
-        expect(create.request.body).toEqual({ name: 'reports', roles: [], tenantRoles: ['owner'] });
-        create.flush({ id: 'reports-id', name: 'reports', roles: [], tenantRoles: ['owner'], apiKeys: [] });
+        // with the one platform role offered, which a new account starts with
+        expect(create.request.body).toEqual({ name: 'reports', roles: ['user'], tenantRoles: ['owner'] });
+        create.flush({ id: 'reports-id', name: 'reports', roles: ['user'], tenantRoles: ['owner'], apiKeys: [] });
 
         await vi.waitFor(() => expect(findRows(root)).toHaveLength(3));
         expect(findRows(root).map(row => FormTestingUtilities.getText(row, 'ui-heading'))).toEqual(['assistant', 'importer', 'reports']);
         expect(FormTestingUtilities.getText(root, '[role="status"]')).toBe('The service account reports was created.');
         expect(root.querySelector('form')).toBeNull();
+    });
+
+    // an app offering its AI assistant one role and nothing else, which the form chooses for it
+    test('offers no platform roles when the app offers none, and starts with the one role it offers', async () => {
+        const [root, fixture, backend] = await render({ roles: [], tenantRoles: [{ label: 'Assistant', value: 'member' }] });
+
+        FormTestingUtilities.click(root, 'Create a service account');
+        await fixture.whenStable();
+        expect(root.querySelector('form [name="roles"]')).toBeNull();
+        // the roles in the tenant alone take the whole row, not one of its two columns
+        expect(root.querySelector('form ui-input-chips')?.classList).toContain('sm:col-span-2');
+        FormTestingUtilities.type(root, 'name', 'helper');
+        FormTestingUtilities.click(root.querySelector('form') ?? root, 'Save');
+        const create: TestRequest = await vi.waitFor(() => backend.expectOne({ method: 'POST', url: ACCOUNTS }));
+
+        expect(create.request.body).toEqual({ name: 'helper', roles: [], tenantRoles: ['member'] });
+        // and no line of platform roles for the accounts holding none
+        expect(getText(findRow(root, 'assistant'))).not.toContain('Roles None');
+        // by its name, as the app offers it no longer
+        expect(getText(findRow(root, 'importer'))).toContain('Roles user');
+    });
+
+    test('offers no change of the roles when the app offers no roles to choose from', async () => {
+        const [root] = await render({ roles: [], tenantRoles: [] });
+
+        for (const row of findRows(root)) {
+            expect(getText(row)).toContain('Add an API key');
+            expect(getText(row)).not.toContain('Change the roles');
+        }
     });
 
     test('shows the message of the api in the form when it refuses a service account', async () => {

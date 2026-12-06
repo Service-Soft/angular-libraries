@@ -58,28 +58,36 @@ async function render<T>(component: new () => T): Promise<[ComponentFixture<T>, 
     return [fixture, fixture.nativeElement as HTMLElement];
 }
 
-// the inputs of the days, or of the times
-function getInputs(root: HTMLElement, times: boolean = false): [HTMLInputElement, HTMLInputElement] {
-    const [start, end] = Array.from(root.querySelectorAll<HTMLInputElement>(times ? 'input[id$="-time"]' : 'input:not([id$="-time"])'));
+// the texts of the start and the end, in the one box
+function getInputs(root: HTMLElement): [HTMLInputElement, HTMLInputElement] {
+    const [start, end] = Array.from(root.querySelectorAll<HTMLInputElement>('input'));
     if (start == undefined || end == undefined) {
         throw new Error('The inputs did not render.');
     }
     return [start, end];
 }
 
-// jsdom has no popovers: the test setup marks an open one, and the toggle event the browser sends is sent by hand.
-async function openTimePicker(fixture: ComponentFixture<unknown>, root: HTMLElement, side: 'start' | 'end'): Promise<HTMLElement | null> {
-    const picker: HTMLElement | null = root.querySelector(`[id$="-${side}-time-picker"]`);
-    picker?.showPopover();
-    picker?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
-    await fixture.whenStable();
-    return picker;
-}
-
 async function type(fixture: ComponentFixture<unknown>, input: HTMLInputElement, text: string): Promise<void> {
     input.value = text;
     input.dispatchEvent(new Event('input'));
     await fixture.whenStable();
+}
+
+// like typing the last character of a text, which the browser sends as an InputEvent of an insert
+async function typeLast(fixture: ComponentFixture<unknown>, input: HTMLInputElement, text: string): Promise<void> {
+    input.focus();
+    input.value = text;
+    input.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: text.slice(-1) }));
+    await fixture.whenStable();
+}
+
+async function press(fixture: ComponentFixture<unknown>, input: HTMLInputElement, key: string, caret: number): Promise<KeyboardEvent> {
+    input.focus();
+    input.setSelectionRange(caret, caret);
+    const event: KeyboardEvent = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    input.dispatchEvent(event);
+    await fixture.whenStable();
+    return event;
 }
 
 // what screen readers read as the name of an element, from the ids it is labelled by
@@ -93,15 +101,15 @@ function findError(root: HTMLElement, input: HTMLInputElement): string | undefin
     return ids.map(id => root.querySelector(`#${id}`)?.textContent?.trim()).join(' ') || undefined;
 }
 
-// jsdom has no popovers: the test setup marks an open one, and the toggle event the browser sends when a button opens
+// jsdom has no popovers: the test setup marks an open one, and the toggle event the browser sends when the button opens
 // it is sent by hand, after the click on the button.
-async function openCalendar(fixture: ComponentFixture<unknown>, root: HTMLElement, side: 'start' | 'end'): Promise<void> {
-    const buttons: HTMLButtonElement[] = Array.from(root.querySelectorAll('button[popovertarget$="-calendar"]'));
+async function openCalendar(fixture: ComponentFixture<unknown>, root: HTMLElement): Promise<HTMLElement | null> {
     const calendar: HTMLElement | null = root.querySelector('[popover][id$="-calendar"]');
-    buttons[side === 'start' ? 0 : 1]?.click();
+    root.querySelector<HTMLButtonElement>('button[popovertarget$="-calendar"]')?.click();
     calendar?.showPopover();
     calendar?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
     await fixture.whenStable();
+    return calendar;
 }
 
 function findDay(root: HTMLElement, label: string): HTMLElement {
@@ -112,23 +120,40 @@ function findDay(root: HTMLElement, label: string): HTMLElement {
     return day;
 }
 
+function findTimes(root: HTMLElement): HTMLElement[] {
+    return Array.from(root.querySelectorAll<HTMLElement>('[role="option"]'));
+}
+
+function findTime(root: HTMLElement, text: string): HTMLElement {
+    const time: HTMLElement | undefined = findTimes(root).find(option => option.textContent?.trim().replace(/\s/, ' ') === text);
+    if (time == undefined) {
+        throw new Error(`The calendar offers no ${text}.`);
+    }
+    return time;
+}
+
+function getAnnouncement(root: HTMLElement): string | undefined {
+    return root.querySelector('p[aria-live]')?.textContent?.trim();
+}
+
 async function click(fixture: ComponentFixture<unknown>, element: HTMLElement): Promise<void> {
     element.click();
     await fixture.whenStable();
 }
 
 describe('InputDateRangeComponent', () => {
-    test('binds the range two-way, its sides as texts in the language of the app, each named by the range and its side', async () => {
+    test('binds the range two-way, its sides as the texts of one box in the language of the app, each named by the range and its side', async () => {
         const [fixture, root] = await render(RangeHostComponent);
         const [start, end] = getInputs(root);
         expect(start.value).toBe('11/12/2026');
         expect(end.value).toBe('11/15/2026');
+        expect(start.parentElement).toBe(end.parentElement);
         expect(root.querySelector('label')?.getAttribute('for')).toBe(start.id);
         expect(findName(root, start)).toBe('Holiday Arrival');
         expect(findName(root, end)).toBe('Holiday Departure');
         expect([start.name, end.name]).toEqual(['holiday-start', 'holiday-end']);
         expect(start.required && end.required).toBe(true);
-        expect(root.querySelector('select')).toBeNull();
+        expect([start.placeholder, end.placeholder]).toEqual(['MM/DD/YYYY', 'MM/DD/YYYY']);
 
         await type(fixture, end, '11/18/2026');
         expect(fixture.componentInstance.range()).toEqual({ start: new Date(2026, 10, 12), end: new Date(2026, 10, 18) });
@@ -136,6 +161,30 @@ describe('InputDateRangeComponent', () => {
         fixture.componentInstance.range.set({ start: new Date(2026, 11, 1), end: undefined });
         await fixture.whenStable();
         expect([start.value, end.value]).toEqual(['12/01/2026', '']);
+    });
+
+    test('moves on to the end once the start is typed in full, and between the sides by the keys at their edges', async () => {
+        const [fixture, root] = await render(RangeHostComponent);
+        const [start, end] = getInputs(root);
+
+        // a day that could still go on, like the first digit of the 15th, stays
+        await typeLast(fixture, start, '11/1/2026');
+        expect(document.activeElement).toBe(start);
+        await typeLast(fixture, start, '11/16/2026');
+        expect(document.activeElement).toBe(end);
+        expect(end.selectionStart).toBe(0);
+
+        const back: KeyboardEvent = await press(fixture, end, 'Backspace', 0);
+        expect(back.defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(start);
+        expect(start.selectionStart).toBe(start.value.length);
+        // inside of a text the keys move the caret as always
+        expect((await press(fixture, end, 'ArrowLeft', 2)).defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(end);
+        await press(fixture, end, 'ArrowLeft', 0);
+        expect(document.activeElement).toBe(start);
+        await press(fixture, start, 'ArrowRight', start.value.length);
+        expect(document.activeElement).toBe(end);
     });
 
     test('checks that the texts are dates, the range is complete and in order, within min and max', async () => {
@@ -199,18 +248,18 @@ describe('InputDateRangeComponent', () => {
 
     test('chooses the start and then the end in one calendar, which shows the range', async () => {
         const [fixture, root] = await render(RangeHostComponent);
-        fixture.componentInstance.range.set({ start: new Date(2026, 10, 10), end: undefined });
+        // a complete range, so the calendar opens at its month and chooses the start
+        fixture.componentInstance.range.set({ start: new Date(2026, 10, 3), end: new Date(2026, 10, 6) });
         await fixture.whenStable();
-        const calendar: HTMLElement | null = root.querySelector('[popover]');
-        expect(Array.from(root.querySelectorAll('button[popovertarget]'), button => button.getAttribute('aria-label')))
-            .toEqual(['Choose the dates, Arrival', 'Choose the dates, Departure']);
+        expect(Array.from(root.querySelectorAll('button[popovertarget$="-calendar"]'), button => button.getAttribute('aria-label'))).toEqual(['Choose the dates']);
 
-        await openCalendar(fixture, root, 'start');
-        expect(root.querySelector('p[aria-live]')?.textContent?.trim()).toBe('Arrival');
+        const calendar: HTMLElement | null = await openCalendar(fixture, root);
+        expect(getAnnouncement(root)).toBe('Arrival');
+        // the end before the new start goes
         await click(fixture, findDay(root, 'Monday, November 16, 2026'));
         expect(fixture.componentInstance.range()).toEqual({ start: new Date(2026, 10, 16), end: undefined });
         expect(calendar?.hasAttribute('data-popover-open')).toBe(true);
-        expect(root.querySelector('p[aria-live]')?.textContent?.trim()).toBe('Departure');
+        expect(getAnnouncement(root)).toBe('Departure');
 
         // too short and too long for the end, and Sundays for either side. The start stays chosen, not disabled, and
         // choosing it again keeps it the start, as a range of one day is too short.
@@ -236,35 +285,39 @@ describe('InputDateRangeComponent', () => {
         fixture.componentInstance.range.set({ start: new Date(2026, 10, 16), end: new Date(2026, 10, 19) });
         await fixture.whenStable();
 
-        await openCalendar(fixture, root, 'end');
+        await openCalendar(fixture, root);
         expect(Array.from(root.querySelectorAll('[role="gridcell"][aria-selected="true"]'), cell => cell.getAttribute('aria-label')))
             .toEqual(['Monday, November 16, 2026', 'Thursday, November 19, 2026']);
-        const between: HTMLElement | null = findDay(root, 'Tuesday, November 17, 2026').querySelector('span');
-        expect(between?.classList.contains('bg-primary-tint')).toBe(true);
-        expect(findDay(root, 'Friday, November 20, 2026').querySelector('span')?.classList.contains('bg-primary-tint')).toBe(false);
+        // one band connects them, half of it at the start and the end, behind the circles of the days
+        const band: (label: string) => string[] = label => [...findDay(root, label).querySelector('span')?.classList ?? []];
+        expect(band('Monday, November 16, 2026')).toEqual(expect.arrayContaining(['bg-linear-to-r', 'to-primary-tint']));
+        expect(band('Tuesday, November 17, 2026')).toContain('bg-primary-tint');
+        expect(band('Wednesday, November 18, 2026')).toContain('bg-primary-tint');
+        expect(band('Thursday, November 19, 2026')).toEqual(expect.arrayContaining(['bg-linear-to-l', 'to-primary-tint']));
+        expect(band('Friday, November 20, 2026').filter(name => name.includes('primary-tint'))).toEqual([]);
 
         await click(fixture, findDay(root, 'Friday, November 13, 2026'));
         // the end is after the new start, so it stays, and the calendar closes
         expect(fixture.componentInstance.range()).toEqual({ start: new Date(2026, 10, 13), end: new Date(2026, 10, 19) });
-        expect(root.querySelector('[popover]')?.hasAttribute('data-popover-open')).toBe(false);
+        expect(root.querySelector('[id$="-calendar"]')?.hasAttribute('data-popover-open')).toBe(false);
     });
 
-    test('chooses the start first, also from the button of the end', async () => {
+    test('chooses the end of a range that has only a start', async () => {
         const [fixture, root] = await render(RangeHostComponent);
-        fixture.componentInstance.range.set({ start: undefined, end: undefined });
+        fixture.componentInstance.range.set({ start: new Date(2026, 10, 16), end: undefined });
         await fixture.whenStable();
 
-        await openCalendar(fixture, root, 'end');
-        expect(root.querySelector('p[aria-live]')?.textContent?.trim()).toBe('Arrival');
+        await openCalendar(fixture, root);
+        expect(getAnnouncement(root)).toBe('Departure');
     });
 
     test('keeps the chosen start selected when it is chosen as the end as well', async () => {
         const [fixture, root] = await render(RangeHostComponent);
-        fixture.componentInstance.range.set({ start: new Date(2026, 10, 10), end: undefined });
+        fixture.componentInstance.range.set({ start: new Date(2026, 10, 3), end: new Date(2026, 10, 6) });
         fixture.componentInstance.minDuration.set(undefined);
         await fixture.whenStable();
 
-        await openCalendar(fixture, root, 'start');
+        await openCalendar(fixture, root);
         await click(fixture, findDay(root, 'Monday, November 16, 2026'));
         // the grid deselects a selected cell that is chosen again
         await click(fixture, findDay(root, 'Monday, November 16, 2026'));
@@ -273,27 +326,24 @@ describe('InputDateRangeComponent', () => {
         expect(findDay(root, 'Monday, November 16, 2026').getAttribute('aria-selected')).toBe('true');
     });
 
-    test('offers the times of the day of each side, starting at the first one, and checks them', async () => {
+    test('takes a day and a time for each side, a day alone at the first time of the day, and checks them', async () => {
         const [fixture, root] = await render(RentalHostComponent);
         const [start, end] = getInputs(root);
-        const [startTime, endTime] = getInputs(root, true);
-        const startPicker: HTMLButtonElement | null = root.querySelector('button[popovertarget$="-start-time-picker"]');
-        expect(findName(root, startTime)).toBe('Rental Pick-up Time');
-        expect(startPicker?.getAttribute('aria-label')).toBe('Choose a time, Pick-up');
-        // the times depend on the day, so there are none without one
-        expect(startPicker?.disabled).toBe(true);
+        expect(start.placeholder).toMatch(/^MM\/DD\/YYYY, hh:mm\sAM\/PM$/);
 
-        // the 13th of November 2026 is a Friday, the 14th a Saturday
+        // the 13th of November 2026 is a Friday, the 14th a Saturday. A day alone stays as it was typed until the input
+        // is left.
         await type(fixture, start, '11/13/2026');
         expect(fixture.componentInstance.rental().start).toEqual(new Date(2026, 10, 13, 8, 0));
-        expect(startTime.value).toMatch(/^8:00\sAM$/);
-        expect(startPicker?.disabled).toBe(false);
+        expect(start.value).toBe('11/13/2026');
+        start.dispatchEvent(new Event('blur'));
+        await fixture.whenStable();
+        expect(start.value).toMatch(/^11\/13\/2026, 08:00\sAM$/);
         expect(findError(root, start)).toBe('Choose the start and the end.');
 
-        await type(fixture, startTime, '5:30 pm');
+        await type(fixture, start, '11/13/2026 5:30 pm');
         await type(fixture, end, '11/14/2026');
         expect(fixture.componentInstance.rental()).toEqual({ start: new Date(2026, 10, 13, 17, 30), end: new Date(2026, 10, 14, 9, 0) });
-        expect(endTime.value).toMatch(/^9:00\sAM$/);
         expect(start.checkValidity()).toBe(true);
 
         // a Monday keeps the time of the end, which it offers as well
@@ -301,32 +351,41 @@ describe('InputDateRangeComponent', () => {
         expect(fixture.componentInstance.rental().end).toEqual(new Date(2026, 10, 16, 9, 0));
         expect(findError(root, start)).toBe('The period is too long.');
 
-        // a time the day doesn't offer is kept, and shows its error, like a text that is no time
+        // a time the day doesn't offer is kept, and shows its error
         fixture.componentInstance.rental.set({ start: new Date(2026, 10, 13, 7, 0), end: new Date(2026, 10, 14, 9, 0) });
         await fixture.whenStable();
-        expect(startTime.value).toMatch(/^7:00\sAM$/);
+        expect(start.value).toMatch(/^11\/13\/2026, 07:00\sAM$/);
         expect(findError(root, start)).toBe('This time isn\'t available.');
-        await type(fixture, endTime, '9:7:1');
-        expect(findError(root, start)).toBe('The value can\'t be read.');
     });
 
-    test('chooses a time in the picker of a side, from the times of its day', async () => {
+    test('chooses the day and then the time of each side in the calendar, from the times of the day', async () => {
         const [fixture, root] = await render(RentalHostComponent);
-        fixture.componentInstance.rental.set({ start: new Date(2026, 10, 13, 9, 0), end: new Date(2026, 10, 14, 9, 0) });
+        // a complete range, so the calendar opens at its month and chooses the start
+        fixture.componentInstance.rental.set({ start: new Date(2026, 10, 2, 9, 0), end: new Date(2026, 10, 3, 9, 0) });
         await fixture.whenStable();
-        const [, endTime] = getInputs(root, true);
+        const calendar: HTMLElement | null = await openCalendar(fixture, root);
+        expect(findTimes(root)).toEqual([]);
 
-        const picker: HTMLElement | null = await openTimePicker(fixture, root, 'end');
-        const options: HTMLElement[] = Array.from(root.querySelectorAll<HTMLElement>('[role="option"]'));
-        expect(options.map(option => option.textContent?.trim().replace(/\s/, ' '))).toEqual(['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM']);
-        expect(document.activeElement).toBe(options[0]);
+        // a new day keeps the time of the side
+        await click(fixture, findDay(root, 'Friday, November 13, 2026'));
+        expect(fixture.componentInstance.rental()).toEqual({ start: new Date(2026, 10, 13, 9, 0), end: undefined });
+        expect(getAnnouncement(root)).toBe('Choose a time, Pick-up');
+        expect(findTimes(root)).toHaveLength(21);
+        expect(document.activeElement).toBe(findTime(root, '9:00 AM'));
 
-        options[2]?.click();
-        await fixture.whenStable();
-        expect(fixture.componentInstance.rental().end).toEqual(new Date(2026, 10, 14, 11, 0));
-        expect(endTime.value).toMatch(/^11:00\sAM$/);
-        expect(picker?.hasAttribute('data-popover-open')).toBe(false);
-        expect(document.activeElement).toBe(endTime);
+        await click(fixture, findTime(root, '5:30 PM'));
+        expect(fixture.componentInstance.rental().start).toEqual(new Date(2026, 10, 13, 17, 30));
+        expect(getAnnouncement(root)).toBe('Return');
+        expect(findTimes(root)).toEqual([]);
+        expect(calendar?.contains(document.activeElement)).toBe(true);
+
+        await click(fixture, findDay(root, 'Saturday, November 14, 2026'));
+        expect(getAnnouncement(root)).toBe('Choose a time, Return');
+        expect(findTimes(root).map(option => option.textContent?.trim().replace(/\s/, ' '))).toEqual(['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM']);
+        await click(fixture, findTime(root, '11:00 AM'));
+        expect(fixture.componentInstance.rental()).toEqual({ start: new Date(2026, 10, 13, 17, 30), end: new Date(2026, 10, 14, 11, 0) });
+        expect(calendar?.hasAttribute('data-popover-open')).toBe(false);
+        expect(getInputs(root)[1].value).toMatch(/^11\/14\/2026, 11:00\sAM$/);
     });
 
     test('doesn\'t offer the days without times in the calendar', async () => {
@@ -334,7 +393,7 @@ describe('InputDateRangeComponent', () => {
         fixture.componentInstance.rental.set({ start: new Date(2026, 10, 13, 9, 0), end: undefined });
         await fixture.whenStable();
 
-        await openCalendar(fixture, root, 'end');
+        await openCalendar(fixture, root);
         expect(findDay(root, 'Sunday, November 15, 2026').getAttribute('aria-disabled')).toBe('true');
         await click(fixture, findDay(root, 'Monday, November 16, 2026'));
         expect(fixture.componentInstance.rental().end).toEqual(new Date(2026, 10, 16, 8, 0));

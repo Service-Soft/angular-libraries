@@ -90,12 +90,17 @@ export abstract class EntityFieldUtilities {
             case 'autocomplete': {
                 return metadata.displayStyle;
             }
+            case 'dropdown': {
+                return 'select';
+            }
         }
     }
 
     private static resolveArrayKind<T>(metadata: ArrayPropertyMetadata<T>): EntityFieldKind {
         switch (metadata.items.type) {
-            case 'string':
+            case 'string': {
+                return metadata.items.displayStyle === 'textarea' ? 'textareaArray' : 'chips';
+            }
             case 'number': {
                 return 'chips';
             }

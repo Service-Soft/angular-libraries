@@ -34,8 +34,9 @@ export type ApprovalRequestsConfig = {
      */
     actions: Record<string, string>,
     /**
-     * The route of the review that a request of the list links to, with its id after it, like '/approval-requests'. An
-     * empty string links to the id below the route of the list.
+     * The path below the route of the list a request links to with its id after it, which opens its review in a dialog
+     * over the list: `<list>/<reviewPath>/<requestId>`, which `APPROVAL_REQUESTS_ROUTE` matches. A single segment without
+     * a slash, which development builds check. 'requests' by default.
      */
     reviewPath: string,
     /**

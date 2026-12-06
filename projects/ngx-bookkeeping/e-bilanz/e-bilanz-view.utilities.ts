@@ -297,7 +297,8 @@ export abstract class EBilanzViewUtilities {
             case EBilanzFilingKind.TRANSMISSION: {
                 return filing.succeeded;
             }
-            case EBilanzFilingKind.MANUAL_FILING: {
+            case EBilanzFilingKind.MANUAL_FILING:
+            case EBilanzFilingKind.FILED_ELSEWHERE: {
                 return true;
             }
             case EBilanzFilingKind.PREPARED:

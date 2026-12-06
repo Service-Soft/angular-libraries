@@ -1,5 +1,30 @@
 # Changelog
 
+## 22.5.0
+
+### Breaking changes
+- Requires `zibri-contract` 3.4: raise it to `^3.4.0` in the app.
+- A new account of `ngx-service-accounts` starts with the role a list of roles offers alone, such as the one role of
+  an AI assistant, so an app whose `roles` or `tenantRoles` lists a single role sends it with every new account, unless
+  the user takes it out. An app whose single role must not be the default either offers more than one, or leaves it out
+  of the config and grants it some other way.
+
+### Features
+- `@service-soft/ngx-auth/authorization-consent`: the page where a person grants a client, like an AI assistant
+  connecting over MCP, an API key of a service account, for the authorization code grant of zibri 3.4. It offers the
+  service accounts that are members of the tenant the user acts in and the permissions of its config, choosing those
+  the client asked for, and goes back to the client after allowing or denying, only to an http(s) address on the host
+  it named. `AuthorizationConsentComponent`, `AuthorizationConsentService` and `provideAuthorizationConsentConfig`. It
+  needs zibri-contract 3.4. Send `Content-Security-Policy: frame-ancestors 'none'` with its route, see the README.
+- `ngx-service-accounts` offers the platform roles only when `roles` of the config lists some, and leaves out the line
+  of the platform roles of an account that holds none then.
+
+### Fixes
+- The label of a tool that writes, `writeTool`, says that a rule of the app may approve its change at once, such as
+  one approving the changes of an AI assistant on the work a person gave it.
+- A role field of `ngx-service-accounts` that shows alone takes the whole row of its form, and "Change the roles" only
+  shows while there are roles to choose from.
+
 ## 22.4.0
 
 ### Breaking changes

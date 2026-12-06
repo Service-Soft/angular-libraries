@@ -23,6 +23,7 @@ function getDefaultEntityFormConfig(): EntityFormConfig {
         backLabel: $localize`:@@ngx-entity.form.backLabel:Back`,
         unsavedChangesLabel: $localize`:@@ngx-entity.form.unsavedChangesLabel:Unsaved changes`,
         deleteLabel: $localize`:@@ngx-entity.form.deleteLabel:Delete`,
+        actionsLabel: $localize`:@@ngx-entity.form.actionsLabel:Actions`,
         // a text of its own for each form, as $localize has no plurals.
         changesLabel: count => count === 1
             ? $localize`:@@ngx-entity.form.changesLabel.one:1 change`

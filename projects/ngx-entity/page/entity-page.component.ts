@@ -6,7 +6,7 @@ import { faTriangleExclamation } from '@fortawesome/free-solid-svg-icons/faTrian
 import { EntityEditorComponent } from '@service-soft/ngx-entity/editor';
 import { EntityUtilities } from '@service-soft/ngx-entity/entity';
 import { ENTITY_FORM_CONFIG, EntityFormConfig } from '@service-soft/ngx-entity/form';
-import { ENTITY_PAGE_OPTIONS, ENTITY_SERVICE, EntityAction, EntityPageOptions, EntityService } from '@service-soft/ngx-entity/service';
+import { ENTITY_PAGE_OPTIONS_FACTORY, ENTITY_SERVICE, EntityAction, EntityPageOptions, EntityService } from '@service-soft/ngx-entity/service';
 import { UNSAVED_CHANGES_CONFIG, UnsavedChanges, UnsavedChangesConfig } from '@service-soft/ngx-entity/unsaved-changes';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
@@ -50,7 +50,7 @@ export class EntityPageComponent implements UnsavedChanges {
      */
     protected readonly service: EntityService<object> = inject(ENTITY_SERVICE);
 
-    private readonly pageOptions: EntityPageOptions<object> = inject(ENTITY_PAGE_OPTIONS);
+    private readonly pageOptions: EntityPageOptions<object> = inject(ENTITY_PAGE_OPTIONS_FACTORY)();
 
     // the id of the entity to edit, none on the page that creates one.
     private readonly id: string | undefined = this.route.snapshot.paramMap.get('id') ?? undefined;

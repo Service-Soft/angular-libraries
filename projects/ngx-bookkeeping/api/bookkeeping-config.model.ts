@@ -48,6 +48,12 @@ export type BookkeepingConfig = {
      */
     canReopen: boolean,
     /**
+     * Whether the user may enter, change, delete, record and correct expenses, like with
+     * `bookkeeping.expenses.manage`, which the expenses show their buttons by while their `canManage` isn't set. False
+     * by default.
+     */
+    canManageExpenses: boolean,
+    /**
      * The texts of the views.
      */
     labels: BookkeepingLabels,
@@ -58,5 +64,13 @@ export type BookkeepingConfig = {
     /**
      * The question before closing a fiscal year.
      */
-    closeConfirmDialogData: ConfirmDialogData
+    closeConfirmDialogData: ConfirmDialogData,
+    /**
+     * The question before recording an expense.
+     */
+    recordExpenseConfirmDialogData: ConfirmDialogData,
+    /**
+     * The question before deleting the draft of an expense.
+     */
+    deleteExpenseConfirmDialogData: ConfirmDialogData
 };

@@ -69,17 +69,18 @@ describe('ProjectTaskComponent', () => {
         vi.useRealTimers();
     });
 
-    test('shows the details of the task, its description as markdown, its sub-tasks, comments and history', async () => {
+    test('shows an editor the task in the tabs Details, Comments with their count and History, its fields editable', async () => {
         const [, root] = await render('editor');
 
         expect(ProjectsTestingUtilities.getText(root.querySelector('h2'))).toBe('Write the texts of the services pages');
-        expect(ProjectsTestingUtilities.getText(root.querySelector('dl')))
-            .toBe('Column To do Due date 03/01/2027 Assigned to Jane Doe Labels Content');
-        // the first markdown is the description, rendered with its heading and a link that opens safely
-        const description: Element | null = root.querySelector('ui-markdown');
-        expect(description?.querySelector('h2')?.textContent).toBe('What is needed');
-        expect(description?.querySelector('a')?.getAttribute('rel')).toBe('noopener noreferrer');
-        expect([...findSection(root, 'Sub-tasks')?.querySelectorAll('a') ?? []].map(link => link.textContent.trim())).toEqual(['Update the imprint']);
+        expect([...root.querySelectorAll('[role="tab"]')].map(tab => ProjectsTestingUtilities.getText(tab))).toEqual(['Details', 'Comments (2)', 'History']);
+        // editable right away, with nothing to save until a field changes
+        expect(root.querySelector<HTMLInputElement>('input[name="title"]')?.value).toBe('Write the texts of the services pages');
+        expect(root.querySelector<HTMLInputElement>('input[name="dueOn"]')?.value).toBe('03/01/2027');
+        expect(ProjectsTestingUtilities.findButton(root, 'Save').disabled).toBe(true);
+        expect(ProjectsTestingUtilities.findButtons(root, 'Edit')).toHaveLength(0);
+        expect([...findSection(root, 'Sub-tasks')?.querySelectorAll('a') ?? []].map(link => link.getAttribute('href')))
+            .toEqual([`/projects/${IDS.website}/tasks/${IDS.imprint}`]);
         // the times are those of the time zone of the browser, an editor deletes every comment
         const comments: string[] = findComments(root);
         expect(comments).toHaveLength(2);
@@ -87,13 +88,21 @@ describe('ProjectTaskComponent', () => {
         expect(comments[1]).toMatch(/^Jane Doe on 11\/24\/2026, \d\d:\d\d [AP]M \(edited\) Yes, below the summary\. I add them with the texts\. Delete$/);
         expect(findSection(root, 'Comments')?.querySelector('strong')?.textContent).toBe('opening hours');
         // who made each change, by the users of the project, the newest first
-        expect(ProjectsTestingUtilities.getText(findSection(root, 'History'))).toContain('John Smith');
-        expect(ProjectsTestingUtilities.getText(findSection(root, 'History'))).toContain('Jane Doe');
+        const history: string = ProjectsTestingUtilities.getText(root.querySelectorAll('[role="tabpanel"]')[2]);
+        expect(history).toContain('John Smith');
+        expect(history).toContain('Jane Doe');
     });
 
     test('shows a viewer the task and its comments, without a control that changes them', async () => {
         const [, root] = await render('viewer');
 
+        expect(ProjectsTestingUtilities.getText(root.querySelector('dl')))
+            .toBe('Column To do Due date 03/01/2027 Assigned to Jane Doe Labels Content');
+        expect(root.querySelector('time')?.getAttribute('datetime')).toBe('2027-03-01');
+        // the first markdown is the description, rendered with its heading and a link that opens safely
+        const description: Element | null = root.querySelector('ui-markdown');
+        expect(description?.querySelector('h2')?.textContent).toBe('What is needed');
+        expect(description?.querySelector('a')?.getAttribute('rel')).toBe('noopener noreferrer');
         expect(findComments(root)).toHaveLength(2);
         expect(root.querySelectorAll('form')).toHaveLength(0);
         expect(ProjectsTestingUtilities.findButtons(root, 'Edit')).toHaveLength(0);
@@ -141,8 +150,6 @@ describe('ProjectTaskComponent', () => {
     test('lets an editor change the task, and loads it again with the change', async () => {
         const [fixture, root] = await render('editor');
 
-        ProjectsTestingUtilities.findButton(root, 'Edit').click();
-        await ProjectsTestingUtilities.render(fixture);
         await ProjectsTestingUtilities.type(fixture, root.querySelector('input[name="title"]'), 'Write the texts');
         await ProjectsTestingUtilities.type(fixture, root.querySelector('textarea[name="description"]'), '');
         ProjectsTestingUtilities.findButton(root, 'Save').click();
@@ -166,16 +173,48 @@ describe('ProjectTaskComponent', () => {
         });
 
         expect(ProjectsTestingUtilities.getText(root.querySelector('h2'))).toBe('Write the texts');
-        expect(ProjectsTestingUtilities.getText(root)).toContain('No description');
+        expect(root.querySelector<HTMLTextAreaElement>('textarea[name="description"]')?.value).toBe('');
+        expect(ProjectsTestingUtilities.findButton(root, 'Save').disabled).toBe(true);
     });
 
-    test('shows the day the task is due on, and sends the day the input shows', async () => {
+    test('takes the values the api saved, which may differ from those sent, and has no changes left', async () => {
         const [fixture, root] = await render('editor');
-        expect(ProjectsTestingUtilities.getText(root)).toContain('Due date 03/01/2027');
-        expect(root.querySelector('time')?.getAttribute('datetime')).toBe('2027-03-01');
 
-        ProjectsTestingUtilities.findButton(root, 'Edit').click();
+        await ProjectsTestingUtilities.type(fixture, root.querySelector('input[name="title"]'), '  Write the texts  ');
+        ProjectsTestingUtilities.findButton(root, 'Save').click();
         await ProjectsTestingUtilities.render(fixture);
+        const request: TestRequest = TestBed.inject(HttpTestingController).expectOne({ method: 'PATCH', url: `${PROJECTS_BASE_URL}/tasks/${IDS.texts}` });
+        expect(request.request.body).toMatchObject({ title: 'Write the texts' });
+        request.flush({ ...TEXTS, title: 'Write the texts' });
+        await ProjectsTestingUtilities.settle(fixture, {
+            [`GET ${PROJECTS_BASE_URL}/tasks/${IDS.texts}`]: { status: 200, body: { ...TEXTS_DETAILS, title: 'Write the texts' } }
+        });
+
+        expect(root.querySelector<HTMLInputElement>('input[name="title"]')?.value).toBe('Write the texts');
+        expect(ProjectsTestingUtilities.findButton(root, 'Save').disabled).toBe(true);
+    });
+
+    test('keeps the fields an editor changed when somebody else changes the task, and takes the others', async () => {
+        const [fixture, root] = await render('editor');
+
+        await ProjectsTestingUtilities.type(fixture, root.querySelector('input[name="title"]'), 'My title');
+        websocket.push(PROJECT_BOARD_WEBSOCKET_EVENT, {
+            type: 'task-updated',
+            projectId: IDS.website,
+            task: { ...TEXTS, title: 'Their title', description: 'Their description' }
+        });
+        await ProjectsTestingUtilities.settle(fixture, {
+            [`GET ${PROJECTS_BASE_URL}/tasks/${IDS.texts}`]: { status: 200, body: { ...TEXTS_DETAILS, title: 'Their title', description: 'Their description' } }
+        });
+
+        expect(root.querySelector<HTMLInputElement>('input[name="title"]')?.value).toBe('My title');
+        expect(root.querySelector<HTMLTextAreaElement>('textarea[name="description"]')?.value).toBe('Their description');
+        expect(ProjectsTestingUtilities.findButton(root, 'Save').disabled).toBe(false);
+    });
+
+    test('sends the day the input shows as the day the task is due on', async () => {
+        const [fixture, root] = await render('editor');
+
         await ProjectsTestingUtilities.type(fixture, root.querySelector('input[name="dueOn"]'), '03/15/2027');
         ProjectsTestingUtilities.findButton(root, 'Save').click();
         await ProjectsTestingUtilities.render(fixture);

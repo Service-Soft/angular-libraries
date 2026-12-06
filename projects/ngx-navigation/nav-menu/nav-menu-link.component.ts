@@ -1,7 +1,7 @@
 import { Component, computed, input, InputSignal, Signal } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { NavLabelComponent } from '@service-soft/ngx-navigation/nav-element';
-import { NavigationUtilities, NavLink, NavLinkView } from '@service-soft/ngx-navigation/navigation';
+import { NavActiveDirective, NavigationUtilities, NavLink, NavLinkView } from '@service-soft/ngx-navigation/navigation';
 import { MenuLinkComponent } from '@service-soft/ui/menu';
 
 /**
@@ -10,7 +10,7 @@ import { MenuLinkComponent } from '@service-soft/ui/menu';
 @Component({
     selector: 'ngx-nav-menu-link',
     templateUrl: './nav-menu-link.component.html',
-    imports: [MenuLinkComponent, NavLabelComponent, RouterLink, RouterLinkActive],
+    imports: [MenuLinkComponent, NavLabelComponent, NavActiveDirective, RouterLink],
     host: {
         class: 'contents'
     }

@@ -140,7 +140,8 @@ export default [
                 {
                     restrict: [
                         {
-                            pattern: String.raw`\[(#|[a-z]+\(|var\()|\(--`,
+                            // attr() is the text of an attribute, like the content of a pseudo-element, not a color
+                            pattern: String.raw`\[(#|(?!attr\()[a-z]+\(|var\()|\(--`,
                             message: 'Arbitrary colors and css variables bypass the shared tokens. Use or add a token in ui instead.'
                         }
                     ]

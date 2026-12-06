@@ -277,6 +277,11 @@ export class ServiceAccountsComponent {
     protected readonly offersTenantRoles: Signal<boolean> = computed(() => this.actsInTenant() && this.config.tenantRoles.length > 0);
 
     /**
+     * Whether the forms offer any roles, without which the roles of a service account can't be changed.
+     */
+    protected readonly offersRoles: Signal<boolean> = computed(() => this.config.roles.length > 0 || this.offersTenantRoles());
+
+    /**
      * Whether the form creating a service account shows.
      */
     protected readonly creating: Signal<boolean> = computed(() => this.form()?.kind === 'create');
@@ -292,7 +297,9 @@ export class ServiceAccountsComponent {
         return serviceAccounts.map(serviceAccount => ({
             serviceAccount,
             headingId: `${this.idPrefix}-${serviceAccount.id}`,
-            roles: this.describe(serviceAccount.roles, this.config.roles),
+            roles: serviceAccount.roles.length || this.config.roles.length
+                ? this.describe(serviceAccount.roles, this.config.roles)
+                : undefined,
             tenantRoles: this.describe(serviceAccount.tenantRoles, this.config.tenantRoles),
             apiKeys: serviceAccount.apiKeys.map(apiKey => this.toApiKeyRow(apiKey)),
             changingRoles: form?.kind === 'roles' && form.serviceAccountId === serviceAccount.id,
@@ -473,6 +480,14 @@ export class ServiceAccountsComponent {
         this.focusAfterRender(() => this.createButton()?.nativeElement);
     }
 
+    /**
+     * Resolves what a list of options starts with: its option when it has just one, else nothing.
+     * @param options - The options of the list.
+     * @returns The values chosen at first.
+     */
+    private resolveLoneOption(options: InputOption<string>[]): string[] {
+        return options.length === 1 ? options.map(option => option.value) : [];
+    }
     private toggle(form: ServiceAccountForm, serviceAccount: ServiceAccountModel | undefined, event: Event): void {
         if (this.isOpen(form)) {
             this.closeForm();
@@ -481,8 +496,9 @@ export class ServiceAccountsComponent {
         // Safari doesn't focus a button that is clicked, so it is the target of the click rather than the active element
         this.opener = event.currentTarget instanceof HTMLElement ? event.currentTarget : undefined;
         this.name.set('');
-        this.roles.set(serviceAccount?.roles ?? []);
-        this.tenantRoles.set(serviceAccount?.tenantRoles ?? []);
+        // a new account starts with the role an app offers alone, such as the one of its AI assistant
+        this.roles.set(serviceAccount?.roles ?? this.resolveLoneOption(this.config.roles));
+        this.tenantRoles.set(serviceAccount?.tenantRoles ?? this.resolveLoneOption(this.config.tenantRoles));
         this.apiKeyName.set('');
         this.permissions.set([]);
         this.expiresOn.set(undefined);

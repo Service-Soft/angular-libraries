@@ -46,9 +46,33 @@
         <source>Edit in <x id="displayName" equiv-text="displayName"/></source>
         <target state="translated">In <x id="displayName" equiv-text="displayName"/> bearbeiten</target>
       </trans-unit>
+      <trans-unit id="ngx-entity.field-base.emptyLabel" datatype="html">
+        <source>Nothing found.</source>
+        <target state="translated">Nichts gefunden.</target>
+      </trans-unit>
       <trans-unit id="ngx-entity.field-base.endLabel" datatype="html">
         <source>End</source>
         <target state="translated">Ende</target>
+      </trans-unit>
+      <trans-unit id="ngx-entity.field-base.itemLabel" datatype="html">
+        <source><x id="displayName" equiv-text="displayName"/> <x id="position" equiv-text="position"/></source>
+        <target state="translated"><x id="displayName" equiv-text="displayName"/> <x id="position" equiv-text="position"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-entity.field-base.moveDownLabel" datatype="html">
+        <source>Move down</source>
+        <target state="translated">Nach unten verschieben</target>
+      </trans-unit>
+      <trans-unit id="ngx-entity.field-base.moveHint" datatype="html">
+        <source>Alt and the arrow keys up and down move it.</source>
+        <target state="translated">Alt und die Pfeiltasten nach oben und unten verschieben es.</target>
+      </trans-unit>
+      <trans-unit id="ngx-entity.field-base.moveLabel" datatype="html">
+        <source>Move <x id="item" equiv-text="item"/></source>
+        <target state="translated"><x id="item" equiv-text="item"/> verschieben</target>
+      </trans-unit>
+      <trans-unit id="ngx-entity.field-base.moveUpLabel" datatype="html">
+        <source>Move up</source>
+        <target state="translated">Nach oben verschieben</target>
       </trans-unit>
       <trans-unit id="ngx-entity.field-base.noLabel" datatype="html">
         <source>No</source>
@@ -101,6 +125,10 @@
       <trans-unit id="ngx-entity.field-password.mismatchMessage" datatype="html">
         <source>The passwords differ.</source>
         <target state="translated">Die Passwörter stimmen nicht überein.</target>
+      </trans-unit>
+      <trans-unit id="ngx-entity.form.actionsLabel" datatype="html">
+        <source>Actions</source>
+        <target state="translated">Aktionen</target>
       </trans-unit>
       <trans-unit id="ngx-entity.form.backLabel" datatype="html">
         <source>Back</source>

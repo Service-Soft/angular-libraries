@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { afterNextRender, booleanAttribute, Component, computed, ElementRef, inject, Injector, input, InputSignalWithTransform, LOCALE_ID, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
+import { afterNextRender, booleanAttribute, Component, computed, effect, ElementRef, ErrorHandler, inject, Injector, input, InputSignalWithTransform, LOCALE_ID, resource, ResourceRef, runInInjectionContext, Signal, signal, untracked, WritableSignal } from '@angular/core';
 import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
-import { FileMirrorConflictsLabels, FileMirrorService, WEB_DAV_CONFIG, WebDavConfig } from '@service-soft/ngx-web-dav/api';
+import { FileMirrorConflictsLabels, FileMirrorService, FileMirrorSourceLabelLoader, WEB_DAV_CONFIG, WebDavConfig } from '@service-soft/ngx-web-dav/api';
 import { CalloutComponent } from '@service-soft/ui/callout';
 import { ConfirmDialogComponent, ConfirmDialogData, DialogService } from '@service-soft/ui/dialog';
 import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
@@ -23,7 +23,8 @@ let nextId: number = 0;
 /**
  * The files the file mirror of the tenant didn't write, for a conflict, at the api of provideWebDavConfig, the latest
  * first and a page at a time: `<ngx-web-dav-conflicts canManage />`. Each shows where it was mirrored to, where it is
- * now when somebody moved it, the conflict in words, when it was found and what the file is of. With `canManage`,
+ * now when somebody moved it, the conflict in words, when it was found and what the file is of, as the
+ * sourceLabelLoaders of the config load it. With `canManage`,
  * like `file-mirror.manage`, the user overwrites a file with the last version mirrored or stops mirroring it, each
  * after a question that says what happens. What the api refuses, like a server that can't be reached, shows its
  * message.
@@ -94,6 +95,8 @@ export class FileMirrorConflictsComponent {
 
     private readonly injector: Injector = inject(Injector);
 
+    private readonly errorHandler: ErrorHandler = inject(ErrorHandler);
+
     private readonly element: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
     private readonly locale: string = inject(LOCALE_ID);
@@ -106,6 +109,14 @@ export class FileMirrorConflictsComponent {
         loader: async ({ params }) => await this.fileMirrorService.resolveConflictPage(params.page, this.pageSize),
         defaultValue: EMPTY_PAGE
     });
+
+    // what the files are of, by the type and id of their source, as the loaders of their source types loaded it. Kept for
+    // the lifetime of the view, so a page loaded again, like after an overwrite, shows them at once and runs no loader
+    // twice. A loader that fails goes to the ErrorHandler, and its file shows the type and the id of its source.
+    private readonly sourceLabels: WritableSignal<Record<string, string>> = signal({});
+
+    // the sources a loader ran for, including the ones still loading and the ones that failed
+    private readonly requestedSources: Set<string> = new Set();
 
     // reading the value of a resource that failed throws.
     private readonly result: Signal<PaginationResult<MirroredFileModel>> = computed(() => {
@@ -136,6 +147,18 @@ export class FileMirrorConflictsComponent {
      * Whether the view says no file is in conflict: once the conflicts loaded.
      */
     protected readonly isEmpty: Signal<boolean> = computed(() => !this.isLoading() && !this.loadingFailed() && !this.rows().length);
+
+    constructor() {
+        effect(() => {
+            const files: MirroredFileModel[] = this.result().items;
+            // a loader may read signals, which must not make the effect run again
+            untracked(() => {
+                for (const file of files) {
+                    void this.loadSourceLabel(file);
+                }
+            });
+        });
+    }
 
     /**
      * Overwrites a file with the last version mirrored, after asking.
@@ -217,8 +240,30 @@ export class FileMirrorConflictsComponent {
             currentPath: file.currentPath === file.path ? undefined : file.currentPath,
             conflictAt: conflictAt == undefined ? '' : new Intl.DateTimeFormat(this.locale, this.config.dateTimeFormat).format(conflictAt),
             conflictAtIso: conflictAt?.toISOString() ?? '',
-            source: `${file.sourceType} ${file.sourceId}`
+            source: this.sourceLabels()[this.getSourceKey(file)] ?? `${file.sourceType} ${file.sourceId}`
         };
+    }
+
+    // loads what a file is of with the loader of its source type, once per source: nothing without a loader, and one that
+    // fails goes to the ErrorHandler
+    private async loadSourceLabel(file: MirroredFileModel): Promise<void> {
+        const loader: FileMirrorSourceLabelLoader | undefined = this.config.sourceLabelLoaders[file.sourceType];
+        const key: string = this.getSourceKey(file);
+        if (loader == undefined || this.requestedSources.has(key)) {
+            return;
+        }
+        this.requestedSources.add(key);
+        try {
+            const label: string = await runInInjectionContext(this.injector, () => loader(file.sourceId));
+            this.sourceLabels.update(labels => ({ ...labels, [key]: label }));
+        }
+        catch (error) {
+            this.errorHandler.handleError(error);
+        }
+    }
+
+    private getSourceKey(file: MirroredFileModel): string {
+        return `${file.sourceType} ${file.sourceId}`;
     }
 
     // the paragraphs of the message of the api, all of them

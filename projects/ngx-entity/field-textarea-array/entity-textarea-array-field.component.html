@@ -1,0 +1,111 @@
+<fieldset class="flex flex-col gap-2">
+    <!-- the label shows once, where the label of an input is, so the first field lines up with the inputs next to it.
+         The legend only names the group for screen readers, which name each field with its position, like
+         "Paragraphs 2", and know from them that an item can't be empty -->
+    <legend class="sr-only">{{ label() }}</legend>
+    <div>
+        <p class="mb-1.5 text-label text-on-surface" aria-hidden="true">
+            <!-- a class instead of an @if keeps the template within the complexity limit -->
+            {{ label() }} <span class="text-error" [class.hidden]="!required()">*</span>
+        </p>
+        @if (readonly() && rows().length === 0) {
+            <!-- like the table of the other arrays without an item -->
+            <ui-empty-state size="compact" [title]="labels.emptyLabel" />
+        }
+        <!-- the place a dragged item leaves shows as an outline, its content hidden. Only the handle drags, so the text
+             of the field can be selected with the pointer -->
+        <ol class="flex flex-col gap-2" cdkDropList [cdkDropListDisabled]="readonly()" (cdkDropListDropped)="drop($event)">
+            @for (row of rows(); track $index; let index = $index, first = $first, last = $last) {
+                <!-- without a label above the field, the buttons line up with its top -->
+                <li
+                    class="
+                        flex items-start gap-1 rounded-card bg-surface
+                        [&.cdk-drag-placeholder]:border [&.cdk-drag-placeholder]:border-dashed [&.cdk-drag-placeholder]:border-outline
+                        [&.cdk-drag-placeholder>*]:invisible
+                    "
+                    cdkDrag
+                    cdkDragPreviewClass="shadow-4"
+                    [cdkDragDisabled]="readonly()"
+                >
+                    @if (!readonly() && rows().length > 1) {
+                        <button
+                            #handle
+                            ui-button
+                            type="button"
+                            variant="text"
+                            size="sm"
+                            iconOnly
+                            class="shrink-0 cursor-grab"
+                            cdkDragHandle
+                            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+                            [uiMenuTrigger]="menu"
+                            [attr.aria-label]="labels.moveLabel(resolveItemLabel(index))"
+                            [attr.aria-describedby]="hintId"
+                            (keydown)="moveByKey($event, index)"
+                        >
+                            <ui-icon [icon]="handleIcon" />
+                        </button>
+                        <ui-menu #menu>
+                            <ui-menu-item [disabled]="first" (click)="move(index, index - 1)">{{ labels.moveUpLabel }}</ui-menu-item>
+                            <ui-menu-item [disabled]="last" (click)="move(index, index + 1)">{{ labels.moveDownLabel }}</ui-menu-item>
+                        </ui-menu>
+                    }
+                    <!-- every item is required, as it can't be empty, which the label above doesn't mark: it marks whether the
+                         array is -->
+                    <ui-input-textarea
+                        class="min-w-0 grow"
+                        hideLabel
+                        [label]="resolveItemLabel(index)"
+                        [name]="name() + '.' + index"
+                        [required]="true"
+                        [readonly]="readonly()"
+                        [minLength]="items().minLength"
+                        [maxLength]="items().maxLength"
+                        [customValidation]="validations()[index]"
+                        [showValidationError]="showError()"
+                        [value]="row"
+                        (valueChange)="change(index, $event)"
+                    />
+                    @if (!readonly() && canRemove()) {
+                        <!-- named with the item, so the buttons of the items can be told apart -->
+                        <button
+                            ui-button
+                            type="button"
+                            variant="text"
+                            size="sm"
+                            class="shrink-0"
+                            [attr.aria-label]="labels.removeLabel + ' ' + resolveItemLabel(index)"
+                            (click)="remove(index)"
+                        >
+                            {{ labels.removeLabel }}
+                        </button>
+                    }
+                </li>
+            }
+        </ol>
+    </div>
+    <!-- below the fields, like the hint of an input. Hidden without one, which leaves no gap -->
+    <p class="text-body-sm text-on-surface-variant empty:hidden">{{ hint() }}</p>
+    @if (!readonly()) {
+        <div>
+            <button #addButton ui-button type="button" [attr.aria-describedby]="problem() ? errorId : null" (click)="add()">
+                {{ labels.addLabel }}
+            </button>
+        </div>
+        <!-- the problem of the server is the one of the whole array, which may have no item, so no field shows it. This
+             input is what the browser checks: invalid while there is one, so the form doesn't submit it again. It hands
+             the focus the form gives it on to the button that adds an item -->
+        <input
+            class="sr-only"
+            tabindex="-1"
+            aria-hidden="true"
+            value=""
+            [required]="problem() !== undefined"
+            (focus)="focusAddButton()"
+            (invalid)="$event.preventDefault()"
+        />
+        <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+        <p class="text-body-sm text-error empty:hidden" aria-live="polite" [id]="errorId">{{ problem() }}</p>
+    }
+</fieldset>
+<p hidden [id]="hintId">{{ labels.moveHint }}</p>

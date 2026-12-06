@@ -168,6 +168,60 @@ function getDefaultBookkeepingLabels(): BookkeepingLabels {
             exportOpenHint: $localize`:@@ngx-bookkeeping.api.fiscalYears.exportOpenHint:The fiscal year is open, so entries posted into it later are not in the export. Export it once it is closed.`,
             downloadExport: $localize`:@@ngx-bookkeeping.api.fiscalYears.downloadExport:Download the export`,
             exporting: $localize`:@@ngx-bookkeeping.api.fiscalYears.exporting:Downloading the export`
+        },
+        expenses: {
+            search: $localize`:@@ngx-bookkeeping.api.expenses.search:Search`,
+            searchHint: $localize`:@@ngx-bookkeeping.api.expenses.searchHint:A document number or the name of a supplier`,
+            add: $localize`:@@ngx-bookkeeping.api.expenses.add:New expense`,
+            noExpenses: $localize`:@@ngx-bookkeeping.api.expenses.noExpenses:No expense matches.`,
+            pages: $localize`:@@ngx-bookkeeping.api.expenses.pages:Pages of the expenses`,
+            supplier: $localize`:@@ngx-bookkeeping.api.expenses.supplier:Supplier`,
+            total: $localize`:@@ngx-bookkeeping.api.expenses.total:Total`,
+            draft: $localize`:@@ngx-bookkeeping.api.expenses.draft:Draft`,
+            recorded: $localize`:@@ngx-bookkeeping.api.expenses.recorded:Recorded`,
+            correction: $localize`:@@ngx-bookkeeping.api.expenses.correction:Correction`,
+            correctedExpense: $localize`:@@ngx-bookkeeping.api.expenses.correctedExpense:Corrected`,
+            correctedBy: documentNumber => $localize`:@@ngx-bookkeeping.api.expenses.correctedBy:Corrected by ${documentNumber}:documentNumber:`,
+            receipt: $localize`:@@ngx-bookkeeping.api.expenses.receipt:Receipt`,
+            receiptOf: documentNumber => $localize`:@@ngx-bookkeeping.api.expenses.receiptOf:Download the receipt of ${documentNumber}:documentNumber:`,
+            edit: $localize`:@@ngx-bookkeeping.api.expenses.edit:Edit`,
+            editOf: documentNumber => $localize`:@@ngx-bookkeeping.api.expenses.editOf:Edit ${documentNumber}:documentNumber:`,
+            record: $localize`:@@ngx-bookkeeping.api.expenses.record:Record`,
+            recordOf: documentNumber => $localize`:@@ngx-bookkeeping.api.expenses.recordOf:Record ${documentNumber}:documentNumber:`,
+            delete: $localize`:@@ngx-bookkeeping.api.expenses.delete:Delete`,
+            deleteOf: documentNumber => $localize`:@@ngx-bookkeeping.api.expenses.deleteOf:Delete ${documentNumber}:documentNumber:`,
+            correct: $localize`:@@ngx-bookkeeping.api.expenses.correct:Correct`,
+            correctOf: documentNumber => $localize`:@@ngx-bookkeeping.api.expenses.correctOf:Correct ${documentNumber}:documentNumber:`,
+            created: documentNumber => $localize`:@@ngx-bookkeeping.api.expenses.created:${documentNumber}:documentNumber: was entered as a draft.`,
+            updated: documentNumber => $localize`:@@ngx-bookkeeping.api.expenses.updated:${documentNumber}:documentNumber: was saved.`,
+            deleted: documentNumber => $localize`:@@ngx-bookkeeping.api.expenses.deleted:${documentNumber}:documentNumber: was deleted.`,
+            recordedExpense: documentNumber => $localize`:@@ngx-bookkeeping.api.expenses.recordedExpense:${documentNumber}:documentNumber: was recorded.`,
+            corrected: documentNumber => $localize`:@@ngx-bookkeeping.api.expenses.corrected:The correction ${documentNumber}:documentNumber: was recorded.`,
+            newTitle: $localize`:@@ngx-bookkeeping.api.expenses.newTitle:New expense`,
+            editTitle: documentNumber => $localize`:@@ngx-bookkeeping.api.expenses.editTitle:Edit ${documentNumber}:documentNumber:`,
+            correctTitle: documentNumber => $localize`:@@ngx-bookkeeping.api.expenses.correctTitle:Correct ${documentNumber}:documentNumber:`,
+            correctText: $localize`:@@ngx-bookkeeping.api.expenses.correctText:The correction is recorded in place of the expense, and the entry of the expense is reversed on the day of the new document. An expense is corrected once.`,
+            supplierName: $localize`:@@ngx-bookkeeping.api.expenses.supplierName:Supplier`,
+            supplierAddress: $localize`:@@ngx-bookkeeping.api.expenses.supplierAddress:Address of the supplier`,
+            supplierAddressHint: $localize`:@@ngx-bookkeeping.api.expenses.supplierAddressHint:Its lines as on the document`,
+            vatId: $localize`:@@ngx-bookkeeping.api.expenses.vatId:VAT ID of the supplier`,
+            documentNumberHint: $localize`:@@ngx-bookkeeping.api.expenses.documentNumberHint:Like the number of the invoice received`,
+            dueDate: $localize`:@@ngx-bookkeeping.api.expenses.dueDate:Due date`,
+            accountHint: $localize`:@@ngx-bookkeeping.api.expenses.accountHint:The account the amounts before tax are posted on, like the one of the rent`,
+            totals: $localize`:@@ngx-bookkeeping.api.expenses.totals:Amounts per VAT rate`,
+            totalOf: index => $localize`:@@ngx-bookkeeping.api.expenses.totalOf:VAT rate ${index}:index:`,
+            rate: $localize`:@@ngx-bookkeeping.api.expenses.rate:VAT rate in %`,
+            net: $localize`:@@ngx-bookkeeping.api.expenses.net:Net`,
+            tax: $localize`:@@ngx-bookkeeping.api.expenses.tax:VAT`,
+            taxHint: $localize`:@@ngx-bookkeeping.api.expenses.taxHint:Net times the rate, unless the document states another`,
+            addTotal: $localize`:@@ngx-bookkeeping.api.expenses.addTotal:Add a VAT rate`,
+            removeTotal: $localize`:@@ngx-bookkeeping.api.expenses.removeTotal:Remove`,
+            removeTotalOf: index => $localize`:@@ngx-bookkeeping.api.expenses.removeTotalOf:Remove VAT rate ${index}:index:`,
+            rateTwice: $localize`:@@ngx-bookkeeping.api.expenses.rateTwice:Each VAT rate is entered once.`,
+            receiptFile: $localize`:@@ngx-bookkeeping.api.expenses.receiptFile:Receipt`,
+            receiptHint: $localize`:@@ngx-bookkeeping.api.expenses.receiptHint:The document of the expense, like the pdf of the invoice. It is archived unchanged.`,
+            save: $localize`:@@ngx-bookkeeping.api.expenses.save:Save draft`,
+            saveCorrection: $localize`:@@ngx-bookkeeping.api.expenses.saveCorrection:Record the correction`
         }
     };
 }
@@ -195,7 +249,12 @@ function getDefaultBookkeepingConfig(): BookkeepingConfig {
             ledger: 'reports/ledger',
             trialBalance: 'reports/trial-balance',
             balanceSheet: 'reports/balance-sheet',
-            incomeStatement: 'reports/income-statement'
+            incomeStatement: 'reports/income-statement',
+            expenses: 'expenses',
+            recording: 'recording',
+            correction: 'correction',
+            receipts: 'expense-receipts',
+            receiptFile: 'file'
         },
         pageSize: 20,
         // the parts of the date inputs of ui, so a day reads the same in a list as in an input.
@@ -210,6 +269,7 @@ function getDefaultBookkeepingConfig(): BookkeepingConfig {
         },
         conformances: {},
         canReopen: false,
+        canManageExpenses: false,
         labels: getDefaultBookkeepingLabels(),
         postProposalConfirmDialogData: {
             title: $localize`:@@ngx-bookkeeping.api.postProposalConfirmDialogData.title:Post this entry?`,
@@ -226,6 +286,20 @@ function getDefaultBookkeepingConfig(): BookkeepingConfig {
             ],
             confirmButtonLabel: $localize`:@@ngx-bookkeeping.api.closeConfirmDialogData.confirmButtonLabel:Close fiscal year`,
             cancelButtonLabel: $localize`:@@ngx-bookkeeping.api.closeConfirmDialogData.cancelButtonLabel:Cancel`,
+            confirmButtonColor: 'error'
+        },
+        recordExpenseConfirmDialogData: {
+            title: $localize`:@@ngx-bookkeeping.api.recordExpenseConfirmDialogData.title:Record this expense?`,
+            paragraphs: [$localize`:@@ngx-bookkeeping.api.recordExpenseConfirmDialogData.paragraphs:It is posted on its document date. A recorded expense isn't changed or deleted, only corrected.`],
+            confirmButtonLabel: $localize`:@@ngx-bookkeeping.api.recordExpenseConfirmDialogData.confirmButtonLabel:Record`,
+            cancelButtonLabel: $localize`:@@ngx-bookkeeping.api.recordExpenseConfirmDialogData.cancelButtonLabel:Cancel`,
+            confirmButtonColor: 'primary'
+        },
+        deleteExpenseConfirmDialogData: {
+            title: $localize`:@@ngx-bookkeeping.api.deleteExpenseConfirmDialogData.title:Delete this draft?`,
+            paragraphs: [$localize`:@@ngx-bookkeeping.api.deleteExpenseConfirmDialogData.paragraphs:The draft is deleted with what it states. Its receipt stays archived. This can't be undone.`],
+            confirmButtonLabel: $localize`:@@ngx-bookkeeping.api.deleteExpenseConfirmDialogData.confirmButtonLabel:Delete`,
+            cancelButtonLabel: $localize`:@@ngx-bookkeeping.api.deleteExpenseConfirmDialogData.cancelButtonLabel:Cancel`,
             confirmButtonColor: 'error'
         }
     };
@@ -245,7 +319,8 @@ function mergeLabels(parent: BookkeepingLabels, changes: BookkeepingLabelsChange
         ledger: { ...parent.ledger, ...changes?.ledger },
         trialBalance: { ...parent.trialBalance, ...changes?.trialBalance },
         statements: { ...parent.statements, ...changes?.statements },
-        fiscalYears: { ...parent.fiscalYears, ...changes?.fiscalYears }
+        fiscalYears: { ...parent.fiscalYears, ...changes?.fiscalYears },
+        expenses: { ...parent.expenses, ...changes?.expenses }
     };
 }
 
@@ -277,7 +352,9 @@ export function provideBookkeepingConfig(config: BookkeepingConfigChanges): Prov
                 paths: { ...parent.paths, ...config.paths },
                 labels: mergeLabels(parent.labels, config.labels),
                 postProposalConfirmDialogData: { ...parent.postProposalConfirmDialogData, ...config.postProposalConfirmDialogData },
-                closeConfirmDialogData: { ...parent.closeConfirmDialogData, ...config.closeConfirmDialogData }
+                closeConfirmDialogData: { ...parent.closeConfirmDialogData, ...config.closeConfirmDialogData },
+                recordExpenseConfirmDialogData: { ...parent.recordExpenseConfirmDialogData, ...config.recordExpenseConfirmDialogData },
+                deleteExpenseConfirmDialogData: { ...parent.deleteExpenseConfirmDialogData, ...config.deleteExpenseConfirmDialogData }
             };
         }
     };

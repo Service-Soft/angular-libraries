@@ -16,3 +16,9 @@ export type EntityRouteOptions<T = object> = Partial<Omit<EntityPageOptions<T>, 
      */
     editTitle?: string | ((entity: T) => string)
 };
+
+/**
+ * Makes what the page that edits an entity offers the user, in the injection context of the page each time it opens, so it can depend on
+ * what it injects, like the permissions of the user. The routes then have no titles of their own.
+ */
+export type EntityRouteOptionsFactory<T = object> = () => Partial<EntityPageOptions<T>>;

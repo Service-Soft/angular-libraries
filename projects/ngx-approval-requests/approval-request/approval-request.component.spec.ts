@@ -190,11 +190,11 @@ describe('ApprovalRequestComponent', () => {
             .flush(body, { status: 409, statusText: 'Conflict' });
         await settle(fixture);
 
-        expect(getText(root.querySelector('[role="alert"]'))).toBe(
+        expect(getText(root.querySelector('section [role="alert"]'))).toBe(
             'Error The row task-1 of task changed since the approval request was proposed. Propose the action again.'
         );
         expect(getText(root.querySelector('ui-badge'))).toBe('Pending');
-        expect([...root.querySelectorAll<HTMLButtonElement>('section:last-of-type button')].map(button => button.disabled)).toEqual([false, false]);
+        expect([...root.querySelectorAll<HTMLButtonElement>('section:last-of-type button:not([popovertarget])')].map(button => button.disabled)).toEqual([false, false]);
     });
 
     test('says that the decision couldn\'t be sent when the api gives no message, like without a connection', async () => {
@@ -205,7 +205,7 @@ describe('ApprovalRequestComponent', () => {
             .error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
         await settle(fixture);
 
-        expect(getText(root.querySelector('[role="alert"]'))).toBe('Error The decision couldn\'t be sent. Please try again.');
+        expect(getText(root.querySelector('section [role="alert"]'))).toBe('Error The decision couldn\'t be sent. Please try again.');
     });
 
     test('neither approves nor rejects without a confirmation', async () => {

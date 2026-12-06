@@ -56,7 +56,17 @@ class Project {
         target: () => Task,
         inverseSide: 'project',
         service: () => TaskService,
-        columns: ['title', 'team']
+        columns: ['title', 'team'],
+        // the tasks of the Docs team are only read here, and copied by a button of their dialog
+        canUpdate: task => task.teamId !== 'team-1',
+        canDelete: task => task.teamId !== 'team-1',
+        actions: injector => [
+            {
+                label: 'Duplicate',
+                run: async task => await injector.get(TaskService)
+                    .create({ title: `${task.title} (copy)`, projectId: task.projectId, teamId: task.teamId })
+            }
+        ]
     })
     tasks?: Task[];
 }

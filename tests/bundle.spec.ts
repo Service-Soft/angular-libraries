@@ -81,7 +81,7 @@ describe('fields of an entity form in the bundle of an app', () => {
     test('loads only the fields of the kinds the form shows', async () => {
         const page: Page = await browser.newPage();
         const loaded: string[] = await openShowcase(page, '/projects');
-        await page.getByLabel('Budget').waitFor();
+        await page.getByRole('spinbutton', { name: 'Budget', exact: true }).waitFor();
 
         const loadedFields: string[] = FIELD_SELECTORS.filter(selector => findFilesContaining(files, selector).some(file => loaded.includes(file)));
         expect(loadedFields).toEqual(['ngx-entity-string-field', 'ngx-entity-number-field']);

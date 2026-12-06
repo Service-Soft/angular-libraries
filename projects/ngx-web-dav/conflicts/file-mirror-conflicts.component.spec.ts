@@ -1,6 +1,6 @@
-import { Component, signal, WritableSignal } from '@angular/core';
+import { Component, ErrorHandler, inject, Injectable, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { MirroredFileConflictResolution, MirroredFileModel } from 'zibri-contract';
 
 import { FakeFileMirrorBackendOptions } from '../fixtures/fake-file-mirror-backend-options.model';
@@ -19,6 +19,61 @@ class HostComponent {
 }
 
 let backend: FakeFileMirrorBackend;
+
+// the invoices of the app, like its service that reads them from the api. One of them can't be read.
+@Injectable({ providedIn: 'root' })
+class InvoiceNumbersService {
+    readonly loadedIds: string[] = [];
+
+    async resolveLabel(invoiceId: string): Promise<string> {
+        if (invoiceId === '2026-038') {
+            throw new Error('The invoice 2026-038 could not be read.');
+        }
+        this.loadedIds.push(invoiceId);
+        return await Promise.resolve(`Invoice ${invoiceId}`);
+    }
+}
+
+// the ErrorHandler of the app, which keeps what it was handed instead of logging it
+class RecordingErrorHandler extends ErrorHandler {
+    readonly errors: unknown[] = [];
+
+    override handleError(error: unknown): void {
+        this.errors.push(error);
+    }
+}
+
+/**
+ * Renders the conflicts with a loader for the labels of invoices, which records what it loads.
+ * @param pageSize - How many conflicts a page shows.
+ * @returns The fixture, its element, the invoices the loader read and the ErrorHandler.
+ */
+async function renderWithLoader(pageSize: number = 20): Promise<[ComponentFixture<HostComponent>, HTMLElement, InvoiceNumbersService, RecordingErrorHandler]> {
+    const errorHandler: RecordingErrorHandler = new RecordingErrorHandler();
+    backend = new FakeFileMirrorBackend();
+    TestBed.configureTestingModule({
+        providers: [
+            ...WebDavTestingUtilities.getFileMirrorProviders(backend, {
+                conflictsPageSize: pageSize,
+                sourceLabelLoaders: { invoice: async invoiceId => await inject(InvoiceNumbersService).resolveLabel(invoiceId) }
+            }),
+            { provide: ErrorHandler, useValue: errorHandler }
+        ]
+    });
+    const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
+    document.body.append(fixture.nativeElement as HTMLElement);
+    await WebDavTestingUtilities.render(fixture);
+    const root: HTMLElement = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(async () => {
+        await WebDavTestingUtilities.render(fixture);
+        expect(getSources(root)).toContain('Invoice 2026-041');
+    });
+    return [fixture, root, TestBed.inject(InvoiceNumbersService), errorHandler];
+}
+
+function getSources(root: HTMLElement): string[] {
+    return findRows(root).map(row => WebDavTestingUtilities.getText(row.querySelector('dl dd:last-of-type')));
+}
 
 /**
  * Renders the conflicts against a fake backend, in English with times in UTC.
@@ -90,6 +145,26 @@ describe('FileMirrorConflictsComponent', () => {
         expect(root.querySelector('time')?.getAttribute('datetime')).toBe('2026-11-20T14:05:00.000Z');
         expect(root.querySelectorAll('h3')).toHaveLength(3);
         expect(root.querySelectorAll('button')).toHaveLength(0);
+    });
+
+    test('names what a file is of as the loader of its source type loads it, and by its type and id without one', async () => {
+        const [, root, , errorHandler] = await renderWithLoader();
+
+        expect(getSources(root)).toEqual(['Invoice 2026-041', 'invoice 2026-038', 'report q3-2026']);
+        expect(errorHandler.errors).toEqual([new Error('The invoice 2026-038 could not be read.')]);
+    });
+
+    test('keeps what the files are of when the conflicts load again, without running a loader twice', async () => {
+        const [fixture, root, invoices] = await renderWithLoader(2);
+
+        WebDavTestingUtilities.findButton(root.querySelector('ui-pagination') ?? root, '2').click();
+        await WebDavTestingUtilities.render(fixture);
+        WebDavTestingUtilities.findButton(findRow(root, 'Q3.pdf'), 'Stop mirroring').click();
+        await answer(fixture, 'Stop mirroring');
+
+        expect(backend.requests.filter(request => request.method === 'GET').map(request => request.params.get('page'))).toEqual(['1', '2', '1']);
+        expect(getSources(root)).toEqual(['Invoice 2026-041', 'invoice 2026-038']);
+        expect(invoices.loadedIds).toEqual(['2026-041']);
     });
 
     test('overwrites a file with our version after a question that says what happens, and gives the focus to the next one', async () => {

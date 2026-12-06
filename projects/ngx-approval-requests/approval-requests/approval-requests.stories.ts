@@ -65,7 +65,7 @@ function provideBackend(answer: (request: HttpRequest<unknown>) => Observable<Ht
         providers: [
             provideHttpClient(withInterceptors([backend])),
             provideRouter([]),
-            provideApprovalRequestsConfig({ baseUrl: '/api/approval-requests', reviewPath: '/approval-requests', actions: ACTIONS })
+            provideApprovalRequestsConfig({ baseUrl: '/api/approval-requests', actions: ACTIONS })
         ]
     });
 }

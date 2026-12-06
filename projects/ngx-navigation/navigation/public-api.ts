@@ -10,6 +10,7 @@ export * from './nav-custom.model';
 export * from './nav-element-position.type';
 export * from './nav-element.type';
 export * from './nav-image.model';
+export * from './nav-active.directive';
 export * from './nav-link-view.model';
 export * from './nav-link.model';
 export * from './nav-menu.model';

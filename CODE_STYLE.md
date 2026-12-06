@@ -77,6 +77,7 @@ thing it is:
 | `.pipe.ts` | A pipe |
 | `.service.ts` | An injectable service |
 | `.guard.ts` | A route guard |
+| `.route.ts` | A route, or part of one, an app spreads into its routes |
 | `.interceptor.ts` | A http interceptor |
 | `.model.ts` | A class or type describing data — an entity, a config shape, an options object |
 | `.provider.ts` | An injection token together with its default and its `provideX` function |

@@ -24,20 +24,21 @@ Everything works with server-side rendering: on the server nobody is logged in, 
 - [Login links](#login-links)
 - [Invitations](#invitations)
 - [Service accounts](#service-accounts)
+  - [Granting an MCP client access](#granting-an-mcp-client-access)
 - [The pages](#the-pages)
   - [Translating](#translating)
 - [Moving from ngx-material-auth](#moving-from-ngx-material-auth)
 - [License](#license)
 
 # Requirements
-Angular 22 with the router and `@angular/localize`, which [translates the texts](#translating), and an api whose routes answer and take the models of [zibri-contract](https://www.npmjs.com/package/zibri-contract) 3.3 or later, like `CurrentUserProfile`, `UserLogin` and `OtpRegistration`. With zibri, that is its `AuthController` (3.1 or later), with `invitationRoutes: true` (3.2) for [invitations](#invitations), and its `LoginLinkAuthenticator` and `ServiceAccountController` (3.3) for [login links](#login-links) and [service accounts](#service-accounts).
+Angular 22 with the router and `@angular/localize`, which [translates the texts](#translating), and an api whose routes answer and take the models of [zibri-contract](https://www.npmjs.com/package/zibri-contract) 3.4 or later, like `CurrentUserProfile`, `UserLogin` and `OtpRegistration`. With zibri, that is its `AuthController` (3.1 or later), with `invitationRoutes: true` (3.2) for [invitations](#invitations), and its `LoginLinkAuthenticator` and `ServiceAccountController` (3.3) for [login links](#login-links) and [service accounts](#service-accounts), and the authorization code grant of its `AuthorizationServerController` (3.4) for [granting an MCP client access](#granting-an-mcp-client-access).
 
 ```sh
 npm install @service-soft/ngx-auth zibri-contract
 ng add @angular/localize
 ```
 
-[The pages](#the-pages) and [second factors](#second-factors) are built on [@service-soft/ui](https://www.npmjs.com/package/@service-soft/ui). The login and `@service-soft/ngx-auth/two-factor` draw the qr code of an authenticator app with [uqr](https://www.npmjs.com/package/uqr), and the inputs of `@service-soft/ngx-auth/service-accounts` need `@angular/aria`:
+[The pages](#the-pages) and [second factors](#second-factors) are built on [@service-soft/ui](https://www.npmjs.com/package/@service-soft/ui). The login and `@service-soft/ngx-auth/two-factor` draw the qr code of an authenticator app with [uqr](https://www.npmjs.com/package/uqr), and the inputs of `@service-soft/ngx-auth/service-accounts` and `@service-soft/ngx-auth/authorization-consent` need `@angular/aria`:
 
 ```sh
 npm install @service-soft/ui uqr @angular/aria
@@ -295,7 +296,7 @@ export const appConfig: ApplicationConfig = {
 <ngx-service-accounts [canManage]="mayManageServiceAccounts" />
 ```
 
-It lists every service account by name with its roles, its roles in the tenant the user acts in and its API keys: their permissions, whether they act in that tenant only or in every tenant of the account, when they expire, were last used and were created, never their secret. With `mcpToolsBaseUrl` it shows the MCP tools each account's roles open in the tenant, by their title and name, and whether they read or propose changes a person approves. With `canManage`, like with `service-accounts.manage`, it creates an account from its name and roles, changes its roles, and adds a key from its name, its permissions, the day it expires, whether it acts only in the tenant the user acts in, which is on by default, and whether it requires DPoP, which an MCP client leaves off. The secret of a new key shows once, with a button that copies it and a warning that it won't show again, until the user is done with it. Revoking a key and deleting an account, which revokes its keys, ask first. What the api refuses, like a role the user may not hand out, shows its message.
+It lists every service account by name with its roles, its roles in the tenant the user acts in and its API keys: their permissions, whether they act in that tenant only or in every tenant of the account, when they expire, were last used and were created, never their secret. With `mcpToolsBaseUrl` it shows the MCP tools each account's roles open in the tenant, by their title and name, and whether they read or propose changes a person approves, or a rule of the app at once. With `canManage`, like with `service-accounts.manage`, it creates an account from its name and roles, offering the platform roles only when `roles` lists some and starting with the role a list offers alone, such as the one role of an AI assistant, changes its roles, and adds a key from its name, its permissions, the day it expires, whether it acts only in the tenant the user acts in, which is on by default, and whether it requires DPoP, which an MCP client leaves off. The secret of a new key shows once, with a button that copies it and a warning that it won't show again, until the user is done with it. Revoking a key and deleting an account, which revokes its keys, ask first. What the api refuses, like a role the user may not hand out, shows its message.
 
 | Route | Sent for | Needs in zibri |
 |---|---|---|
@@ -308,6 +309,36 @@ It lists every service account by name with its roles, its roles in the tenant t
 | `GET {mcpToolsBaseUrl}/:id` | The MCP tools of an account | `service-accounts.read` |
 
 The permissions are platform permissions, `ZIBRI_SERVICE_ACCOUNT_PLATFORM_PERMISSIONS` of zibri-contract, and giving or taking a role takes the permission for that as well, which zibri checks. The interceptor of `provideAuth` sends the login and the tenant the user acts in with every request, and asks for the second factor adding a key takes. The `ServiceAccountsService` sends the same requests from code of your own. `provideServiceAccountsConfig` also changes `canManage`, the default of the input, `dateTimeFormat`, `headingLevel`, 2 by default, and the `labels`.
+
+## Granting an MCP client access
+`AuthorizationConsentComponent` of `@service-soft/ngx-auth/authorization-consent` is the page where a person grants a client, like an AI assistant connecting over MCP, an API key of a service account: the consent page of the authorization code grant of zibri 3.4, `authorizationCode` of its `AuthorizationServerController`, or any api answering the same models of zibri-contract. Route it behind the `loggedInGuard`, set its url as the `consentPageUrl` of the authorization server, and give it the url of the routes of the authorization server and the permissions a person can grant. The service accounts come from the `ServiceAccountsService`, so it needs `provideServiceAccountsConfig` with their url as well:
+
+```ts
+import { provideAuthorizationConsentConfig, AuthorizationConsentComponent } from '@service-soft/ngx-auth/authorization-consent';
+
+const routes: Routes = [
+    // the consentPageUrl of the authorization server: https://app.example.com/connect
+    { path: 'connect', component: AuthorizationConsentComponent, canActivate: [loggedInGuard] }
+];
+
+provideAuthorizationConsentConfig({
+    baseUrl: 'https://api.example.com/oauth',
+    permissions: [{ label: 'Read tasks', value: 'tasks.read' }]
+})
+```
+
+The authorization server sends the person there with `authorizationRequestId`, and the login brings them back to it. The page names the client and the host its answer goes to, and offers the service accounts that are members of the tenant the user acts in, choosing the only one by itself, and the permissions, choosing those the client asked for that it offers. Allowing grants the client an API key of that account in that tenant, named after the client, which the [service accounts](#service-accounts) list and revoke like any other key. Denying refuses the client. Either way the browser goes back to the client, but only to an http(s) address on the host the page named; any other address the api answers with shows an error instead. A client the authorization server refused before anyone could decide opens the page with `error`, which it says without the description of the url, since anyone can link to the page with any text. A request that expired or was decided already says so.
+
+| Route | Does | Needs |
+|---|---|---|
+| `GET {baseUrl}/authorization-requests/:id` | The request | A login |
+| `GET {serviceAccounts.baseUrl}` | The service accounts | `service-accounts.read` |
+| `POST {baseUrl}/authorization-requests/:id/consent` | Allowing | `service-accounts.manage`, and a [second factor](#a-second-factor-for-a-request) or a recent login |
+| `POST {baseUrl}/authorization-requests/:id/deny` | Denying | A login |
+
+The `AuthorizationConsentService` sends the same requests from code of your own. `provideAuthorizationConsentConfig` also changes the `labels`.
+
+Don't let other sites show the page in a frame: a page framed by another site can trick a person into clicking Allow on it (clickjacking). Send `Content-Security-Policy: frame-ancestors 'none'` with the consent route, or `X-Frame-Options: DENY` for older browsers, from the server or the server render that delivers your app. A `<meta>` tag can't set either of them.
 
 # The pages
 Ready pages for these, built on [@service-soft/ui](https://www.npmjs.com/package/@service-soft/ui), each in its own entry point, so an app only loads the ones it uses:
@@ -333,6 +364,14 @@ const routes: Routes = [
         path: 'accept-invitation/:token',
         loadComponent: () => import('@service-soft/ngx-auth/accept-invitation').then(m => m.AcceptInvitationComponent)
     }
+];
+```
+
+Each page draws only its heading and its form, as wide as the element it is placed in: how wide the page is and the space around it are your app's. Make the routes the children of a route with a layout of your own, like the section of your other pages around a `<router-outlet />`:
+
+```ts
+const routes: Routes = [
+    { path: '', component: AuthLayoutComponent, children: [/* the routes above */] }
 ];
 ```
 

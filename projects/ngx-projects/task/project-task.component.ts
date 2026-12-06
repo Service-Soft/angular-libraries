@@ -36,6 +36,7 @@ import { InputSelectComponent } from '@service-soft/ui/input-select';
 import { InputStringComponent } from '@service-soft/ui/input-string';
 import { InputTextareaComponent } from '@service-soft/ui/input-textarea';
 import { LoadingDirective } from '@service-soft/ui/loading';
+import { TabComponent, TabsComponent } from '@service-soft/ui/tabs';
 import { ChangeSetEntity,
     ProjectBoardMessageModel,
     ProjectBoardModel,
@@ -53,10 +54,43 @@ import { TaskLinkView } from './task-link-view.model';
 import { TaskSubtasksComponent } from './task-subtasks.component';
 
 /**
+ * The values of the form of a task, as they are compared: the due date as its day.
+ */
+type TaskFormValues = {
+    /**
+     * The title.
+     */
+    title: string,
+    /**
+     * The description, as markdown.
+     */
+    description: string,
+    /**
+     * The day the task is due on, like `2027-03-01`.
+     */
+    dueDay: string | undefined,
+    /**
+     * The users the task is assigned to.
+     */
+    assigneeIds: string[],
+    /**
+     * The labels of the task.
+     */
+    labelIds: string[],
+    /**
+     * The task it is a part of.
+     */
+    parentTaskId: string | undefined
+};
+
+/**
  * The details of a task of the api of provideProjectsConfig: `<ngx-project-task [taskId]="id" />`.
  * Its title, its description as markdown, its due date, whom it is assigned to, its labels, its column and the task it
- * is a part of, its sub-tasks, its comments and its history. What the user does follows their role on the project, which
- * the api answers with the board of the project: a viewer reads, a commenter also comments, an editor also changes and deletes the task and adds sub-tasks. Everybody
+ * is a part of, its sub-tasks, its comments and its history, in the tabs Details, Comments and History. What the user
+ * does follows their role on the project, which the api answers with the board of the project: a viewer reads, a
+ * commenter also comments, an editor also deletes the task, adds sub-tasks and changes its fields, which are editable
+ * right away and saved with one button. `dirty` says whether they have changes that weren't saved, which a change of
+ * somebody else keeps. What is projected into it shows beside its title, like a button closing a dialog. Everybody
  * changes and deletes the comments of their own, which `userId` tells apart, and an editor deletes any. The comments
  * and the task follow the changes of others live while `liveUpdates` of the config is on.
  */
@@ -77,6 +111,8 @@ import { TaskSubtasksComponent } from './task-subtasks.component';
         InputTextareaComponent,
         LoadingDirective,
         ProjectsAlertsComponent,
+        TabComponent,
+        TabsComponent,
         TaskCommentsComponent,
         TaskDetailsComponent,
         TaskSubtasksComponent
@@ -283,11 +319,6 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
     });
 
     /**
-     * Whether the form that changes the task shows.
-     */
-    protected readonly editing: WritableSignal<boolean> = signal(false);
-
-    /**
      * The title of the form.
      */
     protected readonly title: WritableSignal<string> = signal('');
@@ -316,6 +347,19 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
      * The task the form makes it a part of.
      */
     protected readonly parentTaskId: WritableSignal<string | undefined> = signal(undefined);
+
+    /**
+     * The task the form was filled from last, whose values a field the user didn't change has.
+     */
+    private readonly formTask: WritableSignal<TaskModel | undefined> = signal(undefined);
+
+    /**
+     * Whether the form has changes that weren't saved, like to ask before a dialog it is in closes.
+     */
+    readonly dirty: Signal<boolean> = computed(() => {
+        const task: TaskModel | undefined = this.formTask();
+        return task != undefined && this.editable() && !this.isSame(this.getFormValues(), this.toFormValues(task));
+    });
 
     /**
      * The title of the sub-task to add.
@@ -383,8 +427,19 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
      */
     protected readonly hasMoreComments: Signal<boolean> = computed(() => this.comments().length < this.commentTotal());
 
+    /**
+     * The label of the tab of the comments, with how many there are.
+     */
+    protected readonly commentsTab: Signal<string> = computed(() => this.labels.commentsTab(this.commentTotal()));
+
     constructor() {
         super();
+        effect(() => {
+            const task: TaskModel | undefined = this.task();
+            if (task != undefined) {
+                untracked(() => this.fillForm(task));
+            }
+        });
         effect(() => {
             const projectId: string | undefined = this.projectId();
             if (projectId != undefined) {
@@ -407,38 +462,15 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
     }
 
     /**
-     * Shows the form that changes the task, with its values.
-     */
-    protected startEditing(): void {
-        const task: TaskModel | undefined = this.task();
-        if (task == undefined) {
-            return;
-        }
-        this.title.set(task.title);
-        this.description.set(task.description ?? '');
-        this.dueOn.set(task.dueOn == undefined ? undefined : ProjectDayUtilities.getDate(task.dueOn));
-        this.assigneeIds.set(task.assigneeIds);
-        this.labelIds.set(task.labelIds);
-        this.parentTaskId.set(task.parentTaskId ?? undefined);
-        this.editing.set(true);
-    }
-
-    /**
-     * Hides the form that changes the task, without saving it.
-     */
-    protected stopEditing(): void {
-        this.editing.set(false);
-    }
-
-    /**
      * Saves the form, and loads the task with the change sets of the change.
      */
     protected async save(): Promise<void> {
+        const sent: TaskFormValues = this.getFormValues();
         const description: string = this.description().trim();
         const dueOn: Date | undefined = this.dueOn();
         await this.change(async taskId => {
             /* eslint-disable unicorn/no-null -- the api clears what is null and keeps what is absent */
-            await this.projectsService.updateTask(taskId, {
+            const saved: TaskModel = await this.projectsService.updateTask(taskId, {
                 title: this.title().trim(),
                 description: description === '' ? null : description,
                 // the day the input shows, wherever the browser is
@@ -448,7 +480,9 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
                 parentTaskId: this.parentTaskId() ?? null
             });
             /* eslint-enable unicorn/no-null */
-            this.editing.set(false);
+            // the form holds what was sent, which the api may store differently, like a title without the spaces around
+            // it or the ids in another order: the fields take what it saved, so the form isn't left with changes
+            this.fillForm(saved, sent);
             this.taskResource.reload();
             return this.labels.saved;
         });
@@ -601,7 +635,8 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
         switch (message.type) {
             case 'task-updated':
             case 'task-moved': {
-                if (message.task.id === taskId && !this.editing()) {
+                // the form keeps what the user changed, see fillForm
+                if (message.task.id === taskId) {
                     this.taskResource.reload();
                 }
                 return;
@@ -659,6 +694,64 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
     }
 
     private toLink(task: TaskModel): TaskLinkView {
-        return { id: task.id, title: task.title, link: this.getTaskLink(task.id) };
+        return { id: task.id, title: task.title, link: this.getTaskLink(task) };
+    }
+
+    // fills the form with a task as it loaded, also after a change of somebody else: a field the user changed keeps their
+    // value, so it is saved over the change, and every other field takes the value of the task. After saving, a field
+    // still holding what was sent takes the value saved.
+    private fillForm(task: TaskModel, sent?: TaskFormValues): void {
+        const before: TaskModel | undefined = this.formTask();
+        const kept: TaskFormValues | undefined = sent ?? (before?.id === task.id ? this.toFormValues(before) : undefined);
+        const current: TaskFormValues = this.getFormValues();
+        const next: TaskFormValues = this.toFormValues(task);
+        const takes: (field: keyof TaskFormValues) => boolean = field => kept == undefined || this.isSame(current[field], kept[field]);
+        if (takes('title')) {
+            this.title.set(next.title);
+        }
+        if (takes('description')) {
+            this.description.set(next.description);
+        }
+        if (takes('dueDay')) {
+            this.dueOn.set(task.dueOn == undefined ? undefined : ProjectDayUtilities.getDate(task.dueOn));
+        }
+        if (takes('assigneeIds')) {
+            this.assigneeIds.set(next.assigneeIds);
+        }
+        if (takes('labelIds')) {
+            this.labelIds.set(next.labelIds);
+        }
+        if (takes('parentTaskId')) {
+            this.parentTaskId.set(next.parentTaskId);
+        }
+        this.formTask.set(task);
+    }
+
+    private getFormValues(): TaskFormValues {
+        const dueOn: Date | undefined = this.dueOn();
+        return {
+            title: this.title(),
+            description: this.description(),
+            dueDay: dueOn == undefined ? undefined : ProjectDayUtilities.getDay(dueOn),
+            assigneeIds: this.assigneeIds(),
+            labelIds: this.labelIds(),
+            parentTaskId: this.parentTaskId()
+        };
+    }
+
+    private toFormValues(task: TaskModel): TaskFormValues {
+        return {
+            title: task.title,
+            description: task.description ?? '',
+            dueDay: task.dueOn == undefined ? undefined : ProjectDayUtilities.getDayOf(task.dueOn),
+            assigneeIds: task.assigneeIds,
+            labelIds: task.labelIds,
+            parentTaskId: task.parentTaskId ?? undefined
+        };
+    }
+
+    // the values are text, days as text and lists of ids, which json compares
+    private isSame(a: unknown, b: unknown): boolean {
+        return JSON.stringify(a) === JSON.stringify(b);
     }
 }

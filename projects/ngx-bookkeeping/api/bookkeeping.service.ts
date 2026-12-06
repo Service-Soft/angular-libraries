@@ -1,7 +1,7 @@
 import { HttpClient, HttpResponse } from '@angular/common/http';
 import { inject, Service, Signal, signal, WritableSignal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { BookkeepingAccountModel, BookkeepingClosingProposalModel, BookkeepingExportOptionsModel, BookkeepingLedgerReportModel, BookkeepingSettingsModel, BookkeepingStatementFormChoicesModel, BookkeepingStatementModel, BookkeepingStatementType, BookkeepingTrialBalanceModel, FiscalYearChangeModel, FiscalYearClosingModel, FiscalYearClosingResultModel, FiscalYearModel, FiscalYearReopeningModel, FiscalYearReopeningResultModel, JournalEntryDetailsModel, JournalEntryPageModel, JournalEntryQueryModel, JournalEntryReversalModel, NewFiscalYearModel, NewJournalEntryModel } from 'zibri-contract';
+import { BookkeepingAccountModel, BookkeepingClosingProposalModel, BookkeepingExportOptionsModel, BookkeepingLedgerReportModel, BookkeepingSettingsModel, BookkeepingStatementFormChoicesModel, BookkeepingStatementModel, BookkeepingStatementType, BookkeepingTrialBalanceModel, ExpenseDataModel, ExpenseModel, ExpenseQueryModel, ExpenseReceiptModel, FiscalYearChangeModel, FiscalYearClosingModel, FiscalYearClosingResultModel, FiscalYearModel, FiscalYearReopeningModel, FiscalYearReopeningResultModel, JournalEntryDetailsModel, JournalEntryPageModel, JournalEntryQueryModel, JournalEntryReversalModel, NewFiscalYearModel, NewJournalEntryModel, PaginationResult } from 'zibri-contract';
 
 import { BookkeepingConfig } from './bookkeeping-config.model';
 import { BOOKKEEPING_CONFIG } from './bookkeeping-config.provider';
@@ -9,6 +9,7 @@ import { BookkeepingDayUtilities } from './bookkeeping-day.utilities';
 import { BookkeepingFile } from './bookkeeping-file.model';
 import { BookkeepingFileUtilities } from './bookkeeping-file.utilities';
 import { BookkeepingJsonUtilities } from './bookkeeping-json.utilities';
+import { BookkeepingPosting } from './bookkeeping-posting.type';
 
 /**
  * The query of a request.
@@ -30,14 +31,14 @@ export class BookkeepingService {
 
     private readonly config: BookkeepingConfig = inject(BOOKKEEPING_CONFIG);
 
-    private readonly lastPostingSignal: WritableSignal<JournalEntryDetailsModel | undefined> = signal(undefined);
+    private readonly lastPostingSignal: WritableSignal<BookkeepingPosting | undefined> = signal(undefined);
 
     /**
-     * The last entry this service posted, reversed or closed a fiscal year with, or undefined before the first. Read it
-     * in the params of a resource of the books, which then loads again after every posting of the app, like the
-     * journal does.
+     * The last entry this service posted, reversed or closed a fiscal year with, or the last expense it recorded or
+     * corrected, which posts as well, undefined before the first. Read it in the params of a resource of the books,
+     * which then loads again after every posting of the app, like the journal does.
      */
-    readonly lastPosting: Signal<JournalEntryDetailsModel | undefined> = this.lastPostingSignal.asReadonly();
+    readonly lastPosting: Signal<BookkeepingPosting | undefined> = this.lastPostingSignal.asReadonly();
 
     /**
      * Loads the settings of the books, whose currency the amounts are in.
@@ -325,6 +326,114 @@ export class BookkeepingService {
             this.getStatementParams(fiscalYearId, form),
             fallbackName
         );
+    }
+
+    /**
+     * Loads a page of the expenses, the latest document first.
+     * @param query - The page, and a text to find in the document number or the name of the supplier.
+     * @returns The expenses of the page, and how many there are on all pages together.
+     */
+    async resolveExpenses(query: ExpenseQueryModel): Promise<PaginationResult<ExpenseModel>> {
+        const { page, limit, search } = query;
+        const params: BookkeepingParams = { page: String(page), limit: String(limit), ...search == undefined ? {} : { search } };
+        const expenses: PaginationResult<ExpenseModel> = await firstValueFrom(
+            this.http.get<PaginationResult<ExpenseModel>>(this.resolveUrl(this.config.paths.expenses), { params })
+        );
+        return { ...expenses, items: expenses.items.map(expense => BookkeepingJsonUtilities.toExpense(expense)) };
+    }
+
+    /**
+     * Enters an expense as a draft, which is changed until it is recorded. Rejects with the error of the request when the
+     * api refuses it, like for an account the books don't have.
+     * @param expense - The expense, with its days at midnight UTC and its amounts as decimal strings.
+     * @returns The draft.
+     */
+    async createExpense(expense: ExpenseDataModel): Promise<ExpenseModel> {
+        const created: ExpenseModel = await firstValueFrom(
+            this.http.post<ExpenseModel>(this.resolveUrl(this.config.paths.expenses), expense)
+        );
+        return BookkeepingJsonUtilities.toExpense(created);
+    }
+
+    /**
+     * Changes a draft. Rejects with the error of the request when the api refuses it, like for a recorded expense.
+     * @param id - The id of the expense.
+     * @param expense - Everything the expense states, with its days at midnight UTC.
+     * @returns The draft changed.
+     */
+    async updateExpense(id: string, expense: ExpenseDataModel): Promise<ExpenseModel> {
+        const updated: ExpenseModel = await firstValueFrom(
+            this.http.put<ExpenseModel>(this.resolveUrl(this.config.paths.expenses, id), expense)
+        );
+        return BookkeepingJsonUtilities.toExpense(updated);
+    }
+
+    /**
+     * Deletes a draft. Rejects with the error of the request when the api refuses it, like for a recorded expense.
+     * @param id - The id of the expense.
+     */
+    async deleteExpense(id: string): Promise<void> {
+        await firstValueFrom(this.http.delete(this.resolveUrl(this.config.paths.expenses, id)));
+    }
+
+    /**
+     * Records a draft, which posts it on its document date. It isn't changed afterwards, only corrected. Rejects with the
+     * error of the request when the api refuses it, like for a day of a closed fiscal year.
+     * @param id - The id of the expense.
+     * @returns The expense recorded, with the entry that posted it.
+     */
+    async recordExpense(id: string): Promise<ExpenseModel> {
+        const url: string = this.resolveUrl(this.config.paths.expenses, id, this.config.paths.recording);
+        const recorded: ExpenseModel = BookkeepingJsonUtilities.toExpense(
+            await firstValueFrom(this.http.post<ExpenseModel>(url, undefined))
+        );
+        this.lastPostingSignal.set(recorded);
+        return recorded;
+    }
+
+    /**
+     * Corrects a recorded expense: records the expense that replaces it, and reverses the entry of the one it corrects.
+     * An expense is corrected once. Rejects with the error of the request when the api refuses it.
+     * @param id - The id of the expense to correct.
+     * @param expense - The expense that replaces it, with its days at midnight UTC.
+     * @returns The expense recorded in its place.
+     */
+    async correctExpense(id: string, expense: ExpenseDataModel): Promise<ExpenseModel> {
+        const url: string = this.resolveUrl(this.config.paths.expenses, id, this.config.paths.correction);
+        const correction: ExpenseModel = BookkeepingJsonUtilities.toExpense(
+            await firstValueFrom(this.http.post<ExpenseModel>(url, expense))
+        );
+        this.lastPostingSignal.set(correction);
+        return correction;
+    }
+
+    /**
+     * Uploads the receipt of an expense, which the api archives unchanged.
+     * @param file - The file, like the pdf of the invoice received.
+     * @returns The receipt, whose id an expense names.
+     */
+    async createReceipt(file: File): Promise<ExpenseReceiptModel> {
+        const form: FormData = new FormData();
+        form.append('file', file, file.name);
+        return await firstValueFrom(this.http.post<ExpenseReceiptModel>(this.resolveUrl(this.config.paths.receipts), form));
+    }
+
+    /**
+     * Loads the file of a receipt.
+     * @param id - The id of the receipt.
+     * @returns The file, with the name it was uploaded with.
+     */
+    async resolveReceiptFile(id: string): Promise<BookkeepingFile> {
+        return await this.resolveFile(this.getReceiptFileUrl(id), {}, 'receipt');
+    }
+
+    /**
+     * Gets the url of the file of a receipt, which the requests of the app's HttpClient load with its authentication.
+     * @param id - The id of the receipt.
+     * @returns The url.
+     */
+    getReceiptFileUrl(id: string): string {
+        return this.resolveUrl(this.config.paths.receipts, id, this.config.paths.receiptFile);
     }
 
     private getStatementPath(type: BookkeepingStatementType): string {

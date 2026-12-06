@@ -1,5 +1,19 @@
 # Changelog
 
+## 22.5.0
+
+### Features
+- `appearance="tabs"` of `ngx-secondary-nav` shows the pages of a section as tabs on a line, like the underlined tabs of
+  ui, instead of pills. `SecondaryNavAppearance` of `/secondary-nav` names both.
+- `languageInterceptor` of `/language-switcher` sends the `LOCALE_ID` of the app as the `Accept-Language` of every
+  request that names none, so an api answers in the language the switcher marks rather than in those of the browser.
+- `appearance: 'icon'` of a `menu` shows only its icon in a row, like a menu of the account, with its name as the
+  accessible name of the button. The drawer shows its name and icon as before.
+- `activeRoutes` of a link to a route names further routes on which it is the current page as well, with the pages
+  below them, like the tasks a board opens below its route, while the link stays exact for the pages beside it.
+  `NavActiveDirective` of `/navigation` marks the links, in place of `routerLinkActive`. A route with a parameter, like
+  `boards/:id`, never matches, and development builds throw for one.
+
 ## 22.4.0
 
 ### Breaking changes

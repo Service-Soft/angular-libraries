@@ -137,3 +137,19 @@ export const InTheTemplate: Story = {
         `
     })
 };
+
+// as high as a modal dialog gets, whatever its content, like a record with tabs over a list.
+export const FullHeight: Story = {
+    render: () => ({
+        template: `
+            <button ui-button type="button" (click)="record.open()">Open the record</button>
+            <ui-dialog #record size="lg" fullHeight>
+                <h2 class="font-heading text-title">Order 2026-041</h2>
+                <p class="mt-3 text-body">Its details load below, the dialog keeps its height meanwhile.</p>
+                <form class="mt-6 flex justify-end" method="dialog">
+                    <button ui-button type="submit">Close</button>
+                </form>
+            </ui-dialog>
+        `
+    })
+};

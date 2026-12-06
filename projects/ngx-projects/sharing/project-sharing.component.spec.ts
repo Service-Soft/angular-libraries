@@ -49,6 +49,18 @@ describe('ProjectSharingComponent', () => {
         expect(ProjectsTestingUtilities.findButton(root, 'End the share with Grace Miller')).toBeDefined();
     });
 
+    test('shares by email only for members set to undefined, as a router binding its data to the inputs does', async () => {
+        const fixture: ComponentFixture<ProjectSharingComponent> = TestBed.createComponent(ProjectSharingComponent);
+        fixture.componentRef.setInput('projectId', IDS.website);
+        fixture.componentRef.setInput('members', undefined);
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+        document.body.append(root);
+        await ProjectsTestingUtilities.settle(fixture, ProjectsBackendUtilities.getAnswers());
+
+        expect(root.querySelector('input[name="email"]')).not.toBeNull();
+        expect(root.textContent).not.toContain('Share with a member');
+    });
+
     test('shares by email, and says when an invitation was sent instead', async () => {
         const [fixture, root] = await render();
         const controller: HttpTestingController = TestBed.inject(HttpTestingController);

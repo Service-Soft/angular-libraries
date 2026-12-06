@@ -148,6 +148,20 @@ describe('ProjectCalendarComponent', () => {
     });
     /* eslint-enable unicorn/no-null */
 
+    test('takes whether the user changes the calendar from the config for canManage set to undefined, as a router binding its data to it does', async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ providers: ProjectsTestingUtilities.getProviders(new FakeWebsocket(), { canManage: true }) });
+        const fixture: ComponentFixture<ProjectCalendarComponent> = TestBed.createComponent(ProjectCalendarComponent);
+        fixture.componentRef.setInput('projectId', IDS.website);
+        fixture.componentRef.setInput('canManage', undefined);
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+        document.body.append(root);
+        await ProjectsTestingUtilities.settle(fixture, ProjectsBackendUtilities.getAnswers());
+
+        expect(root.querySelector('form')).not.toBeNull();
+        expect(ProjectsTestingUtilities.findButtons(root, 'Save')).toHaveLength(1);
+    });
+
     test('shows the calendar of the tenant without a project', async () => {
         const [, root] = await render(undefined, false, CONNECTIONS);
 
@@ -163,5 +177,24 @@ describe('ProjectCalendarComponent', () => {
         expect(ProjectsTestingUtilities.getText(root.querySelectorAll('dd')[3])).toBe(`calendars/agency/projects on ${IDS.nextcloud} (As above)`);
         // the calendar itself loaded all the same
         expect(root.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    test('says where the calendar of the due dates comes from while the tenant has no connection', async () => {
+        const hint: string = 'The due dates are written into a calendar once a connection to a server of calendars, like a Nextcloud, is added.';
+        const [, root] = await render(undefined, true, { status: 200, body: [] });
+
+        expect(root.querySelector('input[name="inheritCalendarSync"]')).toBeNull();
+        expect(ProjectsTestingUtilities.getText(root.querySelector('form'))).toContain(hint);
+    });
+
+    test('says nothing of the connections in an app without them, or to a user who may not list them', async () => {
+        const hint: string = 'once a connection to a server of calendars';
+        const [, withoutRoutes] = await render(undefined, true);
+        expect(ProjectsTestingUtilities.getText(withoutRoutes.querySelector('form'))).not.toContain(hint);
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ providers: ProjectsTestingUtilities.getProviders(new FakeWebsocket()) });
+
+        const [, forbidden] = await render(undefined, true, { status: 403, body: { status: 403, name: 'ForbiddenError', message: 'Forbidden', paragraphs: ['Forbidden'] } });
+        expect(ProjectsTestingUtilities.getText(forbidden.querySelector('form'))).not.toContain(hint);
     });
 });

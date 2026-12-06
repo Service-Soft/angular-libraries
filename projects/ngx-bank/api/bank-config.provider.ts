@@ -81,6 +81,10 @@ function getDefaultBankLabels(): BankLabels {
             open: $localize`:@@ngx-bank.api.transactions.open:Open`,
             partlyMatched: $localize`:@@ngx-bank.api.transactions.partlyMatched:Partly matched`,
             matched: $localize`:@@ngx-bank.api.transactions.matched:Matched`,
+            approval: $localize`:@@ngx-bank.api.transactions.approval:Approval`,
+            allApprovals: $localize`:@@ngx-bank.api.transactions.allApprovals:All`,
+            awaitingApproval: $localize`:@@ngx-bank.api.transactions.awaitingApproval:Awaiting approval`,
+            notAwaitingApproval: $localize`:@@ngx-bank.api.transactions.notAwaitingApproval:No pending approval`,
             transactionTitle: day => $localize`:@@ngx-bank.api.transactions.transactionTitle:Transaction of ${day}:day:`,
             matches: $localize`:@@ngx-bank.api.transactions.matches:Matches`,
             noMatches: $localize`:@@ngx-bank.api.transactions.noMatches:The transaction is not matched yet.`,
@@ -145,6 +149,9 @@ function getDefaultBankConfig(): BankConfig {
         // the parts of the date inputs of ui, so a day reads the same in a list as in an input.
         dateFormat: { year: 'numeric', month: '2-digit', day: '2-digit' },
         headingLevel: 2,
+        transactionStatusFilter: 'all',
+        transactionApprovalFilter: 'all',
+        compactTransactions: false,
         defaultCurrency: 'EUR',
         matchAction: 'bank.match',
         matchReasons: {
