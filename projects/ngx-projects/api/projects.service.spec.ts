@@ -6,7 +6,7 @@ import { provideWebsocketConfig, WebsocketAnswerError } from '@service-soft/ngx-
 import { HttpTestingUtilities } from 'testing/http';
 import { FakeWebsocket } from 'testing/websocket';
 import { describe, expect, test } from 'vitest';
-import { PaginationResult, PROJECT_BOARD_WEBSOCKET_EVENT, ProjectBoardMessageModel, ProjectModel } from 'zibri-contract';
+import { PaginationResult, PROJECT_BOARD_WEBSOCKET_EVENT, ProjectBoardMessageModel, ProjectModel, TaskModel } from 'zibri-contract';
 
 import { BOARD, COLUMNS, COMMENTS, GRACE_SHARE, IDS, LABELS, PROJECTS, PROJECTS_BASE_URL, QUESTION, RECURRING_TASKS, TENANT_CALENDAR, TEXTS, TEXTS_DETAILS, USERS, WEBSITE, WEBSITE_CALENDAR } from '../fixtures/projects.fixtures';
 import { ProjectsConfigChanges } from './projects-config-changes.model';
@@ -175,6 +175,19 @@ describe('ProjectsService', () => {
         expect(http.expectOne(({ url }) => url === PROJECTS_BASE_URL).request.params.toString()).toBe('page=1&limit=10');
     });
 
+    test('loads a page of the tasks, such as the open ones, and sends the filters only when they filter', async () => {
+        const [service, http] = setup();
+
+        const page: Promise<PaginationResult<TaskModel>> = service.resolveTasks({ page: 1, limit: 5, projectId: IDS.website, assigneeId: IDS.grace, done: false });
+        const request: TestRequest = http.expectOne(({ url }) => url === `${PROJECTS_BASE_URL}/tasks`);
+        expect(request.request.params.toString()).toBe(`page=1&limit=5&projectId=${IDS.website}&assigneeId=${IDS.grace}&done=false`);
+        request.flush({ items: [TEXTS], totalAmount: 7 });
+        await expect(page).resolves.toEqual({ items: [TEXTS], totalAmount: 7 });
+
+        void service.resolveTasks({ page: 1, limit: 5, search: '', includeArchived: false });
+        expect(http.expectOne(({ url }) => url === `${PROJECTS_BASE_URL}/tasks`).request.params.toString()).toBe('page=1&limit=5');
+    });
+
     test('loads every project page by page, until it has as many as there are', async () => {
         const [service, http] = setup();
         const projects: ProjectModel[] = createProjects(150);
@@ -278,6 +291,21 @@ describe('ProjectsService', () => {
             { event: 'board:unsubscribe', message: { headers: {}, body: { projectId: IDS.website } } }
         ]);
         expect(messages).toEqual([deleted]);
+    });
+
+    test('subscribes to a board once for the views that show it, and ends the subscription with the last of them', async () => {
+        const websocket: FakeWebsocket = new FakeWebsocket();
+        websocket.answer('projects:subscribe', body => ({ data: body }));
+        websocket.answer('projects:unsubscribe', body => ({ data: body }));
+        const [service] = setup({}, provideWebsocketConfig({ url: '/', createClient: websocket.createClient }));
+
+        // like the board and a task opened over it
+        await Promise.all([service.subscribeToBoard(IDS.website), service.subscribeToBoard(IDS.website)]);
+        await service.unsubscribeFromBoard(IDS.website);
+        expect(websocket.sent.map(sent => sent.event)).toEqual(['projects:subscribe']);
+
+        await service.unsubscribeFromBoard(IDS.website);
+        expect(websocket.sent.map(sent => sent.event)).toEqual(['projects:subscribe', 'projects:unsubscribe']);
     });
 
     test('rejects the subscription to a board the api refuses', async () => {

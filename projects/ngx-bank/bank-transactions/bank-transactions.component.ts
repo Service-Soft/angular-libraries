@@ -1,6 +1,6 @@
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, linkedSignal, model, ModelSignal, resource, ResourceRef, Signal, signal, viewChild, WritableSignal } from '@angular/core';
+import { afterNextRender, booleanAttribute, Component, computed, ElementRef, inject, Injector, input, InputSignal, InputSignalWithTransform, linkedSignal, model, ModelSignal, resource, ResourceRef, Signal, signal, viewChild, WritableSignal } from '@angular/core';
 import { ApprovalRequestService } from '@service-soft/ngx-approval-requests/api';
-import { BankAmountUtilities, BankDayUtilities, BankTransactionsLabels, BankViewDirective } from '@service-soft/ngx-bank/api';
+import { BankAmountUtilities, BankDayUtilities, BankTransactionsLabels, BankViewDirective, TransactionApprovalFilter, TransactionStatusFilter } from '@service-soft/ngx-bank/api';
 import { EmptyStateComponent } from '@service-soft/ui/empty-state';
 import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
 import { InputOption } from '@service-soft/ui/input';
@@ -12,7 +12,6 @@ import { ApprovalRequestDetailsModel, BankAccountModel, BankTransactionDetailsMo
 import { TransactionDetailsComponent } from './transaction-details.component';
 import { TransactionMatchStatus } from './transaction-match-status.type';
 import { TransactionRowView } from './transaction-row-view.model';
-import { TransactionStatusFilter } from './transaction-status-filter.type';
 
 /**
  * What the transactions load: the page and the filters of the api, and the changes and decisions of the app, after
@@ -62,9 +61,48 @@ export class BankTransactionsComponent extends BankViewDirective {
 
     /**
      * The days whose transactions show, the current month by default, in the time zone of the browser, as the date
-     * inputs of ui hold them. A day left out limits nothing.
+     * inputs of ui hold them. A day left out limits nothing, and `'all'` shows every day, like from the query of a link,
+     * `?period=all`.
      */
-    readonly period: ModelSignal<InputDateRange> = model<InputDateRange>(this.getCurrentMonth());
+    readonly period: ModelSignal<InputDateRange | 'all' | undefined> = model<InputDateRange | 'all' | undefined>(this.getCurrentMonth());
+
+    /**
+     * Which transactions show by their status, like from the query of a link, `?status=OPEN`. The
+     * transactionStatusFilter of provideBankConfig by default, every one.
+     */
+    readonly status: ModelSignal<TransactionStatusFilter | undefined> = model<TransactionStatusFilter | undefined>(
+        this.config.transactionStatusFilter
+    );
+
+    /**
+     * Which transactions show by whether a match of them awaits an approval, like from the query of a link,
+     * `?approval=none` for those a person still has to match together with `?status=OPEN`. The
+     * transactionApprovalFilter of provideBankConfig by default, every one.
+     */
+    readonly approval: ModelSignal<TransactionApprovalFilter | undefined> = model<TransactionApprovalFilter | undefined>(
+        this.config.transactionApprovalFilter
+    );
+
+    /**
+     * Whether only the first page shows, by the filters of the inputs, without the filters to choose, the pages and
+     * opening a transaction, like on a dashboard that links to the whole list. The compactTransactions of
+     * provideBankConfig by default, false.
+     */
+    readonly compact: InputSignalWithTransform<boolean, unknown> = input(this.config.compactTransactions, { transform: booleanAttribute });
+
+    /**
+     * How many transactions a page has. The default comes from provideBankConfig.
+     */
+    readonly pageSize: InputSignal<number | undefined> = input<number>();
+
+    /**
+     * The period shown: the current month for none, as a router binding its data to the inputs of a routed view, with
+     * `withComponentInputBinding()`, sets an input its route has no value of to undefined.
+     */
+    protected readonly shownPeriod: Signal<InputDateRange> = computed(() => {
+        const period: InputDateRange | 'all' | undefined = this.period();
+        return period === 'all' ? { start: undefined, end: undefined } : period ?? this.getCurrentMonth();
+    });
 
     /**
      * The texts of the transactions.
@@ -116,35 +154,57 @@ export class BankTransactionsComponent extends BankViewDirective {
     ];
 
     /**
-     * Which transactions show by their status, every one at first.
+     * The approvals to filter by.
      */
-    protected readonly status: WritableSignal<TransactionStatusFilter | undefined> = signal('all');
+    protected readonly approvalOptions: InputOption<TransactionApprovalFilter>[] = [
+        { label: this.labels.allApprovals, value: 'all' },
+        { label: this.labels.awaitingApproval, value: 'pending' },
+        { label: this.labels.notAwaitingApproval, value: 'none' }
+    ];
+
+    /**
+     * The status filter shown: the one of the config for none, as a router binding its query sets an input its link
+     * has no value of to undefined, and every transaction for a value that is no option, like from a link.
+     */
+    protected readonly shownStatus: Signal<TransactionStatusFilter> = computed(() => {
+        return this.resolveFilter(this.statusOptions, this.status() ?? this.config.transactionStatusFilter);
+    });
+
+    /**
+     * The approval filter shown: the one of the config for none, as a router binding its query sets an input its link
+     * has no value of to undefined, and every transaction for a value that is no option, like from a link.
+     */
+    protected readonly shownApproval: Signal<TransactionApprovalFilter> = computed(() => {
+        return this.resolveFilter(this.approvalOptions, this.approval() ?? this.config.transactionApprovalFilter);
+    });
 
     /**
      * How many transactions a page of the table has.
      */
-    protected readonly pageSize: WritableSignal<number> = linkedSignal(() => this.config.pageSize);
+    protected readonly shownPageSize: WritableSignal<number> = linkedSignal(() => this.pageSize() ?? this.config.pageSize);
 
     /**
      * The page of the table. It starts over when a filter changes.
      */
     protected readonly page: WritableSignal<number> = linkedSignal({
-        source: () => [this.accountId(), this.period(), this.status(), this.pageSize()],
+        source: () => [this.accountId(), this.shownPeriod(), this.shownStatus(), this.shownApproval(), this.shownPageSize()],
         computation: () => 1
     });
 
     private readonly transactions: ResourceRef<PaginationResult<BankTransactionDetailsModel> | undefined> = resource({
         params: (): TransactionsParams => {
-            const { start, end } = this.period();
+            const { start, end } = this.shownPeriod();
             const accountId: string | undefined = this.accountId();
-            const status: TransactionStatusFilter | undefined = this.status();
+            const status: TransactionStatusFilter = this.shownStatus();
+            const approval: TransactionApprovalFilter = this.shownApproval();
             return {
                 page: this.page(),
-                limit: this.pageSize(),
+                limit: this.shownPageSize(),
                 accountId: accountId === '' ? undefined : accountId,
                 from: start == undefined ? undefined : BankDayUtilities.resolveDay(start),
                 until: end == undefined ? undefined : BankDayUtilities.resolveDay(end),
                 status: status === 'all' ? undefined : status,
+                awaitingApproval: approval === 'all' ? undefined : approval === 'pending',
                 revision: this.bankService.revision(),
                 decision: this.approvalRequestService.lastDecision()
             };
@@ -160,7 +220,8 @@ export class BankTransactionsComponent extends BankViewDirective {
      * How many transactions match the filters on all pages together.
      */
     protected readonly totalAmount: Signal<number> = computed(() => {
-        return this.transactions.hasValue() ? this.transactions.value()?.totalAmount ?? 0 : 0;
+        // none in compact, which shows no pages
+        return this.transactions.hasValue() && !this.compact() ? this.transactions.value()?.totalAmount ?? 0 : 0;
     });
 
     /**
@@ -221,6 +282,10 @@ export class BankTransactionsComponent extends BankViewDirective {
      */
     protected getTitle(transaction: BankTransactionModel): string {
         return this.labels.transactionTitle(this.formatDay(transaction.bookingDate));
+    }
+
+    private resolveFilter<T extends string>(options: InputOption<T>[], value: T | undefined): T | 'all' {
+        return options.find(option => option.value === value)?.value ?? 'all';
     }
 
     private resolveStatus(details: BankTransactionDetailsModel): TransactionMatchStatus {

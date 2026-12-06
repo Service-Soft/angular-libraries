@@ -1,6 +1,6 @@
 import { Component, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, MockInstance, test, vi } from 'vitest';
 
 import { TabComponent } from './tab.component';
 import { TabsComponent } from './tabs.component';
@@ -85,5 +85,17 @@ describe('TabsComponent', () => {
         expect(hidden?.hasAttribute('inert')).toBe(true);
         expect(root.querySelector('input')).toBe(street);
         expect(street?.value).toBe('Main Street');
+    });
+
+    test('uses the tabs of @angular/aria without violations, which it warns about in development', async () => {
+        const warn: MockInstance<typeof console.warn> = vi.spyOn(console, 'warn');
+        try {
+            await render();
+
+            expect(warn.mock.calls.flat().filter(argument => typeof argument === 'string' && argument.includes('ngTab'))).toEqual([]);
+        }
+        finally {
+            warn.mockRestore();
+        }
     });
 });

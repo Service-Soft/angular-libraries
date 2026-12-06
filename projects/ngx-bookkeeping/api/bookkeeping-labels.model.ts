@@ -1,5 +1,6 @@
 import { BookkeepingCommonLabels } from './bookkeeping-common-labels.model';
 import { BookkeepingEntryFormLabels } from './bookkeeping-entry-form-labels.model';
+import { BookkeepingExpensesLabels } from './bookkeeping-expenses-labels.model';
 import { BookkeepingFiscalYearsLabels } from './bookkeeping-fiscal-years-labels.model';
 import { BookkeepingJournalLabels } from './bookkeeping-journal-labels.model';
 import { BookkeepingLedgerLabels } from './bookkeeping-ledger-labels.model';
@@ -37,5 +38,9 @@ export type BookkeepingLabels = {
     /**
      * The texts of the fiscal years.
      */
-    fiscalYears: BookkeepingFiscalYearsLabels
+    fiscalYears: BookkeepingFiscalYearsLabels,
+    /**
+     * The texts of the expenses and of the form of an expense.
+     */
+    expenses: BookkeepingExpensesLabels
 };

@@ -1,6 +1,6 @@
 import { booleanAttribute, Component, computed, inject, input, InputSignal, InputSignalWithTransform, output, OutputEmitterRef, Signal } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
-import { NavLinkView } from '@service-soft/ngx-navigation/navigation';
+import { RouterLink } from '@angular/router';
+import { NavActiveDirective, NavLinkView } from '@service-soft/ngx-navigation/navigation';
 import { BUTTON_CONFIG, ButtonColor, ButtonComponent, ButtonConfig, ButtonVariant } from '@service-soft/ui/button';
 import { IconDefinition } from '@service-soft/ui/icon';
 import { LinkAppearance, LinkComponent } from '@service-soft/ui/link';
@@ -14,7 +14,7 @@ import { NavLabelComponent } from './nav-label.component';
 @Component({
     selector: 'ngx-nav-anchor',
     templateUrl: './nav-anchor.component.html',
-    imports: [ButtonComponent, LinkComponent, NavLabelComponent, RouterLink, RouterLinkActive],
+    imports: [ButtonComponent, LinkComponent, NavLabelComponent, NavActiveDirective, RouterLink],
     host: {
         class: 'contents'
     }

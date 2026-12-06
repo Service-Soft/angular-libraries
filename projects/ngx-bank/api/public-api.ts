@@ -18,3 +18,5 @@ export * from './bank-statements-query.model';
 export * from './bank-transactions-labels.model';
 export * from './bank-view.directive';
 export * from './bank.service';
+export * from './transaction-approval-filter.type';
+export * from './transaction-status-filter.type';

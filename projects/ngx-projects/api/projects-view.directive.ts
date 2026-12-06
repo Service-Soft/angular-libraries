@@ -3,7 +3,7 @@ import { Directive, inject, LOCALE_ID } from '@angular/core';
 import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
 import { ConfirmDialogComponent, DialogService } from '@service-soft/ui/dialog';
 import { HeadingLevel } from '@service-soft/ui/heading';
-import { ProjectUserModel, SharedUserModel } from 'zibri-contract';
+import { ProjectUserModel, SharedUserModel, TaskModel } from 'zibri-contract';
 
 import { ProjectDayUtilities } from './project-day.utilities';
 import { ProjectsCommonLabels } from './projects-common-labels.model';
@@ -100,12 +100,12 @@ export abstract class ProjectsViewDirective {
     }
 
     /**
-     * Gets the link to the details of a task.
-     * @param taskId - The id of the task.
+     * Gets the link to a task, which opens it in a dialog over the board of its project.
+     * @param task - The task.
      * @returns The commands of the router link.
      */
-    protected getTaskLink(taskId: string): string[] {
-        return [this.config.taskPath, taskId];
+    protected getTaskLink(task: Pick<TaskModel, 'id' | 'projectId'>): string[] {
+        return [this.config.projectPath, task.projectId, this.config.taskPath, task.id];
     }
 
     /**

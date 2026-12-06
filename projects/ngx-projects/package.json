@@ -1,6 +1,6 @@
 {
     "name": "@service-soft/ngx-projects",
-    "version": "22.4.1",
+    "version": "22.5.0",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -26,15 +26,15 @@
         "@angular/localize": "^22.2.0",
         "@angular/router": "^22.2.0",
         "@fortawesome/free-solid-svg-icons": "^7.3.1",
-        "@service-soft/ngx-change-sets": "^22.4.1",
-        "@service-soft/ngx-error-handling": "^22.4.1",
-        "@service-soft/ngx-web-dav": "^22.4.1",
-        "@service-soft/ngx-websocket": "^22.4.1",
-        "@service-soft/ui": "^22.4.1",
+        "@service-soft/ngx-change-sets": "^22.5.0",
+        "@service-soft/ngx-error-handling": "^22.5.0",
+        "@service-soft/ngx-web-dav": "^22.5.0",
+        "@service-soft/ngx-websocket": "^22.5.0",
+        "@service-soft/ui": "^22.5.0",
         "marked": "^18.2.0",
         "rxjs": "^7.8.0",
         "tailwindcss": "^4.3.3",
-        "zibri-contract": "^3.3.0"
+        "zibri-contract": "^3.4.0"
     },
     "sideEffects": false,
     "translations": {

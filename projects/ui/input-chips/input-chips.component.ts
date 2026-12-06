@@ -3,37 +3,10 @@ import { Listbox, Option } from '@angular/aria/listbox';
 import { afterRenderEffect, Component, computed, effect, input, InputSignal, model, ModelSignal, Signal, untracked, viewChild } from '@angular/core';
 import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
-import { BaseInputDirective, INPUT_OPTION_CLASSES, INPUT_POPUP_CLASSES, InputColor, InputFieldComponent, InputOption, InputPopupDirective, InputSize, InputValidityError } from '@service-soft/ui/input';
+import { BaseInputDirective, INPUT_BOX_BACKGROUND_CLASSES, INPUT_BOX_CLASSES, INPUT_BOX_SIZE_CLASSES, INPUT_OPTION_CLASSES, INPUT_POPUP_CLASSES, InputColor, InputFieldComponent, InputOption, InputPopupDirective, InputValidityError } from '@service-soft/ui/input';
 
 import { InputChipView } from './input-chip-view.model';
 import { InputChipComponent } from './input-chip.component';
-
-// the look of the native input of the other controls, on the box that holds the chips and the text: the input inside is
-// only where the text goes. The focus ring shows while the text is focused, not while a button of a chip is, which has a
-// ring of its own. Invalid and disabled are states of the input, which the box reads with has-.
-const BOX_CLASSES: string = `
-    flex w-full flex-wrap items-center gap-1.5 rounded-input border border-outline text-body text-on-surface transition
-    hover:border-on-surface-variant
-    has-[input:focus]:outline-2 has-[input:focus]:-outline-offset-1 has-[input:focus]:outline-primary
-    has-disabled:pointer-events-none has-disabled:opacity-50
-    has-aria-invalid:border-error
-    has-aria-invalid:hover:border-error
-    has-aria-invalid:has-[input:focus]:outline-error
-`;
-
-// by the readonly input, like the other controls.
-const BOX_BACKGROUND_CLASSES: Record<'editable' | 'readonly', string> = {
-    editable: 'bg-surface',
-    readonly: 'bg-surface-container'
-};
-
-// as high as the other inputs of the size, also with a line of chips, which are sized to fit it, with less padding than
-// theirs: the text inside has its own.
-const BOX_SIZE_CLASSES: Record<InputSize, string> = {
-    sm: 'min-h-8 px-1 py-0',
-    md: 'min-h-10 px-1.5 py-0.5',
-    lg: 'min-h-12 px-2.5 py-1.5'
-};
 
 // takes the rest of the line after the chips, and a line of its own once it has less than room for a few letters. Its
 // outline is hidden, the box shows the focus; hidden rather than none, so forced colors mode still draws it.
@@ -150,8 +123,8 @@ export class InputChipsComponent<T> extends BaseInputDirective<T[]> {
      * The tailwind classes of the box around the chips and the text.
      */
     protected readonly boxClasses: Signal<string> = computed(() => {
-        const background: string = BOX_BACKGROUND_CLASSES[this.readonly() ? 'readonly' : 'editable'];
-        return `${BOX_CLASSES} ${background} ${BOX_SIZE_CLASSES[this.size()]}`;
+        const background: string = INPUT_BOX_BACKGROUND_CLASSES[this.readonly() ? 'readonly' : 'editable'];
+        return `${INPUT_BOX_CLASSES} ${background} ${INPUT_BOX_SIZE_CLASSES[this.size()]}`;
     });
 
     /**

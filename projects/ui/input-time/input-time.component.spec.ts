@@ -54,7 +54,7 @@ function findDescription(root: HTMLElement, input: HTMLInputElement): string | u
 // jsdom has no popovers: the test setup marks an open one, and the toggle event the browser sends when the button
 // opens it is sent by hand
 async function openPicker(fixture: ComponentFixture<unknown>, root: HTMLElement): Promise<HTMLElement | null> {
-    const picker: HTMLElement | null = root.querySelector('[popover]');
+    const picker: HTMLElement | null = root.querySelector('[id$="-picker"]');
     picker?.showPopover();
     picker?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
     await fixture.whenStable();
@@ -124,9 +124,9 @@ describe('InputTimeComponent', () => {
     test('opens a picker of the allowed times with its button, at the time of the value', async () => {
         TestBed.configureTestingModule({ providers: [provideInputTimeConfig({ timePickerLabel: 'Uhrzeit wählen', color: 'secondary' })] });
         const [fixture, root] = await render(TimeHostComponent);
-        const button: HTMLButtonElement | null = root.querySelector('button[popovertarget]');
+        const button: HTMLButtonElement | null = root.querySelector('button[popovertarget$="-picker"]');
         expect(button?.getAttribute('aria-label')).toBe('Uhrzeit wählen');
-        expect(button?.getAttribute('popovertarget')).toBe(root.querySelector('[popover]')?.id);
+        expect(button?.getAttribute('popovertarget')).toBe(root.querySelector('[id$="-picker"]')?.id);
         expect(root.querySelector('[role="listbox"]')).toBeNull();
 
         await openPicker(fixture, root);

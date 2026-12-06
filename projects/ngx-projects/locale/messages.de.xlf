@@ -90,6 +90,10 @@
         <source><x id="title" equiv-text="title"/> was added.</source>
         <target state="translated"><x id="title" equiv-text="title"/> wurde hinzugefügt.</target>
       </trans-unit>
+      <trans-unit id="ngx-projects.api.board.taskDialog" datatype="html">
+        <source>Task</source>
+        <target state="translated">Aufgabe</target>
+      </trans-unit>
       <trans-unit id="ngx-projects.api.board.taskTitle" datatype="html">
         <source>Title of the task</source>
         <target state="translated">Titel der Aufgabe</target>
@@ -133,6 +137,10 @@
       <trans-unit id="ngx-projects.api.calendar.noCalendarSync" datatype="html">
         <source>None</source>
         <target state="translated">Keiner</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.calendar.noConnections" datatype="html">
+        <source>The due dates are written into a calendar once a connection to a server of calendars, like a Nextcloud, is added.</source>
+        <target state="translated">Die Fälligkeitsdaten werden in einen Kalender geschrieben, sobald eine Verbindung zu einem Kalenderserver wie einer Nextcloud hinzugefügt ist.</target>
       </trans-unit>
       <trans-unit id="ngx-projects.api.calendar.noHolidayCalendar" datatype="html">
         <source>None</source>
@@ -562,6 +570,10 @@
         <source>Assigned to</source>
         <target state="translated">Zugewiesen an</target>
       </trans-unit>
+      <trans-unit id="ngx-projects.api.task.close" datatype="html">
+        <source>Close</source>
+        <target state="translated">Schließen</target>
+      </trans-unit>
       <trans-unit id="ngx-projects.api.task.column" datatype="html">
         <source>Column</source>
         <target state="translated">Spalte</target>
@@ -582,6 +594,10 @@
         <source>Comments</source>
         <target state="translated">Kommentare</target>
       </trans-unit>
+      <trans-unit id="ngx-projects.api.task.commentsTab" datatype="html">
+        <source>Comments (<x id="count" equiv-text="count"/>)</source>
+        <target state="translated">Kommentare (<x id="count" equiv-text="count"/>)</target>
+      </trans-unit>
       <trans-unit id="ngx-projects.api.task.deleteCommentQuestion" datatype="html">
         <source>Delete this comment?</source>
         <target state="translated">Diesen Kommentar löschen?</target>
@@ -601,6 +617,22 @@
       <trans-unit id="ngx-projects.api.task.description" datatype="html">
         <source>Description</source>
         <target state="translated">Beschreibung</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.details" datatype="html">
+        <source>Details</source>
+        <target state="translated">Details</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.discard" datatype="html">
+        <source>Discard</source>
+        <target state="translated">Verwerfen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.discardQuestion" datatype="html">
+        <source>Discard your changes?</source>
+        <target state="translated">Ihre Änderungen verwerfen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.task.discardWarning" datatype="html">
+        <source>The changes of the task you didn&apos;t save are lost.</source>
+        <target state="translated">Die nicht gespeicherten Änderungen der Aufgabe gehen verloren.</target>
       </trans-unit>
       <trans-unit id="ngx-projects.api.task.dueOn" datatype="html">
         <source>Due date</source>
@@ -675,6 +707,50 @@
         <target state="translated">Die Aufgabe wurde gelöscht.</target>
       </trans-unit>
       <trans-unit id="ngx-projects.api.task.title" datatype="html">
+        <source>Title</source>
+        <target state="translated">Titel</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.tasks.done" datatype="html">
+        <source>Done</source>
+        <target state="translated">Erledigt</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.tasks.due" datatype="html">
+        <source>Due</source>
+        <target state="translated">Fällig</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.tasks.noMatches" datatype="html">
+        <source>No task matches the search.</source>
+        <target state="translated">Keine Aufgabe passt zur Suche.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.tasks.noOpenTasks" datatype="html">
+        <source>There is no open task.</source>
+        <target state="translated">Es gibt keine offene Aufgabe.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.tasks.noTasks" datatype="html">
+        <source>There is no task.</source>
+        <target state="translated">Es gibt keine Aufgabe.</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.tasks.overdue" datatype="html">
+        <source>Overdue</source>
+        <target state="translated">Überfällig</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.tasks.project" datatype="html">
+        <source>Project</source>
+        <target state="translated">Projekt</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.tasks.search" datatype="html">
+        <source>Search by title or description</source>
+        <target state="translated">Nach Titel oder Beschreibung suchen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.tasks.showDone" datatype="html">
+        <source>Show done tasks</source>
+        <target state="translated">Erledigte Aufgaben anzeigen</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.tasks.tasks" datatype="html">
+        <source>Tasks</source>
+        <target state="translated">Aufgaben</target>
+      </trans-unit>
+      <trans-unit id="ngx-projects.api.tasks.title" datatype="html">
         <source>Title</source>
         <target state="translated">Titel</target>
       </trans-unit>

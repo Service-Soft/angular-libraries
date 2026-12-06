@@ -243,7 +243,7 @@ export type ServiceAccountsLabels = {
      */
     readTool: string,
     /**
-     * Shown for a tool that proposes a change.
+     * Shown for a tool that proposes a change, which a person approves, or a policy of its action at once.
      */
     writeTool: string
 };

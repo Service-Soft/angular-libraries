@@ -52,13 +52,17 @@ export class ProjectsComponent extends ProjectsViewDirective {
     /**
      * Whether the user creates projects, like with `projects.write`. The default comes from provideProjectsConfig.
      */
-    readonly canWrite: InputSignalWithTransform<boolean, unknown> = input(this.config.canWrite, { transform: booleanAttribute });
+    readonly canWrite: InputSignalWithTransform<boolean, unknown> = input(this.config.canWrite, {
+        transform: (value: unknown) => value === undefined ? this.config.canWrite : booleanAttribute(value)
+    });
 
     /**
      * Whether the user archives projects and brings them back, like with `projects.manage`. The default comes from
      * provideProjectsConfig.
      */
-    readonly canManage: InputSignalWithTransform<boolean, unknown> = input(this.config.canManage, { transform: booleanAttribute });
+    readonly canManage: InputSignalWithTransform<boolean, unknown> = input(this.config.canManage, {
+        transform: (value: unknown) => value === undefined ? this.config.canManage : booleanAttribute(value)
+    });
 
     /**
      * The texts of the tree.

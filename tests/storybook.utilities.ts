@@ -4,6 +4,7 @@ import path from 'node:path';
 import { Page, Route } from 'playwright';
 
 import { StoryIndexEntry } from './story-index-entry.model';
+import { StorybookChannel } from './storybook-channel.model';
 
 const STORYBOOK_PATH: string = path.resolve(import.meta.dirname, '../dist/storybook/ui');
 // playwright answers every request to this origin from the build, so no server has to run. https, so the page is a
@@ -69,6 +70,48 @@ export abstract class StorybookUtilities {
         await page.waitForSelector('body.sb-show-main, body.sb-show-errordisplay');
         if (await page.locator('body.sb-show-errordisplay').count()) {
             throw new Error(`The story failed to render: ${await page.locator('#error-message').textContent()}`);
+        }
+    }
+
+    /**
+     * Shows another story in a page renderStory opened, like the sidebar of storybook does, which is much quicker than
+     * loading storybook again. What the story before kept in the local and session storage is gone first, like in a page
+     * of its own; storybook removes what it rendered.
+     * @param page - The page to show the story in.
+     * @param id - The id of the story.
+     * @throws {Error} When the story failed to render.
+     */
+    static async switchStory(page: Page, id: string): Promise<void> {
+        const error: string | undefined = await page.evaluate(async storyId => {
+            localStorage.clear();
+            sessionStorage.clear();
+            const channel: StorybookChannel = window.__STORYBOOK_ADDONS_CHANNEL__;
+            return await new Promise<string | undefined>(resolve => {
+                // the story rendered, or why it didn't.
+                const outcomes: Record<string, (payload: unknown) => string | undefined> = {
+                    storyRendered: () => undefined,
+                    storyErrored: payload => JSON.stringify(payload),
+                    storyThrewException: payload => String(payload),
+                    storyMissing: () => `There is no story ${storyId}.`
+                };
+                const listeners: [string, (payload: unknown) => void][] = Object.entries(outcomes).map(([event, resolveError]) => {
+                    return [
+                        event, payload => {
+                            for (const [name, listener] of listeners) {
+                                channel.off(name, listener);
+                            }
+                            resolve(resolveError(payload));
+                        }
+                    ];
+                });
+                for (const [name, listener] of listeners) {
+                    channel.on(name, listener);
+                }
+                channel.emit('setCurrentStory', { storyId, viewMode: 'story' });
+            });
+        }, id);
+        if (error != undefined) {
+            throw new Error(`The story failed to render: ${error}`);
         }
     }
 

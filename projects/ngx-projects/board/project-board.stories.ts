@@ -20,6 +20,17 @@ export const Editor: Story = {
     decorators: [ProjectsStoryUtilities.provideBackend()]
 };
 
+/**
+ * A task open in a dialog over the board, like at `tasks/:taskId` below the route of the board.
+ */
+export const TaskOpen: Story = {
+    render: () => ({
+        props: { projectId: IDS.website, taskId: IDS.texts },
+        template: '<ngx-project-board [projectId]="projectId" [taskId]="taskId" />'
+    }),
+    decorators: [ProjectsStoryUtilities.provideBackend()]
+};
+
 export const GuestViewer: Story = {
     decorators: [ProjectsStoryUtilities.provideBackend({ access: { role: 'viewer', fullAccess: false } })]
 };

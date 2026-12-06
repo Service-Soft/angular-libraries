@@ -1,12 +1,18 @@
-<div class="grid min-h-24 gap-6" [uiLoading]="isLoading()" [loadingLabel]="labels.loading">
-    @if (loadingFailed()) {
-        <p class="text-body text-error" role="alert">{{ labels.loadingRequestFailed }}</p>
-    }
-    @if (view(); as view) {
-        <div class="grid gap-2">
+<div class="flex items-start gap-3">
+    <div class="grid grow gap-2">
+        <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+        <p class="text-body text-error empty:hidden" role="alert">{{ loadingError() }}</p>
+        @if (view(); as view) {
             <ui-badge class="justify-self-start" variant="filled" [color]="view.statusColor">{{ view.status }}</ui-badge>
             <ui-heading class="font-heading text-headline wrap-break-word" [level]="headingLevel">{{ view.summary }}</ui-heading>
-        </div>
+        }
+    </div>
+    <!-- like the button of a dialog the review is opened in that closes it. Also while the request loads or couldn't be
+    loaded, so the dialog can always be closed, and outside of the loading area, which is inert while it loads. -->
+    <ng-content />
+</div>
+<div class="grid min-h-24 gap-6" [uiLoading]="isLoading()" [loadingLabel]="labels.loading">
+    @if (view(); as view) {
         <ui-data-list [items]="view.items" />
 
         <section class="grid gap-3">

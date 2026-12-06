@@ -16,5 +16,12 @@ export type NavRouteTarget = {
     /**
      * Whether the link opens in a new tab.
      */
-    openInNewTab?: boolean
+    openInNewTab?: boolean,
+    /**
+     * Further routes on which the link is the current page as well, with the pages below them, like the tasks a board
+     * opens below its own route, where the link of the board is exact so it isn't the current page of the pages beside it.
+     * They are matched as they are written, so a route with a parameter, like 'boards/:id', never matches: use the route
+     * above it, 'boards'. Development builds throw for one.
+     */
+    activeRoutes?: (NavRoute | string)[]
 };

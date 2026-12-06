@@ -1,0 +1,49 @@
+<div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+    <time class="text-body" [attr.datetime]="expense().documentDateIso">{{ expense().documentDate }}</time>
+    <span class="text-body font-semibold">{{ expense().supplier }}</span>
+    <span class="text-body">{{ expense().documentNumber }}</span>
+    <span class="ms-auto text-body font-semibold">{{ expense().total }}</span>
+</div>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+    <span class="text-label text-on-surface-variant">{{ expense().status }}</span>
+    @if (expense().dueDate; as dueDate) {
+        <span class="text-label text-on-surface-variant">{{ labels.dueDate }}: {{ dueDate }}</span>
+    }
+    <div class="ms-auto flex flex-wrap gap-2">
+        @if (expense().receiptId) {
+            <button ui-button type="button" variant="text" [attr.aria-label]="expense().receiptLabel" (click)="downloadingReceipt.emit()">
+                {{ labels.receipt }}
+            </button>
+        }
+        @if (expense().canChange) {
+            <button ui-button type="button" variant="text" [attr.aria-label]="expense().editLabel" (click)="editing.emit()">
+                {{ labels.edit }}
+            </button>
+            <button
+                ui-button
+                type="button"
+                variant="text"
+                [disabled]="sending()"
+                [attr.aria-label]="expense().deleteLabel"
+                (click)="deleting.emit()"
+            >
+                {{ labels.delete }}
+            </button>
+            <button
+                ui-button
+                type="button"
+                variant="outlined"
+                [disabled]="sending()"
+                [attr.aria-label]="expense().recordLabel"
+                (click)="recording.emit()"
+            >
+                {{ labels.record }}
+            </button>
+        }
+        @if (expense().canCorrect) {
+            <button ui-button type="button" variant="text" [attr.aria-label]="expense().correctLabel" (click)="correcting.emit()">
+                {{ labels.correct }}
+            </button>
+        }
+    </div>
+</div>

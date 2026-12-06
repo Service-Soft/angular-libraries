@@ -1,5 +1,64 @@
 # Changelog
 
+## 22.5.0
+
+### Breaking changes
+- Requires `zibri-contract` 3.4: raise it to `^3.4.0` in the app.
+- `canUpdate` and `canDelete` of `OneToManyPropertyMetadata` are `RelationCondition<object>`s instead of `boolean`s,
+  and `canCreate` a `RelationCreateCondition`: code that reads them has to resolve them with the injector of the field,
+  and the first two for an entity.
+- `columns` of `OneToManyPropertyMetadata` are `ResolvedRelationColumn`s instead of `string`s: code that reads them
+  takes the `key` of an object.
+- `@angular/cdk` is a new peer dependency: install it. The fields of an array of strings of several lines drag their
+  items with it, and the build resolves every kind of field, so it needs it even when your entities have none of them.
+- `EntityArrayFieldConfig` has the new key `emptyLabel`. Code that builds the whole config by hand has to add it.
+
+### Features
+- A string is a select of its options with `displayStyle: 'dropdown'`, and an option of a string is `{ label, value }`
+  as well, a `StringOption`, for a text shown by a label of its own, like the id of a connection by its name, from
+  `options` or `loadOptions`. `EntityUtilities.resolveStringOptions` gives a plain option its label.
+- A relation to many entities opens each of them read-only, and deletes it, by a function of it and the injector of
+  the field: `canUpdate` and `canDelete` of `@Property.oneToMany` take a `RelationCondition`, like
+  `(invoice, injector) => invoice.issuedAt == undefined && injector.get(AuthService).hasPermission('invoices.write')`,
+  and `canCreate` a function of the injector, so the permissions of the user decide.
+- `actions` of `@Property.oneToMany` makes the items of the menu of actions at the heading of the dialog that edits one
+  of the other entities, with the injector of the field: `actions: injector => [{ label: 'Send', run: invoice => injector.get(InvoiceService).send(invoice) }]`.
+  A read-only form shows none.
+- `after` of an `EntityAction` says what follows it, for an action that changes the entity: `'close'` closes the
+  dialog, which then answers the entity, so its table loads its page again, or goes back from the page, and `'reload'`
+  loads the entity again and shows it as the server has it now, asking `canUpdate` and `canDelete` again. The editor
+  emits `reloaded` and `closeRequested` for them.
+- `EntityRouteUtilities.resolveRoutes` takes a function, an `EntityRouteOptionsFactory`, instead of the options as
+  well: it runs in the injection context of the page each time it opens, so what the page offers can depend on the
+  permissions of the user who is logged in then. The pages then have no titles of their own. `ENTITY_PAGE_OPTIONS_FACTORY`
+  of `@service-soft/ngx-entity/service` holds it.
+- `readonly` and `canDelete` of `EntityDialogService.edit` take an `EntityCondition` as well, asked again for the
+  entity an action loaded again.
+- The actions of the editor are items of a menu at its heading instead of buttons next to Delete, so they don't crowd
+  the buttons that save and leave. Its button is labelled `actionsLabel` of `provideEntityFormConfig`.
+- `EntityAction` and `EntityActionConfirm` are exported by `@service-soft/ngx-entity/entity` as well, where a relation
+  declares its actions. `@service-soft/ngx-entity/service` still exports them.
+- `columns` of `@Property.oneToMany` takes a `RelationColumn`: the key of a property, as before, or
+  `{ key, label?, value? }` with a label and a text of its own, like a summary of an object, as the table of the
+  relation takes it. `columns` of `OneToManyPropertyMetadata` holds them as `ResolvedRelationColumn`s.
+- The strings of an array show as fields of several lines with `items: { type: 'string', displayStyle: 'textarea' }`,
+  like the paragraphs of a text: each with a button that removes it, a button that adds one, and a handle that drags
+  an item into another place, whose menu and alt with the arrow keys up and down move it as well. The field kind
+  `textareaArray` of `@service-soft/ngx-entity/field-textarea-array`, which drags with `@angular/cdk`. The label of the array shows once, above the fields, which screen readers name with its position, like
+  "Paragraphs 2". A problem the server found with the array shows below them, and read-only without an item it says
+  so, like a table. Its texts are `itemLabel`, `moveLabel`, `moveHint`, `moveUpLabel`, `moveDownLabel` and
+  `emptyLabel` of the `EntityArrayFieldConfig`. The decorator refuses such items with `enum`, `options`, `loadOptions`
+  or `restrictToOptions`.
+- `FormTestingUtilities.findLabelledTextarea` of `testing/form` finds a field of several lines by its label.
+
+### Bug fixes
+- The editor shows no changes for the entity it created once it gets it, like a page that has none until the editor
+  creates it and edits it from then on: what it saved starts again with every entity it gets.
+- `closeRequested` of the editor, and with it the dialog, answers the entity the action ran with, which a field may
+  have replaced, instead of the one the editor got.
+- The heading of the editor is as high as the button of its actions, with or without them, so every form starts at
+  the same height, and a long word in it wraps.
+
 ## 22.4.0
 
 ### Breaking changes

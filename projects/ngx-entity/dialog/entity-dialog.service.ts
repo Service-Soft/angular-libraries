@@ -33,6 +33,7 @@ export class EntityDialogService {
             title: options.title,
             createValues: options.values ?? {},
             readonly: false,
+            canDelete: false,
             delete: undefined,
             actions: []
         };
@@ -46,8 +47,8 @@ export class EntityDialogService {
      * @param entity - The entity.
      * @param options - The heading, instead of the editTitle or viewTitle of provideEntityFormConfig, and what the user may
      * do.
-     * @returns The entity as the server saved it, or undefined when the user closed the dialog without saving or deleted
-     * the entity.
+     * @returns The entity as the server saved it, or as an action with `after` ran with it or loaded it again, or
+     * undefined when the user closed the dialog without either or deleted the entity.
      */
     async edit<T extends object>(service: EntityService<T>, entity: T, options: EntityDialogEditOptions<T> = {}): Promise<T | undefined> {
         const data: EntityDialogData<T> = {
@@ -56,7 +57,8 @@ export class EntityDialogService {
             title: typeof options.title === 'function' ? options.title(entity) : options.title,
             createValues: {},
             readonly: options.readonly ?? false,
-            delete: options.canDelete === true ? async () => await this.delete(service, entity) : undefined,
+            canDelete: options.canDelete ?? false,
+            delete: async current => await this.delete(service, current),
             actions: options.actions ?? []
         };
         return await this.openForm(data);

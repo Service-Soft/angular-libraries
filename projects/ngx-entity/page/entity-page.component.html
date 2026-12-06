@@ -20,6 +20,8 @@
         [showCancel]="false"
         (saved)="leave()"
         (deleteRequested)="delete($event)"
+        (reloaded)="entity.set($event)"
+        (closeRequested)="leave()"
     />
 } @else if (loading()) {
     <!-- its label, the one of the config of ui, says what happens -->

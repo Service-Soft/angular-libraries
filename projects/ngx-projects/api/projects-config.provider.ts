@@ -68,7 +68,8 @@ function getDefaultProjectsLabels(): ProjectsLabels {
             partOf: title => $localize`:@@ngx-projects.api.board.partOf:Part of ${title}:title:`,
             taskAdded: title => $localize`:@@ngx-projects.api.board.taskAdded:${title}:title: was added.`,
             columnAdded: name => $localize`:@@ngx-projects.api.board.columnAdded:The column ${name}:name: was added.`,
-            moveFailed: $localize`:@@ngx-projects.api.board.moveFailed:The task couldn't be moved. The board shows it where it is.`
+            moveFailed: $localize`:@@ngx-projects.api.board.moveFailed:The task couldn't be moved. The board shows it where it is.`,
+            taskDialog: $localize`:@@ngx-projects.api.board.taskDialog:Task`
         },
         task: {
             title: $localize`:@@ngx-projects.api.task.title:Title`,
@@ -101,7 +102,13 @@ function getDefaultProjectsLabels(): ProjectsLabels {
             deleteCommentQuestion: $localize`:@@ngx-projects.api.task.deleteCommentQuestion:Delete this comment?`,
             taskDeleted: $localize`:@@ngx-projects.api.task.taskDeleted:The task was deleted.`,
             saved: $localize`:@@ngx-projects.api.task.saved:The task was saved.`,
-            commented: $localize`:@@ngx-projects.api.task.commented:Your comment was added.`
+            commented: $localize`:@@ngx-projects.api.task.commented:Your comment was added.`,
+            details: $localize`:@@ngx-projects.api.task.details:Details`,
+            commentsTab: count => $localize`:@@ngx-projects.api.task.commentsTab:Comments (${count}:count:)`,
+            close: $localize`:@@ngx-projects.api.task.close:Close`,
+            discardQuestion: $localize`:@@ngx-projects.api.task.discardQuestion:Discard your changes?`,
+            discardWarning: $localize`:@@ngx-projects.api.task.discardWarning:The changes of the task you didn't save are lost.`,
+            discard: $localize`:@@ngx-projects.api.task.discard:Discard`
         },
         sharing: {
             shares: $localize`:@@ngx-projects.api.sharing.shares:Shared with`,
@@ -202,10 +209,24 @@ function getDefaultProjectsLabels(): ProjectsLabels {
             calendarPath: $localize`:@@ngx-projects.api.calendar.calendarPath:Path of the calendar`,
             calendarPathHint: $localize`:@@ngx-projects.api.calendar.calendarPathHint:Where the calendar is on the server of the connection, like calendars/ada/projects`,
             noCalendarSync: $localize`:@@ngx-projects.api.calendar.noCalendarSync:None`,
+            noConnections: $localize`:@@ngx-projects.api.calendar.noConnections:The due dates are written into a calendar once a connection to a server of calendars, like a Nextcloud, is added.`,
             calendarSyncTarget: (connection, path) => $localize`:@@ngx-projects.api.calendar.calendarSyncTarget:${path}:path: on ${connection}:connection:`,
             inherit: $localize`:@@ngx-projects.api.calendar.inherit:As above`,
             inherited: value => $localize`:@@ngx-projects.api.calendar.inherited:Above: ${value}:value:`,
             saved: $localize`:@@ngx-projects.api.calendar.saved:The working calendar was saved.`
+        },
+        tasks: {
+            tasks: $localize`:@@ngx-projects.api.tasks.tasks:Tasks`,
+            search: $localize`:@@ngx-projects.api.tasks.search:Search by title or description`,
+            showDone: $localize`:@@ngx-projects.api.tasks.showDone:Show done tasks`,
+            title: $localize`:@@ngx-projects.api.tasks.title:Title`,
+            project: $localize`:@@ngx-projects.api.tasks.project:Project`,
+            due: $localize`:@@ngx-projects.api.tasks.due:Due`,
+            overdue: $localize`:@@ngx-projects.api.tasks.overdue:Overdue`,
+            done: $localize`:@@ngx-projects.api.tasks.done:Done`,
+            noOpenTasks: $localize`:@@ngx-projects.api.tasks.noOpenTasks:There is no open task.`,
+            noTasks: $localize`:@@ngx-projects.api.tasks.noTasks:There is no task.`,
+            noMatches: $localize`:@@ngx-projects.api.tasks.noMatches:No task matches the search.`
         }
     };
 }
@@ -234,10 +255,11 @@ function getDefaultProjectsConfig(): ProjectsConfig {
         liveUpdates: true,
         websocketEventPrefix: 'projects:',
         projectPath: '/projects',
-        taskPath: '/projects/tasks',
+        taskPath: 'tasks',
         canWrite: false,
         canManage: false,
         commentPageSize: 20,
+        tasksPageSize: 20,
         // the parts of the date inputs of ui, so a day reads the same in a list as in an input.
         dateFormat: { year: 'numeric', month: '2-digit', day: '2-digit' },
         dateTimeFormat: { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' },
@@ -260,7 +282,8 @@ function mergeLabels(parent: ProjectsLabels, changes: ProjectsLabelsChanges | un
         task: { ...parent.task, ...changes?.task },
         sharing: { ...parent.sharing, ...changes?.sharing },
         recurringTasks: { ...parent.recurringTasks, ...changes?.recurringTasks },
-        calendar: { ...parent.calendar, ...changes?.calendar }
+        calendar: { ...parent.calendar, ...changes?.calendar },
+        tasks: { ...parent.tasks, ...changes?.tasks }
     };
 }
 

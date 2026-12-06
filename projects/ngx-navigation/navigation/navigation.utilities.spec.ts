@@ -43,4 +43,11 @@ describe('NavigationUtilities', () => {
         expect(NavigationUtilities.getUrl('/imprint')).toBe('/imprint');
         expect(NavigationUtilities.getUrl(HOME)).toBe('/');
     });
+
+    test('gets the active routes of a link as urls, and throws for one with a parameter, which would never match', () => {
+        expect(NavigationUtilities.getLinkView({ route: 'boards/1', activeRoutes: ['boards/1/tasks', ORDERS] }).activeRoutes)
+            .toEqual(['/boards/1/tasks', '/orders']);
+        expect(() => NavigationUtilities.getLinkView({ route: 'boards', activeRoutes: [{ path: 'boards/:id', title: 'Board', component: PageComponent }] }))
+            .toThrow('The active route "boards/:id" has a parameter');
+    });
 });

@@ -1,9 +1,9 @@
-import { Component, input, InputSignal } from '@angular/core';
+import { Component, computed, input, InputSignal, Signal } from '@angular/core';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons/faChevronDown';
 import { NavElementLayout, NavLabelComponent } from '@service-soft/ngx-navigation/nav-element';
 import { NavMenu } from '@service-soft/ngx-navigation/navigation';
 import { ButtonComponent } from '@service-soft/ui/button';
-import { IconComponent } from '@service-soft/ui/icon';
+import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { MenuComponent, MenuTriggerDirective } from '@service-soft/ui/menu';
 
 import { NavDrawerMenuComponent } from './nav-drawer-menu.component';
@@ -45,4 +45,12 @@ export class NavMenuComponent {
      * The icon that shows the button opens a menu.
      */
     protected readonly menuIcon: typeof faChevronDown = faChevronDown;
+
+    /**
+     * The icon of a menu whose button in a row shows only its icon, undefined for one that shows its name.
+     */
+    protected readonly iconOnly: Signal<IconDefinition | undefined> = computed(() => {
+        const element: NavMenu = this.element();
+        return element.appearance === 'icon' ? element.icon : undefined;
+    });
 }

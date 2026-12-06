@@ -185,6 +185,8 @@ describe('Property and EntityUtilities', () => {
     test('refuse segments and cards without an enum, which would have nothing to choose from', () => {
         expect(() => Property.string({ displayName: 'Topic', displayStyle: 'segmented' })).toThrow('The segmented field "Topic" needs an enum.');
         expect(() => Property.number({ displayName: 'Plan', displayStyle: 'cards' })).toThrow('The cards field "Plan" needs an enum.');
+        expect(() => Property.string({ displayName: 'Connection', displayStyle: 'dropdown' }))
+            .toThrow('The dropdown field "Connection" needs options, loadOptions or an enum.');
     });
 
     test('name the members of an enum by their labels, the others by the value or the name of a number member', () => {
@@ -243,6 +245,18 @@ describe('Property and EntityUtilities', () => {
 
         expect(EntityTextUtilities.resolveText(months.metadata, 12, { trial: false }, labels, 'en-US')).toBe('Yearly');
         expect(EntityTextUtilities.resolveText(months.metadata, 1200, { trial: true }, labels, 'en-US')).toBe('1,200');
+    });
+
+    test('show a string by the label of its option, a plain option and one no option has by itself', () => {
+        class Mirror {
+            @Property.string({ displayName: 'Connection', displayStyle: 'dropdown', options: [{ label: 'Nextcloud', value: 'c1' }, 'c2'] })
+            connectionId!: string;
+        }
+        const [connectionId] = EntityUtilities.resolveProperties(Mirror);
+        const labels: EntityTextLabels = { yesLabel: 'Yes', noLabel: 'No' };
+
+        expect(['c1', 'c2', 'c3'].map(value => EntityTextUtilities.resolveText(connectionId.metadata, value, {}, labels, 'en-US')))
+            .toEqual(['Nextcloud', 'c2', 'c3']);
     });
 });
 

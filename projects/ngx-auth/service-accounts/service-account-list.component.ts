@@ -66,6 +66,11 @@ export class ServiceAccountListComponent {
     readonly actsInTenant: InputSignal<boolean> = input.required<boolean>();
 
     /**
+     * Whether there are roles to choose from, without which the roles can't be changed.
+     */
+    readonly offersRoles: InputSignal<boolean> = input.required<boolean>();
+
+    /**
      * Whether the tools of each service account show.
      */
     readonly showsMcpTools: InputSignal<boolean> = input.required<boolean>();

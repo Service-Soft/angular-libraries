@@ -15,5 +15,11 @@ export type DialogOptions = {
      * fullscreen for content that takes the whole screen, like the pictures of a gallery.
      * @default 'md'
      */
-    size?: DialogSize
+    size?: DialogSize,
+    /**
+     * Whether the dialog takes the full height a modal dialog gets, whatever its content, so it keeps its size while
+     * the content loads or changes. Content that is longer scrolls.
+     * @default false
+     */
+    fullHeight?: boolean
 };

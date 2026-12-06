@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, InputSignal, linkedSignal, LOCALE_ID, output, OutputEmitterRef, resource, ResourceRef, Signal, signal, viewChild, WritableSignal } from '@angular/core';
-import { BOOKKEEPING_CONFIG, BookkeepingAmountUtilities, BookkeepingCommonLabels, BookkeepingConfig, BookkeepingDayUtilities, BookkeepingFiscalYearsLabels, BookkeepingFiscalYearUtilities, BookkeepingService } from '@service-soft/ngx-bookkeeping/api';
+import { BOOKKEEPING_CONFIG, BookkeepingAmountUtilities, BookkeepingCommonLabels, BookkeepingConfig, BookkeepingDayUtilities, BookkeepingFiscalYearsLabels, BookkeepingFiscalYearUtilities, BookkeepingPosting, BookkeepingService } from '@service-soft/ngx-bookkeeping/api';
 import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { CalloutComponent } from '@service-soft/ui/callout';
@@ -38,9 +38,9 @@ type ProposalsParams = {
      */
     fiscalYearId: string,
     /**
-     * The last entry the app posted, undefined before the first.
+     * What the app posted last, undefined before the first.
      */
-    lastPosting: JournalEntryDetailsModel | undefined
+    lastPosting: BookkeepingPosting | undefined
 };
 
 /**

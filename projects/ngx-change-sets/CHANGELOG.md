@@ -1,5 +1,10 @@
 # Changelog
 
+## 22.5.0
+
+### Breaking changes
+- Requires `zibri-contract` 3.4: raise it to `^3.4.0` in the app.
+
 ## 22.4.0
 
 ### Breaking changes

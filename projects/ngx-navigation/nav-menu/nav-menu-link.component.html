@@ -1,11 +1,9 @@
 @if (link().routerLink; as routerLink) {
     <a
         ui-menu-link
-        routerLinkActive
-        ariaCurrentWhenActive="page"
         [routerLink]="routerLink"
         [fragment]="link().fragment"
-        [routerLinkActiveOptions]="link().activeOptions ?? {}"
+        [ngxNavActive]="link()"
         [attr.target]="link().target"
         [attr.rel]="link().rel"
     >

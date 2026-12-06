@@ -110,6 +110,20 @@ describe('ProjectsComponent', () => {
         TestBed.inject(HttpTestingController).expectOne({ method: 'POST', url: `${PROJECTS_BASE_URL}/${IDS.external}/archive` });
     });
 
+    test('takes what the user may do from the config for inputs set to undefined, as a router binding its data to them does', async () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ providers: ProjectsTestingUtilities.getProviders(new FakeWebsocket(), { canWrite: true, canManage: true }) });
+        const fixture: ComponentFixture<ProjectsComponent> = TestBed.createComponent(ProjectsComponent);
+        fixture.componentRef.setInput('canWrite', undefined);
+        fixture.componentRef.setInput('canManage', undefined);
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+        document.body.append(root);
+        await ProjectsTestingUtilities.settle(fixture, ProjectsBackendUtilities.getAnswers());
+
+        expect(root.querySelectorAll('button[aria-label^="Actions of"]')).toHaveLength(6);
+        expect(ProjectsTestingUtilities.findButtons(root, 'Create a project')).toHaveLength(1);
+    });
+
     test('offers a user who may change no project neither the form nor the menus', async () => {
         const [, root] = await render(false, false);
 

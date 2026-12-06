@@ -31,6 +31,22 @@ export type BankTransactionsLabels = {
      */
     matched: string,
     /**
+     * The filter of whether a match of a transaction awaits an approval.
+     */
+    approval: string,
+    /**
+     * The option of the approval filter that shows every transaction.
+     */
+    allApprovals: string,
+    /**
+     * The option of the approval filter that shows the transactions a match of which awaits an approval.
+     */
+    awaitingApproval: string,
+    /**
+     * The option of the approval filter that shows the transactions without a match that awaits an approval.
+     */
+    notAwaitingApproval: string,
+    /**
      * The heading of a transaction opened from the table.
      */
     transactionTitle: (day: string) => string,

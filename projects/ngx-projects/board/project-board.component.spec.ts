@@ -1,6 +1,9 @@
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { PROJECT_BOARD_ROUTE } from '@service-soft/ngx-projects/api';
 import { FakeAnswer } from 'testing/http';
 import { FakeWebsocket } from 'testing/websocket';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -79,7 +82,7 @@ describe('ProjectBoardComponent', () => {
         expect(ProjectsTestingUtilities.getText(cards[1])).toBe('Replace the team photos Assigned to John Smith and Grace Miller Design');
         expect(ProjectsTestingUtilities.getText(cards[2])).toBe('Update the imprint Part of Write the texts of the services pages');
         expect(ProjectsTestingUtilities.getText(cards[3])).toBe('Check the privacy policy Due 11/20/2026 Overdue Bug');
-        expect(root.querySelector('a[href="/projects/tasks/' + IDS.texts + '"]')).not.toBeNull();
+        expect(root.querySelector(`a[href="/projects/${IDS.website}/tasks/${IDS.texts}"]`)).not.toBeNull();
         // the column of done tasks says so in text, not only by its color
         expect(ProjectsTestingUtilities.getText(root.querySelectorAll('ui-board section')[2]?.querySelector('ui-badge'))).toBe('Done');
     });
@@ -233,5 +236,124 @@ describe('ProjectBoardComponent', () => {
 
         expect(ProjectsTestingUtilities.getText(root)).toContain('The project was deleted.');
         expect(root.querySelector('ui-board')).toBeNull();
+    });
+
+    describe('with a task open over it', () => {
+        const boardUrl: string = `/projects/${IDS.website}`;
+        const taskUrl: string = `${boardUrl}/tasks/${IDS.texts}`;
+
+        beforeEach(() => {
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({
+                providers: [
+                    ...ProjectsTestingUtilities.getProviders(websocket),
+                    provideRouter(
+                        [{ path: 'projects/:projectId', children: [{ ...PROJECT_BOARD_ROUTE, component: ProjectBoardComponent }] }],
+                        withComponentInputBinding()
+                    )
+                ]
+            });
+        });
+
+        async function open(url: string): Promise<RouterTestingHarness> {
+            const harness: RouterTestingHarness = await RouterTestingHarness.create();
+            document.body.append(harness.fixture.nativeElement as HTMLElement);
+            await harness.navigateByUrl(url);
+            await ProjectsTestingUtilities.settle(harness.fixture, ProjectsBackendUtilities.getAnswers());
+            return harness;
+        }
+
+        function findOpenDialog(text: string): HTMLDialogElement | undefined {
+            return [...document.querySelectorAll('dialog[open]')]
+                .find((dialog): dialog is HTMLDialogElement => dialog instanceof HTMLDialogElement && ProjectsTestingUtilities.getText(dialog).includes(text));
+        }
+
+        test('opens the task of tasks/:taskId in a dialog over the board, and goes to the board, which stays, once it closes', async () => {
+            const harness: RouterTestingHarness = await open(taskUrl);
+            const board: unknown = harness.routeDebugElement?.componentInstance;
+
+            const dialog: HTMLDialogElement | undefined = findOpenDialog('Write the texts of the services pages');
+            expect(dialog?.querySelectorAll('[role="tab"]')).toHaveLength(3);
+            // the board and the task share the subscription to the board
+            expect(websocket.sent.map(sent => sent.event)).toEqual(['projects:subscribe']);
+
+            ProjectsTestingUtilities.findButton(dialog ?? document, 'Close').click();
+            await ProjectsTestingUtilities.settle(harness.fixture, ProjectsBackendUtilities.getAnswers());
+
+            expect(TestBed.inject(Router).url).toBe(boardUrl);
+            expect(document.querySelector('dialog[open]')).toBeNull();
+            expect(harness.routeDebugElement?.componentInstance).toBe(board);
+            expect(websocket.sent.map(sent => sent.event)).toEqual(['projects:subscribe']);
+        });
+
+        test('asks before closing a task with changes that weren\'t saved', async () => {
+            const harness: RouterTestingHarness = await open(taskUrl);
+            const dialog: HTMLDialogElement | undefined = findOpenDialog('Write the texts of the services pages');
+            await ProjectsTestingUtilities.type(harness.fixture, dialog?.querySelector('input[name="title"]'), 'My title');
+
+            ProjectsTestingUtilities.findButton(dialog ?? document, 'Close').click();
+            await ProjectsTestingUtilities.render(harness.fixture);
+            ProjectsTestingUtilities.findButton(findOpenDialog('Discard your changes?') ?? document, 'Cancel').click();
+            await ProjectsTestingUtilities.settle(harness.fixture, {});
+            expect(TestBed.inject(Router).url).toBe(taskUrl);
+
+            ProjectsTestingUtilities.findButton(dialog ?? document, 'Close').click();
+            await ProjectsTestingUtilities.render(harness.fixture);
+            ProjectsTestingUtilities.findButton(findOpenDialog('Discard your changes?') ?? document, 'Discard').click();
+            await ProjectsTestingUtilities.settle(harness.fixture, ProjectsBackendUtilities.getAnswers());
+            expect(TestBed.inject(Router).url).toBe(boardUrl);
+            // the button asked already, the route doesn't ask again
+            expect(findOpenDialog('Discard your changes?')).toBeUndefined();
+        });
+
+        test('asks on escape for a task with changes that weren\'t saved, but not when escape closes a popover inside it', async () => {
+            const harness: RouterTestingHarness = await open(taskUrl);
+            const dialog: HTMLDialogElement | undefined = findOpenDialog('Write the texts of the services pages');
+            await ProjectsTestingUtilities.type(harness.fixture, dialog?.querySelector('input[name="title"]'), 'My title');
+
+            // the calendar of the due date, which the browser closes on escape
+            dialog?.querySelector('ui-input-date [popover]')
+                ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+            await ProjectsTestingUtilities.render(harness.fixture);
+            expect(findOpenDialog('Discard your changes?')).toBeUndefined();
+
+            dialog?.querySelector('input[name="title"]')
+                ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+            await ProjectsTestingUtilities.render(harness.fixture);
+            expect(findOpenDialog('Discard your changes?')).toBeDefined();
+        });
+
+        test('asks before going to another task while the open one has changes that weren\'t saved', async () => {
+            const imprintUrl: string = `${boardUrl}/tasks/${IDS.imprint}`;
+            const harness: RouterTestingHarness = await open(taskUrl);
+            const dialog: HTMLDialogElement | undefined = findOpenDialog('Write the texts of the services pages');
+            const title: () => string | undefined = () => dialog?.querySelector<HTMLInputElement>('input[name="title"]')?.value;
+            await ProjectsTestingUtilities.type(harness.fixture, dialog?.querySelector('input[name="title"]'), 'My title');
+
+            dialog?.querySelector<HTMLAnchorElement>(`a[href="${imprintUrl}"]`)?.click();
+            await ProjectsTestingUtilities.render(harness.fixture);
+            ProjectsTestingUtilities.findButton(findOpenDialog('Discard your changes?') ?? document, 'Cancel').click();
+            await ProjectsTestingUtilities.settle(harness.fixture, ProjectsBackendUtilities.getAnswers());
+            expect(TestBed.inject(Router).url).toBe(taskUrl);
+            expect(title()).toBe('My title');
+
+            dialog?.querySelector<HTMLAnchorElement>(`a[href="${imprintUrl}"]`)?.click();
+            await ProjectsTestingUtilities.render(harness.fixture);
+            ProjectsTestingUtilities.findButton(findOpenDialog('Discard your changes?') ?? document, 'Discard').click();
+            await ProjectsTestingUtilities.settle(harness.fixture, ProjectsBackendUtilities.getAnswers());
+            expect(TestBed.inject(Router).url).toBe(imprintUrl);
+            expect(title()).toBe('Update the imprint');
+        });
+
+        test('names the dialog of a task before the board loaded', async () => {
+            const harness: RouterTestingHarness = await RouterTestingHarness.create();
+            document.body.append(harness.fixture.nativeElement as HTMLElement);
+            await harness.navigateByUrl(taskUrl);
+            await ProjectsTestingUtilities.render(harness.fixture);
+
+            expect(document.querySelector('dialog[open]')?.getAttribute('aria-label')).toBe('Task');
+            await ProjectsTestingUtilities.settle(harness.fixture, ProjectsBackendUtilities.getAnswers());
+            expect(document.querySelector('dialog[open]')?.getAttribute('aria-label')).toBe('Write the texts of the services pages');
+        });
     });
 });

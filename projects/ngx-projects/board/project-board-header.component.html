@@ -1,0 +1,9 @@
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <ui-heading class="font-heading text-headline wrap-break-word" [level]="headingLevel">{{ project().name }}</ui-heading>
+    @if (project().archivedAt) {
+        <ui-badge variant="tinted">{{ commonLabels.archived }}</ui-badge>
+    }
+</div>
+@if (project().archivedAt) {
+    <ui-callout tone="info"><p class="text-body">{{ labels.archivedHint }}</p></ui-callout>
+}

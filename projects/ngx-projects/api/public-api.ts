@@ -1,4 +1,5 @@
 export * from './project-board-labels.model';
+export * from './project-board.route';
 export * from './project-board.service';
 export * from './project-board.utilities';
 export * from './project-calendar-labels.model';
@@ -9,6 +10,7 @@ export * from './project-labels.component';
 export * from './project-role.utilities';
 export * from './project-sharing-labels.model';
 export * from './project-task-labels.model';
+export * from './project-tasks-labels.model';
 export * from './project-weekdays.component';
 export * from './projects-alerts.component';
 export * from './projects-common-labels.model';

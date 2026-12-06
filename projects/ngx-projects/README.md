@@ -12,6 +12,7 @@ It reads and writes the projects through the models of [zibri-contract](https://
 - [The projects](#the-projects)
 - [The board](#the-board)
 - [The task](#the-task)
+- [The tasks](#the-tasks)
 - [Sharing](#sharing)
 - [Recurring tasks](#recurring-tasks)
 - [The working calendar](#the-working-calendar)
@@ -61,12 +62,23 @@ export const appConfig: ApplicationConfig = {
 // app.routes.ts
 export const routes: Routes = [
     { path: 'projects', loadComponent: async () => (await import('@service-soft/ngx-projects/projects')).ProjectsComponent },
-    { path: 'projects/:projectId', loadComponent: async () => (await import('@service-soft/ngx-projects/board')).ProjectBoardComponent },
-    { path: 'projects/tasks/:taskId', loadComponent: async () => (await import('@service-soft/ngx-projects/task')).ProjectTaskComponent }
+    // the board and a task open over it, `tasks/:taskId`, as one route, so the board stays while a task opens and closes
+    // (import { PROJECT_BOARD_ROUTE } from '@service-soft/ngx-projects/api')
+    {
+        path: 'projects/:projectId',
+        children: [{
+            ...PROJECT_BOARD_ROUTE,
+            loadComponent: async () => (await import('@service-soft/ngx-projects/board')).ProjectBoardComponent,
+            // the id of the signed in user, whose own comments they change in the task, from your app, like its auth service
+            resolve: { userId: () => inject(AuthService).userId }
+        }]
+    }
 ];
 ```
 
-Each view is an entry point of its own, so each page loads only its own code. All of them read the `ProjectsService` and the config of `@service-soft/ngx-projects/api`. A project links to its board at `projectPath` of the config with its id after it, `/projects/<id>`, and a task to its details at `taskPath`, `/projects/tasks/<id>`.
+The router hands the views the parameters of the route, its `data` and what its `resolve` resolves, by the names of their inputs, and sets every other input to undefined. So an input that isn't in the url, like `userId` of the board, which tells the user's own comments apart, comes from `resolve` (or `data`); without it, no comment is the user's own.
+
+Each view is an entry point of its own, so each page loads only its own code. All of them read the `ProjectsService` and the config of `@service-soft/ngx-projects/api`. A project links to its board at `projectPath` of the config with its id after it, `/projects/<id>`, and a task to `/projects/<projectId>/<taskPath>/<taskId>`, `/projects/<projectId>/tasks/<taskId>`, which opens it in a dialog over the board. `PROJECT_BOARD_ROUTE` of `@service-soft/ngx-projects/api`, spread into the route of the board, matches the board with and without a task by `taskPath` of the config, and the router hands the board `taskId` with `withComponentInputBinding()`.
 
 # The role of the user
 The api decides on every request what the user may do, and answers a `403` otherwise; the views only leave out what the user can't do. The role of the user on a project comes from the api: the board and the task read it from the `access` of the board, `GET /:projectId/board`, and the recurring tasks from the one of the project, `GET /:projectId`. A viewer reads, a commenter also comments, an editor also moves and writes the tasks and columns. A member with `projects.read` is a viewer of every project, and with `projects.write` beside it an editor; a guest holds the role of the share of the project or of a project above it, and `fullAccess` of the `access` tells the two apart. An archived project is read only, whatever the role.
@@ -89,7 +101,7 @@ Every project the user sees, as a tree: each links to its board, with the projec
 
 # The board
 ```html
-<ngx-project-board [projectId]="projectId" />
+<ngx-project-board [projectId]="projectId" [taskId]="taskId" [userId]="currentUserId" />
 ```
 
 The columns of the project with its tasks as cards, built on the board of ui: each card shows its title, which links to the task, the day it is due on, marked overdue once that day is before the day it is where the board is looked at, the names of whom it is assigned to, its labels, each a badge in the color token the api names, and the task it is a part of. A column whose tasks are done says so.
@@ -98,14 +110,30 @@ An editor moves a task by dragging its card, with alt and the arrow keys on its 
 
 While `liveUpdates` of the config is on, the board subscribes to the changes of its project before it loads it, so no change falls between the two, and shows the changes of others as they arrive: moved, added and deleted tasks, columns and labels. The focus stays on the card it was on, also when that moved. When the websocket couldn't send everything it missed while it was away, the board loads again. A project deleted meanwhile says so.
 
+With a `taskId`, the board shows [the task](#the-task) in a dialog over it, whose own comments `userId` tells apart. Its code loads once a task opens, so a board without one doesn't load it. Closing the dialog, by its button, by escape or as the task was deleted, goes to the board, after asking when its fields have changes that weren't saved; escape that closes something inside the task, like the calendar of the due date, leaves it open. Leaving a task with such changes through the router, like for one of its sub-tasks or with the back button of the browser, asks the same with `PROJECT_BOARD_ROUTE`. The board and the task share the subscription to the board.
+
 # The task
 ```html
-<ngx-project-task [taskId]="taskId" [userId]="currentUserId" (deleted)="backToBoard($event)" />
+<ngx-project-task [taskId]="taskId" [userId]="currentUserId" (deleted)="backToBoard($event)">
+    <button type="button" (click)="close()">Close</button>
+</ngx-project-task>
 ```
 
-The title of the task, its column, the day it is due on, the same day wherever the browser is, whom it is assigned to, its labels, the task it is a part of, and its description as markdown, rendered by the markdown of ui: html in it shows as the text it is, and links open in a new tab. Below are its sub-tasks, its comments, the oldest first, each with who wrote it and when, and its history from ngx-change-sets, with the names of the users of the project.
+The board shows it in a dialog. Shown on its own, what is projected into it shows beside its title, and `dirty` says whether its fields have changes that weren't saved.
 
-A commenter writes comments, as markdown. Each user changes and deletes the comments of their own, which `userId` tells apart, and an editor deletes any. An editor changes the task: its title, description, due date, assignees, labels and the task it is a part of; adds sub-tasks; and deletes it after a question, which `deleted` emits. Comments and changes of others arrive live like on the board.
+The title of the task, its column, the day it is due on, the same day wherever the browser is, whom it is assigned to, its labels, the task it is a part of, and its description as markdown, rendered by the markdown of ui: html in it shows as the text it is, and links open in a new tab. These and its sub-tasks are in the tab Details, its comments, the oldest first, each with who wrote it and when, in the tab Comments, which shows how many there are, and its history from ngx-change-sets, with the names of the users of the project, in the tab History.
+
+A commenter writes comments, as markdown. Each user changes and deletes the comments of their own, which `userId` tells apart, and an editor deletes any. An editor changes the fields of the task right away, with no form to open first: its title, description, due date, assignees, labels and the task it is a part of, saved with one button; adds sub-tasks; and deletes it after a question, which `deleted` emits. Comments and changes of others arrive live like on the board; a change of the task by somebody else keeps the fields the editor changed and takes the others.
+
+# The tasks
+```html
+<ngx-project-tasks [assigneeId]="currentUserId" label="My tasks" />
+<ngx-project-tasks compact [pageSize]="5" [assigneeId]="currentUserId" />
+```
+
+The tasks of every project the user sees, `GET /tasks` with `resolveTasks`, the soonest due first, a page at a time: the open ones, or every one with the checkbox of the done ones, searched by their title and description. `assigneeId` lists the tasks assigned to that user, like the user's own; without it, every task. Each row shows the title, which links to the board of the task and opens it in a dialog there, see [the board](#the-board), its project with the ones above it, and the day it is due, with a badge when it is overdue or done. `label` names the list, its heading and what screen readers call its table, 'Tasks' by default.
+
+`compact` shows the first page alone, without the heading, the filters and the pages, like on a dashboard that links to the whole list; `pageSize` says how many tasks a page has, `tasksPageSize` of the config by default, 20.
 
 # Sharing
 ```ts
@@ -148,7 +176,7 @@ The calendar of the due dates is a WebDAV connection of the tenant to a server o
 provideWebDavConfig({ baseUrl: 'https://api.example.com/web-dav-connections' })
 ```
 
-It loads them again after every change the connections view makes. Without that url, or for a user who may not list the connections, like one without `web-dav-connections.read`, the calendar of the due dates isn't changed here, and shows only where one applies, by the name of its connection, or by its id where the user may not list them.
+It loads them again after every change the connections view makes. Without that url, or for a user who may not list the connections, like one without `web-dav-connections.read`, the calendar of the due dates isn't changed here, and shows only where one applies, by the name of its connection, or by its id where the user may not list them. While the tenant has none, a user who may list them and change the calendar reads that the due dates are written into a calendar once a connection is added.
 
 # The routes of the api
 Below the `baseUrl`, with the paths of the config:
@@ -180,9 +208,10 @@ provideProjectsConfig({
 | `paths` | The paths of the routes below it, like `board` or `recurringTasks` | those of zibri |
 | `liveUpdates` | Whether the board and the task follow the changes of others over the websocket | `true` |
 | `websocketEventPrefix` | What the events of the board subscriptions start with, the `eventPrefix` of your websocket controller | `'projects:'` |
-| `projectPath`, `taskPath` | The routes a project and a task link to, with the id after them | `'/projects'`, `'/projects/tasks'` |
+| `projectPath`, `taskPath` | The route a project links to, with its id after it, and the path below its board a task opens at, with its id after it, see [the setup](#setup) | `'/projects'`, `'tasks'` |
 | `canWrite`, `canManage` | See [the role of the user](#the-role-of-the-user) | `false`, `false` |
 | `commentPageSize` | How many comments a task loads at once | `20` |
+| `tasksPageSize` | How many tasks a page of [the tasks](#the-tasks) has while its `pageSize` isn't set | `20` |
 | `dateFormat`, `dateTimeFormat` | How days and moments show, as options of `Intl.DateTimeFormat` in the `LOCALE_ID` of the app | like the date inputs of ui |
 | `headingLevel` | The level of the heading of each view, its sections one below | `2` |
 | `labels` | The texts, by view | English, German ships with it |

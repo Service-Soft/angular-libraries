@@ -57,6 +57,10 @@ export type ProjectCalendarLabels = {
      */
     noCalendarSync: string,
     /**
+     * The hint in place of the calendar of the due dates while the tenant has no connection to a server of calendars.
+     */
+    noConnections: string,
+    /**
      * A calendar as it shows, from the name of its connection and its path.
      */
     calendarSyncTarget: (connection: string, path: string) => string,

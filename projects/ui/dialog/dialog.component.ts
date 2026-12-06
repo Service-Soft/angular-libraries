@@ -15,6 +15,10 @@ const DIALOG_SIZE_CLASSES: Record<DialogSize, string> = {
     fullscreen: 'm-0 size-full max-h-none max-w-none overflow-auto bg-surface p-4 text-on-surface backdrop:bg-scrim'
 };
 
+// as high as the viewport, which the browser keeps a modal dialog a little smaller than, the same in every browser, so
+// no size has to know that margin. A fullscreen dialog is as high already.
+const FULL_HEIGHT_CLASSES: string = 'h-full';
+
 /**
  * A modal dialog on the native dialog element: `<ui-dialog #dialog>`, opened with dialog.open(). The browser
  * moves focus into it, keeps it there, closes it on escape and returns focus to where it was. A button in a
@@ -52,6 +56,12 @@ export class DialogComponent {
     readonly size: InputSignal<DialogSize> = input<DialogSize>('md');
 
     /**
+     * Whether the dialog takes the full height a modal dialog gets, whatever its content, so it keeps its size while
+     * the content loads or changes, like a record that opens over a list. Content that is longer scrolls.
+     */
+    readonly fullHeight: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
+
+    /**
      * Emits when the dialog closed, also when the browser closed it, like on escape.
      */
     readonly closed: OutputEmitterRef<void> = output();
@@ -59,7 +69,11 @@ export class DialogComponent {
     /**
      * The tailwind classes of the dialog.
      */
-    protected readonly classes: Signal<string> = computed(() => DIALOG_SIZE_CLASSES[this.size()]);
+    protected readonly classes: Signal<string> = computed(() => {
+        const size: DialogSize = this.size();
+        const fullHeight: boolean = this.fullHeight() && size !== 'fullscreen';
+        return fullHeight ? `${DIALOG_SIZE_CLASSES[size]} ${FULL_HEIGHT_CLASSES}` : DIALOG_SIZE_CLASSES[size];
+    });
 
     /**
      * The closedby attribute of the dialog: none while escape doesn't close it.

@@ -1,4 +1,4 @@
-import { BookkeepingAccountModel, BookkeepingClosingProposalModel, BookkeepingLedgerReportModel, BookkeepingSettingsModel, BookkeepingStatementModel, BookkeepingTrialBalanceModel, FiscalYearClosingResultModel, FiscalYearModel, FiscalYearReopeningResultModel, JournalEntryDetailsModel } from 'zibri-contract';
+import { BookkeepingAccountModel, BookkeepingClosingProposalModel, BookkeepingLedgerReportModel, BookkeepingSettingsModel, BookkeepingStatementModel, BookkeepingTrialBalanceModel, ExpenseModel, FiscalYearClosingResultModel, FiscalYearModel, FiscalYearReopeningResultModel, JournalEntryDetailsModel } from 'zibri-contract';
 
 /**
  * The models of the api as json answers them: its dates arrive as the strings of json, which the models of
@@ -148,6 +148,20 @@ export abstract class BookkeepingJsonUtilities {
             nextFiscalYear: result.nextFiscalYear == undefined ? result.nextFiscalYear : this.toFiscalYear(result.nextFiscalYear),
             closingReversal: result.closingReversal == undefined ? result.closingReversal : this.toEntryDetails(result.closingReversal),
             openingReversal: result.openingReversal == undefined ? result.openingReversal : this.toEntryDetails(result.openingReversal)
+        };
+    }
+
+    /**
+     * Turns the dates of an expense into Date.
+     * @param expense - The expense, as json answers it.
+     * @returns The expense with Date.
+     */
+    static toExpense(expense: ExpenseModel): ExpenseModel {
+        return {
+            ...expense,
+            documentDate: new Date(expense.documentDate),
+            dueDate: this.toOptionalDate(expense.dueDate),
+            recordedAt: this.toOptionalDate(expense.recordedAt)
         };
     }
 

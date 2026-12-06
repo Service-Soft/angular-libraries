@@ -101,6 +101,9 @@ export class InputTimePickerComponent {
 
     private readonly optionElements: Signal<readonly Option<string>[]> = viewChildren(Option);
 
+    // the values of the list a choice changed it to, until it is emitted.
+    private chosenValues: string[] | undefined;
+
     constructor() {
         afterNextRender(() => {
             const options: readonly Option<string>[] = this.optionElements();
@@ -112,11 +115,20 @@ export class InputTimePickerComponent {
      * Chooses the time the user chose in the list.
      * @param values - The chosen values of the list.
      */
-    // Enter or a click on the chosen time deselects it in the list, which only confirms it, like in a select.
+    // Enter or a click on the chosen time deselects it in the list, which only confirms it, like in a select. Choosing
+    // another time deselects the chosen one first, in a change of its own: only the last change of a choice counts.
     protected choose(values: string[]): void {
-        const time: string | undefined = values.at(0) ?? this.value();
-        if (time != undefined) {
-            this.chosen.emit(time);
+        const pending: boolean = this.chosenValues != undefined;
+        this.chosenValues = values;
+        if (pending) {
+            return;
         }
+        queueMicrotask(() => {
+            const time: string | undefined = this.chosenValues?.at(0) ?? this.value();
+            this.chosenValues = undefined;
+            if (time != undefined) {
+                this.chosen.emit(time);
+            }
+        });
     }
 }

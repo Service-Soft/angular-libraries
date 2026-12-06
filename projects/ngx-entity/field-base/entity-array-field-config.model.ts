@@ -1,6 +1,6 @@
 /**
- * The texts of the tables of arrays of dates, date ranges and objects in entity forms, and of the error of a duplicate
- * in any array.
+ * The texts of the tables of arrays of dates, date ranges and objects and of the fields of several lines of an array of
+ * strings in entity forms, and of the error of a duplicate in any array.
  */
 export type EntityArrayFieldConfig = {
     /**
@@ -54,5 +54,29 @@ export type EntityArrayFieldConfig = {
     /**
      * The error of an item that is in an array already, which doesn't allow duplicates.
      */
-    duplicateError: string
+    duplicateError: string,
+    /**
+     * The label of the field of several lines of an item, from the label of the array and its position, starting at 1.
+     */
+    itemLabel: (displayName: string, position: number) => string,
+    /**
+     * The handle that drags an item into another place and opens the menu that moves it, from the label of the item.
+     */
+    moveLabel: (item: string) => string,
+    /**
+     * How the handle moves an item by the keyboard, which screen readers read with it.
+     */
+    moveHint: string,
+    /**
+     * The item of the menu of the handle that moves an item up by one.
+     */
+    moveUpLabel: string,
+    /**
+     * The item of the menu of the handle that moves an item down by one.
+     */
+    moveDownLabel: string,
+    /**
+     * What the fields of several lines of a read-only array of strings show without an item, like its table does.
+     */
+    emptyLabel: string
 };

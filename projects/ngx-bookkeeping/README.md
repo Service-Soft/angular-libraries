@@ -17,6 +17,7 @@ The accounts, the settings of the books, the posting rules and the expenses are 
 - [The trial balance](#the-trial-balance)
 - [The balance sheet and the income statement](#the-balance-sheet-and-the-income-statement)
 - [The fiscal years](#the-fiscal-years)
+- [The expenses](#the-expenses)
 - [The E-Bilanz](#the-e-bilanz)
   - [Filing it step by step](#filing-it-step-by-step)
     - [Correcting it once it is filed](#correcting-it-once-it-is-filed)
@@ -32,7 +33,7 @@ The accounts, the settings of the books, the posting rules and the expenses are 
 - [License](#license)
 
 # Requirements
-Angular 22 with `@angular/localize`, which [translates the texts](#translating), and `@angular/aria`, which the account inputs are built on, and Tailwind CSS 4. The models come from [zibri-contract](https://www.npmjs.com/package/zibri-contract) 3.3 or later.
+Angular 22 with `@angular/localize`, which [translates the texts](#translating), and `@angular/aria`, which the account inputs are built on, and Tailwind CSS 4. The models come from [zibri-contract](https://www.npmjs.com/package/zibri-contract) 3.4 or later.
 
 ```sh
 npm install @service-soft/ngx-bookkeeping @service-soft/ngx-error-handling @service-soft/ui @angular/aria zibri-contract
@@ -192,6 +193,18 @@ import { EBilanzService, provideFiscalYearFilingResolver } from '@service-soft/n
 
 Without one, the dialog doesn't know, and lets the user say whether the accounts of the year are filed already and the reopening is to correct them, which isn't required then. An app with accounts filed some other way provides a resolver of its own, any injectable with `resolveFiled(fiscalYearId)`.
 
+# The expenses
+```html
+<ngx-expenses [canManage]="mayManageExpenses" />
+<ngx-expense-form [expense]="expense" [correcting]="false" (saved)="onSaved($event)" (cancelled)="onCancelled()" />
+```
+
+The expenses of the books, the latest document first, 20 to a page. A search finds them by their document number or the name of their supplier; the api searches and pages them, `GET /expenses`, and a search starts over on the first page. Each shows the day and number of its document, its supplier, its total with VAT, whether it is a draft, recorded, the correction of another or corrected, by which when that is on the page, which the api names by its `correctedByExpenseId`, and its due date. An expense with a receipt downloads it.
+
+With `canManage`, which `canManageExpenses` of the config sets for the whole app, like for `bookkeeping.expenses.manage`, "New expense" opens the form in a dialog, and a draft is edited there too. A draft is recorded, which posts it on its document date, or deleted, each after a question of the config. A recorded expense isn't changed or deleted but corrected, once: the form starts with its values, and the api records the correction in its place and reverses its entry. The list then loads again and says what happened. A refusal of the api, like for a day of a closed fiscal year, shows its message.
+
+The form takes the supplier, with an optional address and VAT ID, the number and day of the document, an optional due date, the open account the amounts before tax are posted on, and the amounts per VAT rate. The VAT of a rate follows its net times the rate, rounded to the cent, until the user types the one the document states, and again once they empty it. A rate is entered once, and the total shows while the user types. A receipt, a pdf or an image, is uploaded once before the expense is saved, also when the api then refuses the expense, and archived unchanged. `ngx-expense-form` is the form on its own, which emits the expense the api saved on `saved`.
+
 # The E-Bilanz
 ```html
 <ngx-e-bilanz canPrepare canTransmit canManage />
@@ -337,8 +350,16 @@ The `BookkeepingService` sends these requests below the `baseUrl`, as the `Bookk
 | `GET /reports/balance-sheet?fiscalYearId&form` | the `BookkeepingStatementModel` | the balance sheet | `bookkeeping.read` |
 | `GET /reports/income-statement?fiscalYearId&form` | the `BookkeepingStatementModel` | the income statement | `bookkeeping.read` |
 | `GET /reports/<report>.pdf` | each report above as a pdf, with the same query | the view of the report | `bookkeeping.read` |
+| `GET /expenses?page&limit&search` | a `PaginationResult` of `ExpenseModel`s, the latest document first, `ExpenseQueryModel` as its query | the expenses | `bookkeeping.read` |
+| `POST /expenses` with an `ExpenseDataModel` | the `ExpenseModel` of the draft | the expenses | `bookkeeping.expenses.manage` |
+| `PUT /expenses/:id` with an `ExpenseDataModel` | the `ExpenseModel` of the draft changed | the expenses | `bookkeeping.expenses.manage` |
+| `DELETE /expenses/:id` | nothing | the expenses | `bookkeeping.expenses.manage` |
+| `POST /expenses/:id/recording` | the `ExpenseModel` recorded and posted | the expenses | `bookkeeping.expenses.manage` |
+| `POST /expenses/:id/correction` with an `ExpenseDataModel` | the `ExpenseModel` of the correction | the expenses | `bookkeeping.expenses.manage` |
+| `POST /expense-receipts` with the `file` as `multipart/form-data` | the `ExpenseReceiptModel` archived | the expenses | `bookkeeping.expenses.manage` |
+| `GET /expense-receipts/:id/file` | the file of the receipt, since zibri 3.4 | the expenses | `bookkeeping.read` |
 
-Days in a query are written as `2026-03-31`, and in a body as their midnight UTC. A page of `GET /entries` holds at most 100 entries, so keep `pageSize` at 100 or below. Change the paths with `paths` of the config. Every route answers the books of the active tenant, which the `authInterceptor` of ngx-auth sends. `lastPosting` of the service changes with every entry the app posts, reverses, closes or reopens a fiscal year with; the journal and the closing load again after each.
+Days in a query are written as `2026-03-31`, and in a body as their midnight UTC. A page of `GET /entries` holds at most 100 entries, so keep `pageSize` at 100 or below. Change the paths with `paths` of the config. Every route answers the books of the active tenant, which the `authInterceptor` of ngx-auth sends. `lastPosting` of the service changes with every entry the app posts, reverses, closes or reopens a fiscal year with, and with every expense it records or corrects, which posts as well; the journal and the closing load again after each. It is a `BookkeepingPosting`: the `JournalEntryDetailsModel` posted, or the `ExpenseModel` whose entry is its `postedEntryId`.
 
 # Configuration
 `provideBookkeepingConfig` sets the `baseUrl` and the defaults of the views, for the whole app, or for a part of it when you add it to the providers of a component or route. Values you leave out keep the ones of the parent, single paths, labels and dialog texts included:
@@ -347,14 +368,15 @@ Days in a query are written as `2026-03-31`, and in a body as their midnight UTC
 |---|---|
 | `baseUrl` | required — the url of the bookkeeping routes of your api |
 | `paths` | the paths of the table above, like `{ entries: 'entries', statementForms: 'statement-forms', journal: 'reports/journal' }` |
-| `pageSize` | `20` — how many entries a page of the journal has, at most 100 |
+| `pageSize` | `20` — how many entries a page of the journal and expenses a page of the expenses have, at most 100 |
 | `dateFormat` | `{ year: 'numeric', month: '2-digit', day: '2-digit' }` — the days of the books, as the options of `Intl.DateTimeFormat` in the `LOCALE_ID`; replaced as a whole |
 | `headingLevel` | `2` — the level of the headings inside the views; their sections are headed one level below |
 | `sizeClasses` | `MICRO`, `SMALL`, `MEDIUM` and `LARGE`, the classes of § 267 and § 267a HGB — what a company can have been before its first fiscal year, by the value the api takes; replaced as a whole |
 | `conformances` | `{}` — what the conformances of your api are called, by name, like `{ 'ug-legal-reserve': 'Legal reserve of a UG' }` |
 | `canReopen` | `false` — the default of `canReopen` of the fiscal years |
-| `labels` | the English texts of the views, by view: `common`, `journal`, `entryForm`, `ledger`, `trialBalance`, `statements` and `fiscalYears` |
-| `postProposalConfirmDialogData`, `closeConfirmDialogData` | the title, text and buttons of the questions before posting a proposed entry and closing a fiscal year |
+| `canManageExpenses` | `false` — the default of `canManage` of the expenses |
+| `labels` | the English texts of the views, by view: `common`, `journal`, `entryForm`, `ledger`, `trialBalance`, `statements`, `fiscalYears` and `expenses` |
+| `postProposalConfirmDialogData`, `closeConfirmDialogData`, `recordExpenseConfirmDialogData`, `deleteExpenseConfirmDialogData` | the title, text and buttons of the questions before posting a proposed entry, closing a fiscal year, recording an expense and deleting a draft |
 
 ## Translating
 The default texts are `$localize` with an id of their own, like `@@ngx-bookkeeping.api.journal.reverse`, so `ng extract-i18n` puts them into the messages of your app, and you translate them like its own texts. The library needs `@angular/localize` for that, `ng add @angular/localize`, also in an app of one language. A build with `localize` fills the texts in, so no part of `@angular/localize` reaches the browser. The defaults are made once the config is injected, so translations an app loads at runtime with `loadTranslations` apply as well. A text of `provideBookkeepingConfig` replaces the default in every language. So translate a default in your messages, and change it in the config only to say something else.

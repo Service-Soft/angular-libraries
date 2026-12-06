@@ -1,5 +1,5 @@
 import { Component, computed, inject, Signal } from '@angular/core';
-import { PropertyMetadata, StringPropertyMetadata } from '@service-soft/ngx-entity/entity';
+import { EntityUtilities, PropertyMetadata, StringOption, StringPropertyMetadata } from '@service-soft/ngx-entity/entity';
 import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
 import { INPUT_CONFIG, InputConfig, InputOption, InputUtilities, InputValidation } from '@service-soft/ui/input';
 import { InputAutocompleteComponent } from '@service-soft/ui/input-autocomplete';
@@ -31,15 +31,16 @@ export class EntityAutocompleteFieldComponent<T extends object> extends BaseEnti
     /**
      * The options a loader of the property loaded.
      */
-    private readonly loadedOptions: Signal<string[] | undefined> = this.resolveLoadedOptions(() => this.metadata().loadOptions);
+    private readonly loadedOptions: Signal<(string | StringOption)[] | undefined>
+        = this.resolveLoadedOptions(() => this.metadata().loadOptions);
 
     /**
      * The options: the loaded ones, else the ones of the property, which may depend on the entity.
      */
     protected readonly options: Signal<InputOption<string>[]> = computed(() => {
         const options: StringPropertyMetadata<T>['options'] = this.metadata().options;
-        const texts: string[] = this.loadedOptions() ?? (typeof options === 'function' ? options(this.entity()) : options ?? []);
-        return texts.map(text => ({ label: text, value: text }));
+        const given: (string | StringOption)[] = typeof options === 'function' ? options(this.entity()) : options ?? [];
+        return EntityUtilities.resolveStringOptions(this.loadedOptions() ?? given);
     });
 
     /**

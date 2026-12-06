@@ -1,8 +1,14 @@
 @if (layout() === 'row') {
-    <button ui-button type="button" variant="text" [uiMenuTrigger]="menu">
-        <ngx-nav-label [name]="element().name" [icon]="element().icon" />
-        <ui-icon [icon]="menuIcon" />
-    </button>
+    @if (iconOnly(); as icon) {
+        <button ui-button type="button" variant="text" iconOnly [attr.aria-label]="element().name" [uiMenuTrigger]="menu">
+            <ui-icon [icon]="icon" />
+        </button>
+    } @else {
+        <button ui-button type="button" variant="text" [uiMenuTrigger]="menu">
+            <ngx-nav-label [name]="element().name" [icon]="element().icon" />
+            <ui-icon [icon]="menuIcon" />
+        </button>
+    }
     <ui-menu #menu>
         <ngx-nav-menu-items [elements]="element().elements" />
     </ui-menu>

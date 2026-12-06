@@ -363,3 +363,50 @@ describe('InputStringComponent with type search', () => {
         expect(root.querySelector('button')?.getAttribute('aria-label')).toBe('Suche leeren');
     });
 });
+@Component({
+    selector: 'ui-hint-host',
+    template: `
+        <ui-input-string label="Name" hint="As in your passport" />
+        <ui-input-string label="Postcode" hint="Five digits" hintDisplay="text" />
+        <ui-input-string label="Search" hint="Name or number" hideLabel />
+    `,
+    imports: [InputStringComponent]
+})
+class HintHostComponent {}
+
+describe('InputStringComponent with a hint', () => {
+    test('shows it in the tip of an info button beside the label, which describes the input', async () => {
+        const [, root] = await render(HintHostComponent);
+        const input: HTMLInputElement = getInput(root);
+        const button: HTMLButtonElement | null = root.querySelector('button[popovertarget]');
+        const tip: HTMLElement | null = root.querySelector(`#${button?.getAttribute('popovertarget') ?? ''}`);
+
+        expect(button?.type).toBe('button');
+        expect(button?.getAttribute('aria-label')).toBe('More information, Name');
+        // beside the label, so it isn't part of the name of the input
+        expect(button?.closest('label')).toBeNull();
+        expect(root.querySelector('label')?.textContent).toBe('Name *');
+        expect(tip?.getAttribute('popover')).toBe('auto');
+        // in the page while closed, for screen readers and search engines
+        expect(tip?.textContent.trim()).toBe('As in your passport');
+        expect(findDescription(root, input)).toBe('As in your passport');
+        expect(button?.getAttribute('aria-describedby')).toBe(input.getAttribute('aria-describedby'));
+    });
+
+    test('shows it below the input as text when told so, or when the label is hidden', async () => {
+        const [, root] = await render(HintHostComponent);
+
+        expect(root.querySelectorAll('button[popovertarget]')).toHaveLength(1);
+        expect(findDescription(root, getInput(root, 1))).toBe('Five digits');
+        expect(findDescription(root, getInput(root, 2))).toBe('Name or number');
+        expect(root.querySelector(`#${getInput(root, 1).getAttribute('aria-describedby') ?? ''}`)?.closest('[popover]')).toBeNull();
+    });
+
+    test('shows every hint as text when the app says so', async () => {
+        TestBed.configureTestingModule({ providers: [provideInputConfig({ hintDisplay: 'text', hintButtonLabel: 'Mehr erfahren' })] });
+        const [, root] = await render(HintHostComponent);
+
+        expect(root.querySelector('button[popovertarget]')).toBeNull();
+        expect(findDescription(root, getInput(root))).toBe('As in your passport');
+    });
+});

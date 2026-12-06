@@ -61,6 +61,15 @@ export const ProjectWithoutConnections: Story = {
     decorators: [ProjectsStoryUtilities.provideBackend()]
 };
 
+/**
+ * A tenant without a connection to a server of calendars yet, whose form says that the due dates are written into a
+ * calendar once one is added.
+ */
+export const NoConnections: Story = {
+    args: { projectId: undefined, canManage: true },
+    decorators: [ProjectsStoryUtilities.provideBackend({ webDavConnections: [] })]
+};
+
 export const Tenant: Story = {
     args: { projectId: undefined, canManage: true },
     decorators: [ProjectsStoryUtilities.provideBackend({ webDavConnections: WEB_DAV_CONNECTIONS })]

@@ -59,15 +59,15 @@ export const appConfig: ApplicationConfig = {
 ```ts
 // app.routes.ts
 export const routes: Routes = [
+    // the list and a review open over it, `requests/:requestId`, as one route, so the list stays while a review opens
+    // and closes (import { APPROVAL_REQUESTS_ROUTE } from '@service-soft/ngx-approval-requests/api')
     {
         path: 'approval-requests',
-        title: 'Approval requests',
-        loadComponent: async () => (await import('@service-soft/ngx-approval-requests/approval-requests')).ApprovalRequestsComponent
-    },
-    {
-        path: 'approval-requests/:requestId',
-        title: 'Approval request',
-        loadComponent: async () => (await import('@service-soft/ngx-approval-requests/approval-request')).ApprovalRequestComponent
+        children: [{
+            ...APPROVAL_REQUESTS_ROUTE,
+            title: 'Approval requests',
+            loadComponent: async () => (await import('@service-soft/ngx-approval-requests/approval-requests')).ApprovalRequestsComponent
+        }]
     }
 ];
 ```
@@ -79,7 +79,7 @@ The list and the review are entry points of their own, so each page loads only i
 <ngx-approval-requests />
 ```
 
-The requests of the api, the latest proposed first, 10 to a page. It shows the pending requests at first, and filters by status, or, with the `actions` of the config, by action as well. Each request shows its status, what its action is called, when it was proposed and its summary, which links to its review: to its id below the route of the list, like `/approval-requests/<id>` from `/approval-requests`, or below the `reviewPath` of the config, like `reviewPath: '/approvals'` for a list on a dashboard.
+The requests of the api, the latest proposed first, 10 to a page. It shows the pending requests at first, and filters by status, or, with the `actions` of the config, by action as well. Each request shows its status, what its action is called, when it was proposed and its summary, which links to its review at `<reviewPath>/<id>` below the route of the list, like `/approval-requests/requests/<id>`. With `requestId`, which the router sets from that path with `APPROVAL_REQUESTS_ROUTE` and `withComponentInputBinding()`, the list shows the review in a dialog over it, whose button or escape closes it and goes back to the list, keeping the query params and the fragment of the url. Without that route, like `<ngx-approval-requests [(requestId)]="requestId" />`, closing the dialog sets `requestId` to undefined. The list loads again after each decision.
 
 # The review
 ```html
@@ -170,7 +170,7 @@ Change the paths of deciding with `paths: { approve, reject }` of the config. Th
 | `pageSize` | `10` — how many requests a page of the list has, at most 100 |
 | `dateFormat` | `undefined` — the dates of a request in the language of the app's `LOCALE_ID`, like `11/24/2026, 09:30 AM` in `en-US` and `24.11.2026, 09:30` in `de`; a fixed format, like `'dd.MM.yyyy HH:mm'`, in the format of Angular's `DatePipe` |
 | `actions` | `{}` — what the actions of your app are called, by their name; the list filters by them, and both show what an action is called instead of its name |
-| `reviewPath` | `''` — the route of the review, which a request of the list links to with its id after it; empty for its id below the route of the list |
+| `reviewPath` | `'requests'` — the path below the route of the list a request links to with its id after it, which opens its review in a dialog over the list; a single segment without a slash, which development builds check |
 | `headingLevel` | `1` — the level of the heading of the review; its sections are headed one level below |
 | `statusColors` | pending `primary`, approved `success`, rejected and expired `neutral`, failed `error` — the color of the badge of each status |
 | `labels` | the English texts of the list and the review, to translate them |

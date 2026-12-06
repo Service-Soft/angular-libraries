@@ -70,7 +70,7 @@ function getDefaultServiceAccountsLabels(): ServiceAccountsLabels {
         noMcpTools: $localize`:@@ngx-auth.service-accounts.noMcpTools:Its roles open none of the tools.`,
         mcpToolsLoadingFailed: $localize`:@@ngx-auth.service-accounts.mcpToolsLoadingFailed:The tools couldn't be loaded.`,
         readTool: $localize`:@@ngx-auth.service-accounts.readTool:Reads`,
-        writeTool: $localize`:@@ngx-auth.service-accounts.writeTool:Proposes changes, which a person approves`
+        writeTool: $localize`:@@ngx-auth.service-accounts.writeTool:Proposes changes, which a person approves, or a rule of the app at once`
     };
 }
 

@@ -1,8 +1,8 @@
 import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, input, InputSignal, Signal } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { NavElementLayout } from '@service-soft/ngx-navigation/nav-element';
-import { NavigationUtilities, NavImage, NavLinkView } from '@service-soft/ngx-navigation/navigation';
+import { NavActiveDirective, NavigationUtilities, NavImage, NavLinkView } from '@service-soft/ngx-navigation/navigation';
 import { LinkComponent } from '@service-soft/ui/link';
 
 /**
@@ -12,7 +12,7 @@ import { LinkComponent } from '@service-soft/ui/link';
 @Component({
     selector: 'ngx-nav-image',
     templateUrl: './nav-image.component.html',
-    imports: [LinkComponent, NgOptimizedImage, RouterLink, RouterLinkActive],
+    imports: [LinkComponent, NgOptimizedImage, NavActiveDirective, RouterLink],
     host: {
         class: 'contents'
     }

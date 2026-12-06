@@ -1,4 +1,4 @@
-import { Component, inject, input, InputSignal, model, ModelSignal } from '@angular/core';
+import { Component, computed, inject, input, InputSignal, model, ModelSignal, Signal } from '@angular/core';
 import { InputChipsComponent } from '@service-soft/ui/input-chips';
 
 import { ServiceAccountsConfig } from './service-accounts-config.model';
@@ -33,4 +33,9 @@ export class ServiceAccountRoleInputsComponent {
      * The roles in the tenant.
      */
     readonly tenantRoles: ModelSignal<string[]> = model.required<string[]>();
+
+    /**
+     * Whether only one of the two fields shows, which then spans the row of the form.
+     */
+    protected readonly showsOneField: Signal<boolean> = computed(() => !this.config.roles.length || !this.offersTenantRoles());
 }

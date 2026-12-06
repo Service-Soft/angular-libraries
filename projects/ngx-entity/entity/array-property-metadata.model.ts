@@ -41,8 +41,9 @@ export type ArrayPropertyMetadata<T> = BasePropertyMetadata<T, unknown[]> & {
  */
 export type ArrayPropertyMetadataInput<T, O> = BasePropertyMetadataInput<T, unknown[]> & {
     /**
-     * What its items are, by their `type`: strings and numbers show as chips, dates and date ranges in a table with
-     * the inputs that add one, objects in a table with a dialog of their fields.
+     * What its items are, by their `type`: strings and numbers show as chips, strings with displayStyle 'textarea' as
+     * fields of several lines, dates and date ranges in a table with the inputs that add one, objects in a table with a
+     * dialog of their fields.
      */
     items: ArrayItemMetadataInput<T, O>,
     /**

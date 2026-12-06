@@ -1,6 +1,7 @@
 import { Component, input, InputSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { faUser } from '@fortawesome/free-solid-svg-icons/faUser';
 import { NavButtonComponent } from '@service-soft/ngx-navigation/nav-button';
 import { NavImageComponent } from '@service-soft/ngx-navigation/nav-image';
 import { NavLinkComponent } from '@service-soft/ngx-navigation/nav-link';
@@ -89,6 +90,25 @@ describe('NavElementComponent', () => {
         expect(popover?.querySelector('ui-menu ui-menu a')?.getAttribute('href')).toBe('https://example.com/password');
         expect(popover?.textContent).toContain('Log out');
         expect(popover?.textContent).not.toContain('Hidden');
+    });
+
+    test('opens a menu with the icon alone in a row, named by its name, and shows the name in the drawer', async () => {
+        const element: NavElement = {
+            type: 'menu',
+            name: 'Account',
+            appearance: 'icon',
+            icon: faUser,
+            elements: [{ type: 'button', name: 'Log out', action: () => undefined }]
+        };
+        const row: HTMLElement = await render(element);
+        const trigger: HTMLButtonElement | null = row.querySelector('button[popovertarget]');
+        expect(trigger?.getAttribute('aria-label')).toBe('Account');
+        expect(trigger?.textContent.trim()).toBe('');
+        expect(trigger?.querySelectorAll('svg')).toHaveLength(1);
+
+        TestBed.resetTestingModule();
+        const drawer: HTMLElement = await render(element, 'drawer');
+        expect(drawer.querySelector('summary')?.textContent).toContain('Account');
     });
 
     test('draws a link with a variant as a button in a row, like a call to action, and as a link in the drawer', async () => {

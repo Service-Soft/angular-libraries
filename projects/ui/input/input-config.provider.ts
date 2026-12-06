@@ -12,6 +12,8 @@ function getDefaultInputConfig(): InputConfig {
     return {
         size: 'md',
         required: true,
+        hintDisplay: 'icon',
+        hintButtonLabel: $localize`:@@ui.input.hintButtonLabel:More information`,
         showPasswordLabel: $localize`:@@ui.input.showPasswordLabel:Show password`,
         clearSearchLabel: $localize`:@@ui.input.clearSearchLabel:Clear search`,
         passwordStrength: false,
@@ -40,7 +42,6 @@ function getDefaultInputConfig(): InputConfig {
         dateRangePickerLabel: $localize`:@@ui.input.dateRangePickerLabel:Choose the dates`,
         rangeStartLabel: $localize`:@@ui.input.rangeStartLabel:Start`,
         rangeEndLabel: $localize`:@@ui.input.rangeEndLabel:End`,
-        timeLabel: $localize`:@@ui.input.timeLabel:Time`,
         calendarColor: 'primary',
         color: 'primary',
         // Monday, as in ISO 8601. Browsers don't agree on Intl.Locale's week info yet, so it isn't read from the locale.
