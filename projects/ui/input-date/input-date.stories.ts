@@ -20,7 +20,7 @@ class OpenCalendarComponent {
 
     constructor() {
         const element: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-        afterNextRender(() => element.querySelector<HTMLButtonElement>('button[popovertarget]')?.click());
+        afterNextRender(() => element.querySelector<HTMLButtonElement>('button[popovertarget$="-calendar"]')?.click());
         afterEveryRender(() => {
             const header: HTMLButtonElement | null = element.querySelector('button[aria-expanded="false"]');
             if (this.showYears() && !this.yearsShown && header != undefined) {

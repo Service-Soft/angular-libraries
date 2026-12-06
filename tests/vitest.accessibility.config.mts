@@ -1,3 +1,4 @@
+import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vitest/config';
@@ -8,6 +9,8 @@ export default defineConfig({
     test: {
         root: fileURLToPath(new URL('..', import.meta.url)),
         include: ['tests/accessibility.spec.ts'],
+        // the checks run in the browser at the same time, about one for every core.
+        maxConcurrency: availableParallelism(),
         testTimeout: 60_000
     }
 });

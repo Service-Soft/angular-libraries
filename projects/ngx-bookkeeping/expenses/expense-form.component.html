@@ -1,0 +1,113 @@
+<div class="grid min-h-24 gap-4" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+    <ui-heading class="font-heading text-title" [level]="headingLevel()">{{ title() }}</ui-heading>
+    @if (correcting()) {
+        <p class="text-body">{{ labels.correctText }}</p>
+    }
+    @if (loadingFailed()) {
+        <p class="text-body text-error" role="alert">{{ commonLabels.loadingFailed }}</p>
+    }
+    <ui-form class="grid gap-4" (submit)="save()">
+        <div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+            <ui-input-string name="supplierName" [label]="labels.supplierName" [(value)]="supplierName" />
+            <ui-input-string name="vatId" [label]="labels.vatId" [required]="false" [(value)]="vatId" />
+            <ui-input-textarea
+                class="sm:col-span-2"
+                name="supplierAddress"
+                [label]="labels.supplierAddress"
+                [hint]="labels.supplierAddressHint"
+                [required]="false"
+                [rows]="3"
+                [(value)]="supplierAddress"
+            />
+            <ui-input-string
+                name="documentNumber"
+                [label]="commonLabels.documentReference"
+                [hint]="labels.documentNumberHint"
+                [(value)]="documentNumber"
+            />
+            <ui-input-date name="documentDate" [label]="commonLabels.documentDate" [(value)]="documentDate" />
+            <ui-input-date name="dueDate" [label]="labels.dueDate" [required]="false" [(value)]="dueDate" />
+            <ui-input-autocomplete
+                name="account"
+                [label]="commonLabels.account"
+                [hint]="labels.accountHint"
+                [options]="accountOptions()"
+                [(value)]="accountId"
+            />
+        </div>
+        <fieldset class="grid gap-3">
+            <legend class="mb-2 font-heading text-title">{{ labels.totals }}</legend>
+            @for (view of totalViews(); track view.total.key) {
+                <!-- the inputs of a rate next to each other, below each other on narrow screens. The rate is as wide as its
+                     label, at least 8rem, so the label stays on one line, like the others, and the boxes line up. -->
+                <fieldset class="grid items-start gap-x-3 gap-y-2 sm:grid-cols-[auto_1fr_1fr_auto]">
+                    <legend class="sr-only">{{ view.label }}</legend>
+                    <ui-input-number
+                        class="sm:min-w-32"
+                        [label]="labels.rate"
+                        [min]="0"
+                        [max]="100"
+                        [step]="0.01"
+                        [customValidation]="view.validateRate"
+                        [value]="view.total.rate"
+                        (valueChange)="updateTotal(view.total.key, { rate: $event })"
+                    />
+                    <ui-input-number
+                        [label]="labels.net"
+                        [min]="0"
+                        [step]="step()"
+                        [value]="view.total.net"
+                        (valueChange)="updateTotal(view.total.key, { net: $event })"
+                    />
+                    <ui-input-number
+                        [label]="labels.tax"
+                        [hint]="labels.taxHint"
+                        [min]="0"
+                        [step]="step()"
+                        [value]="view.total.tax"
+                        (valueChange)="updateTotal(view.total.key, { tax: $event })"
+                    />
+                    <!-- lined up with the boxes of the inputs: below the space of a stacked label, which has the classes of
+                         the label of ui-input-field, so it is as high as one in every theme. Invisible keeps it out of
+                         the accessibility tree. -->
+                    <div class="flex flex-col items-start">
+                        <span class="invisible mb-1.5 hidden text-label sm:block">&nbsp;</span>
+                        <button
+                            ui-button
+                            type="button"
+                            variant="text"
+                            [disabled]="!canRemoveTotal()"
+                            [attr.aria-label]="view.removeLabel"
+                            (click)="removeTotal(view.total.key)"
+                        >
+                            {{ labels.removeTotal }}
+                        </button>
+                    </div>
+                </fieldset>
+            }
+            <div>
+                <button ui-button type="button" variant="outlined" (click)="addTotal()">{{ labels.addTotal }}</button>
+            </div>
+        </fieldset>
+        <ui-data-list [items]="summary()" />
+        <ui-input-file
+            name="receipt"
+            [label]="labels.receiptFile"
+            [hint]="labels.receiptHint"
+            [required]="false"
+            [accept]="receiptTypes"
+            [(value)]="receipt"
+        />
+        @if (error(); as message) {
+            <div role="alert">
+                <!-- the paragraphs of the message, one per line -->
+                <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+            </div>
+        }
+        <!-- cancel comes first, like in every dialog of ui -->
+        <div class="flex flex-wrap justify-end gap-2">
+            <button ui-button type="button" variant="text" (click)="cancelled.emit()">{{ commonLabels.cancel }}</button>
+            <button ui-button type="submit" [disabled]="saving()">{{ correcting() ? labels.saveCorrection : labels.save }}</button>
+        </div>
+    </ui-form>
+</div>

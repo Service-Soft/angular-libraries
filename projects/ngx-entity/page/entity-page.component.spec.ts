@@ -1,14 +1,14 @@
 // the routes of EntityRouteUtilities, with the page loaded like an app loads it. Its dialogs render into the body.
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
-import { Component, ErrorHandler, Injectable } from '@angular/core';
+import { Component, ErrorHandler, inject, Injectable } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { EntityClass, Property } from '@service-soft/ngx-entity/entity';
 import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
-import { EntityRouteOptions, EntityRouteUtilities } from '@service-soft/ngx-entity/routes';
+import { EntityRouteOptions, EntityRouteOptionsFactory, EntityRouteUtilities } from '@service-soft/ngx-entity/routes';
 import { EntityService } from '@service-soft/ngx-entity/service';
 import { DialogTestingUtilities } from 'testing/dialog';
 import { FormTestingUtilities } from 'testing/form';
@@ -39,13 +39,22 @@ class TaskService extends EntityService<Task> {
     readonly baseUrl: string = '/api/tasks';
 }
 
+// what the user may do, like the auth service of an app.
+@Injectable({ providedIn: 'root' })
+class PermissionsService {
+    mayUpdate: boolean = false;
+}
+
 // the page of the table, which the pages go back to.
 @Component({ selector: 'ngx-tasks', template: '<p>The tasks</p>' })
 class TasksComponent {}
 
 const TASK: Task = { id: 'a1', title: 'Write the docs' };
 
-async function open(url: string, options: EntityRouteOptions<Task> = { editTitle: 'Edit task' }): Promise<[RouterTestingHarness, HttpTestingController]> {
+async function open(
+    url: string,
+    options: EntityRouteOptions<Task> | EntityRouteOptionsFactory<Task> = { editTitle: 'Edit task' }
+): Promise<[RouterTestingHarness, HttpTestingController]> {
     TestBed.configureTestingModule({
         providers: [
             provideHttpClient(),
@@ -219,6 +228,68 @@ describe('EntityPageComponent', () => {
         FormTestingUtilities.click(document.querySelector('dialog[open]') ?? document, 'Delete');
         HttpTestingUtilities.flushNoContent(await vi.waitFor(() => http.expectOne({ method: 'DELETE', url: '/api/tasks/a1' })));
         // the changes are gone with the entity, so leaving asks nothing
+        await waitForUrl('/tasks');
+    });
+
+    test('shows the entity as the server has it after an action that reloads it, read-only when canUpdate refuses it now', async () => {
+        const [harness, http] = await open('/tasks/a1', {
+            canUpdate: task => task.title === TASK.title,
+            actions: [{ label: 'Finish', run: () => undefined, after: 'reload' }]
+        });
+        await vi.waitFor(() => http.expectOne({ method: 'GET', url: '/api/tasks/a1' })).then(request => request.flush(TASK));
+        const page: HTMLElement = await vi.waitFor(() => {
+            TestBed.tick();
+            return harness.routeNativeElement ?? document.body;
+        });
+        expect((await findInput(page, 'Title')).readOnly).toBe(false);
+
+        FormTestingUtilities.click(page, 'Finish');
+        await vi.waitFor(() => http.expectOne({ method: 'GET', url: '/api/tasks/a1' })).then(request => request.flush({ ...TASK, title: 'Done' }));
+
+        await vi.waitFor(async () => {
+            const input: HTMLInputElement = await findInput(page, 'Title');
+            expect(input.value).toBe('Done');
+            expect(input.readOnly).toBe(true);
+        });
+        expect(TestBed.inject(Router).url).toBe('/tasks/a1');
+    });
+
+    test('offers what a function of the options makes in the injection context of the route', async () => {
+        const [harness, http] = await open('/tasks/a1', () => ({ canUpdate: inject(PermissionsService).mayUpdate, editTitle: task => task.title }));
+        await vi.waitFor(() => http.expectOne({ method: 'GET', url: '/api/tasks/a1' })).then(request => request.flush(TASK));
+        const page: HTMLElement = await vi.waitFor(() => {
+            TestBed.tick();
+            return harness.routeNativeElement ?? document.body;
+        });
+
+        expect((await findInput(page, 'Title')).readOnly).toBe(true);
+        expect(page.querySelector('button[type="submit"]')).toBeNull();
+    });
+
+    test('asks the function of the options again each time the page opens, like for a user who logged in since', async () => {
+        const [harness, http] = await open('/tasks/a1', () => ({ canUpdate: inject(PermissionsService).mayUpdate }));
+        await vi.waitFor(() => http.expectOne({ method: 'GET', url: '/api/tasks/a1' })).then(request => request.flush(TASK));
+        expect((await findInput(document.body, 'Title')).readOnly).toBe(true);
+
+        void harness.navigateByUrl('/tasks');
+        await waitForUrl('/tasks');
+        TestBed.inject(PermissionsService).mayUpdate = true;
+        void harness.navigateByUrl('/tasks/a1');
+        await vi.waitFor(() => http.expectOne({ method: 'GET', url: '/api/tasks/a1' })).then(request => request.flush(TASK));
+
+        await vi.waitFor(async () => expect((await findInput(document.body, 'Title')).readOnly).toBe(false));
+    });
+
+    test('goes back to the table after an action that closes the editor', async () => {
+        const [harness, http] = await open('/tasks/a1', { actions: [{ label: 'Archive', run: () => undefined, after: 'close' }] });
+        await vi.waitFor(() => http.expectOne({ method: 'GET', url: '/api/tasks/a1' })).then(request => request.flush(TASK));
+        const page: HTMLElement = await vi.waitFor(() => {
+            TestBed.tick();
+            return harness.routeNativeElement ?? document.body;
+        });
+        await findInput(page, 'Title');
+
+        FormTestingUtilities.click(page, 'Archive');
         await waitForUrl('/tasks');
     });
 });

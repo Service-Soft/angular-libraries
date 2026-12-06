@@ -1,0 +1,10 @@
+@if (actions().length > 0) {
+    <button ui-button type="button" variant="text" iconOnly class="ms-auto" [uiMenuTrigger]="menu" [attr.aria-label]="labels.actionsLabel">
+        <ui-icon [icon]="icon" />
+    </button>
+    <ui-menu #menu>
+        @for (shown of actions(); track $index) {
+            <ui-menu-item [disabled]="disabled() || !shown.enabled" (click)="chosen.emit(shown.action)">{{ shown.action.label }}</ui-menu-item>
+        }
+    </ui-menu>
+}

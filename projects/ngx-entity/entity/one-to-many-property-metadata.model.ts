@@ -1,7 +1,10 @@
-import { Type } from '@angular/core';
+import { Injector, Type } from '@angular/core';
 
 import { BasePropertyMetadata, BasePropertyMetadataInput } from './base-property-metadata.model';
+import { EntityAction } from './entity-action.model';
 import { EntityClass } from './entity-class.type';
+import { RelationColumn, ResolvedRelationColumn } from './relation-column.model';
+import { RelationCondition, RelationCreateCondition } from './relation-condition.type';
 
 /**
  * What a relation to many other entities that point back to this one says about itself, with every value set, like the
@@ -26,21 +29,29 @@ export type OneToManyPropertyMetadata<T> = BasePropertyMetadata<T, never> & {
      */
     service: () => Type<unknown>,
     /**
-     * The columns of the table of the other entities, by the keys of their properties.
+     * The columns of the table of the other entities, by the keys of their properties, or with a label and a text of
+     * their own.
      */
-    columns: string[],
+    columns: ResolvedRelationColumn[],
     /**
-     * Whether the table creates other entities.
+     * Whether the table creates other entities, or a function of the injector of the field.
      */
-    canCreate: boolean,
+    canCreate: RelationCreateCondition,
     /**
-     * Whether the table lets the user change the other entities, else it opens them read-only.
+     * Whether the table lets the user change the other entities, for all of them or a function of each and the injector
+     * of the field, else it opens them read-only.
      */
-    canUpdate: boolean,
+    canUpdate: RelationCondition<object>,
     /**
-     * Whether the table deletes other entities, after asking.
+     * Whether the table deletes other entities, after asking, for all of them or a function of each and the injector of
+     * the field.
      */
-    canDelete: boolean
+    canDelete: RelationCondition<object>,
+    /**
+     * The items of the menu of actions at the heading of the dialog that edits another entity, made with the injector
+     * of the field.
+     */
+    actions: (injector: Injector) => EntityAction<object>[]
 };
 
 /**
@@ -62,19 +73,30 @@ export type OneToManyPropertyMetadataInput<T, R> = BasePropertyMetadataInput<T, 
      */
     service: () => Type<unknown>,
     /**
-     * The columns of the table of the other entities, by the keys of their properties.
+     * The columns of the table of the other entities, by the keys of their properties, or as `{ key, label?, value? }`
+     * with a label and a text of their own, like `{ key: 'recurrence', value: r => summarize(r.recurrence) }`.
      */
-    columns: (keyof R & string)[],
+    columns: RelationColumn<R>[],
     /**
-     * Whether the table creates other entities. True by default.
+     * Whether the table creates other entities, or a function of the injector of the field, like one that asks the
+     * permissions of the user. True by default.
      */
-    canCreate?: boolean,
+    canCreate?: RelationCreateCondition,
     /**
-     * Whether the table lets the user change the other entities, else it opens them read-only. True by default.
+     * Whether the table lets the user change the other entities, for all of them or a function of each and the injector
+     * of the field, like one that is not issued yet and that the user may write, else it opens them read-only. True by
+     * default.
      */
-    canUpdate?: boolean,
+    canUpdate?: RelationCondition<R>,
     /**
-     * Whether the table deletes other entities, after asking. True by default.
+     * Whether the table deletes other entities, after asking, for all of them or a function of each and the injector of
+     * the field. True by default.
      */
-    canDelete?: boolean
+    canDelete?: RelationCondition<R>,
+    /**
+     * Makes the items of the menu of actions at the heading of the dialog that edits another entity, like one that
+     * sends an invoice. It gets the injector of the field, to inject the services they use, as a decorator runs before
+     * there is one. None by default.
+     */
+    actions?: (injector: Injector) => EntityAction<R>[]
 };

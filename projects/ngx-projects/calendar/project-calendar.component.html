@@ -50,6 +50,9 @@
                         </ng-template>
                     </ngx-project-calendar-fieldset>
                 }
+                @if (showsNoConnections()) {
+                    <p class="text-body-sm text-on-surface-variant">{{ labels.noConnections }}</p>
+                }
                 <button ui-button type="submit" class="justify-self-start">{{ commonLabels.save }}</button>
             </ui-form>
         }

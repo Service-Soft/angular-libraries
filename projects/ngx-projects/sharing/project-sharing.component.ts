@@ -1,4 +1,4 @@
-import { Component, computed, input, InputSignal, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
+import { Component, computed, input, InputSignal, InputSignalWithTransform, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
 import { ProjectsAlertsComponent, ProjectSharingLabels, ProjectsViewDirective } from '@service-soft/ngx-projects/api';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { FormComponent } from '@service-soft/ui/form';
@@ -45,7 +45,14 @@ export class ProjectSharingComponent extends ProjectsViewDirective {
      * The members of the tenant to share the project with by name, like the guests of your app. The api has no list of
      * them; without any, the project is shared by email only.
      */
-    readonly members: InputSignal<ProjectUserModel[]> = input<ProjectUserModel[]>([]);
+    // none as well when a route binds the input and has no value for it, which sets it to undefined
+    readonly members: InputSignalWithTransform<ProjectUserModel[], ProjectUserModel[] | undefined> = input<
+        ProjectUserModel[],
+        ProjectUserModel[] | undefined
+    >(
+        [],
+        { transform: (members: ProjectUserModel[] | undefined) => members ?? [] }
+    );
 
     /**
      * The texts of the sharing.

@@ -4,11 +4,9 @@
     <a
         ui-link
         appearance="plain"
-        routerLinkActive
-        ariaCurrentWhenActive="page"
         [routerLink]="routerLink"
         [fragment]="link()?.fragment"
-        [routerLinkActiveOptions]="link()?.activeOptions ?? {}"
+        [ngxNavActive]="link()"
         [attr.target]="link()?.target"
         [attr.rel]="link()?.rel"
     >

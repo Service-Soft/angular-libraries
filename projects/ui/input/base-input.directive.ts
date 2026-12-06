@@ -3,6 +3,7 @@ import { afterEveryRender, afterRenderEffect, booleanAttribute, computed, Direct
 import { InputConfig } from './input-config.model';
 import { INPUT_CONFIG } from './input-config.provider';
 import { InputFieldState } from './input-field-state.model';
+import { InputHintDisplay } from './input-hint-display.type';
 import { InputSize } from './input-size.type';
 import { InputValidation } from './input-validation.type';
 import { InputValidityError } from './input-validity-error.type';
@@ -100,6 +101,13 @@ export abstract class BaseInputDirective<T, E extends NativeInputElement = HTMLI
      * Text that helps filling in the input, like the expected format. The error replaces it while it shows.
      */
     readonly hint: InputSignal<string | undefined> = input<string>();
+
+    /**
+     * How the hint shows: icon, as an info button beside the label whose tip shows it, so inputs with and without a hint
+     * line up in a row, or text, always below the input, for a hint everyone needs, like the format of a value. An input
+     * whose label is hidden shows it as text. The default comes from provideInputConfig.
+     */
+    readonly hintDisplay: InputSignal<InputHintDisplay> = input<InputHintDisplay>(this.config.hintDisplay);
 
     /**
      * Whether the validation error shows. Becomes true when the user leaves the input or tries to submit its form, so

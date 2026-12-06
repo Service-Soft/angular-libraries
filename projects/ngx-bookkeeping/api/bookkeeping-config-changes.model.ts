@@ -9,7 +9,8 @@ import { BookkeepingLabelsChanges } from './bookkeeping-labels-changes.model';
  */
 export type BookkeepingConfigChanges = Partial<Omit<
     BookkeepingConfig,
-    'baseUrl' | 'paths' | 'labels' | 'postProposalConfirmDialogData' | 'closeConfirmDialogData'
+    'baseUrl' | 'paths' | 'labels' | 'postProposalConfirmDialogData' | 'closeConfirmDialogData' | 'recordExpenseConfirmDialogData'
+    | 'deleteExpenseConfirmDialogData'
 >> & {
     /**
      * The url of the bookkeeping routes of your api, like 'https://api.example.com/bookkeeping'.
@@ -30,5 +31,13 @@ export type BookkeepingConfigChanges = Partial<Omit<
     /**
      * The texts of the question before closing a fiscal year to change.
      */
-    closeConfirmDialogData?: Partial<ConfirmDialogData>
+    closeConfirmDialogData?: Partial<ConfirmDialogData>,
+    /**
+     * The texts of the question before recording an expense to change.
+     */
+    recordExpenseConfirmDialogData?: Partial<ConfirmDialogData>,
+    /**
+     * The texts of the question before deleting the draft of an expense to change.
+     */
+    deleteExpenseConfirmDialogData?: Partial<ConfirmDialogData>
 };

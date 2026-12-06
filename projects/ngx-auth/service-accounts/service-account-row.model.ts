@@ -17,9 +17,9 @@ export type ServiceAccountRow = {
      */
     headingId: string,
     /**
-     * Its platform roles, in words.
+     * Its platform roles, in words, or undefined when the app offers none and it holds none.
      */
-    roles: string,
+    roles: string | undefined,
     /**
      * Its roles in the tenant the user acts in, in words.
      */

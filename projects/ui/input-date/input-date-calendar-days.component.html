@@ -23,7 +23,10 @@
                         [attr.aria-current]="day.today ? 'date' : null"
                         (selectedChange)="choose(day, cell.active())"
                     >
-                        <span [class]="day.classes">{{ day.dayOfMonth }}</span>
+                        <!-- the band of a range behind the circle, which connects the days from its start to its end -->
+                        <span [class]="day.bandClasses">
+                            <span [class]="day.classes">{{ day.dayOfMonth }}</span>
+                        </span>
                     </td>
                 }
             </tr>

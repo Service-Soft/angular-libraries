@@ -1,0 +1,28 @@
+<!-- the browser opens and closes the tip and tells screen readers whether it is open. The hint describes the button as
+     well, so it is read on focus without opening it. -->
+<button
+    type="button"
+    [class]="buttonClasses"
+    [style.anchor-name]="anchorName()"
+    [attr.popovertarget]="tipId()"
+    [attr.aria-label]="buttonLabel()"
+    [attr.aria-describedby]="hintId()"
+    (click)="click($event)"
+    (pointerenter)="enter($event)"
+    (pointerleave)="leave($event)"
+>
+    <ui-icon [icon]="icon" />
+</button>
+<!-- in the top layer, so no container cuts it off. Resting the mouse on it keeps it open, so its text can be selected -->
+<div
+    #tip
+    popover="auto"
+    [id]="tipId()"
+    [class]="tipClasses"
+    [style.position-anchor]="anchorName()"
+    (toggle)="toggle($event.newState === 'open')"
+    (pointerenter)="enter($event)"
+    (pointerleave)="leave($event)"
+>
+    <p [id]="hintId()">{{ hint() }}</p>
+</div>

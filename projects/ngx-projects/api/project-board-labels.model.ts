@@ -93,5 +93,9 @@ export type ProjectBoardLabels = {
     /**
      * What the board says when the api refused a move, which it then shows as the api has it.
      */
-    moveFailed: string
+    moveFailed: string,
+    /**
+     * What screen readers call the dialog of a task open over the board until its title loaded.
+     */
+    taskDialog: string
 };

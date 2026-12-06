@@ -45,6 +45,10 @@ export type ApprovalRequestsLabels = {
      */
     pages: string,
     /**
+     * The button that closes a review opened over the list.
+     */
+    close: string,
+    /**
      * The name of the action of a request.
      */
     action: string,

@@ -1,6 +1,4 @@
-import { EntityCondition } from '@service-soft/ngx-entity/entity';
-
-import { EntityAction } from './entity-action.model';
+import { EntityAction, EntityCondition } from '@service-soft/ngx-entity/entity';
 
 /**
  * What the page that edits an entity offers the user: what they may do with it, for every entity or a function of it,
@@ -16,7 +14,7 @@ export type EntityPageOptions<T> = {
      */
     canDelete: EntityCondition<T>,
     /**
-     * What else they can do with it, as buttons of the editor, like sending an invoice.
+     * What else they can do with it, as items of the menu at the heading of the editor, like sending an invoice.
      */
     actions: EntityAction<T>[],
     /**

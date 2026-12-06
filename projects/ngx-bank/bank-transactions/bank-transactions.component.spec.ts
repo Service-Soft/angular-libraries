@@ -8,7 +8,7 @@ import { DialogTestingUtilities } from 'testing/dialog';
 import { FormTestingUtilities } from 'testing/form';
 import { FakeAnswer } from 'testing/http';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { BankMatchModel, ErrorResponseBody } from 'zibri-contract';
+import { BankMatchModel, BankTransactionStatus, ErrorResponseBody } from 'zibri-contract';
 
 import { BankBackendUtilities } from '../fixtures/bank-backend.utilities';
 import { BankTestingUtilities } from '../fixtures/bank-testing.utilities';
@@ -123,6 +123,16 @@ describe('BankTransactionsComponent', () => {
         ]);
     });
 
+    test('shows the current month for a period set to undefined, as a router binding its data to the inputs does', async () => {
+        const fixture: ComponentFixture<BankTransactionsComponent> = TestBed.createComponent(BankTransactionsComponent);
+        fixture.componentRef.setInput('period', undefined);
+
+        const requests: TestRequest[] = await BankTestingUtilities.settle(fixture, BankBackendUtilities.getAnswers());
+
+        expect(findTransactionsRequest(requests)?.request.params.toString()).toBe('page=1&limit=20&from=2026-11-01&until=2026-11-30');
+        expect(getRows(fixture.nativeElement as HTMLElement)).not.toEqual(['Nothing found.']);
+    });
+
     test('has the api filter the transactions by their status, and starts over on the first page', async () => {
         const [fixture, root] = await render();
 
@@ -135,6 +145,90 @@ describe('BankTransactionsComponent', () => {
         requests = await BankTestingUtilities.settle(fixture, BankBackendUtilities.getAnswers());
         expect(findTransactionsRequest(requests)?.request.params.get('status')).toBe('OPEN');
         expect(getRows(root)).toHaveLength(5);
+    });
+
+    test('has the api filter the transactions by whether a match of them awaits an approval', async () => {
+        const [fixture, root] = await render();
+
+        await BankTestingUtilities.select(fixture, root, 'Approval', 'Awaiting approval');
+        let requests: TestRequest[] = await BankTestingUtilities.settle(fixture, BankBackendUtilities.getAnswers());
+        expect(findTransactionsRequest(requests)?.request.params.get('awaitingApproval')).toBe('true');
+
+        await BankTestingUtilities.select(fixture, root, 'Approval', 'No pending approval');
+        requests = await BankTestingUtilities.settle(fixture, BankBackendUtilities.getAnswers());
+        expect(findTransactionsRequest(requests)?.request.params.get('awaitingApproval')).toBe('false');
+
+        await BankTestingUtilities.select(fixture, root, 'Approval', 'All');
+        requests = await BankTestingUtilities.settle(fixture, BankBackendUtilities.getAnswers());
+        expect(findTransactionsRequest(requests)?.request.params.has('awaitingApproval')).toBe(false);
+    });
+
+    test('takes its filters from the query of a link, as a router binding its data to the inputs does', async () => {
+        const fixture: ComponentFixture<BankTransactionsComponent> = TestBed.createComponent(BankTransactionsComponent);
+        // ?status=OPEN&approval=none&period=all, the transactions a person still has to match
+        fixture.componentRef.setInput('status', 'OPEN');
+        fixture.componentRef.setInput('approval', 'none');
+        fixture.componentRef.setInput('period', 'all');
+        let requests: TestRequest[] = await BankTestingUtilities.settle(fixture, BankBackendUtilities.getAnswers());
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+
+        expect(findTransactionsRequest(requests)?.request.params.toString()).toBe('page=1&limit=20&status=OPEN&awaitingApproval=false');
+        expect([...root.querySelectorAll('ui-input-select')].map(select => BankTestingUtilities.getText(select))).toEqual([
+            expect.stringContaining('All accounts'),
+            expect.stringContaining('Open'),
+            expect.stringContaining('No pending approval')
+        ]);
+
+        // a value that is no option filters nothing
+        fixture.componentRef.setInput('status', 'CLOSED');
+        fixture.componentRef.setInput('approval', 'maybe');
+        requests = await BankTestingUtilities.settle(fixture, BankBackendUtilities.getAnswers());
+        expect(findTransactionsRequest(requests)?.request.params.toString()).toBe('page=1&limit=20');
+    });
+
+    test('shows the first page alone in compact, by the filters of its inputs, like on a dashboard', async () => {
+        const fixture: ComponentFixture<BankTransactionsComponent> = TestBed.createComponent(BankTransactionsComponent);
+        fixture.componentRef.setInput('compact', true);
+        fixture.componentRef.setInput('pageSize', 5);
+        fixture.componentRef.setInput('status', 'OPEN');
+        fixture.componentRef.setInput('approval', 'none');
+        fixture.componentRef.setInput('period', 'all');
+        const answers: Record<string, FakeAnswer> = {
+            ...BankBackendUtilities.getAnswers(),
+            [`GET ${BANK_BASE_URL}/transactions`]: { status: 200, body: toJson({ items: TRANSACTION_DETAILS.slice(0, 5), totalAmount: 26 }) }
+        };
+        const requests: TestRequest[] = await BankTestingUtilities.settle(fixture, answers);
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+
+        expect(findTransactionsRequest(requests)?.request.params.toString()).toBe('page=1&limit=5&status=OPEN&awaitingApproval=false');
+        expect(getRows(root)).toHaveLength(5);
+        expect(root.querySelector('ui-input-select')).toBeNull();
+        expect(root.querySelector('ui-pagination')).toBeNull();
+        // nothing opens below the rows
+        expect(root.querySelector('tbody button')).toBeNull();
+    });
+
+    test('takes the defaults of its filters and of compact from provideBankConfig, also for a filter set to undefined', async () => {
+        TestBed.configureTestingModule({
+            providers: [provideBankConfig({ ...BANK_URLS, transactionStatusFilter: BankTransactionStatus.OPEN, transactionApprovalFilter: 'none', compactTransactions: true })]
+        });
+        const fixture: ComponentFixture<BankTransactionsComponent> = TestBed.createComponent(BankTransactionsComponent);
+        const requests: TestRequest[] = await BankTestingUtilities.settle(fixture, BankBackendUtilities.getAnswers());
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+
+        expect(findTransactionsRequest(requests)?.request.params.toString()).toContain('status=OPEN&awaitingApproval=false');
+        expect(root.querySelector('ui-input-select')).toBeNull();
+
+        // a router binding its query sets the inputs its link has no value of to undefined
+        fixture.componentRef.setInput('compact', false);
+        fixture.componentRef.setInput('status', undefined);
+        fixture.componentRef.setInput('approval', undefined);
+        await BankTestingUtilities.settle(fixture, BankBackendUtilities.getAnswers());
+        expect([...root.querySelectorAll('ui-input-select')].map(select => BankTestingUtilities.getText(select))).toEqual([
+            expect.stringContaining('All accounts'),
+            expect.stringContaining('Open'),
+            expect.stringContaining('No pending approval')
+        ]);
     });
 
     test('loads the next page from the api', async () => {

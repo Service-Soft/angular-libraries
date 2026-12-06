@@ -1,5 +1,7 @@
 import { Signal } from '@angular/core';
 
+import { InputHintDisplay } from './input-hint-display.type';
+
 /**
  * What ui-input-field shows of a control: its label, hint and validation error.
  */
@@ -16,6 +18,10 @@ export type InputFieldState = {
      * Text that helps filling in the control. The error replaces it while it shows.
      */
     hint: Signal<string | undefined>,
+    /**
+     * How the hint shows: as an info button beside the label, or below the control.
+     */
+    hintDisplay: Signal<InputHintDisplay>,
     /**
      * Whether the control needs a value, which marks the label.
      */

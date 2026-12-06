@@ -21,7 +21,13 @@ function getDefaultEntityArrayFieldConfig(): EntityArrayFieldConfig {
         cancelLabel: $localize`:@@ngx-entity.field-base.cancelLabel:Cancel`,
         yesLabel: $localize`:@@ngx-entity.field-base.yesLabel:Yes`,
         noLabel: $localize`:@@ngx-entity.field-base.noLabel:No`,
-        duplicateError: $localize`:@@ngx-entity.field-base.duplicateError:This is in the list already.`
+        duplicateError: $localize`:@@ngx-entity.field-base.duplicateError:This is in the list already.`,
+        itemLabel: (displayName, position) => $localize`:@@ngx-entity.field-base.itemLabel:${displayName}:displayName: ${position}:position:`,
+        moveLabel: item => $localize`:@@ngx-entity.field-base.moveLabel:Move ${item}:item:`,
+        moveHint: $localize`:@@ngx-entity.field-base.moveHint:Alt and the arrow keys up and down move it.`,
+        moveUpLabel: $localize`:@@ngx-entity.field-base.moveUpLabel:Move up`,
+        moveDownLabel: $localize`:@@ngx-entity.field-base.moveDownLabel:Move down`,
+        emptyLabel: $localize`:@@ngx-entity.field-base.emptyLabel:Nothing found.`
     };
 }
 
@@ -35,7 +41,8 @@ export const ENTITY_ARRAY_FIELD_CONFIG: InjectionToken<EntityArrayFieldConfig> =
 );
 
 /**
- * Changes the texts of the tables of arrays of dates, date ranges and objects, like to translate them.
+ * Changes the texts of the tables of arrays of dates, date ranges and objects and of the fields of several lines of an
+ * array of strings, like to translate them.
  * Provide it in the application config for the whole app, or in a component or route for only that part of it.
  * Values you leave out are taken from the parent injector.
  * @param config - The values to change.

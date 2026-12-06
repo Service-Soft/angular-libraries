@@ -38,6 +38,15 @@ class Project {
     @Property.string({ displayName: 'Client', displayStyle: 'autocomplete', options: ['ACME', 'Atlas', 'Harbor'], required: false })
     client?: string;
 
+    // next to the client, so its first field lines up with the input of the client
+    @Property.array({
+        displayName: 'Milestones',
+        required: false,
+        defaultWidths: [6, 6, 12],
+        items: { type: 'string', displayStyle: 'textarea' }
+    })
+    milestones!: string[];
+
     @Property.string({ displayName: 'Description', displayStyle: 'textarea', required: false, defaultWidths: [12, 12, 12] })
     description?: string;
 
@@ -107,6 +116,7 @@ const EXISTING: Partial<Project> = {
     id: '3f1c2a9e-0b7d-4c55-9a51-6c1e8f2d4b70',
     name: 'Website',
     status: ProjectStatus.RUNNING,
+    milestones: ['Design approved by the client', 'Content of every page written'],
     progress: 40,
     startsAt: new Date(2026, 2, 1),
     endsAt: new Date(2026, 5, 30),

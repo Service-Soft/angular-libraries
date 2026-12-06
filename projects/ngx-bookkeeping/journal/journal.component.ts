@@ -1,5 +1,5 @@
 import { Component, computed, inject, linkedSignal, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
-import { BookkeepingDayUtilities, BookkeepingJournalLabels, BookkeepingViewDirective } from '@service-soft/ngx-bookkeeping/api';
+import { BookkeepingDayUtilities, BookkeepingJournalLabels, BookkeepingPosting, BookkeepingViewDirective } from '@service-soft/ngx-bookkeeping/api';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { DataListComponent, DataListItem } from '@service-soft/ui/data-list';
 import { DialogService } from '@service-soft/ui/dialog';
@@ -38,9 +38,9 @@ type JournalRange = {
  */
 type JournalParams = JournalEntryQueryModel & {
     /**
-     * The last entry the app posted, undefined before the first.
+     * What the app posted last, undefined before the first.
      */
-    lastPosting: JournalEntryDetailsModel | undefined
+    lastPosting: BookkeepingPosting | undefined
 };
 
 /**

@@ -4,6 +4,7 @@ import { InputCardsAppearance } from './input-cards-appearance.type';
 import { InputColor } from './input-color.type';
 import { InputControlError } from './input-control-error.type';
 import { InputDatePart } from './input-date-part.type';
+import { InputHintDisplay } from './input-hint-display.type';
 import { InputPasswordStrength } from './input-password-strength.type';
 import { InputSize } from './input-size.type';
 import { InputValidityError } from './input-validity-error.type';
@@ -21,6 +22,15 @@ export type InputConfig = {
      * Whether an input needs a value. Most fields of a form do, so only the optional ones have to say so.
      */
     required: boolean,
+    /**
+     * How an input shows its hint: as an info button beside its label whose tip shows it, or always below the input.
+     */
+    hintDisplay: InputHintDisplay,
+    /**
+     * The name of the info button that shows the hint of an input, read with the label of the input, like
+     * 'More information, Due date'.
+     */
+    hintButtonLabel: string,
     /**
      * The name of the button next to a password input that shows the password as text.
      */
@@ -95,10 +105,6 @@ export type InputConfig = {
      * The label of the end of a date range input, like 'Return' for a rental.
      */
     rangeEndLabel: string,
-    /**
-     * Read after the label of the start or end of a date range input for the select of its time.
-     */
-    timeLabel: string,
     /**
      * The color of the header of the calendar, with the month and its buttons.
      */

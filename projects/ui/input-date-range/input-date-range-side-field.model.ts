@@ -1,7 +1,7 @@
 import { InputDateRangeSide } from './input-date-range-side.type';
 
 /**
- * What a date range input shows of one of its sides: the label, the text input of the day and the one of the time.
+ * The start or the end of a date range, as its part of the input shows it.
  */
 export type InputDateRangeSideField = {
     /**
@@ -9,67 +9,27 @@ export type InputDateRangeSideField = {
      */
     side: InputDateRangeSide,
     /**
-     * The label above its inputs, like 'Pick-up'.
+     * Its label, like 'Pick-up', which only screen readers read: the field shows the label of the range.
      */
     label: string,
     /**
-     * The id of that label.
+     * The id of its label.
      */
     labelId: string,
     /**
-     * The id of the text input of the day.
+     * The id of its native input. The one of the start is the one the label of the range points to.
      */
     inputId: string,
     /**
-     * The ids of what names the text input: the label of the range and the one of the side.
+     * The ids its input is named by: the label of the range and its own.
      */
     labelledBy: string,
     /**
-     * The name the text input submits under, if the range has one.
+     * The name of its input in a form, from the name of the range and its side.
      */
     name: string | undefined,
     /**
-     * The text of the input, which is only a date once it is complete.
+     * The text of its input.
      */
-    text: string,
-    /**
-     * The name of the button that opens the calendar to choose this side.
-     */
-    calendarButtonLabel: string,
-    /**
-     * The id of the text input of the time.
-     */
-    timeId: string,
-    /**
-     * The ids of what names the text input of the time.
-     */
-    timeLabelledBy: string,
-    /**
-     * The text of the input of the time, which is only a time once it is complete.
-     */
-    timeText: string,
-    /**
-     * The anchor-name of the input of the time, which its picker is placed at.
-     */
-    timeAnchorName: string,
-    /**
-     * The id of the popover of the picker of the time, which its button points to.
-     */
-    timePickerId: string,
-    /**
-     * The name of the button that opens the picker of the time, and of the picker.
-     */
-    timePickerLabel: string,
-    /**
-     * Whether the picker of the time is open, which the browser decides.
-     */
-    timePickerOpen: boolean,
-    /**
-     * The times the picker offers: the ones of the day of the side, none while a day decides them and there is none.
-     */
-    times: readonly string[],
-    /**
-     * Its time, as 'HH:mm', or undefined while it has no day.
-     */
-    time: string | undefined
+    text: string
 };

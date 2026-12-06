@@ -1,9 +1,13 @@
+import { Injector } from '@angular/core';
+
 import { ArrayItemMetadata, ArrayItemMetadataInput, ArrayPropertyMetadataInput } from './array-property-metadata.model';
 import { BasePropertyMetadata, BasePropertyMetadataInput } from './base-property-metadata.model';
 import { BooleanPropertyMetadataInput } from './boolean-property-metadata.model';
+import { StringArrayItemMetadataInput } from './chips-array-item-metadata.model';
 import { CustomPropertyMetadataInput } from './custom-property-metadata.model';
 import { DatePropertyMetadataInput } from './date-property-metadata.model';
 import { DateRangePropertyMetadataInput } from './date-range-property-metadata.model';
+import { EntityAction } from './entity-action.model';
 import { EntityPropertyDecorator } from './entity-property-decorator.type';
 import { EntityUtilities } from './entity.utilities';
 import { FilePropertyMetadataInput } from './file-property-metadata.model';
@@ -13,6 +17,7 @@ import { ObjectPropertyMetadataInput } from './object-property-metadata.model';
 import { OneToManyPropertyMetadataInput } from './one-to-many-property-metadata.model';
 import { PropertyMetadata } from './property-metadata.type';
 import { PropertyRegistryUtilities } from './property-registry.utilities';
+import { ResolvedRelationColumn } from './relation-column.model';
 import { StringPropertyMetadata, StringPropertyMetadataInput } from './string-property-metadata.model';
 import { ToOnePropertyMetadataInput } from './to-one-property-metadata.model';
 
@@ -33,7 +38,7 @@ export abstract class Property {
      * Describes a string property.
      * @param data - The label, and every other value that differs from its default.
      * @returns The decorator.
-     * @throws {Error} When it shows segmented or as cards without an enum.
+     * @throws {Error} When it shows segmented or as cards without an enum, or as a dropdown without options.
      */
     static string<T extends object>(data: StringPropertyMetadataInput<T>): EntityPropertyDecorator<T> {
         const metadata: StringPropertyMetadata<T> = {
@@ -57,6 +62,10 @@ export abstract class Property {
             ...data
         };
         this.validateChoices(metadata);
+        const hasChoices: boolean = metadata.enum != undefined || metadata.options != undefined || metadata.loadOptions != undefined;
+        if (metadata.displayStyle === 'dropdown' && !hasChoices) {
+            throw new Error(`The dropdown field "${metadata.displayName}" needs options, loadOptions or an enum.`);
+        }
         return this.resolveDecorator<T>(metadata);
     }
 
@@ -211,8 +220,9 @@ export abstract class Property {
     }
 
     /**
-     * Describes an array property, like zibri's, by what its items are: strings and numbers show as chips, dates and
-     * date ranges in a table with the inputs that add one, objects in a table whose dialog has the fields of their class.
+     * Describes an array property, like zibri's, by what its items are: strings and numbers show as chips, strings with
+     * displayStyle 'textarea' as fields of several lines, dates and date ranges in a table with the inputs that add one,
+     * objects in a table whose dialog has the fields of their class.
      * A new entity starts with an empty array, which is a value, so an array isn't required by default; a required one
      * needs an item.
      * @param data - The label, the items, and every other value that differs from its default.
@@ -223,7 +233,7 @@ export abstract class Property {
             ...this.resolveBase(data),
             required: false,
             // a table of items needs the width of the form.
-            defaultWidths: data.items.type === 'string' || data.items.type === 'number' ? [6, 6, 12] : [12, 12, 12],
+            defaultWidths: this.isChips(data.items) ? [6, 6, 12] : [12, 12, 12],
             default: () => [],
             allowDuplicates: false,
             ...data,
@@ -269,6 +279,11 @@ export abstract class Property {
             canUpdate: true,
             canDelete: true,
             ...data,
+            // the field shows the other entities as objects, as the metadata of a property names no class of another
+            // entity, and its table hands an action only the entities the service of the relation answered, which are R
+            actions: (data.actions ?? ((): EntityAction<R>[] => [])) as (injector: Injector) => EntityAction<object>[],
+            // a column of its own text is handed only the entities the service of the relation answered, for that reason
+            columns: data.columns as ResolvedRelationColumn[],
             type: 'oneToMany'
         });
     }
@@ -311,7 +326,9 @@ export abstract class Property {
     private static resolveItems<T, O extends object>(items: ArrayItemMetadataInput<T, O>): ArrayItemMetadata<T> {
         switch (items.type) {
             case 'string': {
+                this.validateStringItems(items);
                 return {
+                    displayStyle: 'chips',
                     enum: undefined,
                     enumLabels: {},
                     options: undefined,
@@ -333,6 +350,27 @@ export abstract class Property {
             case 'object': {
                 return { columns: undefined, addLabel: undefined, addTitle: undefined, editTitle: undefined, ...items };
             }
+        }
+    }
+
+    private static isChips<T, O extends object>(items: ArrayItemMetadataInput<T, O>): boolean {
+        return items.type === 'number' || (items.type === 'string' && items.displayStyle !== 'textarea');
+    }
+
+    // fields of several lines are typed in, they have no list to choose from.
+    private static validateStringItems(items: StringArrayItemMetadataInput): void {
+        if (items.displayStyle !== 'textarea') {
+            return;
+        }
+        const choices: Record<string, boolean> = {
+            enum: items.enum != undefined,
+            options: items.options != undefined,
+            loadOptions: items.loadOptions != undefined,
+            restrictToOptions: items.restrictToOptions === true
+        };
+        const set: string[] = Object.keys(choices).filter(key => choices[key]);
+        if (set.length > 0) {
+            throw new Error(`Items with displayStyle 'textarea' are typed in and take no ${set.join(', ')}.`);
         }
     }
 

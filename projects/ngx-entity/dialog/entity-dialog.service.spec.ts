@@ -277,7 +277,7 @@ describe('EntityDialogService', () => {
         expect(await edited).toEqual({ ...TASK, title: 'Write the README' });
     });
 
-    test('runs an action of the entity after asking, and leaves the one it can\'t do disabled', async () => {
+    test('runs an action of the menu at the heading after asking, and leaves the one it can\'t do disabled', async () => {
         const sent: Task[] = [];
         const actions: EntityAction<Task>[] = [
             { label: 'Send', run: task => sent.push(task), confirm: { title: 'Send the task?' } },
@@ -286,6 +286,9 @@ describe('EntityDialogService', () => {
         const edited: Promise<Task | undefined> = TestBed.inject(EntityDialogService).edit(TestBed.inject(TaskService), TASK, { actions });
         await findInput('Title');
         expect(findButton('Archive')?.disabled).toBe(true);
+        // in the menu, which the button next to the heading opens, not next to Save
+        const trigger: HTMLButtonElement | null | undefined = findDialog()?.querySelector('button[aria-label="Actions"]');
+        expect(findButton('Archive')?.closest('ui-menu')?.id).toBe(trigger?.getAttribute('popovertarget'));
 
         FormTestingUtilities.click(findDialog() ?? document, 'Send');
         await vi.waitFor(() => {
@@ -298,6 +301,37 @@ describe('EntityDialogService', () => {
 
         FormTestingUtilities.click(findDialog() ?? document, 'Cancel');
         expect(await edited).toBeUndefined();
+    });
+
+    test('closes after an action with `after: \'close\'` with the entity it ran with, as a field replaced it', async () => {
+        const issued: NotedTask[] = [];
+        const actions: EntityAction<NotedTask>[] = [{ label: 'Issue', run: task => issued.push(task), after: 'close' }];
+        const edited: Promise<NotedTask | undefined> = TestBed.inject(EntityDialogService)
+            .edit(TestBed.inject(NotedTaskService), TASK, { actions });
+        await findInput('Title');
+        FormTestingUtilities.click(findDialog() ?? document, 'Reload');
+        await settle();
+
+        FormTestingUtilities.click(findDialog() ?? document, 'Issue');
+        expect(await edited).toEqual(CHANGED_TASK);
+        expect(issued).toEqual([CHANGED_TASK]);
+    });
+
+    test('closes on cancel with the entity an action with `after: \'reload\'` loaded again, as it changed', async () => {
+        const actions: EntityAction<Task>[] = [{ label: 'Rename', run: () => undefined, after: 'reload' }];
+        const edited: Promise<Task | undefined> = TestBed.inject(EntityDialogService).edit(TestBed.inject(TaskService), TASK, { actions });
+        await findInput('Title');
+
+        FormTestingUtilities.click(findDialog() ?? document, 'Rename');
+        await settle();
+        TestBed.inject(HttpTestingController).expectOne({ method: 'GET', url: '/api/tasks/a1' })
+            .flush(CHANGED_TASK);
+        await settle();
+        expect((await findInput('Title')).value).toBe('Write the README');
+
+        // nothing to lose, so cancel asks nothing
+        FormTestingUtilities.click(findDialog() ?? document, 'Cancel');
+        expect(await edited).toEqual(CHANGED_TASK);
     });
 
     test('closes with changes without asking when provideUnsavedChangesConfig says not to ask', async () => {

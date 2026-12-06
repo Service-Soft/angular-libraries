@@ -29,5 +29,9 @@ export type InputDateCalendarDay = {
     /**
      * The tailwind classes of the circle that shows it.
      */
-    classes: string
+    classes: string,
+    /**
+     * The tailwind classes of the wrapper of its circle, with the band of a range it is part of.
+     */
+    bandClasses: string
 };

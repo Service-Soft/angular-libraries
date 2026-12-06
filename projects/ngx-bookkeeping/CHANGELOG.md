@@ -1,5 +1,25 @@
 # Changelog
 
+## 22.5.0
+
+### Breaking changes
+- Requires `zibri-contract` 3.4: raise it to `^3.4.0` in the app.
+- `lastPosting` of `BookkeepingService` is a `BookkeepingPosting`, the `JournalEntryDetailsModel` posted or the
+  `ExpenseModel` whose recording or correction posted its entry, as it changes with those as well: an app that reads
+  the entry of it checks that it is one, like with `'lines' in posting`.
+
+### Features
+- `@service-soft/ngx-bookkeeping/expenses`: the expenses, searched by document number or supplier, a page at a time,
+  each with its receipt to download. With `canManage`, a new expense is entered as a draft in a dialog, with its
+  supplier, its amounts per VAT rate, whose VAT the form suggests, and its receipt; a draft is changed, recorded or
+  deleted, and a recorded expense corrected once. `ngx-expense-form` is the form on its own. Needs the bookkeeping plugin of
+  zibri 3.4, which serves the file of a receipt and names the correction of an expense.
+- `BookkeepingService` sends the requests of the expenses and their receipts, and the config has `canManageExpenses`,
+  the texts of `labels.expenses`, and the questions before recording an expense and deleting a draft. Recording and
+  correcting an expense change `lastPosting`, so the journal and the closing load again.
+- The E-Bilanz view counts a fiscal year whose E-Bilanz was filed elsewhere, a record of the kind `filed-elsewhere` of
+  zibri 3.4, as filed, and names it "Filed elsewhere" among the records (`labels.eBilanz.records.kinds`).
+
 ## 22.4.0
 
 First release.

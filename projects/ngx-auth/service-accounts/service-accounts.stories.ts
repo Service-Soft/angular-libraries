@@ -234,6 +234,17 @@ export const Empty: Story = {
     decorators: [provideStory([], { mcpToolsBaseUrl: TOOLS_PATH })]
 };
 
+// an app offering roles in the tenant only, like the one role of its AI assistant: the form creating an account shows
+// that field alone, over the whole row.
+export const OnlyTenantRoles: Story = {
+    args: { canManage: true },
+    decorators: [provideStory(SERVICE_ACCOUNTS, { roles: [] })],
+    play: async ({ canvasElement }) => {
+        (await waitForElement<HTMLButtonElement>(canvasElement, 'button[aria-expanded]')).click();
+        await waitForElement(canvasElement, 'input[name="tenantRoles"]');
+    }
+};
+
 // a key just added to the assistant, whose secret shows once.
 export const NewApiKey: Story = {
     args: { canManage: true },

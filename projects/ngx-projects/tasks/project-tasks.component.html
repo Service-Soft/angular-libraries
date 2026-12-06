@@ -1,0 +1,41 @@
+<!-- the title links to the board of the task, which opens it in a dialog -->
+<ng-template #titleCell let-row>
+    <a ui-link class="wrap-break-word" [routerLink]="row.link">{{ row.title }}</a>
+</ng-template>
+<ng-template #dueCell let-row>
+    <span class="inline-flex flex-wrap items-center gap-2">
+        @if (row.dueOn) {
+            <time [attr.datetime]="row.dueOn">{{ row.due }}</time>
+        }
+        @if (row.overdue) {
+            <ui-badge size="sm" variant="tinted" color="error">{{ labels.overdue }}</ui-badge>
+        }
+        @if (row.done) {
+            <ui-badge size="sm" variant="tinted" color="success">{{ labels.done }}</ui-badge>
+        }
+    </span>
+</ng-template>
+
+<div class="grid gap-6">
+    @if (!compact()) {
+        <ui-heading class="font-heading text-headline" [level]="headingLevel">{{ shownLabel() }}</ui-heading>
+        <div class="flex flex-wrap items-end gap-x-6 gap-y-2">
+            <ui-input-string class="min-w-64" name="search" type="search" [label]="labels.search" [required]="false" [(value)]="search" />
+            <ui-input-boolean name="showDone" [label]="labels.showDone" [(value)]="showDone" />
+        </div>
+    }
+    <ngx-projects-alerts [loadingFailed]="loadingFailed()" />
+    <ui-table
+        hideLabel
+        [label]="shownLabel()"
+        [columns]="columns()"
+        [rows]="rows()"
+        [totalAmount]="totalAmount()"
+        [loading]="isLoading()"
+        [rowKey]="getRowKey"
+        [(page)]="page"
+        [(pageSize)]="shownPageSize"
+    >
+        <ui-empty-state size="compact" [variant]="search().trim() ? 'no-results' : 'empty'" [title]="emptyTitle()" />
+    </ui-table>
+</div>

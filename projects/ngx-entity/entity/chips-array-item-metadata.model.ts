@@ -3,13 +3,24 @@ import { EnumLabels } from './enum-labels.type';
 import { NumberFormat } from './number-property-metadata.model';
 
 /**
- * What the strings of an array say about themselves, with every value set: they show as chips.
+ * How the strings of an array show: as chips, or as a field of several lines each, like the paragraphs of a text.
+ */
+export type StringArrayDisplayStyle = 'chips' | 'textarea';
+
+/**
+ * What the strings of an array say about themselves, with every value set: they show as chips, or as a field of several
+ * lines each.
  */
 export type StringArrayItemMetadata = {
     /**
      * The kind of the items.
      */
     type: 'string',
+    /**
+     * How they show: as chips by default, or as a field of several lines each, which can be dragged into another order.
+     * Fields of several lines are typed in, so they take no enum, options, loadOptions or restrictToOptions.
+     */
+    displayStyle: StringArrayDisplayStyle,
     /**
      * The enum the items are of, which makes the chips choose from its values.
      */

@@ -81,7 +81,7 @@ describe('EntityCardsFieldComponent', () => {
         const radios: HTMLInputElement[] = findRadios(plan);
 
         expect(root.querySelector('select')).toBeNull();
-        expect(plan.querySelector('legend')?.textContent).toBe('Plan *');
+        expect(findText(plan.getAttribute('aria-labelledby'))).toBe('Plan *');
         expect(findText(plan.getAttribute('aria-describedby'))).toBe('You can change it any time');
         expect(radios.map(radio => findText(radio.getAttribute('aria-labelledby')))).toEqual(['Basic', 'Professional', 'team']);
         // cards show their radio buttons, segments hide them

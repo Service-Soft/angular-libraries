@@ -1,10 +1,11 @@
 import { HttpHeaders, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { HttpTestingUtilities } from 'testing/http';
 import { describe, expect, test } from 'vitest';
-import { BookkeepingStatementFormChoicesModel, BookkeepingStatementModel, BookkeepingStatementType, FiscalYearModel, JournalEntryDetailsModel, JournalEntryPageModel } from 'zibri-contract';
+import { BookkeepingStatementFormChoicesModel, BookkeepingStatementModel, BookkeepingStatementType, ExpenseDataModel, ExpenseModel, FiscalYearModel, JournalEntryDetailsModel, JournalEntryPageModel, PaginationResult } from 'zibri-contract';
 
-import { ACCOUNT_IDS, ACCOUNTS, BALANCE_SHEET_2026, BOOKKEEPING_BASE_URL, ENTRY_IDS, ENTRY_PAGE_2026, FISCAL_YEAR_IDS, FISCAL_YEARS, INVOICE_REVERSAL, STATEMENT_FORMS_2026, toJson } from '../fixtures/bookkeeping.fixtures';
+import { ACCOUNT_IDS, ACCOUNTS, BALANCE_SHEET_2026, BOOKKEEPING_BASE_URL, CORRECTION_EXPENSE, DRAFT_EXPENSE, ENTRY_IDS, ENTRY_PAGE_2026, EXPENSE_IDS, EXPENSE_PAGE, FISCAL_YEAR_IDS, FISCAL_YEARS, INVOICE_REVERSAL, STATEMENT_FORMS_2026, toJson } from '../fixtures/bookkeeping.fixtures';
 import { provideBookkeepingConfig } from './bookkeeping-config.provider';
 import { BookkeepingFile } from './bookkeeping-file.model';
 import { BookkeepingService } from './bookkeeping.service';
@@ -14,6 +15,12 @@ function setup(): [BookkeepingService, HttpTestingController] {
         providers: [provideHttpClient(), provideHttpClientTesting(), provideBookkeepingConfig({ baseUrl: BOOKKEEPING_BASE_URL })]
     });
     return [TestBed.inject(BookkeepingService), TestBed.inject(HttpTestingController)];
+}
+
+// what the form sends of an expense.
+function getData(expense: ExpenseModel): ExpenseDataModel {
+    const { supplier, documentNumber, documentDate, dueDate, totals, currency, accountId, receiptId } = expense;
+    return { supplier, documentNumber, documentDate, dueDate, totals, currency, accountId, receiptId };
 }
 
 describe('BookkeepingService', () => {
@@ -90,6 +97,69 @@ describe('BookkeepingService', () => {
 
         await expect(reversal).resolves.toEqual(INVOICE_REVERSAL);
         expect(service.lastPosting()).toEqual(INVOICE_REVERSAL);
+    });
+
+    test('loads a page of the expenses, with the search only when there is one, and answers their dates as Date', async () => {
+        const [service, http] = setup();
+
+        const searched: Promise<PaginationResult<ExpenseModel>> = service.resolveExpenses({ page: 2, limit: 20, search: 'SS-118' });
+        const request: TestRequest = http.expectOne({ method: 'GET', url: `${BOOKKEEPING_BASE_URL}/expenses?page=2&limit=20&search=SS-118` });
+        request.flush(toJson(EXPENSE_PAGE));
+        await expect(searched).resolves.toEqual(EXPENSE_PAGE);
+
+        void service.resolveExpenses({ page: 1, limit: 20 });
+        expect(http.expectOne(({ url }) => url === `${BOOKKEEPING_BASE_URL}/expenses`).request.params.toString()).toBe('page=1&limit=20');
+    });
+
+    test('enters, changes and deletes a draft at the paths of the expenses, with its days as their midnight UTC', async () => {
+        const [service, http] = setup();
+        const data: ExpenseDataModel = getData(DRAFT_EXPENSE);
+
+        const created: Promise<ExpenseModel> = service.createExpense(data);
+        const creation: TestRequest = http.expectOne({ method: 'POST', url: `${BOOKKEEPING_BASE_URL}/expenses` });
+        expect(toJson(creation.request.body)).toEqual(expect.objectContaining({ documentDate: '2026-04-01T00:00:00.000Z' }));
+        creation.flush(toJson(DRAFT_EXPENSE));
+        await expect(created).resolves.toEqual(DRAFT_EXPENSE);
+
+        const updated: Promise<ExpenseModel> = service.updateExpense(EXPENSE_IDS.draft, data);
+        const update: TestRequest = http.expectOne({ method: 'PUT', url: `${BOOKKEEPING_BASE_URL}/expenses/${EXPENSE_IDS.draft}` });
+        expect(update.request.body).toEqual(data);
+        update.flush(toJson(DRAFT_EXPENSE));
+        await expect(updated).resolves.toEqual(DRAFT_EXPENSE);
+
+        const deleted: Promise<void> = service.deleteExpense(EXPENSE_IDS.draft);
+        HttpTestingUtilities.flushNoContent(http.expectOne({ method: 'DELETE', url: `${BOOKKEEPING_BASE_URL}/expenses/${EXPENSE_IDS.draft}` }));
+        await expect(deleted).resolves.toBeUndefined();
+        // a draft posts nothing
+        expect(service.lastPosting()).toBeUndefined();
+    });
+
+    test('records a draft and corrects a recorded expense below it, and keeps each as the last posting', async () => {
+        const [service, http] = setup();
+
+        const recorded: Promise<ExpenseModel> = service.recordExpense(EXPENSE_IDS.draft);
+        const recording: TestRequest = http.expectOne({ method: 'POST', url: `${BOOKKEEPING_BASE_URL}/expenses/${EXPENSE_IDS.draft}/recording` });
+        const recordedDraft: ExpenseModel = { ...DRAFT_EXPENSE, recordedAt: new Date('2026-04-02T10:00:00.000Z'), postedEntryId: ENTRY_IDS.rent };
+        recording.flush(toJson(recordedDraft));
+        await expect(recorded).resolves.toEqual(recordedDraft);
+        expect(service.lastPosting()).toEqual(recordedDraft);
+
+        const corrected: Promise<ExpenseModel> = service.correctExpense(EXPENSE_IDS.corrected, getData(CORRECTION_EXPENSE));
+        http.expectOne({ method: 'POST', url: `${BOOKKEEPING_BASE_URL}/expenses/${EXPENSE_IDS.corrected}/correction` })
+            .flush(toJson(CORRECTION_EXPENSE));
+        await expect(corrected).resolves.toEqual(CORRECTION_EXPENSE);
+        expect(service.lastPosting()).toEqual(CORRECTION_EXPENSE);
+    });
+
+    test('uploads a receipt as the file of a multipart body, and loads its file below it', () => {
+        const [service, http] = setup();
+        const file: File = new File(['%PDF'], 'invoice.pdf', { type: 'application/pdf' });
+
+        void service.createReceipt(file);
+        const body: unknown = http.expectOne({ method: 'POST', url: `${BOOKKEEPING_BASE_URL}/expense-receipts` }).request.body;
+        expect(body instanceof FormData ? body.get('file') : undefined).toEqual(file);
+
+        expect(service.getReceiptFileUrl(EXPENSE_IDS.receipt)).toBe(`${BOOKKEEPING_BASE_URL}/expense-receipts/${EXPENSE_IDS.receipt}/file`);
     });
 
     test('loads a pdf as a file with the name the api gives it, or the name of the report without one', async () => {

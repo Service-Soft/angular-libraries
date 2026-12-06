@@ -124,12 +124,13 @@ export class BankService {
     /**
      * Loads a page of the transactions, the latest booking first, each with what of it its matches leave open.
      * Rejects with the error of the request when the api refuses the query, like for an until before the from.
-     * @param query - The page, and the account, the statement, the days and the status to filter by, the days at
-     * midnight UTC.
+     * @param query - The page, and the account, the statement, the days, the status and whether a match awaits an
+     * approval to filter by, the days at midnight UTC. `status: OPEN` with `awaitingApproval: false` are the
+     * transactions a person still has to match.
      * @returns The transactions of the page, and how many there are on all pages together.
      */
     async resolveTransactions(query: BankTransactionQueryModel): Promise<PaginationResult<BankTransactionDetailsModel>> {
-        const { page, limit, accountId, statementId, from, until, status } = query;
+        const { page, limit, accountId, statementId, from, until, status, awaitingApproval } = query;
         const params: BankParams = {
             page,
             limit,
@@ -137,7 +138,8 @@ export class BankService {
             ...statementId == undefined ? {} : { statementId },
             ...from == undefined ? {} : { from: BankDayUtilities.getQueryValue(from) },
             ...until == undefined ? {} : { until: BankDayUtilities.getQueryValue(until) },
-            ...status == undefined ? {} : { status }
+            ...status == undefined ? {} : { status },
+            ...awaitingApproval == undefined ? {} : { awaitingApproval }
         };
         const url: string = this.resolveUrl('baseUrl', this.config.paths.transactions);
         const transactions: PaginationResult<BankTransactionDetailsModel> = await firstValueFrom(

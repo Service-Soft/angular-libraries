@@ -9,6 +9,7 @@ import { FormComponent } from '@service-soft/ui/form';
 import { ErrorResponseBody, ValidationProblem } from 'zibri-contract';
 
 import { EntityEditorActionView } from './entity-editor-action-view.model';
+import { EntityEditorActionsComponent } from './entity-editor-actions.component';
 import { EntityEditorChangesComponent } from './entity-editor-changes.component';
 import { EntityEditorHeadingLevel } from './entity-editor-heading-level.type';
 import { EntityEditorLeaveButton } from './entity-editor-leave-button.model';
@@ -23,7 +24,7 @@ import { EntityEditorLeaveButton } from './entity-editor-leave-button.model';
 @Component({
     selector: 'ngx-entity-editor',
     templateUrl: './entity-editor.component.html',
-    imports: [FormComponent, EntityFormComponent, ButtonComponent, EntityEditorChangesComponent],
+    imports: [FormComponent, EntityFormComponent, ButtonComponent, EntityEditorChangesComponent, EntityEditorActionsComponent],
     // the fields inside, like the table of a has-many relation, find the service of the entity they belong to.
     providers: [{ provide: ENTITY_SERVICE, useFactory: (): EntityService<object> => inject(EntityEditorComponent).service() }],
     host: { class: 'block' }
@@ -72,8 +73,8 @@ export class EntityEditorComponent<T extends object> {
     readonly omit: InputSignal<string[]> = input<string[]>([]);
 
     /**
-     * What else the user can do with the entity, as buttons next to Delete, like sending an invoice. Only while it edits
-     * one.
+     * What else the user can do with the entity, as items of a menu at the heading, like sending an invoice. Only while
+     * it edits one.
      */
     readonly actions: InputSignal<EntityAction<T>[]> = input<EntityAction<T>[]>([]);
 
@@ -99,6 +100,17 @@ export class EntityEditorComponent<T extends object> {
     readonly cancelled: OutputEmitterRef<void> = output();
 
     /**
+     * Emits the entity as the server has it, once an action with `after: 'reload'` loaded it again.
+     */
+    readonly reloaded: OutputEmitterRef<T> = output<T>();
+
+    /**
+     * Emits the entity the action ran with, as the server has it, once an action with `after: 'close'` ran. Leave the
+     * editor, like the dialog closes.
+     */
+    readonly closeRequested: OutputEmitterRef<T> = output<T>();
+
+    /**
      * The texts of the editor.
      */
     protected readonly labels: EntityFormConfig = inject(ENTITY_FORM_CONFIG);
@@ -111,6 +123,11 @@ export class EntityEditorComponent<T extends object> {
      * The class of the entity.
      */
     protected readonly entityClass: Signal<EntityClass<T>> = computed(() => this.service().entity);
+
+    /**
+     * The entity it edits: the one it got, until an action loads it again.
+     */
+    private readonly current: WritableSignal<T | undefined> = linkedSignal(() => this.entity());
 
     /**
      * Whether it creates an entity or edits one.
@@ -134,14 +151,14 @@ export class EntityEditorComponent<T extends object> {
     /**
      * The entity Delete asks for, none while it creates one or may not delete it.
      */
-    protected readonly deletable: Signal<T | undefined> = computed(() => this.canDelete() ? this.entity() : undefined);
+    protected readonly deletable: Signal<T | undefined> = computed(() => this.canDelete() ? this.current() : undefined);
 
     /**
      * The values the server has: the entity, or the defaults of a new one, until a field of the form replaces them with
      * the entity the server answered, like after undoing a change set.
      */
     private readonly original: WritableSignal<Partial<T>> = linkedSignal(() => {
-        return this.entity() ?? { ...EntityUtilities.resolveDefaults(this.entityClass()), ...this.createValues() };
+        return this.current() ?? { ...EntityUtilities.resolveDefaults(this.entityClass()), ...this.createValues() };
     });
 
     /**
@@ -163,13 +180,17 @@ export class EntityEditorComponent<T extends object> {
      * The actions of the entity it edits, each with whether it can be done.
      */
     protected readonly shownActions: Signal<EntityEditorActionView<T>[]> = computed(() => {
-        const entity: T | undefined = this.entity();
+        const entity: T | undefined = this.current();
         return entity == undefined
             ? []
             : this.actions().map(action => ({ action, enabled: EntityUtilities.resolveCondition(action.enabled ?? true, entity) }));
     });
-    // set once saved, so leaving afterwards asks nothing.
-    private readonly savedValue: WritableSignal<Partial<T> | undefined> = signal(undefined);
+    // set once saved, so leaving afterwards asks nothing. It starts again with every entity it gets, like the values of
+    // the form, so the entity a create answered, which it gets next, is no change.
+    private readonly savedValue: WritableSignal<Partial<T> | undefined> = linkedSignal<T | undefined, Partial<T> | undefined>({
+        source: this.current,
+        computation: () => undefined
+    });
 
     /**
      * The labels of the properties whose values the user changed and didn't save, in the order of the properties.
@@ -217,7 +238,7 @@ export class EntityEditorComponent<T extends object> {
      */
     protected async save(): Promise<void> {
         const service: EntityService<T> = this.service();
-        const entity: T | undefined = this.entity();
+        const entity: T | undefined = this.current();
         // only waits when it asks, so saving starts right away otherwise.
         const asks: boolean = entity == undefined ? this.labels.confirmCreate : this.labels.confirmSave;
         if (asks && !await this.confirm(entity == undefined)) {
@@ -250,7 +271,7 @@ export class EntityEditorComponent<T extends object> {
      * @param action - The action.
      */
     protected async runAction(action: EntityAction<T>): Promise<void> {
-        const entity: T | undefined = this.entity();
+        const entity: T | undefined = this.current();
         if (entity == undefined) {
             return;
         }
@@ -269,13 +290,37 @@ export class EntityEditorComponent<T extends object> {
         }
         this.saving.set(true);
         try {
-            await action.run({ ...entity, ...this.original() });
+            const runWith: T = { ...entity, ...this.original() };
+            await action.run(runWith);
+            await this.follow(action, runWith);
         }
         catch (error) {
             this.errorHandler.handleError(error);
         }
         finally {
             this.saving.set(false);
+        }
+    }
+
+    // what the editor does once an action ran, see after of EntityAction.
+    private async follow(action: EntityAction<T>, entity: T): Promise<void> {
+        switch (action.after) {
+            case 'reload': {
+                const service: EntityService<T> = this.service();
+                const reloaded: T = await service.resolveById(service.getId(entity));
+                // the form starts again with it, as what the server has.
+                this.current.set(reloaded);
+                this.savedValue.set(undefined);
+                this.reloaded.emit(reloaded);
+                break;
+            }
+            case 'close': {
+                this.closeRequested.emit(entity);
+                break;
+            }
+            case undefined: {
+                break;
+            }
         }
     }
 

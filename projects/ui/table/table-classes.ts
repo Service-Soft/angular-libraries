@@ -12,9 +12,13 @@ export const TABLE_CELL_CLASSES: Record<'start' | 'end', string> = {
 
 /**
  * The tailwind classes of the label of a column a cell shows before its value on a phone, where the header row doesn't
- * show above it.
+ * show above it. It keeps its width beside the value, at most half of the card, and breaks a word longer, like
+ * "Verwendungszweck", hyphenated in the language of the page.
  */
-export const TABLE_PHONE_LABEL_CLASSES: string = 'hidden min-w-24 font-semibold max-sm:inline';
+export const TABLE_PHONE_LABEL_CLASSES: string = `
+    hidden min-w-24 max-w-1/2 shrink-0 font-semibold wrap-break-word hyphens-auto
+    max-sm:inline
+`;
 
 /**
  * The tailwind classes of the checkboxes that select rows. The focus ring is offset from the box, so it never depends

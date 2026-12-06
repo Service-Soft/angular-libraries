@@ -147,3 +147,23 @@ export const NextToAButton: Story = {
         `
     })
 };
+// the hint of the first input is in the tip of its info button, so all three line up; the one of the postcode is a
+// format everyone needs, so it shows below it.
+export const Hints: Story = {
+    render: () => ({
+        template: `
+            <div class="grid max-w-2xl gap-4">
+                <div class="grid grid-cols-3 gap-3">
+                    <ui-input-string label="Name" hint="As in your passport" />
+                    <ui-input-string label="Email" type="email" />
+                    <ui-input-string label="Phone" type="tel" [required]="false" />
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    <ui-input-string label="Street" />
+                    <ui-input-string label="Postcode" hint="Five digits" hintDisplay="text" />
+                    <ui-input-string label="City" />
+                </div>
+            </div>
+        `
+    })
+};

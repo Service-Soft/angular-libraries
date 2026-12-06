@@ -77,3 +77,4 @@ akiai
 akiaiosfodnn
 dhbexample
 fake-indexeddb
+spinbutton

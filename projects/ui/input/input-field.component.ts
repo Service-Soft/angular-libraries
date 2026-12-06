@@ -3,6 +3,7 @@ import { booleanAttribute, Component, computed, input, InputSignal, InputSignalW
 
 import { InputFieldLayout } from './input-field-layout.type';
 import { InputFieldState } from './input-field-state.model';
+import { InputHintComponent } from './input-hint.component';
 import { InputSize } from './input-size.type';
 
 // the row opens from 0fr to 1fr, which slides the content below instead of letting it jump. Closed it takes no space,
@@ -22,7 +23,16 @@ const INLINE_LABEL_CLASSES: Record<InputSize, string> = {
     lg: 'flex cursor-pointer items-center gap-1 py-3 text-body text-on-surface'
 };
 
-const STACKED_LABEL_CLASSES: string = 'mb-1.5 text-label text-on-surface';
+// the label and the info button of its hint, at the first line of a label of several lines.
+const STACKED_LABEL_ROW_CLASSES: string = 'mb-1.5 flex items-start gap-1';
+
+const STACKED_LABEL_CLASSES: string = 'text-label text-on-surface';
+
+// as high as the row of a stacked label, which the info button doesn't make higher.
+const LABEL_SPACE_CLASSES: string = 'invisible mb-1.5 text-label';
+
+// the label of an inline control and the info button of its hint, centred on the label, which is as high as an input.
+const INLINE_LABEL_ROW_CLASSES: string = 'flex items-center gap-1';
 
 // relative, so a control can place a button over its native element, like the one that shows a password. Filling, it
 // takes the height the field gets beyond its own, as a column its control can grow in.
@@ -52,7 +62,7 @@ const INLINE_MESSAGE_CLASSES: Record<InputSize | 'closed', string> = {
 @Component({
     selector: 'ui-input-field',
     templateUrl: './input-field.component.html',
-    imports: [NgTemplateOutlet],
+    imports: [NgTemplateOutlet, InputHintComponent],
     host: {
         // the label, the control and the message are rows of the flex column of the control
         class: 'contents'
@@ -104,16 +114,43 @@ export class InputFieldComponent {
     // the classes of a stacked label, so it is as high as one in every theme. A class instead of an @if keeps the
     // template within the complexity limit.
     protected readonly labelSpaceClasses: Signal<string> = computed(
-        () => this.alignWithInputs() ? `invisible ${STACKED_LABEL_CLASSES}` : 'hidden'
+        () => this.alignWithInputs() ? LABEL_SPACE_CLASSES : 'hidden'
+    );
+
+    /**
+     * The hint as the info button beside the label, while it shows that way.
+     */
+    // a hidden label has no line to put the button on, so its hint stays below the control.
+    protected readonly iconHint: Signal<string | undefined> = computed(() => {
+        const field: InputFieldState = this.field();
+        return field.hintDisplay() === 'icon' && !field.hideLabel() ? field.hint() : undefined;
+    });
+
+    /**
+     * The hint as the text below the control, while it shows that way.
+     */
+    protected readonly textHint: Signal<string | undefined> = computed(
+        () => this.iconHint() == undefined ? this.field().hint() : undefined
     );
 
     /**
      * Whether the row below the control is open, because anything shows or keeps its space there.
      */
-    protected readonly isMessageRowOpen: Signal<boolean> = computed(() => {
-        const field: InputFieldState = this.field();
-        return field.reservedError() != undefined || field.hint() != undefined;
-    });
+    protected readonly isMessageRowOpen: Signal<boolean> = computed(
+        () => this.field().reservedError() != undefined || this.textHint() != undefined
+    );
+
+    /**
+     * The tailwind classes of the row of a stacked label and the info button of its hint.
+     */
+    protected readonly stackedLabelRowClasses: Signal<string> = computed(
+        () => this.field().hideLabel() ? '' : STACKED_LABEL_ROW_CLASSES
+    );
+
+    /**
+     * The tailwind classes of the row of an inline label and the info button of its hint.
+     */
+    protected readonly inlineLabelRowClasses: string = INLINE_LABEL_ROW_CLASSES;
 
     /**
      * The tailwind classes of the row below the control.

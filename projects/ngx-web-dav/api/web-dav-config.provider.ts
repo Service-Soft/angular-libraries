@@ -105,6 +105,7 @@ function getDefaultWebDavConfig(): WebDavConfig {
         canManage: false,
         canManageFileMirror: false,
         conflictsPageSize: 20,
+        sourceLabelLoaders: {},
         dateTimeFormat: { dateStyle: 'medium', timeStyle: 'short' },
         dateFormat: { dateStyle: 'medium' },
         headingLevel: 2,

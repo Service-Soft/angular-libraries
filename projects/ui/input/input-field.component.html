@@ -21,8 +21,8 @@
             <div class="col-start-1 row-start-1" aria-live="polite">
                 @if (field().errorMessage()) {
                     <p class="pt-1.5 text-error" [id]="field().errorId()">{{ field().errorMessage() }}</p>
-                } @else if (field().hint()) {
-                    <p class="pt-1.5 text-on-surface-variant" [id]="field().hintId()">{{ field().hint() }}</p>
+                } @else if (textHint(); as hint) {
+                    <p class="pt-1.5 text-on-surface-variant" [id]="field().hintId()">{{ hint }}</p>
                 }
             </div>
             @if (field().reservedError()) {
@@ -33,27 +33,45 @@
     </div>
 </ng-template>
 
+<!-- beside the label, never inside of it: a button inside a label would be part of its name, and of what a click on it
+     focuses -->
+<ng-template #hintButton>
+    @if (iconHint(); as hint) {
+        <ui-input-hint [hint]="hint" [hintId]="field().hintId()" [label]="field().label()" />
+    }
+</ng-template>
+
 @if (layout() === 'inline') {
     <!-- invisible keeps it out of the accessibility tree, the space is all it is for -->
     <span [class]="labelSpaceClasses()">&nbsp;</span>
     <!-- the message is in the column of the label, whatever the width of the control -->
     <div class="grid grid-cols-[auto_1fr] items-center gap-x-3">
         <ng-container [ngTemplateOutlet]="control" />
-        <label [class]="inlineLabelClasses()" [id]="field().labelId()" [for]="field().inputId()"><ng-container [ngTemplateOutlet]="label" /></label>
+        <div [class]="inlineLabelRowClasses">
+            <label [class]="inlineLabelClasses()" [id]="field().labelId()" [for]="field().inputId()"><ng-container [ngTemplateOutlet]="label" /></label>
+            <ng-container [ngTemplateOutlet]="hintButton" />
+        </div>
         <div [class]="inlineMessageClasses()"><ng-container [ngTemplateOutlet]="message" /></div>
     </div>
 } @else if (layout() === 'group') {
     <!-- a group of native elements, like radio buttons, has no one element a label could point to: the legend names
-         the group, and screen readers read it, the hint and the error once on entering it, not again for every element -->
-    <fieldset class="flex min-w-0 flex-col" [attr.aria-describedby]="field().describedBy() ?? null">
-        <legend [class]="stackedLabelClasses()" [id]="field().labelId()"><ng-container [ngTemplateOutlet]="label" /></legend>
+         the group, and screen readers read it, the hint and the error once on entering it, not again for every element.
+         The text of the label names it, not the whole legend, which holds the info button of the hint as well. -->
+    <fieldset class="flex min-w-0 flex-col" [attr.aria-labelledby]="field().labelId()" [attr.aria-describedby]="field().describedBy() ?? null">
+        <legend [class]="stackedLabelRowClasses()">
+            <span [class]="stackedLabelClasses()" [id]="field().labelId()"><ng-container [ngTemplateOutlet]="label" /></span>
+            <ng-container [ngTemplateOutlet]="hintButton" />
+        </legend>
         <div [class]="controlClasses()">
             <ng-container [ngTemplateOutlet]="control" />
         </div>
         <ng-container [ngTemplateOutlet]="message" />
     </fieldset>
 } @else {
-    <label [class]="stackedLabelClasses()" [id]="field().labelId()" [for]="field().inputId()"><ng-container [ngTemplateOutlet]="label" /></label>
+    <div [class]="stackedLabelRowClasses()">
+        <label [class]="stackedLabelClasses()" [id]="field().labelId()" [for]="field().inputId()"><ng-container [ngTemplateOutlet]="label" /></label>
+        <ng-container [ngTemplateOutlet]="hintButton" />
+    </div>
     <div [class]="controlClasses()">
         <ng-container [ngTemplateOutlet]="control" />
     </div>

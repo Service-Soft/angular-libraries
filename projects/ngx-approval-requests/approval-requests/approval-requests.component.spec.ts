@@ -1,12 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
-import { Component } from '@angular/core';
+import { Component, input, InputSignal, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { provideApprovalRequestsConfig } from '@service-soft/ngx-approval-requests/api';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { APPROVAL_REQUESTS_CONFIG, APPROVAL_REQUESTS_ROUTE, provideApprovalRequestsConfig } from '@service-soft/ngx-approval-requests/api';
+import { DialogTestingUtilities } from 'testing/dialog';
 import { FormTestingUtilities } from 'testing/form';
-import { describe, expect, test } from 'vitest';
-import { ApprovalActorKind, ApprovalRequestModel, ApprovalRequestStatus, PaginationResult } from 'zibri-contract';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { ApprovalActorKind, ApprovalRequestDetailsModel, ApprovalRequestModel, ApprovalRequestStatus, PaginationResult } from 'zibri-contract';
 
 import { ApprovalRequestsComponent } from './approval-requests.component';
 
@@ -27,10 +29,15 @@ function createRequest(id: string, action: string, summary: string, status: Appr
     };
 }
 
+const ARCHIVE_REQUEST: ApprovalRequestModel = createRequest('request-1', 'tasks.archive', 'Archive the project "Website"', ApprovalRequestStatus.PENDING);
+
 const REQUESTS: ApprovalRequestModel[] = [
     createRequest('request-2', 'tasks.close', 'Close the task "Write the release notes"', ApprovalRequestStatus.PENDING),
-    createRequest('request-1', 'tasks.archive', 'Archive the project "Website"', ApprovalRequestStatus.PENDING)
+    ARCHIVE_REQUEST
 ];
+
+// eslint-disable-next-line unicorn/no-null -- the api answers null while there is no decision
+const ARCHIVE_DETAILS: ApprovalRequestDetailsModel = { request: ARCHIVE_REQUEST, decision: null };
 
 @Component({
     selector: 'ngx-host',
@@ -46,7 +53,7 @@ function toJson(value: unknown): object {
 
 // answers the request for a page of requests, and renders it.
 async function flushRequests(
-    fixture: ComponentFixture<HostComponent>,
+    fixture: ComponentFixture<unknown>,
     page: PaginationResult<ApprovalRequestModel> = { items: REQUESTS, totalAmount: REQUESTS.length }
 ): Promise<TestRequest> {
     // a request that is still open keeps the fixture from becoming stable, so it is answered first.
@@ -66,7 +73,6 @@ async function render(page?: PaginationResult<ApprovalRequestModel>): Promise<[C
             provideRouter([]),
             provideApprovalRequestsConfig({
                 baseUrl: '/api/approval-requests',
-                reviewPath: '/approval-requests',
                 actions: { 'tasks.close': 'Close a task', 'tasks.label': 'Label a task' }
             })
         ]
@@ -102,7 +108,8 @@ describe('ApprovalRequestsComponent', () => {
             // an action the config doesn't name shows by its name
             'Pending tasks.archive 11/24/2026, 09:30 AM Archive the project "Website"'
         ]);
-        expect(items[0]?.querySelector('a')?.getAttribute('href')).toBe('/approval-requests/request-2');
+        // below the route of the list, which opens it in a dialog over it
+        expect(items[0]?.querySelector('a')?.getAttribute('href')).toBe('/requests/request-2');
         expect(items[0]?.querySelector('time')?.getAttribute('datetime')).toBe(new Date('2026-11-24T09:30:00').toISOString());
     });
 
@@ -139,4 +146,143 @@ describe('ApprovalRequestsComponent', () => {
         // without actions in the config, there is no filter of the action
         expect([...root.querySelectorAll('label')].map(label => label.textContent.trim())).toEqual(['Status']);
     });
+
+    test('refuses a reviewPath of more than one segment, which APPROVAL_REQUESTS_ROUTE can\'t match', () => {
+        TestBed.configureTestingModule({
+            providers: [provideApprovalRequestsConfig({ baseUrl: '/api/approval-requests', reviewPath: 'approvals/requests' })]
+        });
+
+        expect(() => TestBed.inject(APPROVAL_REQUESTS_CONFIG)).toThrow('is a single segment without a slash');
+    });
+
+    describe('with a review open over the list', () => {
+        let removeModalDialogs: () => void;
+
+        beforeEach(() => {
+            removeModalDialogs = DialogTestingUtilities.addModalDialogs();
+        });
+
+        afterEach(() => {
+            removeModalDialogs();
+            for (const dialog of document.querySelectorAll('dialog')) {
+                dialog.remove();
+            }
+        });
+
+        test('opens the review of requests/:requestId in a dialog over the list, and goes back to the list once it closes', async () => {
+            const harness: RouterTestingHarness = await renderReview('/dashboard/requests/request-1');
+            const page: unknown = harness.routeDebugElement?.componentInstance;
+            await flushReview(harness.fixture, 'request-1', ARCHIVE_DETAILS);
+
+            const dialog: HTMLDialogElement | null = document.querySelector('dialog[open]');
+            expect(dialog?.getAttribute('aria-label')).toBe('Archive the project "Website"');
+            expect(FormTestingUtilities.getText(dialog ?? document.body, 'h1')).toBe('Archive the project "Website"');
+
+            await closeReview(harness.fixture);
+
+            expect(TestBed.inject(Router).url).toBe('/dashboard');
+            expect(document.querySelector('dialog[open]')).toBeNull();
+            expect(harness.routeDebugElement?.componentInstance).toBe(page);
+        });
+
+        test('keeps the query params and the fragment of the url when the review closes', async () => {
+            const harness: RouterTestingHarness = await renderReview('/dashboard/requests/request-1?tab=approvals#latest');
+            await flushReview(harness.fixture, 'request-1', ARCHIVE_DETAILS);
+
+            await closeReview(harness.fixture);
+
+            expect(TestBed.inject(Router).url).toBe('/dashboard?tab=approvals#latest');
+        });
+
+        test('can be closed when the request couldn\'t be loaded', async () => {
+            const harness: RouterTestingHarness = await renderReview('/dashboard/requests/deleted');
+            await flushReview(harness.fixture, 'deleted', undefined);
+
+            const dialog: HTMLDialogElement | null = document.querySelector('dialog[open]');
+            expect(FormTestingUtilities.getText(dialog ?? document.body, '[role="alert"]')).toBe('The approval request couldn\'t be loaded.');
+
+            await closeReview(harness.fixture);
+
+            expect(TestBed.inject(Router).url).toBe('/dashboard');
+            expect(document.querySelector('dialog[open]')).toBeNull();
+        });
+
+        test('sets requestId to undefined when a review opened without its route closes, and stays where it is', async () => {
+            TestBed.configureTestingModule({
+                providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideApprovalRequestsConfig({ baseUrl: '/api/approval-requests' })]
+            });
+            await TestBed.inject(Router).navigateByUrl('/?tab=approvals');
+            const fixture: ComponentFixture<BoundHostComponent> = TestBed.createComponent(BoundHostComponent);
+            document.body.append(fixture.nativeElement as HTMLElement);
+            TestBed.tick();
+            TestBed.inject(HttpTestingController).expectOne(({ url }) => url === '/api/approval-requests')
+                .flush(toJson({ items: REQUESTS, totalAmount: REQUESTS.length }));
+            await flushReview(fixture, 'request-1', ARCHIVE_DETAILS);
+
+            await closeReview(fixture);
+
+            expect(fixture.componentInstance.requestId()).toBeUndefined();
+            expect(TestBed.inject(Router).url).toBe('/?tab=approvals');
+            expect(document.querySelector('dialog[open]')).toBeNull();
+            (fixture.nativeElement as HTMLElement).remove();
+        });
+    });
 });
+
+@Component({
+    selector: 'ngx-bound-host',
+    template: '<ngx-approval-requests [(requestId)]="requestId" />',
+    imports: [ApprovalRequestsComponent]
+})
+class BoundHostComponent {
+    readonly requestId: WritableSignal<string | undefined> = signal('request-1');
+}
+
+// renders the list in the route of APPROVAL_REQUESTS_ROUTE below /dashboard at the url, and answers the request of its
+// page.
+async function renderReview(url: string): Promise<RouterTestingHarness> {
+    TestBed.configureTestingModule({
+        providers: [
+            provideHttpClient(),
+            provideHttpClientTesting(),
+            provideRouter([{ path: 'dashboard', children: [{ ...APPROVAL_REQUESTS_ROUTE, component: PageComponent }] }], withComponentInputBinding()),
+            provideApprovalRequestsConfig({ baseUrl: '/api/approval-requests' })
+        ]
+    });
+    const harness: RouterTestingHarness = await RouterTestingHarness.create();
+    document.body.append(harness.fixture.nativeElement as HTMLElement);
+    await harness.navigateByUrl(url);
+    TestBed.tick();
+    TestBed.inject(HttpTestingController).expectOne(({ url: requestUrl }) => requestUrl === '/api/approval-requests')
+        .flush(toJson({ items: REQUESTS, totalAmount: REQUESTS.length }));
+    return harness;
+}
+
+// answers the request of the review with the details, or with not found without them.
+async function flushReview(fixture: ComponentFixture<unknown>, requestId: string, details: ApprovalRequestDetailsModel | undefined): Promise<void> {
+    TestBed.tick();
+    await new Promise(resolve => setTimeout(resolve));
+    const request: TestRequest = TestBed.inject(HttpTestingController).expectOne({ method: 'GET', url: `/api/approval-requests/${requestId}` });
+    if (details == undefined) {
+        request.flush('Not found', { status: 404, statusText: 'Not Found' });
+    }
+    else {
+        request.flush(toJson(details));
+    }
+    await fixture.whenStable();
+}
+
+async function closeReview(fixture: ComponentFixture<unknown>): Promise<void> {
+    const dialog: HTMLDialogElement | null = document.querySelector('dialog[open]');
+    [...dialog?.querySelectorAll('button') ?? []].find(button => button.textContent.trim() === 'Close')?.click();
+    await fixture.whenStable();
+}
+
+@Component({
+    selector: 'ngx-page',
+    template: '<ngx-approval-requests [requestId]="requestId()" />',
+    imports: [ApprovalRequestsComponent]
+})
+class PageComponent {
+    readonly requestId: InputSignal<string | undefined> = input<string>();
+}

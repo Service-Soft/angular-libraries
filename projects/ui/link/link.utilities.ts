@@ -55,6 +55,23 @@ const APPEARANCE_CLASSES: Record<LinkAppearance, string> = {
         aria-[current=page]:hover:bg-primary-hover
         aria-[current=page]:active:bg-primary-pressed
         forced-colors:aria-[current=page]:underline forced-colors:aria-[current=page]:underline-offset-4
+    `,
+    // like an underlined tab of ui-tabs in the primary color: the current page is marked by a bar below it, so color is
+    // never the only cue, and forced colors mode, which draws every border, still shows it. It sits on the line of its
+    // row, which draws the border below. The focus ring is inside, as the row scrolls and would cut it. The text of an
+    // element with data-text keeps the width of its bold copy below it, so the tabs after it don't move as each page
+    // marks another one.
+    tab: `
+        -mb-px min-h-10 items-center gap-2 border-b-2 border-transparent px-4 py-2 text-label text-on-surface-variant no-underline
+        transition-colors
+        hover:bg-surface-container hover:text-on-surface
+        focus-visible:-outline-offset-2
+        aria-[current=page]:border-primary aria-[current=page]:bg-primary-tint aria-[current=page]:font-semibold
+        aria-[current=page]:text-primary
+        aria-[current=page]:hover:bg-primary-tint-pressed aria-[current=page]:hover:text-primary
+        [&_[data-text]]:inline-flex [&_[data-text]]:flex-col [&_[data-text]]:items-center
+        [&_[data-text]]:after:invisible [&_[data-text]]:after:h-0 [&_[data-text]]:after:overflow-hidden [&_[data-text]]:after:font-semibold
+        [&_[data-text]]:after:content-[attr(data-text)]
     `
 };
 

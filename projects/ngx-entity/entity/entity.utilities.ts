@@ -6,6 +6,7 @@ import { EnumLabels } from './enum-labels.type';
 import { EnumMember } from './enum-member.model';
 import { PropertyMetadata } from './property-metadata.type';
 import { PropertyRegistryUtilities } from './property-registry.utilities';
+import { StringOption } from './string-property-metadata.model';
 import { ToOnePropertyMetadata } from './to-one-property-metadata.model';
 
 /**
@@ -273,6 +274,15 @@ export abstract class EntityUtilities {
             }
         }
         return result;
+    }
+
+    /**
+     * Resolves the options of a string property, each with its label: a plain string is its own.
+     * @param options - The options, as the property or its loader gives them.
+     * @returns The options with their labels, in order.
+     */
+    static resolveStringOptions(options: (string | StringOption)[]): StringOption[] {
+        return options.map(option => typeof option === 'string' ? { label: option, value: option } : option);
     }
 
     /**

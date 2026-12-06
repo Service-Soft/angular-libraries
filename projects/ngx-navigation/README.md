@@ -19,6 +19,7 @@ It is built on [@service-soft/ui](https://www.npmjs.com/package/@service-soft/ui
 - [Breadcrumbs](#breadcrumbs)
 - [The pages of a section](#the-pages-of-a-section)
 - [Switching the language](#switching-the-language)
+  - [The language of the api](#the-language-of-the-api)
 - [The page for unknown urls](#the-page-for-unknown-urls)
 - [SEO](#seo)
   - [Several languages](#several-languages)
@@ -95,9 +96,9 @@ The navbar is a `<header>` with a `<nav>` inside, labelled "Navigation". Each ro
 |---|---|---|---|
 | `title` | the name of the app, linked when it has a `link` | `title`, `icon?`, `link?` | `NavTitleComponent` of `/nav-title` |
 | `image` | an image like the logo, linked when it has a `link`, shown with `NgOptimizedImage` | `url`, `alt`, `width`, `height`, `link?` | `NavImageComponent` of `/nav-image` |
-| `link` | a link, to a route of the app with `route`, or to another site with `url` | `name`, `icon?`, `route` or `url`, `fragment?`, `openInNewTab?`, `variant?` and `color?` (of `ui-button`: drawn as a button in a row, like a call to action; a link in the drawer and in menus) | `NavLinkComponent` of `/nav-link` |
+| `link` | a link, to a route of the app with `route`, or to another site with `url` | `name`, `icon?`, `route` or `url`, `fragment?`, `openInNewTab?`, `activeRoutes?` (further routes on which it is the current page, with the pages below them; a route with a parameter, like `boards/:id`, never matches, so use the route above it, `boards`. Development builds throw for one), `variant?` and `color?` (of `ui-button`: drawn as a button in a row, like a call to action; a link in the drawer and in menus) | `NavLinkComponent` of `/nav-link` |
 | `button` | a button that runs an action | `name`, `icon?`, `variant?` (of `ui-button`, `'text'` by default), `action` | `NavButtonComponent` of `/nav-button` |
-| `menu` | links, buttons, menus and custom components under one name; a menu inside opens beside it | `name`, `icon?`, `elements` | `NavMenuComponent` of `/nav-menu` |
+| `menu` | links, buttons, menus and custom components under one name; a menu inside opens beside it | `name`, `icon?`, `appearance?` (`'name'` by default; `'icon'` shows only the `icon`, which it then requires, in a row, like a menu of the account, with the `name` as its accessible name and in the drawer), `elements` | `NavMenuComponent` of `/nav-menu` |
 | `text` | plain text, like the copyright in the footer | `text` | `NavTextComponent` of `/nav-text` |
 | `custom` | a component of your own, like a switch of the language | `component`, `inputs?` | its own `component` |
 
@@ -235,7 +236,7 @@ protected readonly footballPages: NavLink[] = [
 <ngx-secondary-nav label="Football" [links]="footballPages" />
 ```
 
-It is a navigation named by its `label`, which is required, as screen readers have to tell it apart from the navbar. The pill of the current page is filled and tells screen readers that it is the current page, on its exact path, so the start page of the section isn't current on its sub pages. Pills that don't fit, like on a phone, scroll sideways in their row, and the current one is scrolled into the middle of it. That works in every browser and keeps every pill one click away; a menu instead would have to measure the row to know when, which a server can't, so a prerendered page would jump once it loads. The pills are `ui-link` with `appearance="pill"`, their corner radius is the token `--radius-link-pill`.
+It is a navigation named by its `label`, which is required, as screen readers have to tell it apart from the navbar. The pill of the current page is filled and tells screen readers that it is the current page, on its exact path, so the start page of the section isn't current on its sub pages. Pills that don't fit, like on a phone, scroll sideways in their row, and the current one is scrolled into the middle of it. That works in every browser and keeps every pill one click away; a menu instead would have to measure the row to know when, which a server can't, so a prerendered page would jump once it loads. The pills are `ui-link` with `appearance="pill"`, their corner radius is the token `--radius-link-pill`. `appearance="tabs"` makes them tabs on a line instead, `ui-link` with `appearance="tab"`, in the look of the underlined tabs of ui, the current page marked by a bar below it.
 
 # Switching the language
 `<ngx-language-switcher />` of `/language-switcher` links to the current page in other languages, like at the end of the navbar or in the footer. Give it the languages, each with its name in the language itself, which is how its speakers find it:
@@ -262,6 +263,14 @@ protected readonly languages: LanguageSwitcherLanguage[] = [
 | `label` | `string` | `'Language'` — what screen readers call it; the button is named "Language: English" |
 
 The link to the current page in a language has its code as `hreflang` and `lang`, so search engines know the page in that language, and screen readers read its name in it. The one of the current language is marked with a check in the menu, underlined in the row, and tells screen readers that it is the current page. The links are plain hrefs, which load the page in the other language. By default they go to `/<subPath><url>`, like `/de/orders?page=2`, where Angular's i18n puts the build of every language. Give a language whose path isn't its code its `subPath`, like `{ code: 'de-CH', label: 'Deutsch', subPath: 'de' }`, the same as the `subPath` of its [SEO locale](#several-languages). Change the links for all languages with `provideLanguageSwitcherConfig({ href: (url, code, subPath) => … })`, and the `label`, the `icon` and the `appearance` there as well. Inside of a `ui-menu`, like a menu of the navbar as a `custom` element, its links are items of that menu.
+
+## The language of the api
+An api answers in the languages of the browser, the `Accept-Language` it sends, which need not be the one the user chose with the switcher. `languageInterceptor` of `/language-switcher` sends the `LOCALE_ID` of the app in its place, the language the switcher marks, with every request that names none itself, so an api answers in it, such as the texts [zibri](https://www.npmjs.com/package/zibri) writes in the locale of a request and keeps:
+
+```ts
+// app.config.ts
+provideHttpClient(withInterceptors([languageInterceptor]))
+```
 
 # The page for unknown urls
 `NotFoundComponent` is the page of the route for every other path, a centered [result](https://www.npmjs.com/package/@service-soft/ui#result) of `@service-soft/ui` with an icon, a heading, a text and a link back:

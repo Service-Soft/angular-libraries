@@ -1,5 +1,6 @@
 import { HeadingLevel } from '@service-soft/ui/heading';
 
+import { FileMirrorSourceLabelLoader } from './file-mirror-source-label-loader.type';
 import { WebDavLabels } from './web-dav-labels.model';
 
 /**
@@ -30,6 +31,11 @@ export type WebDavConfig = {
      * How many conflicts a page shows. 20 by default.
      */
     conflictsPageSize: number,
+    /**
+     * Load what a file in conflict is of, by the `sourceType` of the file, like `invoice`. A file of a type without one
+     * shows its type and the id of its source. None by default.
+     */
+    sourceLabelLoaders: Record<string, FileMirrorSourceLabelLoader>,
     /**
      * How moments show, like when a conflict was found, as the options of Intl.DateTimeFormat in the LOCALE_ID of the
      * app. A medium date and a short time by default.

@@ -18,7 +18,7 @@ describe('input number in the browser', () => {
     test('keeps a text that is no number yet while the user types, and says it can\'t be read when they leave it', async () => {
         const page: Page = await browser.newPage();
         await StorybookUtilities.renderStory(page, 'ui-input-number--playground');
-        const age: Locator = page.getByLabel('Age');
+        const age: Locator = page.getByRole('spinbutton', { name: 'Age', exact: true });
         const value: Locator = page.getByText(/^Value:/);
 
         // '-' alone is no number, the input reads it as empty until the 5 follows. Waiting for that render in between,

@@ -1,3 +1,4 @@
+import { EntityCondition } from '@service-soft/ngx-entity/entity';
 import { EntityAction, EntityService } from '@service-soft/ngx-entity/service';
 
 /**
@@ -21,14 +22,17 @@ export type EntityDialogData<T extends object> = {
      */
     createValues: Partial<T>,
     /**
-     * Whether the editor only shows the entity.
+     * Whether the editor only shows the entity, asked again for the entity an action loaded again.
      */
-    readonly: boolean,
+    readonly: EntityCondition<T>,
     /**
-     * Asks whether to delete the entity and deletes it, resolving with whether it did. Undefined when the user may not
-     * delete it.
+     * Whether the user may delete the entity, like readonly.
      */
-    delete: (() => Promise<boolean>) | undefined,
+    canDelete: EntityCondition<T>,
+    /**
+     * Asks whether to delete the entity and deletes it, resolving with whether it did. Undefined while it creates one.
+     */
+    delete: ((entity: T) => Promise<boolean>) | undefined,
     /**
      * What else the user can do with the entity.
      */

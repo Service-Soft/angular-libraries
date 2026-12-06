@@ -61,7 +61,7 @@ function getNativeInput(root: HTMLElement): HTMLInputElement {
 }
 
 function getChooseButton(root: HTMLElement): HTMLButtonElement {
-    const button: HTMLButtonElement | undefined = root.querySelector('button') ?? undefined;
+    const button: HTMLButtonElement | undefined = root.querySelector('button:not([popovertarget])') ?? undefined;
     if (button == undefined) {
         throw new Error('The button did not render.');
     }
@@ -136,7 +136,7 @@ describe('InputFileComponent', () => {
 
         await choose(fixture, root, [new File(['a'], 'invoice.pdf', { type: 'application/pdf' })]);
         expect(root.querySelector('li')).toBeNull();
-        expect(root.querySelectorAll('button')).toHaveLength(1);
+        expect(root.querySelectorAll('button:not([popovertarget])')).toHaveLength(1);
         const remove: HTMLButtonElement = getRemoveButton(root);
         // the label focuses the button that removes it, which is described by the name of the file and the hint
         expect(label?.getAttribute('for')).toBe(remove.id);
@@ -223,7 +223,7 @@ describe('InputFileComponent', () => {
         const [, root] = await render(ReadOnlyHostComponent);
 
         expect(findSingleName(root)).toBe('contract.pdf');
-        expect(root.querySelectorAll('button')).toHaveLength(0);
+        expect(root.querySelectorAll('button:not([popovertarget])')).toHaveLength(0);
     });
 });
 

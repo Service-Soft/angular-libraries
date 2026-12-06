@@ -14,7 +14,7 @@ describe('provideEBilanzConfig', () => {
         const books: BookkeepingConfig = TestBed.inject(BOOKKEEPING_CONFIG);
 
         expect(Object.keys(books).filter(key => key.toLowerCase().includes('bilanz'))).toEqual([]);
-        expect(Object.keys(books.labels)).toEqual(['common', 'journal', 'entryForm', 'ledger', 'trialBalance', 'statements', 'fiscalYears']);
+        expect(Object.keys(books.labels)).toEqual(['common', 'journal', 'entryForm', 'ledger', 'trialBalance', 'statements', 'fiscalYears', 'expenses']);
         expect(TestBed.inject(E_BILANZ_CONFIG).baseUrl).toBeUndefined();
     });
 

@@ -143,8 +143,8 @@ export default meta;
 
 type Story = StoryObj<EntityEditorComponent<Invoice>>;
 
-// Delete and the actions on the left, apart from Save. Send asks first, with a checkbox to check; Remind is disabled
-// until the invoice is sent.
+// the actions in the menu at the heading, Delete on the left, apart from Save. Send asks first, with a checkbox to check;
+// Remind is disabled until the invoice is sent.
 export const WithActions: Story = {
     render: () => ({ template: '<ngx-invoice-editor />', moduleMetadata: { imports: [InvoiceEditorComponent] } })
 };

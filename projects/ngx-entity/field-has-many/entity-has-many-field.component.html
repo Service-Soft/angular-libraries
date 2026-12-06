@@ -3,9 +3,10 @@
          read, opens the other entities read-only as well, whatever the property allows. -->
     <ngx-entity-table
         edit="dialog"
-        [canCreate]="!readonly() && metadata().canCreate"
-        [canDelete]="!readonly() && metadata().canDelete"
-        [canUpdate]="!readonly() && metadata().canUpdate"
+        [canCreate]="canCreate()"
+        [canDelete]="canDelete()"
+        [canUpdate]="canUpdate()"
+        [editActions]="actions()"
         [label]="label()"
         [service]="service()"
         [columns]="columns()"

@@ -13,6 +13,8 @@ import { NavRoutesSource } from './nav-routes-source.model';
 import { NavTarget } from './nav-target.type';
 import { NAVIGATION_CONFIG } from './navigation-config.provider';
 
+declare const ngDevMode: unknown;
+
 /**
  * Utilities for the routes the navigation links to.
  */
@@ -48,7 +50,8 @@ export abstract class NavigationUtilities {
     }
 
     /**
-     * Gets the attributes of the `<a>` of a link.
+     * Gets the attributes of the `<a>` of a link. Development builds throw for activeRoutes with a parameter, like
+     * 'boards/:id', which never match.
      * @param target - Where the link goes.
      * @returns A routerLink for a route of the app, an href for another site.
      */
@@ -59,6 +62,9 @@ export abstract class NavigationUtilities {
         if ('url' in target) {
             return { href: target.url, ...newTab };
         }
+        if (target.activeRoutes != undefined && (typeof ngDevMode === 'undefined' || ngDevMode)) {
+            NavigationUtilities.validateActiveRoutes(target.activeRoutes);
+        }
         return {
             routerLink: NavigationUtilities.getUrl(target.route),
             fragment: target.fragment,
@@ -68,6 +74,9 @@ export abstract class NavigationUtilities {
                 matrixParams: 'ignored',
                 fragment: target.fragment == undefined ? 'ignored' : 'exact'
             },
+            ...target.activeRoutes == undefined
+                ? {}
+                : { activeRoutes: target.activeRoutes.map(route => NavigationUtilities.getUrl(route)) },
             ...newTab
         };
     }
@@ -96,6 +105,19 @@ export abstract class NavigationUtilities {
             center: elements.filter(element => element.position === 'center'),
             end: elements.filter(element => element.position === 'end')
         };
+    }
+
+    // an active route is matched as the url it is written as, so ':id' would have to be in the url literally. Matching the
+    // segments of parameters would need a matcher of its own beside the one of the router, while the route above them,
+    // like 'boards', already is the current page on every board below it.
+    private static validateActiveRoutes(activeRoutes: (NavRoute | string)[]): void {
+        for (const route of activeRoutes) {
+            const path: string = typeof route === 'string' ? route : route.path;
+            if (path.split('/').some(segment => segment.startsWith(':'))) {
+                throw new Error(`The active route "${path}" has a parameter, which activeRoutes don't match. `
+                    + 'Use the route above it instead, which is active with the pages below it.');
+            }
+        }
     }
 
     private static findRoutes(elements: (NavElement | NavMenuElement)[]): NavRoute[] {

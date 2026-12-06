@@ -1,3 +1,4 @@
+import { EntityCondition } from '@service-soft/ngx-entity/entity';
 import { EntityAction } from '@service-soft/ngx-entity/service';
 
 import { EntityDialogOptions } from './entity-dialog-options.model';
@@ -12,15 +13,16 @@ export type EntityDialogEditOptions<T = object> = Omit<EntityDialogOptions, 'tit
      */
     title?: string | ((entity: T) => string),
     /**
-     * Whether the dialog only shows the entity, without letting the user change it. False by default.
+     * Whether the dialog only shows the entity, without letting the user change it, for every entity or a function of
+     * it, asked again for the entity an action with `after: 'reload'` loaded. False by default.
      */
-    readonly?: boolean,
+    readonly?: EntityCondition<T>,
     /**
-     * Whether the dialog has a button that deletes the entity, after asking. False by default.
+     * Whether the dialog has a button that deletes the entity, after asking, like readonly. False by default.
      */
-    canDelete?: boolean,
+    canDelete?: EntityCondition<T>,
     /**
-     * What else the user can do with the entity, as buttons next to Delete. None by default.
+     * What else the user can do with the entity, as items of a menu at the heading. None by default.
      */
     actions?: EntityAction<T>[]
 };

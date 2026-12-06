@@ -1,5 +1,6 @@
 export * from './file-mirror-conflicts-labels.model';
 export * from './file-mirror-share-link-labels.model';
+export * from './file-mirror-source-label-loader.type';
 export * from './file-mirror.service';
 export * from './web-dav-config-changes.model';
 export * from './web-dav-config.model';

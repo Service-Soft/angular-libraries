@@ -1,17 +1,10 @@
-<div class="grid min-h-24 gap-6" [uiLoading]="boardService.loading() && !board()" [loadingLabel]="commonLabels.loading">
+<!-- one column that may be narrower than the board, which scrolls itself rather than widening the page -->
+<div class="grid min-h-24 grid-cols-1 gap-6" [uiLoading]="boardService.loading() && !board()" [loadingLabel]="commonLabels.loading">
     <ngx-projects-alerts [loadingFailed]="boardService.failed()" />
     @if (boardService.deleted()) {
         <ui-empty-state variant="error" [title]="labels.deleted" [headingLevel]="headingLevel" />
     } @else if (board(); as board) {
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <ui-heading class="font-heading text-headline wrap-break-word" [level]="headingLevel">{{ board.project.name }}</ui-heading>
-            @if (board.project.archivedAt) {
-                <ui-badge variant="tinted">{{ commonLabels.archived }}</ui-badge>
-            }
-        </div>
-        @if (board.project.archivedAt) {
-            <ui-callout tone="info"><p class="text-body">{{ labels.archivedHint }}</p></ui-callout>
-        }
+        <ngx-project-board-header [project]="board.project" />
         <ngx-projects-alerts [error]="error()" />
         @if (columns().length) {
             <ui-board
@@ -76,6 +69,25 @@
         <button ui-button type="submit" variant="outlined" size="sm" class="justify-self-start">{{ labels.addTask }}</button>
     </ui-form>
 </ng-template>
+
+<!-- escape closes the task unless it has changes that weren't saved, which closeTaskOnEscape asks about first. The dialog
+     takes the full height a modal dialog gets, so it keeps its size between the tabs rather than jumping. The code of the
+     task loads once a task opens, so a board without one doesn't load it -->
+<ui-dialog #taskDialog size="lg" fullHeight [label]="openTaskTitle()" [closeOnEscape]="!taskDirty()" (closed)="taskClosed()">
+    @if (taskId(); as taskId) {
+        @defer (on immediate) {
+            <ngx-project-task
+                #openTask
+                [taskId]="taskId"
+                [userId]="userId()"
+                (keydown.escape)="closeTaskOnEscape($event)"
+                (deleted)="taskDialog.close()"
+            >
+                <button ui-button type="button" variant="outlined" (click)="closeTask()">{{ taskLabels.close }}</button>
+            </ngx-project-task>
+        }
+    }
+</ui-dialog>
 
 <ui-dialog #renameDialog>
     <h2 class="font-heading text-title">{{ labels.renameColumn }}</h2>

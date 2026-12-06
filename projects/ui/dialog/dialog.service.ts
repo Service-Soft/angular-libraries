@@ -35,6 +35,7 @@ export class DialogService {
         });
         dialog.setInput('closeOnEscape', options.closeOnEscape ?? true);
         dialog.setInput('size', options.size ?? 'md');
+        dialog.setInput('fullHeight', options.fullHeight ?? false);
         const dialogRef: DialogRef<Result> = new DialogRef<Result>(dialog.instance);
         const content: ComponentRef<unknown> = createComponent(component, {
             environmentInjector: this.environmentInjector,

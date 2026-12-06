@@ -11,7 +11,8 @@ import { SecondaryNavComponent } from './secondary-nav.component';
 const SHOWS_NEWS: WritableSignal<boolean> = signal(false);
 
 const LINKS: NavLink[] = [
-    { type: 'link', name: 'Start', route: 'football' },
+    // the players open below the start page, which is exact so it isn't the current page of the training
+    { type: 'link', name: 'Start', route: 'football', activeRoutes: ['football/players'] },
     { type: 'link', name: 'Training', route: 'football/training' },
     { type: 'link', name: 'News', route: 'football/news', condition: () => SHOWS_NEWS() },
     { type: 'link', name: 'Association', url: 'https://example.com/football' }
@@ -22,8 +23,17 @@ class PageComponent {
     readonly links: NavLink[] = LINKS;
 }
 
-async function create(): Promise<RouterTestingHarness> {
-    TestBed.configureTestingModule({ providers: [provideRouter([{ path: '**', component: PageComponent }])] });
+@Component({
+    selector: 'ngx-tabs-page',
+    template: '<ngx-secondary-nav label="Football" appearance="tabs" [links]="links" />',
+    imports: [SecondaryNavComponent]
+})
+class TabsPageComponent {
+    readonly links: NavLink[] = LINKS;
+}
+
+async function create(page: typeof PageComponent | typeof TabsPageComponent = PageComponent): Promise<RouterTestingHarness> {
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: '**', component: page }])] });
     return RouterTestingHarness.create();
 }
 
@@ -39,6 +49,16 @@ function stubLayout(element: Element | undefined | null, sizes: Partial<Record<'
 }
 
 describe('SecondaryNavComponent', () => {
+    test('marks a link the current page on the routes below its activeRoutes as well', async () => {
+        const harness: RouterTestingHarness = await create();
+
+        await harness.navigateByUrl('/football/players/7');
+        expect(findLinks(harness).map(link => link.getAttribute('aria-current') ?? undefined)).toEqual(['page', undefined, undefined]);
+
+        await harness.navigateByUrl('/football/training');
+        expect(findLinks(harness).map(link => link.getAttribute('aria-current') ?? undefined)).toEqual([undefined, 'page', undefined]);
+    });
+
     test('is a navigation of pills, the one of the current page marked, the ones whose condition holds shown', async () => {
         const harness: RouterTestingHarness = await create();
         await harness.navigateByUrl('/football/training');
@@ -57,6 +77,28 @@ describe('SecondaryNavComponent', () => {
         await harness.fixture.whenStable();
         expect(findLinks(harness).map(link => link.textContent.trim())).toEqual(['Start', 'Training', 'News', 'Association']);
         SHOWS_NEWS.set(false);
+    });
+
+    test('is a navigation of the same links as tabs with appearance tabs, the current page moving with each navigation', async () => {
+        const harness: RouterTestingHarness = await create(TabsPageComponent);
+        await harness.navigateByUrl('/football/training');
+
+        const links: HTMLAnchorElement[] = findLinks(harness);
+        expect(links.map(link => [link.textContent.trim(), link.getAttribute('href')])).toEqual([
+            ['Start', '/football'],
+            ['Training', '/football/training'],
+            ['Association', 'https://example.com/football']
+        ]);
+        expect(links.map(link => link.getAttribute('aria-current') ?? undefined)).toEqual([undefined, 'page', undefined]);
+
+        links[0]?.click();
+        await harness.fixture.whenStable();
+        expect(findLinks(harness).map(link => link.getAttribute('aria-current') ?? undefined)).toEqual(['page', undefined, undefined]);
+
+        await harness.navigateByUrl('/football/players/7');
+        expect(findLinks(harness).map(link => link.getAttribute('aria-current') ?? undefined)).toEqual(['page', undefined, undefined]);
+        await harness.navigateByUrl('/football/elsewhere');
+        expect(findLinks(harness).map(link => link.getAttribute('aria-current') ?? undefined)).toEqual([undefined, undefined, undefined]);
     });
 
     test('scrolls the link of the current page into the middle of its row', async () => {

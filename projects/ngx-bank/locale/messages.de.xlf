@@ -290,9 +290,21 @@
         <source>Transactions of statement <x id="statement" equiv-text="statement"/></source>
         <target state="translated">Umsätze des Kontoauszugs <x id="statement" equiv-text="statement"/></target>
       </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.allApprovals" datatype="html">
+        <source>All</source>
+        <target state="translated">Alle</target>
+      </trans-unit>
       <trans-unit id="ngx-bank.api.transactions.allStatuses" datatype="html">
         <source>All</source>
         <target state="translated">Alle</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.approval" datatype="html">
+        <source>Approval</source>
+        <target state="translated">Genehmigung</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.awaitingApproval" datatype="html">
+        <source>Awaiting approval</source>
+        <target state="translated">Wartet auf Genehmigung</target>
       </trans-unit>
       <trans-unit id="ngx-bank.api.transactions.confirmedBy" datatype="html">
         <source>Confirmed by <x id="name" equiv-text="name"/> on <x id="day" equiv-text="day"/></source>
@@ -317,6 +329,10 @@
       <trans-unit id="ngx-bank.api.transactions.noMatches" datatype="html">
         <source>The transaction is not matched yet.</source>
         <target state="translated">Der Umsatz ist noch nicht zugeordnet.</target>
+      </trans-unit>
+      <trans-unit id="ngx-bank.api.transactions.notAwaitingApproval" datatype="html">
+        <source>No pending approval</source>
+        <target state="translated">Keine offene Genehmigung</target>
       </trans-unit>
       <trans-unit id="ngx-bank.api.transactions.open" datatype="html">
         <source>Open</source>

@@ -2,6 +2,7 @@ import { ProjectBoardLabels } from './project-board-labels.model';
 import { ProjectCalendarLabels } from './project-calendar-labels.model';
 import { ProjectSharingLabels } from './project-sharing-labels.model';
 import { ProjectTaskLabels } from './project-task-labels.model';
+import { ProjectTasksLabels } from './project-tasks-labels.model';
 import { ProjectsCommonLabels } from './projects-common-labels.model';
 import { ProjectsTreeLabels } from './projects-tree-labels.model';
 import { RecurringTasksLabels } from './recurring-tasks-labels.model';
@@ -37,5 +38,9 @@ export type ProjectsLabels = {
     /**
      * The texts of the working calendar.
      */
-    calendar: ProjectCalendarLabels
+    calendar: ProjectCalendarLabels,
+    /**
+     * The texts of the list of tasks across projects.
+     */
+    tasks: ProjectTasksLabels
 };

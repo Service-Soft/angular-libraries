@@ -4,6 +4,8 @@ import { ApprovalActorKind, ApprovalRequestStatus } from 'zibri-contract';
 import { ApprovalRequestsConfigChanges } from './approval-requests-config-changes.model';
 import { ApprovalRequestsConfig } from './approval-requests-config.model';
 
+declare const ngDevMode: unknown;
+
 /**
  * The values of the approval requests when nothing changes them. Their texts are $localize, which an app translates like
  * its own, and resolved once the config is injected, so translations an app loads at runtime apply as well.
@@ -16,7 +18,7 @@ function getDefaultApprovalRequestsConfig(): ApprovalRequestsConfig {
         pageSize: 10,
         dateFormat: undefined,
         actions: {},
-        reviewPath: '',
+        reviewPath: 'requests',
         headingLevel: 1,
         // the badge says the status in text as well, so the color is never the only cue.
         statusColors: {
@@ -53,6 +55,7 @@ function getDefaultApprovalRequestsConfig(): ApprovalRequestsConfig {
             noRequests: $localize`:@@ngx-approval-requests.api.noRequests:No approval request matches the filters.`,
             loadingRequestsFailed: $localize`:@@ngx-approval-requests.api.loadingRequestsFailed:The approval requests couldn't be loaded.`,
             pages: $localize`:@@ngx-approval-requests.api.pages:Pages of the approval requests`,
+            close: $localize`:@@ngx-approval-requests.api.close:Close`,
             action: $localize`:@@ngx-approval-requests.api.action:Action`,
             proposedBy: $localize`:@@ngx-approval-requests.api.proposedBy:Proposed by`,
             proposedAt: $localize`:@@ngx-approval-requests.api.proposedAt:Proposed at`,
@@ -91,6 +94,21 @@ function getDefaultApprovalRequestsConfig(): ApprovalRequestsConfig {
 }
 
 /**
+ * Checks that the reviewPath is a single segment of a url.
+ * @param reviewPath - The reviewPath of provideApprovalRequestsConfig.
+ * @throws When it is empty or has a slash.
+ */
+function validateReviewPath(reviewPath: string): void {
+    // APPROVAL_REQUESTS_ROUTE matches the review as exactly two segments, and closing it goes back by two, so a
+    // reviewPath with a slash would open no review and close to the wrong url.
+    if (!/^[^/]+$/.test(reviewPath)) {
+        throw new Error(
+            `The reviewPath of provideApprovalRequestsConfig is a single segment without a slash, like 'requests', not '${reviewPath}'.`
+        );
+    }
+}
+
+/**
  * Where the approval requests are, and the values their list and review use, below this injector. Change them with
  * provideApprovalRequestsConfig.
  */
@@ -111,6 +129,9 @@ export function provideApprovalRequestsConfig(config: ApprovalRequestsConfigChan
     return {
         provide: APPROVAL_REQUESTS_CONFIG,
         useFactory: (): ApprovalRequestsConfig => {
+            if ((typeof ngDevMode === 'undefined' || ngDevMode) && config.reviewPath != undefined) {
+                validateReviewPath(config.reviewPath);
+            }
             const parent: ApprovalRequestsConfig = inject(APPROVAL_REQUESTS_CONFIG, { skipSelf: true, optional: true })
                 ?? getDefaultApprovalRequestsConfig();
             return {

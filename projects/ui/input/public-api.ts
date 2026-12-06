@@ -1,5 +1,6 @@
 export * from './base-input.directive';
 export * from './input-boolean-appearance.type';
+export * from './input-box-classes';
 export * from './input-calendar-color.type';
 export * from './input-cards-appearance.type';
 export * from './input-choice-classes';
@@ -12,6 +13,8 @@ export * from './input-date-part.type';
 export * from './input-field-layout.type';
 export * from './input-field-state.model';
 export * from './input-field.component';
+export * from './input-hint-display.type';
+export * from './input-hint.component';
 export * from './input-listbox-classes';
 export * from './input-option.model';
 export * from './input-password-strength.type';

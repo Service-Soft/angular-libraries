@@ -1,0 +1,42 @@
+<div class="grid min-h-24 gap-4" [uiLoading]="isLoading()" [loadingLabel]="labels.loading">
+    <h1 class="font-heading text-headline text-on-surface wrap-break-word">{{ title() }}</h1>
+    @if (pageError(); as pageError) {
+        <p class="text-body text-error" role="alert">{{ pageError }}</p>
+    }
+    @else if (request(); as request) {
+        <p class="text-body text-on-surface-variant wrap-break-word">{{ labels.description(request.clientName, request.redirectHost) }}</p>
+        <ui-form class="grid gap-x-4 gap-y-2" (submit)="allow()">
+            @if (!refusal().length) {
+                <ui-input-select
+                    name="serviceAccount"
+                    [label]="labels.serviceAccount"
+                    [hint]="labels.serviceAccountHint"
+                    [options]="serviceAccountOptions()"
+                    [(value)]="serviceAccountId"
+                />
+                <ui-input-chips
+                    name="permissions"
+                    [label]="labels.permissions"
+                    [hint]="labels.permissionsHint"
+                    [options]="config.permissions"
+                    [(value)]="permissions"
+                />
+            }
+            @if (alerts().length) {
+                <div role="alert">
+                    <ui-callout tone="error">
+                        @for (paragraph of alerts(); track $index) {
+                            <p class="text-body wrap-break-word">{{ paragraph }}</p>
+                        }
+                    </ui-callout>
+                </div>
+            }
+            <div class="flex flex-wrap items-center gap-2">
+                <button ui-button type="submit" [disabled]="saving() || refusal().length > 0">{{ labels.allow }}</button>
+                <button ui-button type="button" variant="outlined" [disabled]="saving()" (click)="deny()">{{ labels.deny }}</button>
+            </div>
+        </ui-form>
+    }
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <p class="text-body text-on-surface empty:hidden" role="status">{{ announcement() }}</p>
+</div>

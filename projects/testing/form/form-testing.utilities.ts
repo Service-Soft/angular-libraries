@@ -20,13 +20,20 @@ export abstract class FormTestingUtilities {
      * @returns The input, or undefined when there is none.
      */
     static findLabelledInput(root: ParentNode, label: string): HTMLInputElement | undefined {
-        const element: HTMLLabelElement | undefined = [...root.querySelectorAll('label')]
-            .find(candidate => candidate.textContent.replace('*', '').trim() === label);
-        if (element == undefined) {
-            return undefined;
-        }
-        const input: Element | null = root.querySelector(`#${CSS.escape(element.htmlFor)}`);
+        const input: Element | undefined = this.findLabelled(root, label);
         return input instanceof HTMLInputElement ? input : undefined;
+    }
+
+    /**
+     * Finds a field of several lines by the text of its label, like a user does, ignoring the mark of a required one
+     * after it.
+     * @param root - The element the field and its label are in.
+     * @param label - The text of the label.
+     * @returns The field, or undefined when there is none.
+     */
+    static findLabelledTextarea(root: ParentNode, label: string): HTMLTextAreaElement | undefined {
+        const textarea: Element | undefined = this.findLabelled(root, label);
+        return textarea instanceof HTMLTextAreaElement ? textarea : undefined;
     }
 
     /**
@@ -68,5 +75,11 @@ export abstract class FormTestingUtilities {
      */
     static getText(root: ParentNode, selector: string): string {
         return root.querySelector(selector)?.textContent.trim() ?? '';
+    }
+
+    private static findLabelled(root: ParentNode, label: string): Element | undefined {
+        const element: HTMLLabelElement | undefined = [...root.querySelectorAll('label')]
+            .find(candidate => candidate.textContent.replace('*', '').trim() === label);
+        return element == undefined ? undefined : root.querySelector(`#${CSS.escape(element.htmlFor)}`) ?? undefined;
     }
 }

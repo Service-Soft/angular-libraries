@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injector, Service, Signal, signal, WritableSignal } from '@angular/core';
 import { WebsocketReplay, WebsocketService } from '@service-soft/ngx-websocket/websocket';
 import { firstValueFrom, Observable } from 'rxjs';
-import { NewProjectColumnModel, NewProjectModel, NewProjectShareModel, NewRecurringTaskModel, NewTaskLabelModel, NewTaskModel, PaginationResult, PROJECT_BOARD_WEBSOCKET_EVENT, ProjectBoardMessageModel, ProjectBoardModel, ProjectBoardSubscriptionModel, ProjectCalendarModel, ProjectChangeModel, ProjectColumnChangeModel, ProjectColumnModel, ProjectColumnMoveModel, ProjectModel, ProjectQueryModel, ProjectRole, ProjectShareModel, ProjectShareResultModel, ProjectUserModel, ProjectWithAccessModel, RecurringTaskChangeModel, RecurringTaskModel, TaskChangeModel, TaskCommentModel, TaskCommentPageModel, TaskLabelChangeModel, TaskLabelModel, TaskModel, TaskMoveModel, WorkingCalendarChangeModel } from 'zibri-contract';
+import { NewProjectColumnModel, NewProjectModel, NewProjectShareModel, NewRecurringTaskModel, NewTaskLabelModel, NewTaskModel, PaginationResult, PROJECT_BOARD_WEBSOCKET_EVENT, ProjectBoardMessageModel, ProjectBoardModel, ProjectBoardSubscriptionModel, ProjectCalendarModel, ProjectChangeModel, ProjectColumnChangeModel, ProjectColumnModel, ProjectColumnMoveModel, ProjectModel, ProjectQueryModel, ProjectRole, ProjectShareModel, ProjectShareResultModel, ProjectUserModel, ProjectWithAccessModel, RecurringTaskChangeModel, RecurringTaskModel, TaskChangeModel, TaskCommentModel, TaskCommentPageModel, TaskLabelChangeModel, TaskLabelModel, TaskModel, TaskMoveModel, TaskQueryModel, WorkingCalendarChangeModel } from 'zibri-contract';
 
 import { ProjectsConfig } from './projects-config.model';
 import { PROJECTS_CONFIG } from './projects-config.provider';
@@ -11,6 +11,20 @@ import { PROJECTS_CONFIG } from './projects-config.provider';
  * The query of a request.
  */
 type ProjectsParams = Record<string, string | number | boolean>;
+
+/**
+ * The subscription to a board: how many views hold it, and the request that subscribed.
+ */
+type BoardSubscription = {
+    /**
+     * How many views hold it.
+     */
+    count: number,
+    /**
+     * The request that subscribed.
+     */
+    sent: Promise<unknown>
+};
 
 /**
  * The most rows a page of the api holds, which the lists that load every page ask for.
@@ -35,6 +49,8 @@ export class ProjectsService {
     private readonly injector: Injector = inject(Injector);
 
     private readonly revisionSignal: WritableSignal<number> = signal(0);
+
+    private readonly boardSubscriptions: Map<string, BoardSubscription> = new Map();
 
     /**
      * Counts the projects this service created, changed, archived, brought back and deleted. Read it in the params of a
@@ -206,6 +222,27 @@ export class ProjectsService {
      */
     async resolveTask(taskId: string): Promise<TaskModel> {
         return await firstValueFrom(this.http.get<TaskModel>(this.resolveUrl(this.config.paths.tasks, taskId)));
+    }
+
+    /**
+     * Loads a page of the tasks of the projects the caller sees, the soonest due first, such as the open tasks of a
+     * dashboard with `done: false`.
+     * @param query - The page, and the project, the search, the assignee, whether they are done and whether the tasks of
+     * archived projects are listed.
+     * @returns The tasks of the page, and how many there are on all pages together.
+     */
+    async resolveTasks(query: TaskQueryModel): Promise<PaginationResult<TaskModel>> {
+        const { page, limit, projectId, search, assigneeId, done, includeArchived } = query;
+        const params: ProjectsParams = {
+            page,
+            limit,
+            ...projectId == undefined ? {} : { projectId },
+            ...search == undefined || search === '' ? {} : { search },
+            ...assigneeId == undefined ? {} : { assigneeId },
+            ...done == undefined ? {} : { done },
+            ...includeArchived === true ? { includeArchived } : {}
+        };
+        return await firstValueFrom(this.http.get<PaginationResult<TaskModel>>(this.resolveUrl(this.config.paths.tasks), { params }));
     }
 
     /**
@@ -408,18 +445,37 @@ export class ProjectsService {
     /**
      * Subscribes to the live changes of the board of a project, which listenToBoards then hands over. Rejects with a
      * WebsocketAnswerError of ngx-websocket when the api refuses it, like with 404 for a project the user doesn't see.
+     * The views of a board subscribe to it each, like the board and a task open over it, and the api is sent the first
+     * subscription only, which a later one waits for.
      * @param projectId - The id of the project.
      */
     async subscribeToBoard(projectId: string): Promise<void> {
+        const existing: BoardSubscription | undefined = this.boardSubscriptions.get(projectId);
+        if (existing != undefined) {
+            existing.count += 1;
+            await existing.sent;
+            return;
+        }
         const subscription: ProjectBoardSubscriptionModel = { projectId };
-        await this.resolveWebsocket().send<ProjectBoardSubscriptionModel>(`${this.config.websocketEventPrefix}subscribe`, subscription);
+        const sent: Promise<unknown> = this.resolveWebsocket()
+            .send<ProjectBoardSubscriptionModel>(`${this.config.websocketEventPrefix}subscribe`, subscription);
+        // awaited right away below, so a rejection is never unhandled; the subscriptions waiting for it see it themselves
+        this.boardSubscriptions.set(projectId, { count: 1, sent });
+        await sent;
     }
 
     /**
-     * Ends the subscription to the live changes of the board of a project.
+     * Ends a subscription to the live changes of the board of a project. The api is sent the end of the last one only,
+     * so the other views of the board stay live.
      * @param projectId - The id of the project.
      */
     async unsubscribeFromBoard(projectId: string): Promise<void> {
+        const existing: BoardSubscription | undefined = this.boardSubscriptions.get(projectId);
+        if (existing != undefined && existing.count > 1) {
+            existing.count -= 1;
+            return;
+        }
+        this.boardSubscriptions.delete(projectId);
         const subscription: ProjectBoardSubscriptionModel = { projectId };
         await this.resolveWebsocket().send<ProjectBoardSubscriptionModel>(`${this.config.websocketEventPrefix}unsubscribe`, subscription);
     }

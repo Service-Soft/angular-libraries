@@ -30,7 +30,7 @@ describe('input string in the browser', () => {
         const page: Page = await context.newPage();
         await StorybookUtilities.renderStory(page, 'ui-form--default');
         const name: Locator = page.getByLabel('Name');
-        const email: Locator = page.getByLabel('Email');
+        const email: Locator = page.getByRole('textbox', { name: 'Email', exact: true });
         const nameHost: Locator = page.locator('ui-input-string').filter({ has: name });
 
         expect(await findBottom(nameHost)).toBe(await findBottom(name));

@@ -1,4 +1,5 @@
-import { Component, computed, effect, inject, input, InputSignal, Signal, signal, untracked, viewChild, WritableSignal } from '@angular/core';
+import { afterRenderEffect, Component, computed, effect, inject, input, InputSignal, Signal, signal, untracked, viewChild, WritableSignal } from '@angular/core';
+import { Router } from '@angular/router';
 import { ProjectBoardLabels,
     ProjectBoardService,
     ProjectBoardUtilities,
@@ -6,11 +7,11 @@ import { ProjectBoardLabels,
     ProjectLabelColorUtilities,
     ProjectRoleUtilities,
     ProjectsAlertsComponent,
-    ProjectsViewDirective } from '@service-soft/ngx-projects/api';
-import { BadgeComponent } from '@service-soft/ui/badge';
+    ProjectsViewDirective,
+    ProjectTaskLabels } from '@service-soft/ngx-projects/api';
+import { ProjectTaskComponent } from '@service-soft/ngx-projects/task';
 import { BoardColumn, BoardComponent, BoardMove } from '@service-soft/ui/board';
 import { ButtonComponent } from '@service-soft/ui/button';
-import { CalloutComponent } from '@service-soft/ui/callout';
 import { DialogComponent } from '@service-soft/ui/dialog';
 import { EmptyStateComponent } from '@service-soft/ui/empty-state';
 import { FormComponent } from '@service-soft/ui/form';
@@ -21,12 +22,13 @@ import { LoadingDirective } from '@service-soft/ui/loading';
 import { ProjectBoardModel, ProjectColumnModel, TaskModel, ZIBRI_PROJECTS_LIMITS } from 'zibri-contract';
 
 import { ProjectBoardColumnHeaderComponent } from './project-board-column-header.component';
+import { ProjectBoardHeaderComponent } from './project-board-header.component';
 import { ProjectTaskCardComponent } from './project-task-card.component';
 import { TaskCardView } from './task-card-view.model';
 
 /**
  * The board of a project of the api of provideProjectsConfig: `<ngx-project-board [projectId]="id" />`.
- * Its columns with the tasks as cards: each with its title, which links to the details of the task, its due date, the
+ * Its columns with the tasks as cards: each with its title, which opens the task in a dialog over the board, its due date, the
  * names of whom it is assigned to and its labels. An editor of a project that isn't archived, by the role the api
  * answers with the board, moves the tasks by pointer, by keyboard or by the menu of a card, each a single request, and
  * adds, renames, moves, marks as done and deletes columns and adds tasks; anybody else reads. The board follows the changes of others live while
@@ -36,10 +38,8 @@ import { TaskCardView } from './task-card-view.model';
     selector: 'ngx-project-board',
     templateUrl: './project-board.component.html',
     imports: [
-        BadgeComponent,
         BoardComponent,
         ButtonComponent,
-        CalloutComponent,
         DialogComponent,
         EmptyStateComponent,
         FormComponent,
@@ -48,8 +48,10 @@ import { TaskCardView } from './task-card-view.model';
         InputStringComponent,
         LoadingDirective,
         ProjectBoardColumnHeaderComponent,
+        ProjectBoardHeaderComponent,
         ProjectsAlertsComponent,
-        ProjectTaskCardComponent
+        ProjectTaskCardComponent,
+        ProjectTaskComponent
     ],
     providers: [ProjectBoardService],
     host: { class: 'block' }
@@ -59,6 +61,17 @@ export class ProjectBoardComponent extends ProjectsViewDirective {
      * The id of the project, like from the route with withComponentInputBinding.
      */
     readonly projectId: InputSignal<string> = input.required<string>();
+
+    /**
+     * The id of the task open in a dialog over the board, like from the route `<taskPath>/:taskId` of `PROJECT_BOARD_ROUTE`
+     * with withComponentInputBinding. Closing the dialog goes to the board.
+     */
+    readonly taskId: InputSignal<string | undefined> = input<string>();
+
+    /**
+     * The id of the user, whose own comments they change and delete in the task open over the board.
+     */
+    readonly userId: InputSignal<string | undefined> = input<string>();
 
     /**
      * The board of the project, kept up to date.
@@ -149,6 +162,33 @@ export class ProjectBoardComponent extends ProjectsViewDirective {
 
     private readonly renameDialog: Signal<DialogComponent> = viewChild.required<DialogComponent>('renameDialog');
 
+    /**
+     * The texts of the task open over the board.
+     */
+    protected readonly taskLabels: ProjectTaskLabels = this.config.labels.task;
+
+    /**
+     * The name of the dialog of the task open over the board: the title of the task, as the board has it, so the dialog
+     * has it before the task loaded, and a name for every task until the board loaded.
+     */
+    protected readonly openTaskTitle: Signal<string> = computed(() => {
+        return this.board()?.tasks.find(task => task.id === this.taskId())?.title ?? this.labels.taskDialog;
+    });
+
+    /**
+     * Whether the task open over the board has changes that weren't saved, which are asked about before it closes.
+     */
+    protected readonly taskDirty: Signal<boolean> = computed(() => this.openTask()?.dirty() ?? false);
+
+    private readonly taskDialog: Signal<DialogComponent> = viewChild.required<DialogComponent>('taskDialog');
+
+    // by its name, as the class itself would load the task with the board, which the template defers until a task opens
+    private readonly openTask: Signal<ProjectTaskComponent | undefined> = viewChild<ProjectTaskComponent>('openTask');
+
+    private readonly router: Router = inject(Router);
+
+    private taskDialogOpen: boolean = false;
+
     private renamedColumn: ProjectColumnModel | undefined;
 
     constructor() {
@@ -157,6 +197,69 @@ export class ProjectBoardComponent extends ProjectsViewDirective {
             const projectId: string = this.projectId();
             untracked(() => void this.boardService.open(projectId));
         });
+        // after rendering, as the dialog is a child of the view
+        afterRenderEffect(() => {
+            const open: boolean = this.taskId() != undefined;
+            if (open === this.taskDialogOpen) {
+                return;
+            }
+            this.taskDialogOpen = open;
+            if (open) {
+                this.taskDialog().open();
+            }
+            else {
+                this.taskDialog().close();
+            }
+        });
+    }
+
+    /**
+     * Closes the task open over the board, after asking when it has changes that weren't saved.
+     */
+    protected async closeTask(): Promise<void> {
+        if (!await this.resolveMayLeaveTask()) {
+            return;
+        }
+        this.taskDialog().close();
+    }
+
+    /**
+     * Whether the user may leave the task open over the board, like for another task or with the back button of the
+     * browser: right away without one, or without changes that weren't saved, and otherwise once they discard them.
+     * `PROJECT_BOARD_ROUTE` asks it before the router leaves the task.
+     * @returns Whether the user may leave the task.
+     */
+    async resolveMayLeaveTask(): Promise<boolean> {
+        // a dialog closed by its button or by escape asked already, and the task of a closed dialog is no longer shown
+        return !this.taskDialogOpen
+            || !this.taskDirty()
+            || await this.confirm(this.taskLabels.discardQuestion, this.taskLabels.discardWarning, this.taskLabels.discard);
+    }
+
+    /**
+     * Asks before escape closes a task with changes that weren't saved, which the dialog leaves open then.
+     * @param event - The keydown of escape inside the task.
+     */
+    protected async closeTaskOnEscape(event: Event): Promise<void> {
+        // escape closes what is open on top first, like the calendar of the due date, a popover inside the task, which the
+        // focus is in then, or the list of a select, which handles the key itself. The dialog stays open then.
+        const target: EventTarget | null = event.target;
+        if (event.defaultPrevented || (target instanceof Element && target.closest('[popover]') != undefined)) {
+            return;
+        }
+        if (this.taskDirty()) {
+            await this.closeTask();
+        }
+    }
+
+    /**
+     * Goes to the board once the dialog of a task closed, by a button, by escape or as the task was deleted.
+     */
+    protected async taskClosed(): Promise<void> {
+        this.taskDialogOpen = false;
+        if (this.taskId() != undefined) {
+            await this.router.navigate(this.getProjectLink(this.projectId()));
+        }
     }
 
     /**
@@ -333,7 +436,7 @@ export class ProjectBoardComponent extends ProjectsViewDirective {
         return {
             id: task.id,
             title: task.title,
-            link: this.getTaskLink(task.id),
+            link: this.getTaskLink(task),
             due: dueOn == undefined ? undefined : this.labels.due(this.formatDay(dueOn)),
             dueOn,
             // days as text, which compare as the days they are

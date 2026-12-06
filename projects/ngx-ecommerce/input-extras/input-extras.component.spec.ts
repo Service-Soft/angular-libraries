@@ -86,7 +86,7 @@ describe('InputExtrasComponent', () => {
         const bike: HTMLInputElement = getElement(root, 'input[data-option-id="bike"]');
         const towels: HTMLInputElement = getElement(root, 'input[data-option-id="towels"]');
 
-        expect(normalize(root.querySelector('legend')?.textContent)).toBe('Extras');
+        expect(resolveReferencedText(root, getElement(root, 'fieldset'), 'aria-labelledby')).toBe('Extras');
         expect(resolveReferencedText(root, breakfast, 'aria-labelledby')).toBe('Breakfast');
         expect(resolveReferencedText(root, breakfast, 'aria-describedby')).toBe('Buffet from 7 to 10 | €15.00 per day');
         expect(resolveReferencedText(root, bike, 'aria-labelledby')).toBe('Bike');

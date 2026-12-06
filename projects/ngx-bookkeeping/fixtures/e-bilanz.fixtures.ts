@@ -43,7 +43,6 @@ export const GERMAN_COMPANY: GermanBookkeepingCompanyModel = {
     seat: 'Berlin',
     registerCourt: 'Amtsgericht Charlottenburg',
     registerNumber: 'HRB 123456 B',
-    legalStatus: 'UG',
     taxNumber: '1121081508150',
     taxOfficeNumber: '1121',
     address: { street: 'Hauptstraße', houseNumber: '1', postalCode: '10115', city: 'Berlin', country: 'DE' },

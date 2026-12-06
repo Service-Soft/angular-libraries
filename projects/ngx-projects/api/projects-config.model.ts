@@ -31,7 +31,8 @@ export type ProjectsConfig = {
      */
     projectPath: string,
     /**
-     * The route of the details of a task, which a task links to with its id after it, like '/projects/tasks'.
+     * The path below the board of a project that opens a task in a dialog over it, with the id of the task after it:
+     * `<projectPath>/<projectId>/<taskPath>/<taskId>`, which `PROJECT_BOARD_ROUTE` matches. 'tasks' by default.
      */
     taskPath: string,
     /**
@@ -48,6 +49,10 @@ export type ProjectsConfig = {
      * How many comments a task loads at once.
      */
     commentPageSize: number,
+    /**
+     * How many tasks a page of `<ngx-project-tasks>` has, while its `pageSize` isn't set.
+     */
+    tasksPageSize: number,
     /**
      * How days show, like the due date of a task, as the options of Intl.DateTimeFormat in the LOCALE_ID of the app.
      * By default like the date inputs of ui write them: '12/31/2026' in 'en-US' or '31.12.2026' in 'de'.

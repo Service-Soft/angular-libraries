@@ -1,5 +1,7 @@
 import { afterNextRender, Component, ElementRef, inject, input, InputSignal, signal, WritableSignal } from '@angular/core';
 import { InputCalendarColor, InputValidation } from '@service-soft/ui/input';
+import { InputDateComponent } from '@service-soft/ui/input-date';
+import { InputStringComponent } from '@service-soft/ui/input-string';
 import { InputTimeUtilities } from '@service-soft/ui/input-time';
 import { Meta, StoryObj } from '@storybook/angular';
 
@@ -24,8 +26,7 @@ const OPENING_HOURS: InputDateRangeTimes = day => {
 
 const CLOSED_ON_SUNDAYS: InputValidation<Date> = day => day.getDay() === 0 ? 'We are closed on Sundays.' : undefined;
 
-// opens the calendar once it rendered, so the story shows the range and AXE checks it. The end button opens it, so it
-// chooses the end and offers only the days that make the range at least two and at most fourteen days long.
+// opens the calendar once it rendered, so the story shows the range and AXE checks it.
 @Component({
     selector: 'ui-open-range-calendar',
     templateUrl: './input-date-range.stories.html',
@@ -38,7 +39,7 @@ class OpenRangeCalendarComponent {
 
     constructor() {
         const element: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-        afterNextRender(() => element.querySelectorAll<HTMLButtonElement>('button[popovertarget]')[1]?.click());
+        afterNextRender(() => element.querySelector<HTMLButtonElement>('button[popovertarget$="-calendar"]')?.click());
     }
 }
 
@@ -109,6 +110,43 @@ export const States: Story = {
                 <ui-input-date-range label="Disabled" disabled [times]="openingHours" [value]="rental" />
             </div>
         `
+    })
+};
+
+// in a row with other inputs, whose boxes line up with the one of the range, and in columns too narrow for both sides
+// next to each other, where they stack instead of cutting off their texts.
+export const InARow: Story = {
+    render: () => ({
+        props: {
+            openingHours: OPENING_HOURS,
+            holiday: { start: new Date(2026, 10, 12), end: new Date(2026, 10, 19) },
+            rental: { start: new Date(2026, 10, 13, 9, 0), end: new Date(2026, 10, 16, 17, 30) }
+        },
+        template: `
+            <div class="grid gap-6">
+                <div class="grid grid-cols-3 items-start gap-4">
+                    <ui-input-string label="Guest" value="Ada Lovelace" />
+                    <ui-input-date-range label="Holiday" startLabel="Arrival" endLabel="Departure" [value]="holiday" />
+                    <ui-input-date label="Booked on" [value]="holiday.start" />
+                </div>
+                <div class="grid grid-cols-2 items-start gap-4">
+                    <ui-input-date-range label="Rental" startLabel="Pick-up" endLabel="Return" [times]="openingHours" [value]="rental" />
+                    <ui-input-date-range label="Read only" readonly [times]="openingHours" [value]="rental" />
+                </div>
+                <div class="grid grid-cols-[18rem_22rem_1fr] items-start gap-4">
+                    <ui-input-date-range label="Narrow" startLabel="Arrival" endLabel="Departure" [value]="holiday" />
+                    <ui-input-date-range
+                        label="Narrow with times"
+                        startLabel="Pick-up"
+                        endLabel="Return"
+                        [times]="openingHours"
+                        [value]="rental"
+                    />
+                    <ui-input-string label="Next to them" value="Text" />
+                </div>
+            </div>
+        `,
+        moduleMetadata: { imports: [InputStringComponent, InputDateComponent] }
     })
 };
 

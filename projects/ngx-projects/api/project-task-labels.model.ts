@@ -125,5 +125,29 @@ export type ProjectTaskLabels = {
     /**
      * What screen readers hear once a comment was written.
      */
-    commented: string
+    commented: string,
+    /**
+     * The tab of the fields, the description and the sub-tasks of a task.
+     */
+    details: string,
+    /**
+     * The tab of the comments, from how many there are.
+     */
+    commentsTab: (count: number) => string,
+    /**
+     * The button that closes a task opened over its board.
+     */
+    close: string,
+    /**
+     * The question before closing a task with changes that weren't saved.
+     */
+    discardQuestion: string,
+    /**
+     * What closing a task with changes that weren't saved does, asked before.
+     */
+    discardWarning: string,
+    /**
+     * The button that closes a task without saving its changes.
+     */
+    discard: string
 };

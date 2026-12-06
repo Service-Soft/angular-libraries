@@ -116,8 +116,8 @@ export class EntityTableComponent<
     readonly rowColor: InputSignal<((row: T) => TableRowColor | undefined) | undefined> = input<(row: T) => TableRowColor | undefined>();
 
     /**
-     * What else the user can do with an entity in the dialog that edits it, as buttons next to Delete, like sending an
-     * invoice. A page gets them from the options of its route.
+     * What else the user can do with an entity in the dialog that edits it, as items of a menu at its heading, like
+     * sending an invoice. A page gets them from the options of its route.
      */
     readonly editActions: InputSignal<EntityAction<T>[]> = input<EntityAction<T>[]>([]);
 
@@ -337,14 +337,15 @@ export class EntityTableComponent<
             return;
         }
         const deletable: boolean = this.isDeletable(row);
-        const readonly: boolean = !EntityUtilities.resolveCondition(this.canUpdate(), row);
+        const canUpdate: EntityCondition<T> = this.canUpdate();
         const saved: T | undefined = await (await this.resolveDialogs()).edit(this.service(), row, {
-            readonly,
-            canDelete: deletable,
+            readonly: entity => !EntityUtilities.resolveCondition(canUpdate, entity),
+            canDelete: this.canDelete(),
             actions: this.editActions(),
             title: this.editTitle()
         });
-        // the dialog answers undefined after deleting as well, which only one that could delete may have done.
+        // the dialog answers undefined after deleting as well, which only one that could delete may have done, and the
+        // entity after an action changed it.
         if (saved != undefined || deletable) {
             this.reload();
         }

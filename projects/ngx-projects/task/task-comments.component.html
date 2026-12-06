@@ -1,5 +1,6 @@
 <section class="grid gap-3">
-    <ui-heading class="font-heading text-title" [level]="headingLevel()">{{ labels.comments }}</ui-heading>
+    <!-- the tab of the comments names them, the heading is for screen readers browsing by headings -->
+    <ui-heading class="sr-only" [level]="headingLevel()">{{ labels.comments }}</ui-heading>
     @if (comments().length) {
         <ul class="grid gap-4">
             @for (item of comments(); track item.id) {

@@ -550,7 +550,8 @@ export const RENT_EXPENSE: ExpenseModel = {
     receiptId: null,
     recordedAt: new Date('2026-11-01T10:00:00.000Z'),
     postedEntryId: null,
-    correctsExpenseId: null
+    correctsExpenseId: null,
+    correctedByExpenseId: null
 };
 
 /**

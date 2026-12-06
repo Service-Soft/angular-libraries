@@ -374,6 +374,10 @@
         <source>Start</source>
         <target state="translated">Beginn</target>
       </trans-unit>
+      <trans-unit id="ui.input.hintButtonLabel" datatype="html">
+        <source>More information</source>
+        <target state="translated">Weitere Informationen</target>
+      </trans-unit>
       <trans-unit id="ui.input.removeLabel" datatype="html">
         <source>Remove</source>
         <target state="translated">Entfernen</target>
@@ -381,10 +385,6 @@
       <trans-unit id="ui.input.showPasswordLabel" datatype="html">
         <source>Show password</source>
         <target state="translated">Passwort anzeigen</target>
-      </trans-unit>
-      <trans-unit id="ui.input.timeLabel" datatype="html">
-        <source>Time</source>
-        <target state="translated">Uhrzeit</target>
       </trans-unit>
       <trans-unit id="ui.link.newTabLabel" datatype="html">
         <source>opens in a new tab</source>
