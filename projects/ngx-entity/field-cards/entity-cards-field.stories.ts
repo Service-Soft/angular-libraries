@@ -1,4 +1,4 @@
-import { Component, input, InputSignal, linkedSignal, WritableSignal } from '@angular/core';
+import { Component, inject, Injector, input, InputSignal, linkedSignal, WritableSignal } from '@angular/core';
 import { EntityClass, EntityUtilities, Property } from '@service-soft/ngx-entity/entity';
 import { EntityFormComponent } from '@service-soft/ngx-entity/form';
 import { ButtonComponent } from '@service-soft/ui/button';
@@ -59,7 +59,7 @@ class Order {
 })
 class OrderFormComponent {
     readonly problems: InputSignal<ValidationProblem[]> = input<ValidationProblem[]>([]);
-    readonly initial: InputSignal<Partial<Order>> = input(EntityUtilities.resolveDefaults(Order));
+    readonly initial: InputSignal<Partial<Order>> = input(EntityUtilities.resolveDefaults(Order, inject(Injector)));
 
     readonly entity: EntityClass<Order> = Order;
     readonly value: WritableSignal<Partial<Order>> = linkedSignal(() => this.initial());

@@ -44,19 +44,21 @@ export const LoadingFailed: Story = {
 };
 
 // the storage refuses every secret but `storage-secret`, so adding a bucket or an SFTP server, or setting a new secret,
-// shows the message of the api.
+// shows the message of the api in the error dialog.
 export const AddRefused: Story = {
     args: { canManage: true },
     decorators: [BackupStoryUtilities.provideBackend({ secret: BACKUP_TRANSPORT_SECRET })]
 };
 
-// removing the bucket, or changing its settings, shows the backups the api names; the others are removed.
+// removing the bucket, or changing its settings, shows the backups the api names in the error dialog; the others are
+// removed.
 export const DeleteRefused: Story = {
     args: { canManage: true },
     decorators: [BackupStoryUtilities.provideBackend({ backups: { [BACKUP_TRANSPORT_IDS.bucket]: BUCKET_BACKUPS } })]
 };
 
-// a tape library of a kind of the app the view doesn't know, whose settings show as they are, and only its name changes.
+// a tape library of a kind of the app the view doesn't know, whose settings show as they are, and only its name changes
+// in its dialog.
 export const OtherKind: Story = {
     args: { canManage: true },
     decorators: [BackupStoryUtilities.provideBackend({ transports: [...BACKUP_TRANSPORTS, TAPE_TRANSPORT] })]

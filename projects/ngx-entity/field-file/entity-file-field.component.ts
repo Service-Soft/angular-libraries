@@ -8,7 +8,7 @@ const BYTES_PER_UNIT: Record<string, number> = { b: 1, kb: 1024, mb: 1024 ** 2, 
 
 /**
  * The field of a file property: the button that chooses a file, and the file it has, with a preview of an image, which
- * the user can remove. It checks the type and the size of a chosen file, by the allowedMimeTypes and the maxSize of the
+ * the user can remove. It checks the type and the size of a chosen file, by the allowedFileTypes and the maxSize of the
  * property. A removed file is null, which saving sends to remove it on the server.
  */
 @Component({
@@ -33,7 +33,7 @@ export class EntityFileFieldComponent<T extends object> extends BaseEntityFieldD
      * The types of files the input takes, undefined for any.
      */
     protected readonly accept: Signal<string | undefined> = computed(() => {
-        const types: string[] | 'all' = this.metadata().allowedMimeTypes;
+        const types: string[] | 'all' = this.metadata().allowedFileTypes;
         return types === 'all' ? undefined : types.join(',');
     });
 

@@ -117,10 +117,6 @@ export type ApprovalRequestsLabels = {
      */
     loadingRequestFailed: string,
     /**
-     * What the review says when a decision was refused without a message of the server, like without a connection.
-     */
-    decisionFailed: string,
-    /**
      * What screen readers read while the review loads.
      */
     loading: string

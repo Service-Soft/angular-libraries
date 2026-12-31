@@ -10,8 +10,8 @@
             <p class="text-body-sm text-on-surface-variant">{{ expiry() }}</p>
         }
         <div class="flex flex-wrap gap-2">
-            <button ui-button type="button" variant="outlined" size="sm" data-action="copy" (click)="copy()">{{ labels.copy }}</button>
-            <button ui-button type="button" variant="text" size="sm" color="error" [disabled]="busy()" (click)="revoke()">{{ labels.revoke }}</button>
+            <button ui-button type="button" iconOnly variant="outlined" size="sm" data-action="copy" [attr.aria-label]="labels.copy" (click)="copy()"><ui-icon [icon]="copyIcon" /></button>
+            <button ui-button type="button" iconOnly variant="text" size="sm" color="error" [attr.aria-label]="labels.revoke" (click)="revoke()"><ui-icon [icon]="revokeIcon" /></button>
         </div>
     } @else {
         <div class="flex flex-wrap items-center gap-2">
@@ -21,13 +21,9 @@
             }
         </div>
     }
-    @if (error().length) {
+    @if (copyFailed()) {
         <div role="alert">
-            <ui-callout tone="error">
-                @for (paragraph of error(); track $index) {
-                    <p class="text-body wrap-break-word">{{ paragraph }}</p>
-                }
-            </ui-callout>
+            <ui-callout tone="error"><p class="text-body wrap-break-word">{{ labels.copyFailed }}</p></ui-callout>
         </div>
     }
     <!-- always rendered, screen readers only announce changes of live regions that already exist -->

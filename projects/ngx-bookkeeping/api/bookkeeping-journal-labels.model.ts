@@ -7,6 +7,10 @@ export type BookkeepingJournalLabels = {
      */
     allAccounts: string,
     /**
+     * The hint of the period filter, which shows every entry while it is empty.
+     */
+    periodHint: string,
+    /**
      * What the journal says when no entry matches the filters.
      */
     noEntries: string,
@@ -81,5 +85,77 @@ export type BookkeepingJournalLabels = {
     /**
      * The button of the dialog that reverses the entry.
      */
-    confirmReversal: string
+    confirmReversal: string,
+    /**
+     * The receipts of an entry, which show while the api keeps them.
+     */
+    receipts: string,
+    /**
+     * The button that uploads a receipt of an entry.
+     */
+    addReceipt: string,
+    /**
+     * What screen readers call that button.
+     */
+    addReceiptTo: (sequence: number) => string,
+    /**
+     * The button that removes a receipt from an entry.
+     */
+    removeReceipt: string,
+    /**
+     * What screen readers call that button, with the name of the receipt.
+     */
+    removeReceiptOf: (name: string) => string,
+    /**
+     * The button that uploads the proof that the goods of an entry arrived or left.
+     */
+    addDeliveryProof: string,
+    /**
+     * What screen readers call that button.
+     */
+    addDeliveryProofTo: (sequence: number) => string,
+    /**
+     * The badge of a receipt that is such a proof.
+     */
+    deliveryProof: string,
+    /**
+     * The button that says that a receipt is such a proof.
+     */
+    markDeliveryProof: string,
+    /**
+     * What screen readers call that button, with the name of the receipt.
+     */
+    markDeliveryProofOf: (name: string) => string,
+    /**
+     * The button that says that a receipt is no such proof after all.
+     */
+    unmarkDeliveryProof: string,
+    /**
+     * What screen readers call that button, with the name of the receipt.
+     */
+    unmarkDeliveryProofOf: (name: string) => string,
+    /**
+     * What it says once such a proof is uploaded.
+     */
+    deliveryProofAdded: (sequence: number) => string,
+    /**
+     * What it says once a receipt is one.
+     */
+    deliveryProofMarked: (name: string) => string,
+    /**
+     * What it says once a receipt is none.
+     */
+    deliveryProofUnmarked: (name: string) => string,
+    /**
+     * The document of an entry an expense posted, its receipt, with the number of the document of the expense.
+     */
+    expenseDocument: (documentNumber: string) => string,
+    /**
+     * What it says once a receipt is uploaded.
+     */
+    receiptAdded: (sequence: number) => string,
+    /**
+     * What it says once a receipt is removed.
+     */
+    receiptRemoved: (sequence: number) => string
 };

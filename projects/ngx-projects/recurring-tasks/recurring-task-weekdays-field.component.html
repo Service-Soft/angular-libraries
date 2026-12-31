@@ -1,0 +1,4 @@
+<fieldset class="grid gap-1">
+    <legend class="mb-1 text-label text-on-surface">{{ label() }}</legend>
+    <ngx-project-weekdays [value]="value() ?? []" [disabled]="readonly()" (valueChange)="value.set($event)" />
+</fieldset>

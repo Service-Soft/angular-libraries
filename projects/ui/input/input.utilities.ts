@@ -1,7 +1,8 @@
 import { InputConfig } from './input-config.model';
+import { InputOption } from './input-option.model';
 
 /**
- * Checks that the inputs of ui share.
+ * Checks and lookups that the inputs of ui share.
  */
 export abstract class InputUtilities {
     /**
@@ -38,5 +39,17 @@ export abstract class InputUtilities {
         // the v flag and the anchors are what the browser uses for the pattern attribute.
         const matches: boolean = value === '' || pattern == undefined || new RegExp(`^(?:${pattern})$`, 'v').test(value);
         return matches ? undefined : config.errorMessages.patternMismatch;
+    }
+
+    /**
+     * Finds the options whose label contains a text, ignoring case and the spaces around it, like the ones a user
+     * searches for.
+     * @param options - The options.
+     * @param text - The text, all options when it is empty.
+     * @returns The options, in their order.
+     */
+    static findOptionsByLabel<T>(options: InputOption<T>[], text: string): InputOption<T>[] {
+        const query: string = text.trim().toLowerCase();
+        return query === '' ? options : options.filter(option => option.label.toLowerCase().includes(query));
     }
 }

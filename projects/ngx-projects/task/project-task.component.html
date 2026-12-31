@@ -4,47 +4,28 @@
         <ui-empty-state [title]="labels.taskDeleted" [headingLevel]="headingLevel" />
     } @else if (task(); as task) {
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <ui-heading class="grow font-heading text-headline wrap-break-word" [level]="headingLevel">{{ task.title }}</ui-heading>
+            <ui-heading class="grow wrap-break-word" size="headline" [level]="headingLevel">{{ task.title }}</ui-heading>
             @if (board()?.project?.archivedAt) {
                 <ui-badge variant="tinted">{{ commonLabels.archived }}</ui-badge>
             }
             @if (editable()) {
-                <button ui-button type="button" variant="outlined" color="error" (click)="deleteTask()">{{ labels.deleteTask }}</button>
+                <button ui-button type="button" iconOnly variant="outlined" color="error" [attr.aria-label]="labels.deleteTask" (click)="deleteTask()"><ui-icon [icon]="deleteIcon" /></button>
             }
             <!-- like the button of a dialog the task is opened in that closes it -->
             <ng-content />
         </div>
-        <ngx-projects-alerts [error]="error()" />
         <ui-tabs>
             <ui-tab value="details" [label]="labels.details">
                 <div class="grid gap-8">
                     @if (editable()) {
-                        <!-- editable right away, saved with one button: no form to open first -->
-                        <ui-form class="grid gap-x-4 gap-y-2 sm:grid-cols-2" (submit)="save()">
-                            <ui-input-string class="sm:col-span-2" name="title" [label]="labels.title" [maxLength]="limits.TITLE_MAX_LENGTH" [(value)]="title" />
-                            <ui-input-textarea
-                                class="sm:col-span-2"
-                                name="description"
-                                [label]="labels.description"
-                                [hint]="labels.markdownHint"
-                                [required]="false"
-                                [rows]="6"
-                                [maxLength]="limits.DESCRIPTION_MAX_LENGTH"
-                                [(value)]="description"
-                            />
-                            <ui-input-date name="dueOn" [label]="labels.dueOn" [required]="false" [(value)]="dueOn" />
-                            <ui-input-select
-                                name="parentTaskId"
-                                [label]="labels.parent"
-                                [placeholder]="labels.noParent"
-                                [required]="false"
-                                [options]="parentOptions()"
-                                [(value)]="parentTaskId"
-                            />
-                            <ui-input-chips class="sm:col-span-2" name="assigneeIds" [label]="labels.assignees" [required]="false" [options]="assigneeOptions()" [(value)]="assigneeIds" />
-                            <ui-input-chips class="sm:col-span-2" name="labelIds" [label]="labels.labels" [required]="false" [options]="labelOptions()" [(value)]="labelIds" />
-                            <button ui-button type="submit" class="justify-self-start" [disabled]="!dirty()">{{ commonLabels.save }}</button>
-                        </ui-form>
+                        <!-- editable right away, saved with one button: no form to open first. The heading of the task names it -->
+                        <ngx-entity-editor
+                            [service]="taskDetailsService"
+                            [entity]="details()"
+                            [showHeading]="false"
+                            [showCancel]="false"
+                            (saved)="saved()"
+                        />
                     } @else {
                         <ngx-task-details
                             [columnName]="columnName()"

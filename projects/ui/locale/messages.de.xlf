@@ -18,6 +18,10 @@
         <source>Back to top</source>
         <target state="translated">Nach oben</target>
       </trans-unit>
+      <trans-unit id="ui.barChart.tableLabel" datatype="html">
+        <source>Show the values as a table</source>
+        <target state="translated">Die Werte als Tabelle anzeigen</target>
+      </trans-unit>
       <trans-unit id="ui.board.keyboardHint" datatype="html">
         <source>Alt and the arrow keys move it.</source>
         <target state="translated">Alt und die Pfeiltasten verschieben sie.</target>
@@ -97,6 +101,10 @@
       <trans-unit id="ui.date-period.openEndLabel" datatype="html">
         <source>today</source>
         <target state="translated">heute</target>
+      </trans-unit>
+      <trans-unit id="ui.dialog.closeLabel" datatype="html">
+        <source>Close</source>
+        <target state="translated">Schließen</target>
       </trans-unit>
       <trans-unit id="ui.drawer.closeLabel" datatype="html">
         <source>Close</source>
@@ -290,10 +298,6 @@
         <source>Remove the marked files, they can&apos;t be uploaded.</source>
         <target state="translated">Entfernen Sie die markierten Dateien, sie können nicht hochgeladen werden.</target>
       </trans-unit>
-      <trans-unit id="ui.input.errorMessages.optionNotChosen" datatype="html">
-        <source>Choose one of the options.</source>
-        <target state="translated">Wählen Sie eine der Optionen.</target>
-      </trans-unit>
       <trans-unit id="ui.input.errorMessages.patternMismatch" datatype="html">
         <source>The value has the wrong format.</source>
         <target state="translated">Der Wert hat das falsche Format.</target>
@@ -346,6 +350,10 @@
         <source>This field is required.</source>
         <target state="translated">Dieses Feld ist erforderlich.</target>
       </trans-unit>
+      <trans-unit id="ui.input.hintButtonLabel" datatype="html">
+        <source>More information</source>
+        <target state="translated">Weitere Informationen</target>
+      </trans-unit>
       <trans-unit id="ui.input.nextMonthLabel" datatype="html">
         <source>Next month</source>
         <target state="translated">Nächster Monat</target>
@@ -374,10 +382,6 @@
         <source>Start</source>
         <target state="translated">Beginn</target>
       </trans-unit>
-      <trans-unit id="ui.input.hintButtonLabel" datatype="html">
-        <source>More information</source>
-        <target state="translated">Weitere Informationen</target>
-      </trans-unit>
       <trans-unit id="ui.input.removeLabel" datatype="html">
         <source>Remove</source>
         <target state="translated">Entfernen</target>
@@ -385,6 +389,10 @@
       <trans-unit id="ui.input.showPasswordLabel" datatype="html">
         <source>Show password</source>
         <target state="translated">Passwort anzeigen</target>
+      </trans-unit>
+      <trans-unit id="ui.input.textBadgesDescription" datatype="html">
+        <source>The highlighted parts of the text can only be deleted as a whole.</source>
+        <target state="translated">Die hervorgehobenen Teile des Textes können nur als Ganzes gelöscht werden.</target>
       </trans-unit>
       <trans-unit id="ui.link.newTabLabel" datatype="html">
         <source>opens in a new tab</source>
@@ -474,6 +482,14 @@
         <source>Recommended</source>
         <target state="translated">Empfohlen</target>
       </trans-unit>
+      <trans-unit id="ui.rating-badge.countLabel.one" datatype="html">
+        <source>1 review</source>
+        <target state="translated">1 Bewertung</target>
+      </trans-unit>
+      <trans-unit id="ui.rating-badge.countLabel.other" datatype="html">
+        <source><x id="count" equiv-text="count"/> reviews</source>
+        <target state="translated"><x id="count" equiv-text="count"/> Bewertungen</target>
+      </trans-unit>
       <trans-unit id="ui.rating.label" datatype="html">
         <source><x id="value" equiv-text="value"/> out of <x id="max" equiv-text="max"/> stars</source>
         <target state="translated"><x id="value" equiv-text="value"/> von <x id="max" equiv-text="max"/> Sternen</target>
@@ -554,6 +570,14 @@
         <source>Filters</source>
         <target state="translated">Filter</target>
       </trans-unit>
+      <trans-unit id="ui.table.fromLabel" datatype="html">
+        <source>From</source>
+        <target state="translated">Von</target>
+      </trans-unit>
+      <trans-unit id="ui.table.loadingFailedLabel" datatype="html">
+        <source>This list couldn&apos;t be loaded.</source>
+        <target state="translated">Diese Liste konnte nicht geladen werden.</target>
+      </trans-unit>
       <trans-unit id="ui.table.loadingLabel" datatype="html">
         <source>Loading</source>
         <target state="translated">Wird geladen</target>
@@ -585,6 +609,10 @@
       <trans-unit id="ui.table.selectRowLabel" datatype="html">
         <source>Select</source>
         <target state="translated">Auswählen</target>
+      </trans-unit>
+      <trans-unit id="ui.table.toLabel" datatype="html">
+        <source>To</source>
+        <target state="translated">Bis</target>
       </trans-unit>
       <trans-unit id="ui.theme-switcher.darkLabel" datatype="html">
         <source>Dark</source>

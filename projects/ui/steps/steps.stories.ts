@@ -16,14 +16,16 @@ const meta: Meta<StepsComponent> = {
     component: StepsComponent,
     decorators: [moduleMetadata({ imports: [StepComponent, StepMediaComponent] })],
     argTypes: {
-        orientation: { control: 'inline-radio', options: ['vertical', 'horizontal'] }
+        orientation: { control: 'inline-radio', options: ['vertical', 'horizontal'] },
+        variant: { control: 'inline-radio', options: ['line', 'cards'] }
     },
     args: {
-        orientation: 'vertical'
+        orientation: 'vertical',
+        variant: 'line'
     },
     render: args => ({
         props: args,
-        template: `<ui-steps class="max-w-5xl" [orientation]="orientation">${STEPS}</ui-steps>`
+        template: `<ui-steps class="max-w-5xl" [orientation]="orientation" [variant]="variant">${STEPS}</ui-steps>`
     })
 };
 export default meta;
@@ -76,6 +78,30 @@ export const OnColoredSurface: Story = {
         template: `
             <div class="surface-secondary max-w-5xl p-6">
                 <ui-steps orientation="horizontal">${STEPS}</ui-steps>
+            </div>
+        `
+    })
+};
+// a card for each step, its number tinted at the top, like the steps of a first visit.
+export const Cards: Story = {
+    render: () => ({
+        template: `<ui-steps class="max-w-5xl" orientation="horizontal" variant="cards">${STEPS}</ui-steps>`
+    })
+};
+
+// cards below each other, in a list narrower than 48rem, like on a phone.
+export const CardsNarrow: Story = {
+    render: () => ({
+        template: `<ui-steps class="max-w-sm" orientation="horizontal" variant="cards">${STEPS}</ui-steps>`
+    })
+};
+
+// on a colored surface, the cards and their numbers take its colors.
+export const CardsOnColoredSurface: Story = {
+    render: () => ({
+        template: `
+            <div class="surface-secondary max-w-5xl p-6">
+                <ui-steps orientation="horizontal" variant="cards">${STEPS}</ui-steps>
             </div>
         `
     })

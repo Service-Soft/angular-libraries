@@ -1,0 +1,34 @@
+<div class="min-h-24 rounded-table" [uiLoading]="loading()" [loadingLabel]="commonLabels.loading">
+    <!-- always there, so that screen readers announce the alert once it has a text -->
+    <p class="text-body text-error empty:hidden" role="alert">{{ loadingFailed() ? labels.scheduleFailed : '' }}</p>
+    @if (rows(); as rows) {
+        <div class="overflow-x-auto rounded-table border border-outline-variant" [uiScrollRegion]="label">
+            <table class="w-full border-collapse text-body-sm" [attr.aria-label]="label">
+                <thead class="bg-table-header">
+                    <tr>
+                        <th class="px-3 py-2 text-start text-label" scope="col">{{ labels.month }}</th>
+                        <th class="px-3 py-2 text-end text-label" scope="col">{{ labels.depreciation }}</th>
+                        @if (hasValueChanges()) {
+                            <th class="px-3 py-2 text-end text-label" scope="col">{{ labels.valueChange }}</th>
+                        }
+                        <th class="px-3 py-2 text-end text-label" scope="col">{{ labels.depreciated }}</th>
+                        <th class="px-3 py-2 text-end text-label" scope="col">{{ labels.bookValue }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant">
+                    @for (row of rows; track row.day) {
+                        <tr>
+                            <th class="px-3 py-2 text-start font-normal tabular-nums" scope="row">{{ row.day }}</th>
+                            <td class="px-3 py-2 text-end tabular-nums">{{ row.amount }}</td>
+                            @if (hasValueChanges()) {
+                                <td class="px-3 py-2 text-end tabular-nums">{{ row.valueChange }}</td>
+                            }
+                            <td class="px-3 py-2 text-end tabular-nums">{{ row.depreciated }}</td>
+                            <td class="px-3 py-2 text-end tabular-nums">{{ row.bookValue }}</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

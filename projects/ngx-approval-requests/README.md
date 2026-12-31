@@ -1,5 +1,5 @@
 # ngx-approval-requests
-Lists the approval requests of your api and reviews them: actions that someone without the permission to run them, like an AI assistant, a new employee or an integration, proposed, and that a person approves or rejects before they run. The review shows what the action does, who or what proposed it and why, and every value it would change, before and after. Approving and rejecting are both confirmed first, and the review then shows the outcome, or the message of the api when it refuses the decision.
+Lists the approval requests of your api and reviews them: actions that someone without the permission to run them, like an AI assistant, a new employee or an integration, proposed, and that a person approves or rejects before they run. The review shows what the action does, who or what proposed it and why, and every value it would change, before and after. Approving and rejecting are both sent from a question that confirms them, and the review then shows the outcome; a decision the api refuses goes to the `ErrorHandler` of your app.
 
 It reads and decides the requests through the `ApprovalRequestModel`s of [zibri-contract](https://www.npmjs.com/package/zibri-contract), which any api can answer; the approval plugin of [zibri](https://www.npmjs.com/package/zibri) is one that does. It is built on [@service-soft/ui](https://www.npmjs.com/package/@service-soft/ui), shows the changes with [@service-soft/ngx-change-sets](https://www.npmjs.com/package/@service-soft/ngx-change-sets), and is styled with Tailwind CSS.
 
@@ -90,7 +90,7 @@ The summary of the request is its heading, a `h1`, after the badge of its status
 
 While the request is pending, the user writes a note, which is optional, and approves or rejects it. Each asks first, in a dialog whose cancel button has the focus, so nothing is decided by pressing enter. Once the api answered, the review shows the outcome: that the action ran, did not run, or failed with the error of the action, who decided it, when, and the note. The outcome takes the focus, as the buttons are gone.
 
-The api may refuse a decision, and the review shows its message then, and keeps the request to decide:
+The api may refuse a decision. Its message then goes to the `ErrorHandler` of the app, like the dialog of [@service-soft/ngx-error-handling](https://www.npmjs.com/package/@service-soft/ngx-error-handling), and the question stays open, so the user decides again or cancels:
 
 | zibri refuses with | When |
 |---|---|
@@ -98,7 +98,7 @@ The api may refuse a decision, and the review shows its message then, and keeps 
 | `401` | The action takes a second factor the approval does not carry, see [a second factor](#a-second-factor) |
 | `409` | The request is decided already or expired, or a row it was proposed against changed since, like "The row 0b6d… of task changed since the approval request was proposed. Propose the action again." |
 
-A decision that fails without a message of the api, like without a connection, says that it couldn't be sent. Any other error, a mistake in the app, goes on to the `ErrorHandler` of the app.
+A decision that fails without a message of the api, like without a connection, goes there as well.
 
 ## A second factor
 An action can take a second factor of the approver, like `require2fa` of an action of zibri. The review sends the approval with `HttpClient`, so whatever asks for a second factor of other requests asks for this one too. With the `authInterceptor` of [@service-soft/ngx-auth](https://www.npmjs.com/package/@service-soft/ngx-auth) and its `secondFactorPrompt`, the user enters the code in a dialog, and the approval is sent once more with it. A user who cancels that sees the message of the api.
@@ -132,7 +132,7 @@ In the navbar of [@service-soft/ngx-navigation](https://www.npmjs.com/package/@s
 Who proposed or decided a request is the id of a user, the name of the part of the application that proposed it, or the name of a policy. The review shows it as it is, followed by what it is, like "task-cleanup (System)". To show the name of a user instead of the id, extend the `ApprovalRequestService` and provide yours in its place:
 
 ```ts
-@Service()
+@Injectable()
 export class AppApprovalRequestService extends ApprovalRequestService {
     private readonly userService: UserService = inject(UserService);
 
@@ -141,11 +141,14 @@ export class AppApprovalRequestService extends ApprovalRequestService {
     }
 }
 
-// app.config.ts
-providers: [{ provide: ApprovalRequestService, useExisting: AppApprovalRequestService }]
+// app.config.ts, or the providers of a route
+providers: [
+    provideApprovalRequestsConfig({ baseUrl: 'https://api.example.com/approval-requests' }),
+    { provide: ApprovalRequestService, useClass: AppApprovalRequestService }
+]
 ```
 
-The service reads the config of the injector it is created in, the one of the application.
+The service reads the config of the injector it is created in. `provideApprovalRequestsConfig` provides the `ApprovalRequestService` there, so provide yours after it, in the same providers, with `useClass`.
 
 # The routes of the api
 The `ApprovalRequestService` sends these requests below the `baseUrl`, as the `ApprovalRequestController` of the approval plugin of zibri answers them:
@@ -161,7 +164,7 @@ The `ApprovalRequestService` sends these requests below the `baseUrl`, as the `A
 Change the paths of deciding with `paths: { approve, reject }` of the config. The dates of the models arrive as the strings of json, and the service answers them as `Date`, as the models declare them. The user reading the list and the review needs `approval-requests.read` of zibri, and deciding a request `approval-requests.decide` and the `permission` of its action. Every route answers the requests of the active tenant, which the `authInterceptor` of ngx-auth sends.
 
 # Configuration
-`provideApprovalRequestsConfig` sets the `baseUrl` and the defaults of the list and the review, for the whole app, or for a part of it when you add it to the providers of a component or route. Values you leave out keep the ones of the parent, labels and dialog texts included:
+`provideApprovalRequestsConfig` sets the `baseUrl` and the defaults of the list and the review, for the whole app, or for a part of it when you add it to the providers of a component or route. It provides the `ApprovalRequestService` there as well, which reads it, so the list and the review of that part load from its `baseUrl`. Values you leave out keep the ones of the parent, labels and dialog texts included:
 
 | Option | Default |
 |---|---|

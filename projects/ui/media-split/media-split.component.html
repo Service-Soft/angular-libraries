@@ -1,9 +1,18 @@
-<div [class]="classes()">
+<!-- in a template, so it can come before or after the text in the html: the projected media is in only one of them -->
+<ng-template #media>
     <div [class]="mediaClasses()">
         <ng-content select="ui-media-split-media" />
     </div>
+</ng-template>
+<div [class]="classes()">
+    @if (!textFirst()) {
+        <ng-container [ngTemplateOutlet]="media" />
+    }
     <!-- a gap between the heading, paragraphs and actions of the text -->
     <div class="flex min-w-0 flex-col items-start gap-4">
         <ng-content />
     </div>
+    @if (textFirst()) {
+        <ng-container [ngTemplateOutlet]="media" />
+    }
 </div>

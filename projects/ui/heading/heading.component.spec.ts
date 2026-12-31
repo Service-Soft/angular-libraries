@@ -3,15 +3,17 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, test } from 'vitest';
 
 import { HeadingLevel } from './heading-level.type';
+import { HeadingSize } from './heading-size.type';
 import { HeadingComponent } from './heading.component';
 
 @Component({
     selector: 'ui-heading-host',
-    template: '<ui-heading id="prices" class="text-title" [level]="level()">Our <a href="/prices">prices</a></ui-heading>',
+    template: '<ui-heading id="prices" class="text-on-surface" [level]="level()" [size]="size()">Our <a href="/prices">prices</a></ui-heading>',
     imports: [HeadingComponent]
 })
 class HeadingHostComponent {
     readonly level: WritableSignal<HeadingLevel> = signal(2);
+    readonly size: WritableSignal<HeadingSize | undefined> = signal(undefined);
 }
 
 describe('HeadingComponent', () => {
@@ -31,6 +33,28 @@ describe('HeadingComponent', () => {
         expect(root.querySelectorAll('a').length).toBe(1);
         // an aria-labelledby can point to its own element, whose text is the one of the heading
         expect(root.querySelector('ui-heading')?.id).toBe('prices');
-        expect(root.querySelector('ui-heading')?.classList).toContain('text-title');
+        // the classes of the page stay next to its own
+        expect(root.querySelector('ui-heading')?.classList).toContain('text-on-surface');
+    });
+
+    test('looks like a heading of its level, unless its size says otherwise', async () => {
+        const fixture: ComponentFixture<HeadingHostComponent> = TestBed.createComponent(HeadingHostComponent);
+        const heading: () => string = () => (fixture.nativeElement as HTMLElement).querySelector('ui-heading')?.className ?? '';
+        const sizes: [HeadingLevel, string][] = [[1, 'text-headline'], [2, 'text-title'], [3, 'text-label-lg'], [6, 'text-label-lg']];
+
+        for (const [level, size] of sizes) {
+            fixture.componentInstance.level.set(level);
+            await fixture.whenStable();
+            expect(heading()).toContain(size);
+            expect(heading()).toContain('font-heading');
+        }
+        // below a title, a heading has the weight of one
+        expect(heading()).toContain('font-semibold');
+
+        fixture.componentInstance.size.set('title');
+        await fixture.whenStable();
+        expect(heading()).toContain('text-title');
+        expect(heading()).not.toContain('text-label-lg');
+        expect(heading()).toContain('text-on-surface');
     });
 });

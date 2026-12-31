@@ -1,9 +1,10 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, InputSignal, Signal } from '@angular/core';
 import { faQuoteLeft } from '@fortawesome/free-solid-svg-icons/faQuoteLeft';
 import { AvatarComponent } from '@service-soft/ui/avatar';
 import { CardComponent } from '@service-soft/ui/card';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
+import { LinkComponent } from '@service-soft/ui/link';
 import { RATING_CONFIG, RatingComponent } from '@service-soft/ui/rating';
 
 import { TestimonialConfig } from './testimonial-config.model';
@@ -17,18 +18,22 @@ const HOST_CLASSES: Record<TestimonialVariant, string> = {
     quote: 'block @container'
 };
 
+// NgOptimizedImage refuses inline images, which pictures of people stored by a backend often are.
+const INLINE_IMAGE: RegExp = /^(data|blob):/;
+
 /**
  * What a person says about you, like a member about a club or a customer about a product: the quote as your own
  * content, `<ui-testimonial name="Ada Lovelace" subtitle="Member since 2019" [rating]="5"><p>…</p></ui-testimonial>`,
  * with the person below it and optionally a rating as stars above it. As a card, the default, it follows
  * provideCardConfig, and grows to the height of its row, so testimonials next to each other in a grid are equally high.
  * As a quote, it is the large text of the quote with a portrait of the person beside it, from the avatar.
+ * With cite, the url of where the quote comes from, like a review on Google, the subtitle links to it.
  * Unset inputs fall back to the values provided with provideTestimonialConfig.
  */
 @Component({
     selector: 'ui-testimonial',
     templateUrl: './testimonial.component.html',
-    imports: [AvatarComponent, CardComponent, IconComponent, NgTemplateOutlet, RatingComponent],
+    imports: [AvatarComponent, CardComponent, IconComponent, LinkComponent, NgOptimizedImage, NgTemplateOutlet, RatingComponent],
     host: {
         '[class]': 'hostClasses()'
     }
@@ -63,6 +68,11 @@ export class TestimonialComponent {
     readonly avatar: InputSignal<string | undefined> = input<string>();
 
     /**
+     * Whether the avatar is an inline image, which NgOptimizedImage can't show.
+     */
+    protected readonly isInlineAvatar: Signal<boolean> = computed(() => INLINE_IMAGE.test(this.avatar() ?? ''));
+
+    /**
      * The rating the person gave, from 0 to max, shown as stars. Without one, there are no stars.
      */
     readonly rating: InputSignal<number | undefined> = input<number>();
@@ -71,6 +81,17 @@ export class TestimonialComponent {
      * How many stars there are. The default comes from provideRatingConfig.
      */
     readonly max: InputSignal<number> = input<number>(inject(RATING_CONFIG).max);
+
+    /**
+     * The url of where the quote comes from, like the review on Google. The subtitle links to it in a new tab, or the
+     * name where there is no subtitle, and the quote cites it. Without one, nothing links.
+     */
+    readonly cite: InputSignal<string | undefined> = input<string>();
+
+    /**
+     * Where the name links to: where the quote comes from, when there is no subtitle that links there instead.
+     */
+    protected readonly nameHref: Signal<string | undefined> = computed(() => this.subtitle() == undefined ? this.cite() : undefined);
 
     /**
      * The quotation mark above the quote.

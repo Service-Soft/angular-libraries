@@ -3,7 +3,7 @@ import { Listbox, Option } from '@angular/aria/listbox';
 import { afterRenderEffect, Component, computed, effect, input, InputSignal, model, ModelSignal, Signal, untracked, viewChild } from '@angular/core';
 import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
-import { BaseInputDirective, INPUT_BOX_BACKGROUND_CLASSES, INPUT_BOX_CLASSES, INPUT_BOX_SIZE_CLASSES, INPUT_OPTION_CLASSES, INPUT_POPUP_CLASSES, InputColor, InputFieldComponent, InputOption, InputPopupDirective, InputValidityError } from '@service-soft/ui/input';
+import { BaseInputDirective, INPUT_BOX_BACKGROUND_CLASSES, INPUT_BOX_CLASSES, INPUT_BOX_SIZE_CLASSES, INPUT_OPTION_CLASSES, INPUT_POPUP_CLASSES, InputColor, InputFieldComponent, InputOption, InputOptionTextComponent, InputPopupDirective, InputValidityError } from '@service-soft/ui/input';
 
 import { InputChipView } from './input-chip-view.model';
 import { InputChipComponent } from './input-chip.component';
@@ -25,23 +25,14 @@ export type InputChipsCustomValue<T> = (text: string) => T | undefined;
  * An input to choose several values, like the tags of an article or the members of a team, each shown as a chip that
  * removes it. Typing shows the options that contain the text in a list below it, which the arrow keys move through and
  * Enter selects or deselects, with its label, hint and validation error.
- * Bind its value two-way with [(value)]. With customValue, Enter also takes a text that is no option, like a new tag.
+ * Bind its value two-way with [(value)]. Enter takes a text that is no option through customValue, like a new tag. To
+ * choose only some of the options, use a searchable ui-input-multi-select instead.
  * Unset inputs fall back to the values provided with provideInputConfig.
  */
 @Component({
     selector: 'ui-input-chips',
     templateUrl: './input-chips.component.html',
-    imports: [
-        InputFieldComponent,
-        InputChipComponent,
-        InputPopupDirective,
-        IconComponent,
-        Combobox,
-        ComboboxPopup,
-        ComboboxWidget,
-        Listbox,
-        Option
-    ],
+    imports: [Combobox, ComboboxPopup, ComboboxWidget, IconComponent, InputChipComponent, InputFieldComponent, InputOptionTextComponent, InputPopupDirective, Listbox, Option],
     host: {
         class: 'flex flex-col'
     }
@@ -58,10 +49,10 @@ export class InputChipsComponent<T> extends BaseInputDirective<T[]> {
     readonly options: InputSignal<InputOption<T>[]> = input<InputOption<T>[]>([]);
 
     /**
-     * Turns a text that is no option into a value when the user presses Enter, like a new tag. Without it, only options
-     * can be chosen.
+     * Turns a text that is no option into a value when the user presses Enter, like a new tag, undefined for a text that
+     * is none, which stays in the input to be corrected.
      */
-    readonly customValue: InputSignal<InputChipsCustomValue<T> | undefined> = input<InputChipsCustomValue<T>>();
+    readonly customValue: InputSignal<InputChipsCustomValue<T>> = input.required<InputChipsCustomValue<T>>();
 
     /**
      * The text of the input, bind it with [(query)] to load the options that fit it from a backend.
@@ -222,9 +213,9 @@ export class InputChipsComponent<T> extends BaseInputDirective<T[]> {
      */
     // while the list is open, Enter chooses its active option, which the combobox handles.
     protected addCustomValue(event: Event): void {
-        const customValue: InputChipsCustomValue<T> | undefined = this.customValue();
+        const customValue: InputChipsCustomValue<T> = this.customValue();
         const text: string = this.query().trim();
-        if (customValue == undefined || this.isOpen() || text === '') {
+        if (this.isOpen() || text === '') {
             return;
         }
         // Enter would submit the form otherwise

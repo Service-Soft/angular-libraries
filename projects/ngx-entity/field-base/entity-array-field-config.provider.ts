@@ -22,12 +22,16 @@ function getDefaultEntityArrayFieldConfig(): EntityArrayFieldConfig {
         yesLabel: $localize`:@@ngx-entity.field-base.yesLabel:Yes`,
         noLabel: $localize`:@@ngx-entity.field-base.noLabel:No`,
         duplicateError: $localize`:@@ngx-entity.field-base.duplicateError:This is in the list already.`,
+        minItemsError: minItems => $localize`:@@ngx-entity.field-base.minItemsError:This needs at least ${minItems}:minItems: entries.`,
+        maxItemsError: maxItems => $localize`:@@ngx-entity.field-base.maxItemsError:This takes at most ${maxItems}:maxItems: entries.`,
         itemLabel: (displayName, position) => $localize`:@@ngx-entity.field-base.itemLabel:${displayName}:displayName: ${position}:position:`,
         moveLabel: item => $localize`:@@ngx-entity.field-base.moveLabel:Move ${item}:item:`,
         moveHint: $localize`:@@ngx-entity.field-base.moveHint:Alt and the arrow keys up and down move it.`,
         moveUpLabel: $localize`:@@ngx-entity.field-base.moveUpLabel:Move up`,
         moveDownLabel: $localize`:@@ngx-entity.field-base.moveDownLabel:Move down`,
-        emptyLabel: $localize`:@@ngx-entity.field-base.emptyLabel:Nothing found.`
+        emptyLabel: $localize`:@@ngx-entity.field-base.emptyLabel:Nothing found.`,
+        shapeLabel: $localize`:@@ngx-entity.field-base.shapeLabel:Kind`,
+        valueLabel: $localize`:@@ngx-entity.field-base.valueLabel:Value`
     };
 }
 

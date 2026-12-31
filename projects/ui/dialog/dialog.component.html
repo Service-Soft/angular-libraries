@@ -6,5 +6,21 @@
     (cancel)="preventEscape($event)"
     (close)="closed.emit()"
 >
+    @if (heading() !== undefined || closeButton()) {
+        <!-- as high as the close button, which sits in its corner, and with room for it at its end -->
+        <div [class]="headerClasses()">
+            @if (heading(); as heading) {
+                <h2 class="font-heading text-title wrap-break-word">{{ heading }}</h2>
+            }
+        </div>
+    }
     <ng-content />
+    @if (closeButton()) {
+        <!-- after the content, so the browser focuses the first field or button of the content when the dialog opens,
+             not the close button, and the tab key reaches it last. Disabled like escape while something the dialog
+             started runs, whose end would find it closed. -->
+        <button ui-button type="button" variant="text" iconOnly [class]="closeButtonClasses()" [attr.aria-label]="closeLabel" [disabled]="working()" (click)="close()">
+            <ui-icon [icon]="closeIcon" />
+        </button>
+    }
 </dialog>

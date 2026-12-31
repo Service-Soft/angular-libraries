@@ -1,5 +1,7 @@
-import { afterRenderEffect, Component, computed, effect, inject, input, InputSignal, Signal, signal, untracked, viewChild, WritableSignal } from '@angular/core';
+import { afterRenderEffect, Component, computed, effect, inject, Injector, input, InputSignal, Signal, signal, untracked, viewChild, WritableSignal } from '@angular/core';
 import { Router } from '@angular/router';
+import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark';
+import { EntityDialogService } from '@service-soft/ngx-entity/dialog';
 import { ProjectBoardLabels,
     ProjectBoardService,
     ProjectBoardUtilities,
@@ -15,14 +17,15 @@ import { ButtonComponent } from '@service-soft/ui/button';
 import { DialogComponent } from '@service-soft/ui/dialog';
 import { EmptyStateComponent } from '@service-soft/ui/empty-state';
 import { FormComponent } from '@service-soft/ui/form';
-import { HeadingComponent } from '@service-soft/ui/heading';
-import { InputBooleanComponent } from '@service-soft/ui/input-boolean';
+import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { InputStringComponent } from '@service-soft/ui/input-string';
 import { LoadingDirective } from '@service-soft/ui/loading';
 import { ProjectBoardModel, ProjectColumnModel, TaskModel, ZIBRI_PROJECTS_LIMITS } from 'zibri-contract';
 
 import { ProjectBoardColumnHeaderComponent } from './project-board-column-header.component';
 import { ProjectBoardHeaderComponent } from './project-board-header.component';
+import { ProjectColumn } from './project-column.entity';
+import { ProjectColumnService } from './project-column.service';
 import { ProjectTaskCardComponent } from './project-task-card.component';
 import { TaskCardView } from './task-card-view.model';
 
@@ -38,13 +41,12 @@ import { TaskCardView } from './task-card-view.model';
     selector: 'ngx-project-board',
     templateUrl: './project-board.component.html',
     imports: [
+        IconComponent,
         BoardComponent,
         ButtonComponent,
         DialogComponent,
         EmptyStateComponent,
         FormComponent,
-        HeadingComponent,
-        InputBooleanComponent,
         InputStringComponent,
         LoadingDirective,
         ProjectBoardColumnHeaderComponent,
@@ -53,10 +55,16 @@ import { TaskCardView } from './task-card-view.model';
         ProjectTaskCardComponent,
         ProjectTaskComponent
     ],
-    providers: [ProjectBoardService],
+    // the services of the entities here rather than in the root, so they read with the ProjectsService of where it is used.
+    providers: [ProjectBoardService, ProjectColumnService],
     host: { class: 'block' }
 })
 export class ProjectBoardComponent extends ProjectsViewDirective {
+    /**
+     * The icon of the button that closes the dialog.
+     */
+    protected readonly closeIcon: IconDefinition = faXmark;
+
     /**
      * The id of the project, like from the route with withComponentInputBinding.
      */
@@ -136,31 +144,16 @@ export class ProjectBoardComponent extends ProjectsViewDirective {
     protected readonly newTaskTitles: WritableSignal<Record<string, string>> = signal({});
 
     /**
-     * The name of the column to add.
-     */
-    protected readonly newColumnName: WritableSignal<string> = signal('');
-
-    /**
-     * Whether the tasks of the column to add are done.
-     */
-    protected readonly newColumnIsDone: WritableSignal<boolean> = signal(false);
-
-    /**
-     * The new name of the column being renamed.
-     */
-    protected readonly renameValue: WritableSignal<string> = signal('');
-
-    /**
-     * Why the api refused the last change, its paragraphs one per line, or undefined.
-     */
-    protected readonly error: WritableSignal<string | undefined> = signal(undefined);
-
-    /**
      * What the view last said about a change, read by screen readers as it changes.
      */
     protected readonly announcement: WritableSignal<string> = signal('');
 
-    private readonly renameDialog: Signal<DialogComponent> = viewChild.required<DialogComponent>('renameDialog');
+    private readonly entityDialogService: EntityDialogService = inject(EntityDialogService);
+
+    // the forms of the dialogs inject from it, so they find what is provided here and on the route.
+    private readonly injector: Injector = inject(Injector);
+
+    private readonly columnService: ProjectColumnService = inject(ProjectColumnService);
 
     /**
      * The texts of the task open over the board.
@@ -188,8 +181,6 @@ export class ProjectBoardComponent extends ProjectsViewDirective {
     private readonly router: Router = inject(Router);
 
     private taskDialogOpen: boolean = false;
-
-    private renamedColumn: ProjectColumnModel | undefined;
 
     constructor() {
         super();
@@ -278,12 +269,12 @@ export class ProjectBoardComponent extends ProjectsViewDirective {
 
     /**
      * Moves a task where the user put it on the board, right away, and then in one request. A move the api refuses
-     * says so, and the board loads again.
+     * goes to the error handler, and the board loads again and says so.
      * @param move - The move of the board.
      */
     protected async move(move: BoardMove<TaskCardView>): Promise<void> {
         const afterTaskId: string | undefined = move.after?.id;
-        this.error.set(undefined);
+        this.announcement.set('');
         this.boardService.update(board => ProjectBoardUtilities.moveTask(board, move.item.id, move.to, afterTaskId));
         try {
             // without a task before it, it goes first
@@ -291,8 +282,10 @@ export class ProjectBoardComponent extends ProjectsViewDirective {
             this.boardService.update(board => ProjectBoardUtilities.applyTask(board, task));
         }
         catch (error) {
-            this.error.set(`${this.labels.moveFailed}\n${this.resolveErrorMessage(error)}`);
+            // handed on rather than thrown: nothing awaits the drop.
+            this.errorHandler.handleError(error);
             await this.boardService.reload();
+            this.announcement.set(this.labels.moveFailed);
         }
     }
 
@@ -320,51 +313,38 @@ export class ProjectBoardComponent extends ProjectsViewDirective {
     }
 
     /**
-     * Adds a column at the end of the board.
+     * Opens the dialog that adds a column at the end of the board, and says that it was added. A refusal of the api goes
+     * to the ErrorHandler, and the dialog stays open with what the user entered.
      */
-    protected async addColumn(): Promise<void> {
-        await this.change(async projectId => {
-            const column: ProjectColumnModel = await this.projectsService.createColumn(projectId, {
-                name: this.newColumnName().trim(),
-                isDone: this.newColumnIsDone()
-            });
-            this.applyColumn(column);
-            this.newColumnName.set('');
-            this.newColumnIsDone.set(false);
-            return this.labels.columnAdded(column.name);
+    protected async openAddColumn(): Promise<void> {
+        this.announcement.set('');
+        const column: ProjectColumn | undefined = await this.entityDialogService.create(this.columnService, {
+            title: this.labels.addColumn,
+            saveLabel: this.labels.addColumn,
+            // a name and a checkbox, which need no room of a form whose fields sit side by side
+            size: 'md',
+            scope: { projectId: this.projectId() },
+            injector: this.injector
         });
+        if (column != undefined) {
+            this.applyColumn(column);
+            this.announcement.set(this.labels.columnAdded(column.name));
+        }
     }
 
     /**
      * Opens the dialog that renames a column.
      * @param column - The column.
      */
-    protected openRename(column: ProjectColumnModel): void {
-        this.renamedColumn = column;
-        this.renameValue.set(column.name);
-        this.renameDialog().open();
-    }
-
-    /**
-     * Renames the column of the dialog, and closes it.
-     */
-    protected async rename(): Promise<void> {
-        const column: ProjectColumnModel | undefined = this.renamedColumn;
-        this.renameDialog().close();
-        if (column == undefined) {
-            return;
-        }
-        await this.change(async () => {
-            this.applyColumn(await this.projectsService.updateColumn(column.id, { name: this.renameValue().trim() }));
-            return '';
+    protected async openRename(column: ProjectColumnModel): Promise<void> {
+        const renamed: ProjectColumn | undefined = await this.entityDialogService.edit(this.columnService, column, {
+            title: this.labels.renameColumn,
+            size: 'md',
+            injector: this.injector
         });
-    }
-
-    /**
-     * Closes the dialog that renames a column without renaming it.
-     */
-    protected closeRename(): void {
-        this.renameDialog().close();
+        if (renamed != undefined) {
+            this.applyColumn(renamed);
+        }
     }
 
     /**
@@ -411,15 +391,15 @@ export class ProjectBoardComponent extends ProjectsViewDirective {
         });
     }
 
-    // a change of the board: what the api refuses shows its message, what it does is announced
+    // a change of the board: what the api refuses goes to the error handler, what it does is announced
     private async change(send: (projectId: string) => Promise<string>): Promise<void> {
-        this.error.set(undefined);
         this.announcement.set('');
         try {
             this.announcement.set(await send(this.projectId()));
         }
         catch (error) {
-            this.error.set(this.resolveErrorMessage(error));
+            // handed on rather than thrown: nothing awaits the click.
+            this.errorHandler.handleError(error);
         }
     }
 

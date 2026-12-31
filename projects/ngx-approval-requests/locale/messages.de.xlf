@@ -70,10 +70,6 @@
         <source>Decision</source>
         <target state="translated">Entscheidung</target>
       </trans-unit>
-      <trans-unit id="ngx-approval-requests.api.decisionFailed" datatype="html">
-        <source>The decision couldn&apos;t be sent. Please try again.</source>
-        <target state="translated">Die Entscheidung konnte nicht gesendet werden. Bitte versuchen Sie es erneut.</target>
-      </trans-unit>
       <trans-unit id="ngx-approval-requests.api.error" datatype="html">
         <source>Error</source>
         <target state="translated">Fehler</target>

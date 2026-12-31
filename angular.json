@@ -5,6 +5,32 @@
     },
     "newProjectRoot": "projects",
     "projects": {
+        "entity-form-definitions": {
+            "architect": {
+                "build": {
+                    "builder": "@angular/build:ng-packagr",
+                    "configurations": {
+                        "development": {
+                            "tsConfig": "projects/entity-form-definitions/tsconfig.lib.json"
+                        },
+                        "production": {
+                            "tsConfig": "projects/entity-form-definitions/tsconfig.lib.prod.json"
+                        }
+                    },
+                    "defaultConfiguration": "production"
+                },
+                "test": {
+                    "builder": "@angular/build:unit-test",
+                    "options": {
+                        "buildTarget": "testing:test-polyfills",
+                        "tsConfig": "projects/entity-form-definitions/tsconfig.spec.json"
+                    }
+                }
+            },
+            "projectType": "library",
+            "root": "projects/entity-form-definitions",
+            "sourceRoot": "projects/entity-form-definitions"
+        },
         "ngx-approval-requests": {
             "architect": {
                 "build": {

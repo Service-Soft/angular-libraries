@@ -1,12 +1,17 @@
+<!-- clearable undefined keeps the default of ui, the empty option while the select isn't required -->
 <ui-input-select
+    [searchable]="searchable()"
     [label]="label()"
     [name]="name()"
     [hint]="hint()"
+    [placeholder]="placeholder()"
     [required]="required()"
+    [clearable]="clearable() || undefined"
     [readonly]="readonly()"
     [options]="options()"
     [customValidation]="problemValidation()"
     [value]="selectedValue()"
+    [(query)]="query"
     [(showValidationError)]="showError"
     (valueChange)="value.set($event)"
 />

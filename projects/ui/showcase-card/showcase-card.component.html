@@ -1,16 +1,15 @@
-<!-- flush, so the image goes up to the edges of the card, and the text brings its own padding -->
-<ui-card class="h-full" flush [variant]="variant()" [color]="color()">
+<ui-card class="h-full" [variant]="variant()" [color]="color()">
     <article class="flex h-full flex-col">
         @if (image(); as image) {
-            <!-- the corners of the card where it touches them, which only the image clips -->
-            <div class="relative aspect-video shrink-0 overflow-hidden rounded-ss-card rounded-se-card">
+            <!-- up to the edges of the card, in its corners there -->
+            <ui-card-media class="aspect-video shrink-0">
                 <img class="object-cover" fill [ngSrc]="image.src" [alt]="image.alt" [priority]="image.priority ?? false" />
-            </div>
+            </ui-card-media>
         }
-        <div class="flex grow flex-col gap-4 p-4 sm:p-6">
+        <div class="flex grow flex-col gap-4">
             <!-- the period belongs to the title, like a subtitle, which is what an hgroup holds -->
             <hgroup class="flex flex-col gap-1">
-                <ui-heading class="font-heading text-title" [level]="headingLevel()">{{ title() }}</ui-heading>
+                <ui-heading size="title" [level]="headingLevel()">{{ title() }}</ui-heading>
                 @if (start(); as start) {
                     <p class="text-body-sm text-on-surface-variant">
                         <ui-date-period [start]="start" [end]="end()" [format]="periodFormat()" />

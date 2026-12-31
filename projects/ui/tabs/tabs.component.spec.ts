@@ -69,6 +69,13 @@ describe('TabsComponent', () => {
         expect(street?.closest<HTMLElement>('[role="tabpanel"]')?.hidden).toBe(true);
     });
 
+    test('hides a tab that isn\'t selected until found, so its content keeps its layout', async () => {
+        const [, root] = await render();
+
+        const hidden: HTMLElement | undefined = root.querySelector('input')?.closest<HTMLElement>('[role="tabpanel"]') ?? undefined;
+        expect(hidden?.getAttribute('hidden')).toBe('until-found');
+    });
+
     test('keeps the content of a hidden tab, inert, so a form keeps what was typed into it', async () => {
         const [fixture, root] = await render();
         findTabs(root)[1]?.click();

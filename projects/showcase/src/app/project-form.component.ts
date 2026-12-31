@@ -1,4 +1,4 @@
-import { Component, signal, WritableSignal } from '@angular/core';
+import { Component, inject, Injector, signal, WritableSignal } from '@angular/core';
 import { EntityClass, EntityUtilities } from '@service-soft/ngx-entity/entity';
 import { EntityFormComponent } from '@service-soft/ngx-entity/form';
 import { ButtonComponent } from '@service-soft/ui/button';
@@ -17,7 +17,7 @@ import { Project } from './project.model';
 export class ProjectFormComponent {
     protected readonly entity: EntityClass<Project> = Project;
 
-    protected readonly value: WritableSignal<Partial<Project>> = signal(EntityUtilities.resolveDefaults(Project));
+    protected readonly value: WritableSignal<Partial<Project>> = signal(EntityUtilities.resolveDefaults(Project, inject(Injector)));
 
     protected readonly saved: WritableSignal<boolean> = signal(false);
 }

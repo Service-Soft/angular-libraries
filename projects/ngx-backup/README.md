@@ -1,7 +1,7 @@
 # ngx-backup
 The storage a tenant keeps its backups on: a list of it, and with the permission for it, adding storage, which the api adds once it wrote a small file to it, changing it and its secret, which is never shown again, and removing it after a question that says what happens to the backups on it. A bucket of an S3 compatible storage, an SFTP server, and a folder of a WebDAV server or a Nextcloud, reached through the WebDAV connections of [@service-soft/ngx-web-dav](https://www.npmjs.com/package/@service-soft/ngx-web-dav), each with the fields of its kind. What the api refuses, like a secret the storage refused or backups still stored on it, shows its message.
 
-It reads and writes through the models of [zibri-contract](https://www.npmjs.com/package/zibri-contract), like `TenantBackupTransportModel`, `NewTenantBackupTransportModel` and `TenantS3TransportSettingsModel`, which any api can answer; the backup transport routes of [zibri](https://www.npmjs.com/package/zibri) are one that does. It is built on [@service-soft/ui](https://www.npmjs.com/package/@service-soft/ui), shows the messages of the api with [@service-soft/ngx-error-handling](https://www.npmjs.com/package/@service-soft/ngx-error-handling), and is styled with Tailwind CSS.
+It reads and writes through the models of [zibri-contract](https://www.npmjs.com/package/zibri-contract), like `TenantBackupTransportModel`, `NewTenantBackupTransportModel` and `TenantS3TransportSettingsModel`, which any api can answer; the backup transport routes of [zibri](https://www.npmjs.com/package/zibri) are one that does. It is a table of [@service-soft/ngx-entity](https://www.npmjs.com/package/@service-soft/ngx-entity) on [@service-soft/ui](https://www.npmjs.com/package/@service-soft/ui), hands what the api refuses to the `ErrorHandler` of the app, like the dialog of [@service-soft/ngx-error-handling](https://www.npmjs.com/package/@service-soft/ngx-error-handling), and is styled with Tailwind CSS.
 
 # Table of Contents
 - [ngx-backup](#ngx-backup)
@@ -21,7 +21,7 @@ It reads and writes through the models of [zibri-contract](https://www.npmjs.com
 Angular 22 with `@angular/localize`, which [translates the texts](#translating), and Tailwind CSS 4. The inputs of ui need `@angular/aria`:
 
 ```sh
-npm install @service-soft/ngx-backup @service-soft/ngx-web-dav @service-soft/ngx-error-handling @service-soft/ui @angular/aria zibri-contract
+npm install @service-soft/ngx-backup @service-soft/ngx-web-dav @service-soft/ngx-entity @service-soft/ui @angular/aria zibri-contract
 ng add @angular/localize
 ```
 
@@ -65,19 +65,17 @@ The view is an entry point of its own, so only its page loads its code: `@servic
 <ngx-backup-tenant-transports [canManage]="mayManageBackups" />
 ```
 
-The storage of the tenant by name, each with its kind and its settings in words, like the bucket and the region of a bucket or the connection and the folder of a Nextcloud. The api never answers a secret, so none shows.
+A table of `@service-soft/ngx-entity`, whose label is the heading of the view, lists the storage of the tenant by name, each with its kind and where it keeps the backups in one line: the host, the bucket and its folder of a bucket, the login, host, port and folder of an SFTP server, and the connection and the folder of a WebDAV server or a Nextcloud. Its dialog shows all of its settings. The api never answers a secret, so none shows.
 
 | Input | Values | What it shows |
 |---|---|---|
-| `canManage` | `boolean` | The forms that add, change and remove storage, like with `backup-transports.manage`. `canManage` of the config by default, `false` |
+| `canManage` | `boolean` | The dialogs that add, change and remove storage, like with `backup-transports.manage`. `canManage` of the config by default, `false` |
 
-With `canManage` a form adds storage: its name, like `Office bucket`, its kind, which the user chooses as nothing is chosen at first, and the fields of that kind. Only the kinds the api offers, `GET /kinds`, that the view knows can be chosen, and a folder of a WebDAV server or a Nextcloud only in an app that gives the url of the WebDAV connections. Without any, the button that adds storage doesn't show. The api tests the storage first, which may take a moment, and adds it once it wrote a small file to it and deleted it again; otherwise the form stays as it was and shows why, like a bucket that refused the access key or an SFTP server that isn't reached.
+With `canManage` a dialog adds storage: its name, like `Office bucket`, its kind, which the user chooses as nothing is chosen at first, and the settings and the login of that kind. Only the kinds the api offers, `GET /kinds`, that the view knows can be chosen, and a folder of a WebDAV server or a Nextcloud only in an app that gives the url of the WebDAV connections. Without any, the button that adds storage doesn't show. The api tests the storage first, which may take a moment, and adds it once it wrote a small file to it and deleted it again; otherwise the dialog stays as it was, and the `ErrorHandler` gets why, like a bucket that refused the access key or an SFTP server that isn't reached.
 
-The form of a storage changes its name and its settings, and sends only what changed. Its kind never changes. Its secret, like the secret access key of a bucket or the password of an SFTP server, starts empty, as the view never knows it: left empty, the storage keeps the one it has. Changed settings or a new secret are tested again. While backups are stored on it, its settings can't change, as the backups would be lost with them, and the api refuses with the backups it names; its name and its secret can always change.
+The dialog of a storage changes its name and its settings, and sends only what changed. Its kind never changes. Its secret, like the secret access key of a bucket or the password of an SFTP server, starts empty, as the view never knows it: left empty, the storage keeps the one it has, and an SFTP server keeps the login it has until the user chooses another. Changed settings or a new secret are tested again. While backups are stored on it, its settings can't change, as the backups would be lost with them, and the api refuses with the backups it names; its name and its secret can always change.
 
-Removing storage asks first, and says what happens: the app forgets the storage and its secret, and what is stored on it stays there. While backups are stored on it, the api refuses, and the view shows the backups it names, which are deleted first.
-
-Screen readers hear what changed. A form takes the focus as it opens, and gives it back to the button that opened it as it closes.
+Removing storage asks first, and says what happens: the app forgets the storage and its secret, and what is stored on it stays there. While backups are stored on it, the api refuses, and the `ErrorHandler` gets the backups it names, which are deleted first. `BackupTransport` and `BackupTransportEntityService` are exported for a table of your own: add the service to the `providers` of your component, as it isn't provided in the root.
 
 ## The kinds of storage
 | Kind | Settings | Secret |
@@ -121,10 +119,10 @@ provideBackupConfig({
 |---|---|---|
 | `baseUrl` | The url of the backup transport routes of your api | required |
 | `canManage` | See [the storage of the backups](#the-storage-of-the-backups) | `false` |
-| `headingLevel` | The level of the heading of the view, the storage and the form one below | `2` |
+| `headingLevel` | The level of the heading of the view, the label of its table | `2` |
 | `labels` | The texts, by view: `tenantTransports` | English, German ships with it |
 
-Provide it in the application config, or in a route for only that part of your app. Values you leave out are taken from the parent injector.
+Provide it in the application config, or in a route for only that part of your app, beside `provideWebDavConfig`. It provides the `BackupTransportsService` there as well, which reads it, so the views of that part load from its url. Values you leave out are taken from the parent injector.
 
 ## Translating
 Every text is `$localize`. German ships with the library: `locale/messages.de.xlf` of the package has a German target for each, and its `package.json` names it in `"translations"`, so a merge of the translations of an app's dependencies fills them in. Change a text with the `labels` of `provideBackupConfig`, like `{ labels: { tenantTransports: { transports: 'Backups' } } }`. `kinds` names each kind in words and is replaced as a whole, so a kind of your own gets a name by listing it beside those of zibri-contract.

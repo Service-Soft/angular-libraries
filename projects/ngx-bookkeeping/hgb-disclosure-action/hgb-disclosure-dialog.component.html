@@ -1,0 +1,54 @@
+<div class="grid gap-4">
+    <div class="flex flex-wrap items-start gap-x-3 gap-y-1">
+        <p class="min-w-0 flex-1 text-body">{{ obligation().description }}</p>
+        <ui-badge variant="filled" [color]="isDone() ? 'success' : 'neutral'">{{ isDone() ? obligationLabels.done : obligationLabels.open }}</ui-badge>
+    </div>
+    <ui-data-list [items]="items()" />
+    <ol class="grid list-decimal gap-4 pl-6">
+        @if (deposits()) {
+            <li class="grid gap-2">
+                <h3 class="font-heading text-label-lg font-semibold">{{ labels.downloadStep }}</h3>
+                <p class="text-body">{{ labels.downloadHint }}</p>
+                @if (canFulfill) {
+                    <div>
+                        <button ui-button type="button" [variant]="downloadedOn() === undefined ? 'filled' : 'outlined'" [disabled]="sending()" (click)="download()">
+                            {{ labels.download }}
+                        </button>
+                    </div>
+                }
+                @if (downloadedOn(); as downloaded) {
+                    <p class="text-body">{{ downloaded }}</p>
+                }
+            </li>
+        }
+        <li class="grid gap-2">
+            <h3 class="font-heading text-label-lg font-semibold">{{ labels.uploadStep }}</h3>
+            <p class="text-body">{{ deposits() ? labels.depositHint : labels.submitHint }}</p>
+            <div>
+                <a ui-link target="_blank" rel="noopener noreferrer" [href]="platformUrl">{{ labels.platform }}</a>
+            </div>
+        </li>
+        <li class="grid gap-2">
+            <h3 class="font-heading text-label-lg font-semibold">{{ labels.fulfillStep }}</h3>
+            @if (!canFulfill) {
+                <p class="text-body">{{ labels.notPermitted }}</p>
+            } @else if (isDone()) {
+                <div>
+                    <button ui-button type="button" variant="outlined" [disabled]="sending()" (click)="revoke()">{{ obligationLabels.revoke }}</button>
+                </div>
+            } @else {
+                @if (!canMark()) {
+                    <p class="text-body">{{ labels.downloadFirst }}</p>
+                }
+                <div class="flex flex-wrap items-end gap-x-4 gap-y-2">
+                    <ui-input-date class="w-56 max-w-full" [label]="obligationLabels.fulfilledOn" [required]="false" [(value)]="day" />
+                    <button ui-button type="button" [disabled]="sending() || !canMark() || day() === undefined" (click)="fulfill()">
+                        {{ obligationLabels.fulfill }}
+                    </button>
+                </div>
+            }
+        </li>
+    </ol>
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <p class="text-body empty:hidden" role="status">{{ announcement() }}</p>
+</div>

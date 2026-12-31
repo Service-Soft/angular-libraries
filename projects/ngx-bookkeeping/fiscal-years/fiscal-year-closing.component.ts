@@ -1,18 +1,16 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, InputSignal, linkedSignal, LOCALE_ID, output, OutputEmitterRef, resource, ResourceRef, Signal, signal, viewChild, WritableSignal } from '@angular/core';
-import { BOOKKEEPING_CONFIG, BookkeepingAmountUtilities, BookkeepingCommonLabels, BookkeepingConfig, BookkeepingDayUtilities, BookkeepingFiscalYearsLabels, BookkeepingFiscalYearUtilities, BookkeepingPosting, BookkeepingService } from '@service-soft/ngx-bookkeeping/api';
-import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
+import { BOOKKEEPING_CONFIG, BookkeepingAccountUtilities, BookkeepingAmountUtilities, BookkeepingCommonLabels, BookkeepingConfig, BookkeepingDayUtilities, BookkeepingFiscalYearsLabels, BookkeepingFiscalYearUtilities, BookkeepingPosting, BookkeepingService, FISCAL_YEAR_FILING_RESOLVER, FiscalYearFilingResolver } from '@service-soft/ngx-bookkeeping/api';
+import { EntityActionService } from '@service-soft/ngx-entity/action';
+import { EntityActionWithForm, formAction } from '@service-soft/ngx-entity/entity';
 import { ButtonComponent } from '@service-soft/ui/button';
-import { CalloutComponent } from '@service-soft/ui/callout';
 import { ConfirmDialogComponent, ConfirmDialogData, DialogService } from '@service-soft/ui/dialog';
-import { FormComponent } from '@service-soft/ui/form';
-import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
 import { InputOption } from '@service-soft/ui/input';
 import { InputSelectComponent } from '@service-soft/ui/input-select';
 import { LoadingDirective } from '@service-soft/ui/loading';
 import { BookkeepingAccountModel,
     BookkeepingAccountType,
     BookkeepingClosingProposalModel,
+    BookkeepingClosingResultAccountModel,
     FiscalYearClosingResultModel,
     FiscalYearModel,
     FiscalYearReopeningResultModel,
@@ -22,8 +20,8 @@ import { BookkeepingAccountModel,
 import { ClosingProposalLineView } from './closing-proposal-line-view.model';
 import { ClosingProposalView } from './closing-proposal-view.model';
 import { ClosingProposalComponent } from './closing-proposal.component';
-import { FiscalYearReopeningDialogData } from './fiscal-year-reopening-dialog-data.model';
-import { FiscalYearReopeningDialogComponent } from './fiscal-year-reopening-dialog.component';
+import { FiscalYearFiling } from './fiscal-year-filing.type';
+import type { FiscalYearReopening } from './fiscal-year-reopening.entity';
 
 // what the view says about the proposals: that they couldn't be loaded, or that there are none.
 const NOTE_CLASSES: Record<'failed' | 'none', string> = { failed: 'text-body text-error', none: 'text-body text-on-surface-variant' };
@@ -45,22 +43,22 @@ type ProposalsParams = {
 
 /**
  * Closes a fiscal year: shows the entries its conformances propose before, which the user posts after confirming each,
- * and closes it into the equity account the user chooses for its result, after confirming that as well. A refusal of
- * the api, like while a proposal isn't posted, shows its message. With `canReopen`, a closed fiscal year is reopened
- * in a dialog. Only used by the fiscal years.
+ * and closes it into the equity account for its result, the one the api proposes at first, with close() once the user
+ * confirmed that as well: the form around it, like the step of the annual statement, has the button. A refusal of the
+ * api, like while a proposal isn't posted, shows its message. With `canReopen`, a closed fiscal year is reopened in a
+ * dialog. Only used by the annual statement.
  */
 @Component({
     selector: 'ngx-fiscal-year-closing',
     templateUrl: './fiscal-year-closing.component.html',
     imports: [
         ButtonComponent,
-        CalloutComponent,
         ClosingProposalComponent,
-        FormComponent,
-        HeadingComponent,
         InputSelectComponent,
         LoadingDirective
     ],
+    // the form of the reopening is a dialog of the closing
+    providers: [EntityActionService],
     host: { class: 'grid gap-3' }
 })
 export class FiscalYearClosingComponent {
@@ -73,6 +71,10 @@ export class FiscalYearClosingComponent {
     private readonly locale: string = inject(LOCALE_ID);
 
     private readonly injector: Injector = inject(Injector);
+
+    private readonly actionService: EntityActionService = inject(EntityActionService);
+
+    private readonly filingResolver: FiscalYearFilingResolver | undefined = inject(FISCAL_YEAR_FILING_RESOLVER);
 
     private readonly message: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>('message');
 
@@ -90,11 +92,6 @@ export class FiscalYearClosingComponent {
      * How amounts are written, in the currency of the books.
      */
     readonly format: InputSignal<Intl.NumberFormat> = input.required<Intl.NumberFormat>();
-
-    /**
-     * The level of its heading.
-     */
-    readonly headingLevel: InputSignal<HeadingLevel> = input.required<HeadingLevel>();
 
     /**
      * Whether the user may reopen the fiscal year once it is closed.
@@ -130,6 +127,19 @@ export class FiscalYearClosingComponent {
     protected readonly isOpen: Signal<boolean> = computed(() => this.fiscalYear().closedAt == undefined);
 
     /**
+     * Whether the last day of the fiscal year is over, before which it isn't closed.
+     */
+    protected readonly hasEnded: Signal<boolean> = computed(() => BookkeepingFiscalYearUtilities.hasEnded(this.fiscalYear()));
+
+    /**
+     * What the view says about an open fiscal year that hasn't ended yet: the first day it is closed on.
+     */
+    protected readonly notEndedNote: Signal<string> = computed(() => {
+        const firstDay: Date = BookkeepingDayUtilities.resolveNextDay(this.fiscalYear().end);
+        return this.labels.notEndedYet(BookkeepingDayUtilities.format(firstDay, this.config.dateFormat, this.locale));
+    });
+
+    /**
      * What the view says about a closed fiscal year.
      */
     protected readonly closedNote: Signal<string> = computed(() => {
@@ -140,7 +150,8 @@ export class FiscalYearClosingComponent {
     });
 
     private readonly proposals: ResourceRef<BookkeepingClosingProposalModel[] | undefined> = resource({
-        params: (): ProposalsParams | undefined => this.isOpen()
+        // only once the year has ended: what they propose, like the taxes on its result, comes of all of it
+        params: (): ProposalsParams | undefined => this.isOpen() && this.hasEnded()
             ? { fiscalYearId: this.fiscalYear().id, lastPosting: this.bookkeepingService.lastPosting() }
             : undefined,
         loader: async ({ params }) => await this.bookkeepingService.resolveClosingProposals(params.fiscalYearId)
@@ -157,7 +168,7 @@ export class FiscalYearClosingComponent {
     protected readonly proposalsFailed: Signal<boolean> = computed(() => this.proposals.error() != undefined);
 
     private readonly accountNames: Signal<Map<string, string>> = computed(() => {
-        return new Map(this.accounts().map(account => [account.id, `${account.number} ${account.name}`]));
+        return new Map(this.accounts().map(account => [account.id, BookkeepingAccountUtilities.getLabel(account)]));
     });
 
     /**
@@ -189,20 +200,27 @@ export class FiscalYearClosingComponent {
      */
     protected readonly resultAccountOptions: Signal<InputOption<string>[]> = computed(() => this.accounts()
         .filter(account => account.type === BookkeepingAccountType.EQUITY && account.closedAt == undefined)
-        .map(account => ({ label: `${account.number} ${account.name}`, value: account.id })));
+        .map(account => ({ label: BookkeepingAccountUtilities.getLabel(account), value: account.id })));
 
-    /**
-     * The id of the account the result is carried into. It starts over with another fiscal year.
-     */
-    protected readonly resultAccountId: WritableSignal<string | undefined> = linkedSignal<string, string | undefined>({
-        source: this.fiscalYearId,
-        computation: () => undefined
+    // the account the api proposes for the result: the one of the closing before, else the one of its chart of accounts.
+    // None where it can't say, like an api without the route.
+    private readonly proposedResultAccount: ResourceRef<BookkeepingClosingResultAccountModel | undefined> = resource({
+        params: (): string | undefined => this.isOpen() ? this.fiscalYearId() : undefined,
+        loader: async ({ params }) => await this.bookkeepingService.resolveClosingResultAccount(params)
     });
 
     /**
-     * Whether a proposal is being posted or the fiscal year closed.
+     * The id of the account the result is carried into, the one the api proposes at first. It starts over with another
+     * fiscal year.
      */
-    protected readonly sending: WritableSignal<boolean> = signal(false);
+    protected readonly resultAccountId: WritableSignal<string | undefined> = linkedSignal(() => {
+        return this.proposedResultAccount.hasValue() ? this.proposedResultAccount.value()?.resultAccountId ?? undefined : undefined;
+    });
+
+    /**
+     * Whether it is loading whether the accounts are filed, before the dialog that reopens the fiscal year opens.
+     */
+    protected readonly resolvingFiling: WritableSignal<boolean> = signal(false);
 
     /**
      * What the view last said about a posting or the closing, or an empty string. It starts over with another fiscal
@@ -211,90 +229,110 @@ export class FiscalYearClosingComponent {
     protected readonly announcement: WritableSignal<string> = linkedSignal({ source: this.fiscalYearId, computation: () => '' });
 
     /**
-     * Why the api refused a posting or the closing, or undefined while it refused none. It starts over with another
-     * fiscal year.
-     */
-    protected readonly error: WritableSignal<string | undefined> = linkedSignal<string, string | undefined>({
-        source: this.fiscalYearId,
-        computation: () => undefined
-    });
-
-    /**
      * Posts a proposed entry, after the user confirmed it.
      * @param view - The proposal.
      */
     protected async post(view: ClosingProposalView): Promise<void> {
-        await this.send(this.config.postProposalConfirmDialogData, async () => {
-            const posted: JournalEntryDetailsModel = await this.bookkeepingService.postEntry(view.proposal.entry);
+        const posted: JournalEntryDetailsModel | undefined = await this.send(
+            this.config.postProposalConfirmDialogData,
+            async () => await this.bookkeepingService.postEntry(view.proposal.entry)
+        );
+        if (posted != undefined) {
             // the proposals load again with the lastPosting of the service, without the one posted.
             this.announcement.set(this.labels.proposalPosted(posted.entry.sequence));
-        });
-    }
-
-    /**
-     * Closes the fiscal year into the result account, after the user confirmed it, which the form only submits with
-     * one.
-     */
-    protected async close(): Promise<void> {
-        const resultAccountId: string | undefined = this.resultAccountId();
-        if (resultAccountId == undefined) {
-            return;
         }
-        await this.send(this.config.closeConfirmDialogData, async () => {
-            const result: FiscalYearClosingResultModel = await this.bookkeepingService.closeFiscalYear(
-                this.fiscalYear().id,
-                { resultAccountId }
-            );
-            this.announcement.set(this.labels.closedResult(this.resolveLabel(result.fiscalYear), this.resolveLabel(result.nextFiscalYear)));
-            this.closed.emit(result);
-            // the form that had the focus is gone with the open fiscal year, and the message says what happened.
-            afterNextRender(() => this.message()?.nativeElement.focus(), { injector: this.injector });
-        });
     }
 
     /**
-     * Opens the dialog that reopens the fiscal year, which asks why, and says once it did.
+     * Closes the fiscal year into the result account, after the user confirmed it. Called by the form around it, like
+     * the step of the annual statement, which only submits with a result account, as its select is required. A fiscal
+     * year that hasn't ended yet isn't closed.
+     * @returns Whether it closed, not when the user cancelled.
+     */
+    async close(): Promise<boolean> {
+        const resultAccountId: string | undefined = this.resultAccountId();
+        if (resultAccountId == undefined || !this.hasEnded()) {
+            return false;
+        }
+        const result: FiscalYearClosingResultModel | undefined = await this.send(
+            this.config.closeConfirmDialogData,
+            async () => await this.bookkeepingService.closeFiscalYear(this.fiscalYear().id, { resultAccountId })
+        );
+        if (result == undefined) {
+            return false;
+        }
+        this.announcement.set(this.labels.closedResult(this.resolveLabel(result.fiscalYear), this.resolveLabel(result.nextFiscalYear)));
+        this.closed.emit(result);
+        // the form that had the focus is gone with the open fiscal year, and the message says what happened. After the
+        // dialog closed, which gives the focus back to what opened it.
+        afterNextRender(() => this.message()?.nativeElement.focus(), { injector: this.injector });
+        return true;
+    }
+
+    /**
+     * Opens the dialog that reopens the fiscal year, which asks why, once it loaded whether its accounts are filed, and
+     * says once it did. Filed, it only reopens to correct them.
      */
     protected async reopen(): Promise<void> {
-        const data: FiscalYearReopeningDialogData = {
-            fiscalYear: this.fiscalYear(),
-            fiscalYearLabel: this.resolveLabel(this.fiscalYear())
-        };
-        const result: FiscalYearReopeningResultModel | undefined = await this.dialogService
-            .open<FiscalYearReopeningResultModel>(FiscalYearReopeningDialogComponent, data)
-            .closed;
-        if (result == undefined) {
-            return;
-        }
-        this.error.set(undefined);
-        this.announcement.set(this.labels.reopened(this.resolveLabel(result.fiscalYear)));
-        this.reopened.emit(result);
-        // the button that had the focus is gone with the closed fiscal year, and the message says what happened.
-        afterNextRender(() => this.message()?.nativeElement.focus(), { injector: this.injector });
+        const fiscalYear: FiscalYearModel = this.fiscalYear();
+        this.resolvingFiling.set(true);
+        const filing: FiscalYearFiling = await this.resolveFiling(fiscalYear.id);
+        this.resolvingFiling.set(false);
+        const reopen: EntityActionWithForm<FiscalYearModel> = formAction<FiscalYearModel, FiscalYearReopening>({
+            label: this.labels.reopen,
+            form: {
+                // loaded once the user chose to reopen it
+                entity: async () => (await import('./fiscal-year-reopening.entity')).FiscalYearReopening,
+                title: this.labels.reopenTitle(this.resolveLabel(fiscalYear)),
+                paragraphs: [this.labels.reopenText, this.labels.reopenKeptText],
+                callouts: filing === 'filed' ? [{ tone: 'warning', text: this.labels.reopenFiledNote }] : [],
+                values: () => ({ filing }),
+                color: 'error'
+            },
+            run: async (closed, reopening) => {
+                // the api asks for the second factor of the user, which the interceptor of the auth of the app asks for.
+                // Not filed, it is reopened without forCorrection, which the api refuses then.
+                const forCorrection: boolean = filing === 'filed'
+                    ? reopening.forCorrection === true
+                    : filing === 'unknown' && reopening.correctsFiledAccounts === true;
+                const result: FiscalYearReopeningResultModel = await this.bookkeepingService.reopenFiscalYear(
+                    closed.id,
+                    { reason: reopening.reason?.trim() ?? '', forCorrection }
+                );
+                this.announcement.set(this.labels.reopened(this.resolveLabel(result.fiscalYear)));
+                this.reopened.emit(result);
+                // the button that had the focus is gone with the closed fiscal year, and the message says what happened.
+                afterNextRender(() => this.message()?.nativeElement.focus(), { injector: this.injector });
+            }
+        });
+        await this.actionService.run(reopen, fiscalYear);
     }
 
-    private async send(question: ConfirmDialogData, request: () => Promise<void>): Promise<void> {
-        const confirmed: boolean | undefined = await this.dialogService.open<boolean>(ConfirmDialogComponent, question).closed;
-        if (confirmed !== true) {
-            return;
+    // unknown without a resolver, and while it couldn't tell, which the user then says in the form.
+    private async resolveFiling(fiscalYearId: string): Promise<FiscalYearFiling> {
+        if (this.filingResolver == undefined) {
+            return 'unknown';
         }
-        this.sending.set(true);
-        this.announcement.set('');
-        this.error.set(undefined);
         try {
-            await request();
+            return await this.filingResolver.resolveFiled(fiscalYearId) ? 'filed' : 'notFiled';
         }
-        catch (error) {
-            // a refusal of the api is the answer, like a proposal not posted yet. Anything else is a mistake, which goes
-            // on to the error handler.
-            if (!(error instanceof HttpErrorResponse)) {
-                throw error;
+        catch {
+            return 'unknown';
+        }
+    }
+
+    // sends the request from the dialog that asks for it, which stays open with the error of a refusal, and answers
+    // what the api answered, or undefined when the user cancelled.
+    private async send<Result>(question: ConfirmDialogData, request: () => Promise<Result>): Promise<Result | undefined> {
+        this.announcement.set('');
+        let result: Result | undefined;
+        const confirmed: boolean = await this.dialogService.confirm(ConfirmDialogComponent, {
+            ...question,
+            run: async () => {
+                result = await request();
             }
-            this.error.set(ErrorResponseUtilities.findMessage(error) ?? this.commonLabels.requestFailed);
-        }
-        finally {
-            this.sending.set(false);
-        }
+        });
+        return confirmed ? result : undefined;
     }
 
     private toView(proposal: BookkeepingClosingProposalModel): ClosingProposalView {

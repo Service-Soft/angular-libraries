@@ -1,15 +1,31 @@
-import { Component, computed, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
-import { BankStatementsLabels, BankStatementUploadLabels, BankViewDirective } from '@service-soft/ngx-bank/api';
+import { Component, computed, ErrorHandler, inject, input, InputSignal, model, ModelSignal, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
+import { BankIbanUtilities, BankStatementsLabels, BankStatementUploadLabels, BankViewDirective } from '@service-soft/ngx-bank/api';
 import { ButtonComponent } from '@service-soft/ui/button';
-import { CalloutComponent } from '@service-soft/ui/callout';
 import { DataListComponent, DataListItem } from '@service-soft/ui/data-list';
+import { EmptyStateComponent } from '@service-soft/ui/empty-state';
 import { FormComponent } from '@service-soft/ui/form';
 import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
+import { InputOption, InputValidation } from '@service-soft/ui/input';
 import { InputFileComponent, InputFileValue } from '@service-soft/ui/input-file';
+import { InputSelectComponent } from '@service-soft/ui/input-select';
 import { LocalTableColumn, LocalTableComponent } from '@service-soft/ui/local-table';
 import { BankAccountModel, BankStatementImportModel, BankStatementModel } from 'zibri-contract';
 
 import { ImportedStatementRowView } from './imported-statement-row-view.model';
+
+/**
+ * An account the chosen file has statements of.
+ */
+type FileAccount = {
+    /**
+     * Its IBAN, as the file names it.
+     */
+    iban: string,
+    /**
+     * The account of the tenant with that IBAN, undefined for none.
+     */
+    account: BankAccountModel | undefined
+};
 
 /**
  * The upload of a CAMT.053 file to the api of provideBankConfig: `<ngx-bank-statement-upload />`. It imports every
@@ -23,16 +39,19 @@ import { ImportedStatementRowView } from './imported-statement-row-view.model';
     templateUrl: './statement-upload.component.html',
     imports: [
         ButtonComponent,
-        CalloutComponent,
         DataListComponent,
+        EmptyStateComponent,
         FormComponent,
         HeadingComponent,
         InputFileComponent,
+        InputSelectComponent,
         LocalTableComponent
     ],
     host: { class: 'block' }
 })
 export class StatementUploadComponent extends BankViewDirective {
+    private readonly errorHandler: ErrorHandler = inject(ErrorHandler);
+
     /**
      * The texts of the upload.
      */
@@ -43,31 +62,76 @@ export class StatementUploadComponent extends BankViewDirective {
      */
     protected readonly statementLabels: BankStatementsLabels = this.config.labels.statements;
 
-    /**
-     * The level of the heading of what was imported.
-     */
-    protected readonly headingLevel: HeadingLevel = this.config.headingLevel;
-
-    // only to name the account of each statement stored.
+    // to choose the account, to name the account of each statement stored, and to know whether there is one to import
+    // into.
     private readonly accounts: ResourceRef<BankAccountModel[] | undefined> = resource({
         params: () => this.bankService.revision(),
         loader: async () => await this.bankService.resolveAccounts()
     });
+
+    private readonly accountList: Signal<BankAccountModel[]> = computed(() => this.accounts.hasValue() ? this.accounts.value() ?? [] : []);
+
+    /**
+     * Whether the tenant has a bank account, which no statement can be imported without, undefined until the accounts
+     * loaded.
+     */
+    protected readonly hasAccounts: Signal<boolean | undefined> = this.resolveHasAccounts(this.accounts);
+
+    /**
+     * The account to import into, like the one a view shows, the first account for none. While the file names its
+     * accounts, as a CAMT.053 file does, those are the ones it is imported into instead.
+     */
+    readonly accountId: ModelSignal<string | undefined> = model<string>();
+
+    /**
+     * The level of the heading of what was imported. The default comes from provideBankConfig.
+     */
+    readonly headingLevel: InputSignal<HeadingLevel> = input<HeadingLevel>(this.config.headingLevel);
+
+    /**
+     * The accounts to choose from.
+     */
+    protected readonly accountOptions: Signal<InputOption<string>[]> = computed(() => this.accountList().map(
+        account => ({ label: `${account.name} (${this.formatIban(account.iban)})`, value: account.id })
+    ));
 
     /**
      * The file the user chose.
      */
     protected readonly files: WritableSignal<InputFileValue[]> = signal([]);
 
+    // the IBANs of the accounts the statements of the chosen file are of, none for a file that names none.
+    private readonly fileIbans: ResourceRef<string[] | undefined> = resource({
+        params: () => this.files().find(value => value instanceof File),
+        loader: async ({ params }) => BankIbanUtilities.findInCamt(await params.text())
+    });
+
+    // the accounts of the file by its IBANs, undefined for an IBAN without an account.
+    private readonly fileAccounts: Signal<FileAccount[]> = computed(() => {
+        const ibans: string[] = this.fileIbans.hasValue() ? this.fileIbans.value() ?? [] : [];
+        return ibans.map(iban => ({ iban, account: this.accountList().find(account => account.iban === iban) }));
+    });
+
+    /**
+     * Whether the file names its accounts, which then can't be chosen.
+     */
+    protected readonly accountFromFile: Signal<boolean> = computed(() => this.fileAccounts().length > 0);
+
+    /**
+     * The account shown: the one of the file, none while it has several, or else the one chosen.
+     */
+    protected readonly shownAccountId: Signal<string | undefined> = computed(() => {
+        const fileAccounts: FileAccount[] = this.fileAccounts();
+        if (fileAccounts.length) {
+            return fileAccounts.length === 1 ? fileAccounts[0]?.account?.id : undefined;
+        }
+        return this.accountId() ?? this.accountList()[0]?.id;
+    });
+
     /**
      * Whether the file is being imported.
      */
     protected readonly importing: WritableSignal<boolean> = signal(false);
-
-    /**
-     * Why the api refused the file, its paragraphs one per line, or undefined while it refused none.
-     */
-    protected readonly importError: WritableSignal<string | undefined> = signal(undefined);
 
     /**
      * What the last import stored, undefined before the first.
@@ -100,7 +164,7 @@ export class StatementUploadComponent extends BankViewDirective {
      */
     protected readonly rows: Signal<ImportedStatementRowView[]> = computed(() => {
         const accounts: Map<string, BankAccountModel> = new Map(
-            (this.accounts.hasValue() ? this.accounts.value() ?? [] : []).map(account => [account.id, account])
+            this.accountList().map(account => [account.id, account])
         );
         return (this.result()?.statements ?? []).map(statement => this.toRow(statement, accounts.get(statement.accountId)));
     });
@@ -115,6 +179,15 @@ export class StatementUploadComponent extends BankViewDirective {
         { key: 'openingBalance', label: this.commonLabels.openingBalance, value: row => row.openingBalance, align: 'end' },
         { key: 'closingBalance', label: this.commonLabels.closingBalance, value: row => row.closingBalance, align: 'end' }
     ];
+
+    /**
+     * Refuses a file with a statement of an IBAN the tenant has no account of, before it is sent.
+     * @returns The error, or undefined for a file whose accounts all exist.
+     */
+    protected readonly fileValidation: InputValidation<InputFileValue[]> = () => {
+        const missing: string | undefined = this.fileAccounts().find(fileAccount => fileAccount.account == undefined)?.iban;
+        return missing == undefined ? undefined : this.labels.noAccountOfIban(this.formatIban(missing));
+    };
 
     /**
      * Gets the key of a row of the table.
@@ -132,7 +205,6 @@ export class StatementUploadComponent extends BankViewDirective {
             return;
         }
         this.importing.set(true);
-        this.importError.set(undefined);
         this.announcement.set('');
         try {
             const result: BankStatementImportModel = await this.bankService.importStatements(file);
@@ -142,7 +214,8 @@ export class StatementUploadComponent extends BankViewDirective {
         }
         catch (error) {
             this.result.set(undefined);
-            this.importError.set(this.resolveErrorMessage(error));
+            // handed on rather than thrown: nothing awaits the submit.
+            this.errorHandler.handleError(error);
         }
         finally {
             this.importing.set(false);

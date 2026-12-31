@@ -1,0 +1,48 @@
+<div class="grid min-h-24 gap-4" [uiLoading]="connection.isLoading()" [loadingLabel]="labels.loading">
+    <div class="grid gap-1">
+        <ui-heading size="headline" [level]="config.headingLevel">{{ labels.calendar }}</ui-heading>
+        <p class="max-w-prose text-body text-on-surface-variant">{{ labels.description }}</p>
+    </div>
+    @if (loadingFailed()) {
+        <p class="text-body text-error" role="alert">{{ labels.loadingFailed }}</p>
+    }
+    @if (shown(); as current) {
+        @if (pause(); as paused) {
+            <ui-callout tone="warning" [heading]="paused.heading">
+                <p class="text-body wrap-break-word">{{ paused.problem }} {{ labels.resumeHint }}</p>
+            </ui-callout>
+        }
+        <dl class="grid gap-x-4 gap-y-1 text-body sm:grid-cols-[auto_1fr]">
+            <dt class="text-on-surface-variant">{{ connectionLabels.kind }}</dt>
+            <dd>{{ connectionLabels.kinds[current.kind] }}</dd>
+            <dt class="text-on-surface-variant">{{ connectionLabels.url }}</dt>
+            <dd class="break-all">{{ current.url }}</dd>
+            <dt class="text-on-surface-variant">{{ connectionLabels.username }}</dt>
+            <dd class="wrap-break-word">{{ current.username }}</dd>
+            <dt class="text-on-surface-variant">{{ labels.calendarPath }}</dt>
+            <dd class="break-all">{{ current.calendarPath }}</dd>
+        </dl>
+        @if (testProblems().length) {
+            <div role="alert">
+                <ui-callout tone="error" [heading]="labels.testFailed">
+                    @for (problem of testProblems(); track $index) {
+                        <p class="text-body wrap-break-word">{{ problem }}</p>
+                    }
+                </ui-callout>
+            </div>
+        }
+        <div class="flex flex-wrap items-center gap-2">
+            <button ui-button type="button" variant="outlined" data-action="test" [loading]="testing()" (click)="test()">{{ labels.test }}</button>
+            <button ui-button type="button" variant="outlined" data-action="change" [disabled]="testing()" (click)="change()">{{ labels.change }}</button>
+            <button ui-button type="button" variant="text" color="error" data-action="remove" [disabled]="testing()" (click)="remove()">{{ labels.remove }}</button>
+        </div>
+    } @else if (showsNoConnection()) {
+        <ui-empty-state [title]="labels.noConnection">
+            <ui-empty-state-actions>
+                <button ui-button type="button" data-action="connect" (click)="connect()">{{ labels.connect }}</button>
+            </ui-empty-state-actions>
+        </ui-empty-state>
+    }
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <p class="sr-only" role="status">{{ announcement() }}</p>
+</div>

@@ -1,10 +1,6 @@
 <div [class]="markerClasses()">
-    <!-- decorative, the ordered list tells screen readers the number already. Filled, with a transparent border that keeps
-         the circle in forced colors mode; at least as large as the number, which can grow with larger text. -->
-    <span class="
-        flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-full border-2 border-transparent bg-primary px-2 text-label-lg
-        text-on-primary
-    " aria-hidden="true">{{ number() }}</span>
+    <!-- decorative, the ordered list tells screen readers the number already, see NUMBER_CLASSES -->
+    <span aria-hidden="true" [class]="numberClasses()">{{ number() }}</span>
     <span [class]="lineClasses()"></span>
 </div>
 <!-- cells of the grid of the step, which places them, see STEP_CLASSES -->

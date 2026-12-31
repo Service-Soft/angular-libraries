@@ -10,7 +10,9 @@ import { BookkeepingLabelsChanges } from './bookkeeping-labels-changes.model';
 export type BookkeepingConfigChanges = Partial<Omit<
     BookkeepingConfig,
     'baseUrl' | 'paths' | 'labels' | 'postProposalConfirmDialogData' | 'closeConfirmDialogData' | 'recordExpenseConfirmDialogData'
-    | 'deleteExpenseConfirmDialogData'
+    | 'deleteExpenseConfirmDialogData' | 'removeEntryReceiptConfirmDialogData' | 'postEntryConfirmDialogData'
+    | 'deleteFiscalYearConfirmDialogData' | 'deleteAssessmentConfirmDialogData' | 'undoFixedAssetDisposalConfirmDialogData'
+    | 'undoFixedAssetValueChangeConfirmDialogData'
 >> & {
     /**
      * The url of the bookkeeping routes of your api, like 'https://api.example.com/bookkeeping'.
@@ -39,5 +41,29 @@ export type BookkeepingConfigChanges = Partial<Omit<
     /**
      * The texts of the question before deleting the draft of an expense to change.
      */
-    deleteExpenseConfirmDialogData?: Partial<ConfirmDialogData>
+    deleteExpenseConfirmDialogData?: Partial<ConfirmDialogData>,
+    /**
+     * The texts of the question before removing a receipt from an entry to change.
+     */
+    removeEntryReceiptConfirmDialogData?: Partial<ConfirmDialogData>,
+    /**
+     * The texts of the question before deleting a notice of the tax office to change.
+     */
+    deleteAssessmentConfirmDialogData?: Partial<ConfirmDialogData>,
+    /**
+     * The texts of the question before posting an entry of the form to change.
+     */
+    postEntryConfirmDialogData?: Partial<ConfirmDialogData>,
+    /**
+     * The texts of the question before deleting a fiscal year to change.
+     */
+    deleteFiscalYearConfirmDialogData?: Partial<ConfirmDialogData>,
+    /**
+     * The texts of the question before undoing the disposal of a fixed asset to change.
+     */
+    undoFixedAssetDisposalConfirmDialogData?: Partial<ConfirmDialogData>,
+    /**
+     * The texts of the question before undoing a write-down or a write-up of a fixed asset to change.
+     */
+    undoFixedAssetValueChangeConfirmDialogData?: Partial<ConfirmDialogData>
 };

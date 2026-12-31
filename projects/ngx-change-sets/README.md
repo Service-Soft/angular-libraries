@@ -1,5 +1,5 @@
 # ngx-change-sets
-Shows the change sets of an entity as its history, like the ones the `ChangeSetRepository` of [zibri](https://www.npmjs.com/package/zibri) keeps: what happened, when and by whom, and every value before and after. The user can undo a single change set, or roll back to the state after one, after confirming it.
+Shows the change sets of an entity as its history, like the ones the `ChangeSetRepository` of [zibri](https://www.npmjs.com/package/zibri) keeps: what happened, when and by whom, and every value before and after. The user can undo a single change set, or roll back to the state after one, from the question that confirms it, which stays open while the api works on it, and while it refuses, which goes to the `ErrorHandler` of your app.
 
 It is built on [@service-soft/ui](https://www.npmjs.com/package/@service-soft/ui) and styled with Tailwind CSS. It uses native `<details>`, `<dialog>` and popover elements, and ships no css of its own.
 
@@ -97,6 +97,8 @@ export class Order {
         displayName: 'History',
         component: async () => (await import('@service-soft/ngx-change-sets/entity-field')).ChangeSetsFieldComponent,
         data: { changeSetsApiBaseUrl: '/api/orders' } satisfies ChangeSetsFieldData,
+        // a custom field takes half of the form from medium screens on, the history reads best across all of it
+        defaultWidths: [12, 12, 12],
         position: { tab: 'last', tabName: 'History' }
     })
     changeSets?: ChangeSet[];

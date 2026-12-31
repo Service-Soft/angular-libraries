@@ -1,0 +1,37 @@
+@if (inMenu()) {
+    <!-- three or more take the room of one button: a menu, named with the row like each button would be. It shows that an
+         action runs, while its items wait for it -->
+    <button ui-button type="button" variant="text" size="sm" iconOnly [loading]="running()" [uiMenuTrigger]="menu" [attr.aria-label]="menuName()">
+        <ui-icon [icon]="menuIcon" />
+    </button>
+    <ui-menu #menu>
+        @for (view of views(); track $index) {
+            <ui-menu-item [disabled]="view.disabled" (click)="run(view.action)">
+                @if (view.icon; as icon) {
+                    <ui-icon [icon]="icon" />
+                }
+                {{ view.label }}
+            </ui-menu-item>
+        }
+    </ui-menu>
+} @else {
+    @for (view of views(); track $index) {
+        <button
+            ui-button
+            type="button"
+            variant="text"
+            size="sm"
+            [iconOnly]="view.icon !== undefined"
+            [loading]="view.running"
+            [disabled]="view.disabled"
+            [attr.aria-label]="view.name"
+            (click)="run(view.action)"
+        >
+            @if (view.icon; as icon) {
+                <ui-icon [icon]="icon" />
+            } @else {
+                {{ view.label }}
+            }
+        </button>
+    }
+}

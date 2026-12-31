@@ -14,6 +14,7 @@ function getDefaultMapConfig(): MapConfig {
         zoom: 15,
         aspectRatio: '16 / 9',
         label: $localize`:@@ui.map.label:Map`,
+        routeLink: true,
         routeLabel: $localize`:@@ui.map.routeLabel:Plan route`
     };
 }

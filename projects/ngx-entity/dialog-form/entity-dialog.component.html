@@ -1,0 +1,19 @@
+<ngx-entity-editor
+    #editor
+    [service]="data.service"
+    [entity]="data.entity"
+    [createValues]="data.createValues"
+    [scope]="data.scope"
+    [title]="data.title"
+    [readonly]="readonly()"
+    [canDelete]="canDelete()"
+    [actions]="data.actions"
+    [savingLabel]="data.savingLabel"
+    [saveLabel]="data.saveLabel"
+    [confirm]="data.confirm"
+    (saved)="dialogRef.close($event)"
+    (reloaded)="entity.set($event)"
+    (closeRequested)="dialogRef.close($event)"
+    (cancelled)="cancel()"
+    (deleteRequested)="delete()"
+/>

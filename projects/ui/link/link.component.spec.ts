@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, RouterLink } from '@angular/router';
 import { describe, expect, test } from 'vitest';
 
+import { LinkAppearance } from './link-appearance.type';
 import { provideLinkConfig } from './link-config.provider';
 import { LinkComponent } from './link.component';
 import { LinkUtilities } from './link.utilities';
@@ -31,6 +32,13 @@ class ExternalLinkHostComponent {
     readonly href: WritableSignal<string> = signal('/shop');
 }
 
+@Component({
+    selector: 'ui-external-icon-off-host',
+    template: '<a ui-link href="https://example.com/reviews" target="_blank" [externalIcon]="false">Reviews</a>',
+    imports: [LinkComponent]
+})
+class ExternalIconOffHostComponent {}
+
 async function render(): Promise<HTMLElement> {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture: ComponentFixture<LinkHostComponent> = TestBed.createComponent(LinkHostComponent);
@@ -58,6 +66,15 @@ describe('LinkComponent', () => {
         expect(logOut?.classList).not.toContain('inline-flex');
     });
 
+    test('keeps a phone number on one line by the href of its link, in every appearance', () => {
+        // a class for the href rather than one the link sets once it reads it, which a bound href allows only in the
+        // browser, after a page rendered on the server shows
+        const appearances: LinkAppearance[] = ['inline', 'nav', 'nav-pill', 'plain', 'subtle', 'menu', 'pill', 'tab', 'folder'];
+        for (const appearance of appearances) {
+            expect(LinkUtilities.getClasses(appearance, false).split(/\s+/)).toContain('[&[href^=\'tel:\']]:whitespace-nowrap');
+        }
+    });
+
     test('draws a menu item over the full width with its focus ring inside, and the current page inside text as text', () => {
         const menu: string[] = LinkUtilities.getClasses('menu', false).split(/\s+/);
         expect(menu).toContain('w-full');
@@ -65,6 +82,18 @@ describe('LinkComponent', () => {
         expect(menu).not.toContain('focus-visible:outline-offset-2');
 
         expect(LinkUtilities.getClasses('inline', false).split(/\s+/)).toContain('aria-[current=page]:no-underline');
+    });
+
+    test('marks the current page of a navigation as a bold tinted pill with nav-pill, underlined in forced colors', () => {
+        const pill: string[] = LinkUtilities.getClasses('nav-pill', false).split(/\s+/);
+        expect(pill).toEqual(expect.arrayContaining([
+            'inline-flex',
+            'rounded-full',
+            'aria-[current=page]:bg-primary-tint',
+            'aria-[current=page]:font-semibold',
+            'forced-colors:aria-[current=page]:underline'
+        ]));
+        expect(pill).not.toContain('aria-[current=page]:underline');
     });
 
     test('underlines a subtle link only on hover, and a plain one never', () => {
@@ -107,6 +136,23 @@ describe('LinkComponent', () => {
         await new Promise(resolve => setTimeout(resolve));
         await fixture.whenStable();
         expect(bound?.querySelector('svg')).not.toBeNull();
+    });
+
+    test('leaves the icon out when the link or the config says so, but still says that it opens a new tab', async () => {
+        TestBed.configureTestingModule({ providers: [provideRouter([])] });
+        const fixture: ComponentFixture<ExternalIconOffHostComponent> = TestBed.createComponent(ExternalIconOffHostComponent);
+        await fixture.whenStable();
+        const link: HTMLElement | null = (fixture.nativeElement as HTMLElement).querySelector('a');
+
+        expect(link?.querySelector('svg')).toBeNull();
+        expect(link?.textContent?.replaceAll(/\s+/g, ' ').trim()).toBe('Reviews (opens in a new tab)');
+
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ providers: [provideRouter([]), provideLinkConfig({ externalIcon: false })] });
+        const configured: ComponentFixture<ExternalLinkHostComponent> = TestBed.createComponent(ExternalLinkHostComponent);
+        await configured.whenStable();
+
+        expect((configured.nativeElement as HTMLElement).querySelector('svg')).toBeNull();
     });
 
     test('says that a link opens in a new tab in the words of the config', async () => {

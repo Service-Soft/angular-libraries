@@ -1,0 +1,40 @@
+<div class="min-h-24 rounded-table" [uiLoading]="loading()" [loadingLabel]="commonLabels.loading">
+    <!-- always there, so that screen readers announce the alert once it has a text -->
+    <p class="text-body text-error empty:hidden" role="alert">{{ loadingFailed() ? labels.valueChangesFailed : '' }}</p>
+    @if (rows(); as rows) {
+        @if (rows.length) {
+            <div class="overflow-x-auto rounded-table border border-outline-variant" [uiScrollRegion]="label">
+                <table class="w-full border-collapse text-body-sm" [attr.aria-label]="label">
+                    <thead class="bg-table-header">
+                        <tr>
+                            <th class="px-3 py-2 text-start text-label" scope="col">{{ labels.valueChangeDate }}</th>
+                            <th class="px-3 py-2 text-start text-label" scope="col">{{ labels.valueChangeKind }}</th>
+                            <th class="px-3 py-2 text-end text-label" scope="col">{{ labels.valueChangeAmount }}</th>
+                            <th class="px-3 py-2 text-start text-label" scope="col">{{ labels.status }}</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-outline-variant">
+                        @for (row of rows; track row.id) {
+                            <tr>
+                                <th class="px-3 py-2 text-start font-normal tabular-nums" scope="row">{{ row.day }}</th>
+                                <td class="px-3 py-2">{{ row.kind }}</td>
+                                <td class="px-3 py-2 text-end tabular-nums">{{ row.amount }}</td>
+                                <td class="px-3 py-2">
+                                    @if (row.undone) {
+                                        {{ row.undone }}
+                                    } @else if (canUndo) {
+                                        <button ui-button type="button" variant="text" [attr.aria-label]="row.undoLabel" (click)="undo(row.id)">{{ labels.undoValueChange }}</button>
+                                    } @else {
+                                        {{ labels.valueChangeStands }}
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        } @else {
+            <ui-empty-state [title]="labels.noValueChanges" />
+        }
+    }
+</div>

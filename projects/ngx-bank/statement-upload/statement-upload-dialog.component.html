@@ -1,0 +1,6 @@
+<h2 class="font-heading text-title">{{ labels.open }}</h2>
+<!-- below the heading of the dialog, which is the second level -->
+<ngx-bank-statement-upload class="mt-4" [headingLevel]="3" [accountId]="accountId" />
+<div class="mt-6 flex flex-wrap justify-end gap-2">
+    <button ui-button type="button" variant="text" (click)="dialogRef.close()">{{ labels.close }}</button>
+</div>

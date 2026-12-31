@@ -258,12 +258,21 @@ describe('EBilanzService', () => {
         const service: EBilanzService = setup({ stage: 'prepared' });
         const protocol: File = new File(['%PDF-1.7'], 'elster-protocol.pdf', { type: 'application/pdf' });
 
-        const filing: EBilanzFilingModel = await service.recordManualFiling(FISCAL_YEAR_IDS.year2025, protocol);
+        const filing: EBilanzFilingModel = await service.recordManualFiling(
+            FISCAL_YEAR_IDS.year2025,
+            protocol,
+            new Date('2026-03-15T00:00:00.000Z')
+        );
 
         expect(getLastRoute()).toBe(`POST ${FISCAL_YEAR_URL}/manual-filing`);
         const part: FormDataEntryValue | null | undefined = findPart('protocol');
         expect(part instanceof File ? part.name : part).toBe('elster-protocol.pdf');
-        expect(filing).toMatchObject({ kind: EBilanzFilingKind.MANUAL_FILING, protocol: { name: 'elster-protocol.pdf' } });
+        expect(findPart('filedAt')).toBe('2026-03-15');
+        expect(filing).toMatchObject({
+            kind: EBilanzFilingKind.MANUAL_FILING,
+            protocol: { name: 'elster-protocol.pdf' },
+            filedAt: '2026-03-15T00:00:00.000Z'
+        });
         expect(await service.resolveFiled(FISCAL_YEAR_IDS.year2025)).toBe(true);
 
         if (filing.protocol == undefined) {
@@ -277,7 +286,11 @@ describe('EBilanzService', () => {
     test('rejects a filing by hand of an E-Bilanz not prepared with the error of the api', async () => {
         const service: EBilanzService = setup();
 
-        await expect(service.recordManualFiling(FISCAL_YEAR_IDS.year2025, new File(['%PDF-1.7'], 'protocol.pdf')))
+        await expect(service.recordManualFiling(
+            FISCAL_YEAR_IDS.year2025,
+            new File(['%PDF-1.7'], 'protocol.pdf'),
+            new Date('2026-03-15T00:00:00.000Z')
+        ))
             .rejects.toMatchObject({ status: 409, error: { message: 'The E-Bilanz of the fiscal year needs to be prepared first.' } });
     });
 
@@ -292,7 +305,7 @@ describe('EBilanzService', () => {
     test('loads the settings of the certificate, and uploads the certificate with its PIN as a multipart body', async () => {
         const service: EBilanzService = setup({ transmitter: 'no-certificate' });
         // eslint-disable-next-line unicorn/no-null -- the api answers null while no certificate is uploaded
-        expect(await service.resolveCertificateSettings()).toEqual({ certificateUploadedAt: null, certificateUploadedBy: null });
+        expect(await service.resolveCertificateSettings()).toEqual({ certificateFile: null, certificateUploadedAt: null, certificateUploadedBy: null });
         expect(getLastRoute()).toBe(`GET ${E_BILANZ_BASE_URL}/settings`);
 
         const settings: EBilanzCertificateSettingsModel = await service.updateCertificate(new File(['pfx'], 'company.pfx'), '123456');

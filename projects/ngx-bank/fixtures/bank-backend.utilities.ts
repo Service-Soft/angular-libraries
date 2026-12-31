@@ -4,7 +4,7 @@ import { Provider } from '@angular/core';
 import { FakeAnswer, HttpTestingUtilities } from 'testing/http';
 import { BankTransactionDetailsModel } from 'zibri-contract';
 
-import { ACCOUNTS, APPROVAL_REQUESTS_BASE_URL, BANK_BASE_URL, BOOKKEEPING_ACCOUNTS, BOOKKEEPING_BASE_URL, IDS, INVOICES, INVOICING_BASE_URL, MATCHES, OPEN_INVOICES, RENT_EXPENSE, STATEMENTS, SUGGESTIONS, toJson, TRANSACTION_DETAILS, TRANSACTION_SUGGESTIONS, TRANSACTIONS } from './bank.fixtures';
+import { ACCOUNTS, APPROVAL_REQUESTS_BASE_URL, BANK_BASE_URL, BOOKKEEPING_ACCOUNTS, BOOKKEEPING_BASE_URL, CARD_PAYMENT, IDS, INVOICES, INVOICING_BASE_URL, MATCHES, OPEN_CREDIT_NOTE, OPEN_INVOICES, RENT_EXPENSE, SOFTWARE_EXPENSE, STATEMENTS, SUGGESTIONS, toJson, TRANSACTION_DETAILS, TRANSACTION_SUGGESTIONS, TRANSACTIONS, VAT_PAYMENT_QUESTION, VAT_SALES_QUESTION } from './bank.fixtures';
 
 /**
  * A backend for the specs and stories that answers like the bank, approval request, invoicing and bookkeeping routes
@@ -16,7 +16,7 @@ import { ACCOUNTS, APPROVAL_REQUESTS_BASE_URL, BANK_BASE_URL, BOOKKEEPING_ACCOUN
 export abstract class BankBackendUtilities {
     /**
      * Gets the answers of the routes from the fixtures: the accounts, the statements and the transactions of the
-     * business account, filtered by their status, the matches and the suggestions of each transaction, the approval
+     * business account, filtered by their match status, the matches and the suggestions of each transaction, the approval
      * requests of the suggestions, and the invoices, the expense and the accounts of the books to match with.
      * @returns The answers.
      */
@@ -30,34 +30,53 @@ export abstract class BankBackendUtilities {
             { status: 200, body: toJson(TRANSACTION_SUGGESTIONS[transaction.id] ?? []) }
         ]);
         const matched: BankTransactionDetailsModel[] = TRANSACTION_DETAILS.filter(details => Number(details.openAmount) === 0);
-        const open: BankTransactionDetailsModel[] = TRANSACTION_DETAILS.filter(details => !matched.includes(details));
+        const awaiting: BankTransactionDetailsModel[] = TRANSACTION_DETAILS
+            .filter(details => !matched.includes(details) && details.awaitingApproval);
+        const open: BankTransactionDetailsModel[] = TRANSACTION_DETAILS
+            .filter(details => !matched.includes(details) && !awaiting.includes(details));
         return {
             [`GET ${BANK_BASE_URL}/accounts`]: { status: 200, body: toJson(ACCOUNTS) },
             [`GET ${BANK_BASE_URL}/statements`]: this.getPage(STATEMENTS),
             [`GET ${BANK_BASE_URL}/statements?accountId=${IDS.reserve}`]: this.getPage([]),
             [`GET ${BANK_BASE_URL}/transactions`]: this.getPage(TRANSACTION_DETAILS),
-            [`GET ${BANK_BASE_URL}/transactions?status=OPEN`]: this.getPage(open),
-            [`GET ${BANK_BASE_URL}/transactions?status=MATCHED`]: this.getPage(matched),
+            [`GET ${BANK_BASE_URL}/transactions?matchStatus=OPEN`]: this.getPage(open),
+            [`GET ${BANK_BASE_URL}/transactions?matchStatus=AWAITING_APPROVAL`]: this.getPage(awaiting),
+            [`GET ${BANK_BASE_URL}/transactions?matchStatus=MATCHED`]: this.getPage(matched),
             [`GET ${BANK_BASE_URL}/transactions?statementId=${IDS.statement10}`]: this.getPage([]),
             [`GET ${BANK_BASE_URL}/transactions?accountId=${IDS.reserve}`]: this.getPage([]),
             ...Object.fromEntries(suggestions),
             ...Object.fromEntries(matches),
+            // the payment by card isn't in the list of the transactions, and only shows on its own
+            [`GET ${BANK_BASE_URL}/transactions/${CARD_PAYMENT.id}/suggestions`]: { status: 200, body: [] },
+            [`GET ${BANK_BASE_URL}/matches?transactionId=${CARD_PAYMENT.id}`]: this.getPage([]),
             ...Object.fromEntries(SUGGESTIONS.map(request => [
                 `GET ${APPROVAL_REQUESTS_BASE_URL}/${request.id}`,
                 // eslint-disable-next-line unicorn/no-null -- the api answers null while there is no decision
                 { status: 200, body: toJson({ request, decision: null }) }
             ])),
             [`GET ${INVOICING_BASE_URL}/invoices`]: this.getPage(OPEN_INVOICES),
+            [`GET ${INVOICING_BASE_URL}/invoices?type=CREDIT_NOTE`]: this.getPage([OPEN_CREDIT_NOTE]),
             ...Object.fromEntries(INVOICES.map(invoice => [
                 `GET ${INVOICING_BASE_URL}/invoices/${invoice.id}`,
                 { status: 200, body: toJson(invoice) }
             ])),
-            [`GET ${BOOKKEEPING_BASE_URL}/expenses`]: this.getPage([RENT_EXPENSE]),
-            [`GET ${BOOKKEEPING_BASE_URL}/expenses/${RENT_EXPENSE.id}`]: { status: 200, body: toJson(RENT_EXPENSE) },
+            [`GET ${BOOKKEEPING_BASE_URL}/expenses`]: this.getPage([RENT_EXPENSE, SOFTWARE_EXPENSE]),
+            ...Object.fromEntries([RENT_EXPENSE, SOFTWARE_EXPENSE].map(expense => [
+                `GET ${BOOKKEEPING_BASE_URL}/expenses/${expense.id}`,
+                { status: 200, body: toJson(expense) }
+            ])),
             [`GET ${BOOKKEEPING_BASE_URL}/accounts?open=true`]: {
                 status: 200,
                 body: toJson(BOOKKEEPING_ACCOUNTS.filter(account => account.closedAt == undefined))
             },
+            // only the bank fees and the assets sold are asked about
+            [`GET ${BOOKKEEPING_BASE_URL}/vat-payment-question`]: {
+                status: 200,
+                // eslint-disable-next-line unicorn/no-null -- the api answers null while nothing is proposed
+                body: toJson({ question: '', kinds: [], proposedKind: null, isRequired: false })
+            },
+            [`GET ${BOOKKEEPING_BASE_URL}/vat-payment-question?accountId=${IDS.feesAccount}`]: { status: 200, body: toJson(VAT_PAYMENT_QUESTION) },
+            [`GET ${BOOKKEEPING_BASE_URL}/vat-payment-question?accountId=${IDS.assetSalesAccount}`]: { status: 200, body: toJson(VAT_SALES_QUESTION) },
             ...Object.fromEntries(BOOKKEEPING_ACCOUNTS.map(account => [
                 `GET ${BOOKKEEPING_BASE_URL}/accounts/${account.id}`,
                 { status: 200, body: toJson(account) }

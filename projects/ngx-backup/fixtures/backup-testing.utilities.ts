@@ -98,20 +98,4 @@ export abstract class BackupTestingUtilities {
         textarea.value = value;
         textarea.dispatchEvent(new Event('input'));
     }
-
-    /**
-     * Finds a button by its text.
-     * @param root - The element the button is in.
-     * @param text - Its text.
-     * @returns The button.
-     * @throws {Error} When there is none.
-     */
-    static findButton(root: ParentNode, text: string): HTMLButtonElement {
-        const button: HTMLButtonElement | undefined = [...root.querySelectorAll('button')]
-            .find(candidate => candidate.textContent.trim() === text);
-        if (button == undefined) {
-            throw new Error(`There is no button "${text}".`);
-        }
-        return button;
-    }
 }

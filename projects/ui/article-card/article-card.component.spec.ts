@@ -46,6 +46,8 @@ describe('ArticleCardComponent', () => {
 
         expect(article?.querySelector('img')?.getAttribute('alt')).toBe('Tables in the club garden');
         expect(article?.querySelector('img')?.getAttribute('loading')).toBe('lazy');
+        // above the text, up to the edges of the card at its top
+        expect([...article?.querySelector('ui-card-media')?.classList ?? []]).toEqual(expect.arrayContaining(['aspect-video', '-mt-4', 'rounded-se-card']));
         expect(article?.querySelector('ui-badge')?.textContent.trim()).toBe('Club news');
         expect(article?.querySelector('h2 > a')?.textContent).toBe('Summer party');
         expect(article?.querySelector('time')?.getAttribute('datetime')).toBe('2026-07-03');
@@ -87,5 +89,7 @@ describe('ArticleCardComponent', () => {
 
         expect(root.querySelector('h3 > a')?.textContent).toBe('Summer party');
         expect(root.querySelector('article')?.classList).toContain('@xl:flex-row');
+        // the image next to the text, up to the edges of the card at its start
+        expect([...root.querySelector('ui-card-media')?.classList ?? []]).toEqual(expect.arrayContaining(['@xl:w-2/5', '@xl:-mb-4', '@xl:rounded-es-card']));
     });
 });

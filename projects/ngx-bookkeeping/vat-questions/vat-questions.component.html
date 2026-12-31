@@ -1,0 +1,22 @@
+@if (hasVatMethod()) {
+    <ui-heading size="title" [level]="headingLevel()">{{ labels.questionsTitle }}</ui-heading>
+}
+<!-- always there, so that screen readers announce the alert once it has a text -->
+<p class="mt-4 text-body text-error empty:hidden" role="alert">{{ alert() }}</p>
+<!-- takes the focus once an answer is saved, as the button that had it is gone with its question -->
+<p #status class="mt-4 text-body empty:hidden" role="status" tabindex="-1">{{ announcement() }}</p>
+<div class="mt-4 grid gap-4" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+    @if (hasVatMethod() && questions.hasValue()) {
+        @if (totalAmount()) {
+            <p class="text-body">{{ labels.questionsText }}</p>
+        }
+        <ui-list [emptyText]="labels.noQuestions">
+            @for (view of views(); track view.key) {
+                <ui-list-item>
+                    <ngx-vat-question [view]="view" [currency]="currency()" [canAnswer]="view.canAnswer" (answered)="answered($event)" />
+                </ui-list-item>
+            }
+        </ui-list>
+        <ui-pagination [label]="labels.questionPages" [totalAmount]="totalAmount()" [pageSize]="pageSize" [(page)]="page" />
+    }
+</div>

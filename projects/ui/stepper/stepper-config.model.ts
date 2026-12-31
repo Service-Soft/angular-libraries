@@ -12,7 +12,7 @@ export type StepperConfig = {
      */
     orientation: StepperOrientation,
     /**
-     * Whether the user only moves with the buttons below the steps, or may also go back to a done step by its name.
+     * Whether the user only moves with the buttons below the steps, or may also go to a step they reached by its name.
      */
     linear: boolean,
     /**

@@ -5,7 +5,8 @@ import { CategoryOverviewConfig } from './category-overview-config.model';
 
 const DEFAULT_CATEGORY_OVERVIEW_CONFIG: CategoryOverviewConfig = {
     headingLevel: 2,
-    icon: faCircleCheck
+    icon: faCircleCheck,
+    textLines: undefined
 };
 
 /**

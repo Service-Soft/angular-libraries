@@ -1,9 +1,12 @@
 import { HttpInterceptorFn, HttpResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
-import { Component, inject, Injectable, input, InputSignal } from '@angular/core';
-import { EntityClass, Property } from '@service-soft/ngx-entity/entity';
+import { afterNextRender, Component, inject, Injectable, input, InputSignal, signal, WritableSignal } from '@angular/core';
+import { EntityActionService } from '@service-soft/ngx-entity/action';
+import { EntityClass, formAction, Property } from '@service-soft/ngx-entity/entity';
 import { EntityAction, EntityService } from '@service-soft/ngx-entity/service';
+import { ButtonComponent } from '@service-soft/ui/button';
 import { applicationConfig, Meta, StoryObj } from '@storybook/angular';
 import { of } from 'rxjs';
+import { DomTestingUtilities } from 'testing/dom';
 
 import { EntityEditorComponent } from './entity-editor.component';
 
@@ -106,6 +109,25 @@ const backend: HttpInterceptorFn = request => {
     return of(new HttpResponse({ status: 200, body: { ...INVOICE, ...typeof request.body === 'object' ? request.body : {} } }));
 };
 
+// the values cancelling an invoice asks for, like the body of the request of an api.
+class Cancellation {
+    @Property.date({ displayName: 'Cancelled on' })
+    cancelledAt!: Date;
+
+    @Property.string({ displayName: 'Reason', displayStyle: 'textarea', minLength: 3, defaultWidths: [12, 12, 12] })
+    reason!: string;
+}
+
+const CANCEL_INVOICE: EntityAction<Invoice> = formAction({
+    label: 'Cancel invoice',
+    form: {
+        entity: () => Cancellation,
+        paragraphs: ['A credit note with the reason goes to the customer.'],
+        values: invoice => ({ reason: `Invoice ${invoice.number} was sent twice.` })
+    },
+    run: () => undefined
+});
+
 @Component({
     selector: 'ngx-invoice-editor',
     template: `
@@ -130,8 +152,56 @@ class InvoiceEditorComponent {
                 confirmation: 'I checked the amounts'
             }
         },
-        { label: 'Remind', run: () => undefined, enabled: invoice => invoice.sent === true && invoice.paid !== true }
+        { label: 'Remind', run: () => undefined, enabled: invoice => invoice.sent === true && invoice.paid !== true },
+        CANCEL_INVOICE
     ];
+}
+
+// the invoice as someone else saved it meanwhile: another number and notes, and the other customer.
+const SAVED_MEANWHILE: Invoice = {
+    ...INVOICE,
+    number: '2026-0043',
+    customerId: 'c2',
+    customer: CUSTOMERS[1],
+    notes: 'First part of the website.'
+};
+
+// an editor that gets the invoice again when it changes on the server, like a page that listens for changes. The
+// button stands in for someone else saving it.
+@Component({
+    selector: 'ngx-invoice-changed-meanwhile',
+    template: `
+        <button ui-button type="button" variant="text" class="mb-4" (click)="invoice.set(savedMeanwhile)">
+            Simulate a save by someone else
+        </button>
+        <ngx-entity-editor [service]="service" [entity]="invoice()" title="Invoice 2026-0042" />
+    `,
+    imports: [EntityEditorComponent, ButtonComponent]
+})
+class InvoiceChangedMeanwhileComponent {
+    readonly service: InvoiceService = inject(InvoiceService);
+    readonly invoice: WritableSignal<Invoice> = signal(INVOICE);
+    readonly savedMeanwhile: Invoice = SAVED_MEANWHILE;
+}
+
+// changes a value like typing does.
+function typeInto(element: HTMLInputElement | HTMLTextAreaElement, value: string): void {
+    element.value = value;
+    element.dispatchEvent(new Event('input'));
+}
+
+// opens the form of the action right away, as choosing it in the menu does.
+@Component({
+    selector: 'ngx-cancel-invoice',
+    template: '',
+    providers: [EntityActionService]
+})
+class CancelInvoiceComponent {
+    private readonly actionService: EntityActionService = inject(EntityActionService);
+
+    constructor() {
+        afterNextRender(() => void this.actionService.run(CANCEL_INVOICE, INVOICE));
+    }
 }
 
 const meta: Meta<EntityEditorComponent<Invoice>> = {
@@ -147,6 +217,26 @@ type Story = StoryObj<EntityEditorComponent<Invoice>>;
 // Remind is disabled until the invoice is sent.
 export const WithActions: Story = {
     render: () => ({ template: '<ngx-invoice-editor />', moduleMetadata: { imports: [InvoiceEditorComponent] } })
+};
+
+// the form of an action, whose submit button is the action: Cancel invoice asks for the date and the reason first.
+export const ActionWithForm: Story = {
+    render: () => ({ template: '<ngx-cancel-invoice />', moduleMetadata: { imports: [CancelInvoiceComponent] } })
+};
+
+// someone else saved the invoice while the user changed its number and notes: the customer shows the one saved, the
+// number and the notes keep what the user typed, and say what was saved meanwhile, with a button that takes it.
+export const ChangedMeanwhile: Story = {
+    render: () => ({
+        template: '<ngx-invoice-changed-meanwhile />',
+        moduleMetadata: { imports: [InvoiceChangedMeanwhileComponent] }
+    }),
+    play: async ({ canvasElement }) => {
+        typeInto(await DomTestingUtilities.waitForElement<HTMLInputElement>(canvasElement, 'input[name="number"]'), '2026-0050');
+        typeInto(await DomTestingUtilities.waitForElement(canvasElement, 'textarea[name="notes"]'), 'Second and last part.');
+        DomTestingUtilities.findButton(canvasElement, 'Simulate a save by someone else').click();
+        await DomTestingUtilities.waitForElement(canvasElement, 'p', 'Someone else changed this meanwhile to: First part of the website.');
+    }
 };
 
 // an invoice the user may not change: Close instead of Save and Cancel.

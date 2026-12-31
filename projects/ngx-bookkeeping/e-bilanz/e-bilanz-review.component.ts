@@ -1,4 +1,4 @@
-import { Component, inject, input, InputSignal, model, ModelSignal, output, OutputEmitterRef } from '@angular/core';
+import { Component, inject, input, InputSignal, model, ModelSignal, output, OutputEmitterRef, signal, WritableSignal } from '@angular/core';
 import { E_BILANZ_CONFIG, EBilanzReviewLabels } from '@service-soft/ngx-bookkeeping/api';
 import { EBilanzContentModel, EBilanzFindingModel } from 'zibri-contract';
 
@@ -62,4 +62,20 @@ export class EBilanzReviewComponent {
      * The texts of the review.
      */
     protected readonly labels: EBilanzReviewLabels = inject(E_BILANZ_CONFIG).labels.review;
+
+    /**
+     * The element of the finding the user chose last, whose row the content shows.
+     */
+    protected readonly revealed: WritableSignal<EBilanzFindingTarget | undefined> = signal(undefined);
+
+    /**
+     * Shows the element a finding is about, and emits it, so the E-Bilanz opens its step or tab and focuses it.
+     * @param target - The element.
+     */
+    protected reveal(target: EBilanzFindingTarget): void {
+        // a new object each time, so that the inputs it is passed to take each choice, also of the same finding, as the
+        // user may have hidden its row or chosen other values of the statement of changes in fixed assets meanwhile
+        this.revealed.set({ ...target });
+        this.chosen.emit(target);
+    }
 }

@@ -4,7 +4,7 @@ import { FormDraftDirective } from '@service-soft/ui/form-draft';
 import { InputOption, InputSize } from '@service-soft/ui/input';
 import { InputAutocompleteComponent } from '@service-soft/ui/input-autocomplete';
 import { InputBooleanComponent } from '@service-soft/ui/input-boolean';
-import { InputChipsComponent } from '@service-soft/ui/input-chips';
+import { InputChipsComponent, InputChipsCustomValue } from '@service-soft/ui/input-chips';
 import { InputDateComponent } from '@service-soft/ui/input-date';
 import { InputFileComponent, InputFileValue } from '@service-soft/ui/input-file';
 import { InputNumberComponent } from '@service-soft/ui/input-number';
@@ -87,7 +87,7 @@ const OPTIONS: InputOption<string>[] = [{ label: 'Berlin', value: 'berlin' }, { 
             <ui-input-string label="Text" [size]="size()" />
             <ui-input-slider label="Slider" [size]="size()" [value]="40" />
             <ui-input-string label="Text" [size]="size()" />
-            <ui-input-chips label="Chips" [size]="size()" [options]="options" [value]="['berlin']" />
+            <ui-input-chips label="Chips" [size]="size()" [options]="options" [customValue]="toCity" [value]="['berlin']" />
             <ui-input-string label="Text" [size]="size()" />
             <ui-input-file label="File" [size]="size()" [value]="files" />
             <ui-input-string label="Text" [size]="size()" />
@@ -121,6 +121,8 @@ class AlignedFormComponent {
 
     // a file shows in a box as high as an input, and chips below their input, so neither moves the row they are in
     readonly files: InputFileValue[] = [{ name: 'invoice-2026-11.pdf', url: '/files/1', mimeType: 'application/pdf', size: 240_000 }];
+
+    readonly toCity: InputChipsCustomValue<string> = text => text.toLowerCase();
 }
 
 // a contact form whose values are kept while the user is away, with a checkbox that links the privacy policy and a

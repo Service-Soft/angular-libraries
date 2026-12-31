@@ -2,6 +2,118 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
   <file source-language="en" target-language="de" datatype="plaintext" original="ng2.template">
     <body>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.calendar" datatype="html">
+        <source>Your calendar</source>
+        <target state="translated">Ihr Kalender</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.calendarPath" datatype="html">
+        <source>Path of the calendar</source>
+        <target state="translated">Pfad des Kalenders</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.calendarPathHint" datatype="html">
+        <source>Relative to the URL, like calendars/ada/personal in a Nextcloud</source>
+        <target state="translated">Relativ zur URL, wie calendars/ada/personal in einer Nextcloud</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.cancel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.change" datatype="html">
+        <source>Change</source>
+        <target state="translated">Ändern</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.changeTitle" datatype="html">
+        <source>Change the connection</source>
+        <target state="translated">Verbindung ändern</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.connect" datatype="html">
+        <source>Connect a calendar</source>
+        <target state="translated">Kalender verbinden</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.description" datatype="html">
+        <source>The calendar the app writes into for you, like your calendar in Nextcloud.</source>
+        <target state="translated">Der Kalender, in den die Anwendung für Sie einträgt, wie Ihr Kalender in Nextcloud.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.loading" datatype="html">
+        <source>Loading</source>
+        <target state="translated">Wird geladen</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.loadingFailed" datatype="html">
+        <source>Your calendar connection couldn&apos;t be loaded.</source>
+        <target state="translated">Ihre Kalenderverbindung konnte nicht geladen werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.noConnection" datatype="html">
+        <source>You haven&apos;t connected a calendar.</source>
+        <target state="translated">Sie haben keinen Kalender verbunden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.otherPauseProblem" datatype="html">
+        <source>The connection stopped working.</source>
+        <target state="translated">Die Verbindung funktioniert nicht mehr.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.pauseProblems.credentials" datatype="html">
+        <source>The server refused the username or the password.</source>
+        <target state="translated">Der Server hat den Benutzernamen oder das Passwort abgelehnt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.pauseProblems.folder" datatype="html">
+        <source>The calendar wasn&apos;t found on the server.</source>
+        <target state="translated">Der Kalender wurde auf dem Server nicht gefunden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.pauseProblems.forbidden" datatype="html">
+        <source>The user may not read the calendar.</source>
+        <target state="translated">Der Benutzer darf den Kalender nicht lesen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.pauseProblems.unknownHost" datatype="html">
+        <source>The host of the server couldn&apos;t be found.</source>
+        <target state="translated">Der Host des Servers wurde nicht gefunden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.pauseProblems.unreachable" datatype="html">
+        <source>The server couldn&apos;t be reached.</source>
+        <target state="translated">Der Server ist nicht erreichbar.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.paused" datatype="html">
+        <source>Paused since <x id="since" equiv-text="since"/>. Nothing is written into your calendar.</source>
+        <target state="translated">Pausiert seit <x id="since" equiv-text="since"/>. In Ihren Kalender wird nichts eingetragen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.remove" datatype="html">
+        <source>Remove</source>
+        <target state="translated">Entfernen</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.removeQuestion" datatype="html">
+        <source>Remove the connection to your calendar?</source>
+        <target state="translated">Verbindung zu Ihrem Kalender entfernen?</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.removeWarning" datatype="html">
+        <source>Nothing more is written into your calendar. What was written stays in it.</source>
+        <target state="translated">In Ihren Kalender wird nichts mehr eingetragen. Was eingetragen wurde, bleibt darin.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.removed" datatype="html">
+        <source>The connection was removed.</source>
+        <target state="translated">Die Verbindung wurde entfernt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.resumeHint" datatype="html">
+        <source>Test or change the connection to resume it.</source>
+        <target state="translated">Testen oder ändern Sie die Verbindung, um sie fortzusetzen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.saved" datatype="html">
+        <source>The connection was saved.</source>
+        <target state="translated">Die Verbindung wurde gespeichert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.test" datatype="html">
+        <source>Test</source>
+        <target state="translated">Testen</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.testFailed" datatype="html">
+        <source>The connection doesn&apos;t work</source>
+        <target state="translated">Die Verbindung funktioniert nicht</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.tested" datatype="html">
+        <source>The connection works.</source>
+        <target state="translated">Die Verbindung funktioniert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-web-dav.api.calendarConnection.testing" datatype="html">
+        <source>Testing the connection…</source>
+        <target state="translated">Die Verbindung wird getestet …</target>
+      </trans-unit>
       <trans-unit id="ngx-web-dav.api.conflicts.cancel" datatype="html">
         <source>Cancel</source>
         <target state="translated">Abbrechen</target>
@@ -66,10 +178,6 @@
         <source>Mirrored to</source>
         <target state="translated">Gespiegelt nach</target>
       </trans-unit>
-      <trans-unit id="ngx-web-dav.api.conflicts.requestFailed" datatype="html">
-        <source>The request couldn&apos;t be sent. Please try again.</source>
-        <target state="translated">Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.</target>
-      </trans-unit>
       <trans-unit id="ngx-web-dav.api.conflicts.source" datatype="html">
         <source>Source</source>
         <target state="translated">Quelle</target>
@@ -94,29 +202,9 @@
         <source>Add a connection</source>
         <target state="translated">Verbindung hinzufügen</target>
       </trans-unit>
-      <trans-unit id="ngx-web-dav.api.connections.added" datatype="html">
-        <source>The connection <x id="name" equiv-text="name"/> was added.</source>
-        <target state="translated">Die Verbindung <x id="name" equiv-text="name"/> wurde hinzugefügt.</target>
-      </trans-unit>
-      <trans-unit id="ngx-web-dav.api.connections.cancel" datatype="html">
-        <source>Cancel</source>
-        <target state="translated">Abbrechen</target>
-      </trans-unit>
-      <trans-unit id="ngx-web-dav.api.connections.changePassword" datatype="html">
-        <source>Change the password</source>
-        <target state="translated">Passwort ändern</target>
-      </trans-unit>
-      <trans-unit id="ngx-web-dav.api.connections.chooseKind" datatype="html">
-        <source>Choose the server</source>
-        <target state="translated">Server auswählen</target>
-      </trans-unit>
       <trans-unit id="ngx-web-dav.api.connections.connections" datatype="html">
         <source>WebDAV connections</source>
         <target state="translated">WebDAV-Verbindungen</target>
-      </trans-unit>
-      <trans-unit id="ngx-web-dav.api.connections.delete" datatype="html">
-        <source>Delete</source>
-        <target state="translated">Löschen</target>
       </trans-unit>
       <trans-unit id="ngx-web-dav.api.connections.deleteQuestion" datatype="html">
         <source>Delete the connection <x id="name" equiv-text="name"/>?</source>
@@ -125,14 +213,6 @@
       <trans-unit id="ngx-web-dav.api.connections.deleteWarning" datatype="html">
         <source>The connection and its password are deleted for good. What was written through it stays on the server, like the events in its calendars.</source>
         <target state="translated">Die Verbindung und ihr Passwort werden endgültig gelöscht. Was über sie geschrieben wurde, bleibt auf dem Server, etwa die Termine in ihren Kalendern.</target>
-      </trans-unit>
-      <trans-unit id="ngx-web-dav.api.connections.deleted" datatype="html">
-        <source>The connection <x id="name" equiv-text="name"/> was deleted.</source>
-        <target state="translated">Die Verbindung <x id="name" equiv-text="name"/> wurde gelöscht.</target>
-      </trans-unit>
-      <trans-unit id="ngx-web-dav.api.connections.edit" datatype="html">
-        <source>Edit</source>
-        <target state="translated">Bearbeiten</target>
       </trans-unit>
       <trans-unit id="ngx-web-dav.api.connections.kind" datatype="html">
         <source>Server</source>
@@ -150,14 +230,6 @@
         <source>WebDAV server</source>
         <target state="translated">WebDAV-Server</target>
       </trans-unit>
-      <trans-unit id="ngx-web-dav.api.connections.loading" datatype="html">
-        <source>Loading</source>
-        <target state="translated">Wird geladen</target>
-      </trans-unit>
-      <trans-unit id="ngx-web-dav.api.connections.loadingFailed" datatype="html">
-        <source>The connections couldn&apos;t be loaded.</source>
-        <target state="translated">Die Verbindungen konnten nicht geladen werden.</target>
-      </trans-unit>
       <trans-unit id="ngx-web-dav.api.connections.name" datatype="html">
         <source>Name</source>
         <target state="translated">Name</target>
@@ -165,10 +237,6 @@
       <trans-unit id="ngx-web-dav.api.connections.nameHint" datatype="html">
         <source>What the connection is called, like Nextcloud</source>
         <target state="translated">Wie die Verbindung heißt, etwa Nextcloud</target>
-      </trans-unit>
-      <trans-unit id="ngx-web-dav.api.connections.newPassword" datatype="html">
-        <source>New password</source>
-        <target state="translated">Neues Passwort</target>
       </trans-unit>
       <trans-unit id="ngx-web-dav.api.connections.nextcloudUrlHint" datatype="html">
         <source>Below /remote.php/dav/ of the Nextcloud, like https://cloud.example.com/remote.php/dav/files/ada/</source>
@@ -182,25 +250,9 @@
         <source>Password</source>
         <target state="translated">Passwort</target>
       </trans-unit>
-      <trans-unit id="ngx-web-dav.api.connections.passwordChanged" datatype="html">
-        <source>The password of <x id="name" equiv-text="name"/> was changed.</source>
-        <target state="translated">Das Passwort von <x id="name" equiv-text="name"/> wurde geändert.</target>
-      </trans-unit>
       <trans-unit id="ngx-web-dav.api.connections.passwordHint" datatype="html">
         <source>Like an app password of Nextcloud. It is stored and never shown again.</source>
         <target state="translated">Etwa ein App-Passwort von Nextcloud. Es wird gespeichert und nie wieder angezeigt.</target>
-      </trans-unit>
-      <trans-unit id="ngx-web-dav.api.connections.requestFailed" datatype="html">
-        <source>The request couldn&apos;t be sent. Please try again.</source>
-        <target state="translated">Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.</target>
-      </trans-unit>
-      <trans-unit id="ngx-web-dav.api.connections.save" datatype="html">
-        <source>Save</source>
-        <target state="translated">Speichern</target>
-      </trans-unit>
-      <trans-unit id="ngx-web-dav.api.connections.saved" datatype="html">
-        <source>The connection <x id="name" equiv-text="name"/> was saved.</source>
-        <target state="translated">Die Verbindung <x id="name" equiv-text="name"/> wurde gespeichert.</target>
       </trans-unit>
       <trans-unit id="ngx-web-dav.api.connections.testing" datatype="html">
         <source>Testing the connection…</source>
@@ -241,10 +293,6 @@
       <trans-unit id="ngx-web-dav.api.shareLink.link" datatype="html">
         <source>Link</source>
         <target state="translated">Link</target>
-      </trans-unit>
-      <trans-unit id="ngx-web-dav.api.shareLink.requestFailed" datatype="html">
-        <source>The request couldn&apos;t be sent. Please try again.</source>
-        <target state="translated">Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.</target>
       </trans-unit>
       <trans-unit id="ngx-web-dav.api.shareLink.revoke" datatype="html">
         <source>Revoke the link</source>

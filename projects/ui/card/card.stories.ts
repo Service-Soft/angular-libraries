@@ -58,6 +58,23 @@ export const Variants: Story = {
     })
 };
 
+// a filled card with the border of an outlined one, next to an outlined card, in every color.
+export const Bordered: Story = {
+    render: () => ({
+        props: { colors: COLORS },
+        template: `
+            <div class="grid max-w-3xl gap-4 sm:grid-cols-3">
+                @for (color of colors; track color) {
+                    <ui-card variant="filled" bordered [color]="color">
+                        <h2 class="mb-2 font-heading text-title">filled bordered {{ color }}</h2>
+                        <p class="text-body">12 orders are waiting to be shipped.</p>
+                    </ui-card>
+                }
+            </div>
+        `
+    })
+};
+
 // the widgets of a dashboard: the grid places the cards, each with a heading of the level of the page.
 export const Dashboard: Story = {
     render: () => ({

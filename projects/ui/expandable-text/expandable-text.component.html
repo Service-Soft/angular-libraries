@@ -2,16 +2,33 @@
     <ng-content />
 </div>
 @if (overflows()) {
-    <!-- the same name while it is open, expanded says which state it is in -->
-    <button
-        ui-button
-        type="button"
-        variant="text"
-        size="sm"
-        [attr.aria-expanded]="expanded()"
-        [attr.aria-controls]="contentId"
-        (click)="expanded.set(!expanded())"
-    >
-        {{ expanded() ? lessLabel() : moreLabel() }}
-    </button>
+    @if (toggle() === 'chevron') {
+        <!-- named by its labels, which are its tooltip as well, as it has no text. expanded says which state it is in -->
+        <button
+            ui-button
+            type="button"
+            variant="text"
+            size="sm"
+            iconOnly
+            [attr.aria-label]="expanded() ? lessLabel() : moreLabel()"
+            [attr.aria-expanded]="expanded()"
+            [attr.aria-controls]="contentId"
+            (click)="expanded.set(!expanded())"
+        >
+            <span [class]="chevronClasses()"><ui-icon [icon]="chevronIcon" /></span>
+        </button>
+    } @else {
+        <!-- the same name while it is open, expanded says which state it is in -->
+        <button
+            ui-button
+            type="button"
+            variant="text"
+            size="sm"
+            [attr.aria-expanded]="expanded()"
+            [attr.aria-controls]="contentId"
+            (click)="expanded.set(!expanded())"
+        >
+            {{ expanded() ? lessLabel() : moreLabel() }}
+        </button>
+    }
 }

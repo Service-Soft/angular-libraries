@@ -1,16 +1,21 @@
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, Signal, viewChild, viewChildren } from '@angular/core';
+import { afterNextRender, Component, computed, ElementRef, inject, linkedSignal, Signal, untracked, viewChild, viewChildren, WritableSignal } from '@angular/core';
 import { faGripVertical } from '@fortawesome/free-solid-svg-icons/faGripVertical';
-import { PropertyMetadata, StringArrayItemMetadata } from '@service-soft/ngx-entity/entity';
-import { BaseEntityFieldDirective, ENTITY_ARRAY_FIELD_CONFIG, EntityArrayFieldConfig } from '@service-soft/ngx-entity/field-base';
+import { faTrashCan } from '@fortawesome/free-solid-svg-icons/faTrashCan';
+import { ArrayPropertyMetadata, EntityUtilities, PropertyMetadata, StringArrayItemMetadata } from '@service-soft/ngx-entity/entity';
+import { BaseEntityFieldDirective, ENTITY_ARRAY_FIELD_CONFIG, EntityArrayFieldConfig, EntityArrayFieldUtilities } from '@service-soft/ngx-entity/field-base';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { EmptyStateComponent } from '@service-soft/ui/empty-state';
-import { IconComponent } from '@service-soft/ui/icon';
-import { INPUT_CONFIG, InputConfig, InputUtilities, InputValidation } from '@service-soft/ui/input';
+import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
+import { INPUT_CONFIG, InputConfig, InputTextBadge, InputUtilities, InputValidation } from '@service-soft/ui/input';
 import { InputTextareaComponent } from '@service-soft/ui/input-textarea';
 import { MenuComponent, MenuItemComponent, MenuTriggerDirective } from '@service-soft/ui/menu';
+import { PersonalDataPlaceholders } from 'zibri-contract';
 
 let nextId: number = 0;
+
+// what an item without placeholders shows, the same array each time.
+const NO_BADGES: InputTextBadge[] = [];
 
 // the arrow keys that move an item with alt, by how far.
 const MOVE_STEPS: Record<string, number | undefined> = { ArrowUp: -1, ArrowDown: 1 };
@@ -18,8 +23,8 @@ const MOVE_STEPS: Record<string, number | undefined> = { ArrowUp: -1, ArrowDown:
 /**
  * The field of an array of strings with displayStyle 'textarea': a field of several lines for each item, like the
  * paragraphs of a text, which are added, removed, and dragged into another order by their handles. The menu of a handle
- * and alt with the arrow keys up and down move an item without a pointer. An item can't be empty, and a required array
- * always shows one.
+ * and alt with the arrow keys up and down move an item without a pointer. An item can't be empty, and the field always
+ * shows the fewest items the array needs, its minItems or one of a required array, and adds none beyond its maxItems.
  */
 @Component({
     selector: 'ngx-entity-textarea-array-field',
@@ -41,8 +46,6 @@ const MOVE_STEPS: Record<string, number | undefined> = { ArrowUp: -1, ArrowDown:
 export class EntityTextareaArrayFieldComponent<T extends object> extends BaseEntityFieldDirective<T, string[]> {
     private readonly config: InputConfig = inject(INPUT_CONFIG);
 
-    private readonly injector: Injector = inject(Injector);
-
     /**
      * The texts of the buttons and labels.
      */
@@ -52,6 +55,11 @@ export class EntityTextareaArrayFieldComponent<T extends object> extends BaseEnt
      * The icon of the handle of an item.
      */
     protected readonly handleIcon: typeof faGripVertical = faGripVertical;
+
+    /**
+     * The icon of the button of an item that removes it.
+     */
+    protected readonly removeIcon: IconDefinition = faTrashCan;
 
     /**
      * The id of the text that says how the handles move by the keyboard.
@@ -81,17 +89,81 @@ export class EntityTextareaArrayFieldComponent<T extends object> extends BaseEnt
     });
 
     /**
-     * The items, and an empty one for a required array without any, whose field then says that it is missing.
+     * The items, and empty ones up to the fewest the array needs, one for a required array, whose fields then say that
+     * they are missing.
      */
     protected readonly rows: Signal<string[]> = computed(() => {
         const value: string[] = this.value() ?? [];
-        return value.length === 0 && this.required() ? [''] : value;
+        const missing: number = this.minItems() - value.length;
+        return missing > 0 ? [...value, ...Array.from({ length: missing }, () => '')] : value;
     });
 
     /**
-     * Whether an item can be removed: not the last one of a required array.
+     * The placeholders of personal data in the text of each item, which show as badges that are only deleted as a
+     * whole. They move with the text of their item as the user edits it, and with the item as it moves.
      */
-    protected readonly canRemove: Signal<boolean> = computed(() => !this.required() || this.rows().length > 1);
+    // by the index of the item as the server answered it, so only a new entity of the server places them again: the
+    // items the user added, removed and moved meanwhile keep theirs.
+    private readonly badges: WritableSignal<InputTextBadge[][]> = linkedSignal(() => {
+        const placeholders: PersonalDataPlaceholders = this.personalDataPlaceholders();
+        const name: string = this.name();
+        return untracked(this.rows).map((_row, index) => placeholders[`${name}.${index}`] ?? NO_BADGES);
+    });
+
+    /**
+     * The badges of each row, none for one beyond the items.
+     */
+    protected readonly rowBadges: Signal<InputTextBadge[][]> = computed(() => {
+        const badges: InputTextBadge[][] = this.badges();
+        return this.rows().map((_row, index) => badges[index] ?? NO_BADGES);
+    });
+
+    /**
+     * Whether an item can be removed: not one of the fewest the array needs.
+     */
+    protected readonly canRemove: Signal<boolean> = computed(() => this.rows().length > this.minItems());
+
+    /**
+     * Whether an item can be added: not beyond the maxItems of the array.
+     */
+    protected readonly canAdd: Signal<boolean> = computed(() => {
+        const maxItems: number | undefined = EntityUtilities.resolveNumberBound(
+            this.metadata().maxItems,
+            this.entity(),
+            this.injector,
+            this.parent()
+        );
+        return maxItems == undefined || this.rows().length < maxItems;
+    });
+
+    /**
+     * The error of the array as a whole: more items than its maxItems, like from the server, or the problem of the
+     * server. Fewer than its minItems show as empty fields.
+     */
+    protected readonly error: Signal<string | undefined> = computed(() => {
+        const count: string | undefined = EntityArrayFieldUtilities.resolveCountError(
+            this.metadata(),
+            this.rows().length,
+            this.labels,
+            this.entity(),
+            this.injector,
+            this.parent()
+        );
+        return count ?? this.problem();
+    });
+
+    private readonly metadata: Signal<ArrayPropertyMetadata<T>> = computed(() => {
+        const metadata: PropertyMetadata<T> = this.property().metadata;
+        if (metadata.type !== 'array') {
+            throw this.resolveKindError('array');
+        }
+        return metadata;
+    });
+
+    // the fewest items the array needs, one for a required array.
+    private readonly minItems: Signal<number> = computed(() => {
+        return EntityUtilities.resolveMinItems(this.metadata(), this.entity(), this.injector, this.parent());
+    });
 
     /**
      * The check of the field of each item.
@@ -143,6 +215,17 @@ export class EntityTextareaArrayFieldComponent<T extends object> extends BaseEnt
     }
 
     /**
+     * Takes the badges of the field of an item, which moved with its text.
+     * @param index - The index of the item.
+     * @param badges - The badges.
+     */
+    protected changeBadges(index: number, badges: InputTextBadge[]): void {
+        const rowBadges: InputTextBadge[][] = [...this.rowBadges()];
+        rowBadges[index] = badges;
+        this.badges.set(rowBadges);
+    }
+
+    /**
      * Adds an empty item at the end, and focuses its field.
      */
     protected add(): void {
@@ -157,6 +240,7 @@ export class EntityTextareaArrayFieldComponent<T extends object> extends BaseEnt
      */
     protected remove(index: number): void {
         this.value.set(this.rows().filter((_row, candidate) => candidate !== index));
+        this.badges.set(this.rowBadges().filter((_badges, candidate) => candidate !== index));
     }
 
     /**
@@ -197,8 +281,11 @@ export class EntityTextareaArrayFieldComponent<T extends object> extends BaseEnt
         if (from === to || to < 0 || to >= rows.length) {
             return;
         }
+        const rowBadges: InputTextBadge[][] = [...this.rowBadges()];
         moveItemInArray(rows, from, to);
+        moveItemInArray(rowBadges, from, to);
         this.value.set(rows);
+        this.badges.set(rowBadges);
         // the fields are kept by their index, so the focus stays at the old place unless it follows the item.
         afterNextRender(() => this.handles()[to]?.nativeElement.focus(), { injector: this.injector });
     }

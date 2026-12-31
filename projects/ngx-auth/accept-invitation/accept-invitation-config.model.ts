@@ -36,6 +36,18 @@ export type AcceptInvitationLabels = {
      */
     decline: string,
     /**
+     * The question before the invitation is declined.
+     */
+    declineTitle: string,
+    /**
+     * Says what declining does.
+     */
+    declineMessage: string,
+    /**
+     * The button that keeps the invitation when asked whether to decline it.
+     */
+    cancel: string,
+    /**
      * Shown when accepting needs a login as the invited account, while nobody is logged in.
      */
     loginRequired: string,

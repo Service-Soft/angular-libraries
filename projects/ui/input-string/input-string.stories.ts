@@ -1,4 +1,5 @@
 import { ButtonComponent } from '@service-soft/ui/button';
+import { InputTextBadge } from '@service-soft/ui/input';
 import { Meta, moduleMetadata, StoryObj } from '@storybook/angular';
 
 import { InputStringComponent } from './input-string.component';
@@ -163,6 +164,33 @@ export const Hints: Story = {
                     <ui-input-string label="Postcode" hint="Five digits" hintDisplay="text" />
                     <ui-input-string label="City" />
                 </div>
+            </div>
+        `
+    })
+};
+
+const SUBJECT: string = 'Call pseudonym-3f2a9c41d07e at [redacted] about the order of last week';
+const SUBJECT_BADGES: InputTextBadge[] = [
+    { start: SUBJECT.indexOf('pseudonym'), length: 'pseudonym-3f2a9c41d07e'.length },
+    { start: SUBJECT.indexOf('[redacted]'), length: '[redacted]'.length }
+];
+
+// parts of the text shown as badges, like a pseudonym and a redacted value in the subject of a task someone may not read
+// the personal data of. Deleting into one deletes all of it, and the cursor skips it. The subject is longer than the
+// input, so the badges scroll with the text.
+export const Badges: Story = {
+    render: () => ({
+        props: { value: SUBJECT, badges: SUBJECT_BADGES, name: 'pseudonym-8be01d5c3a90' },
+        template: `
+            <div class="grid max-w-80 gap-4">
+                <ui-input-string label="Subject" [(value)]="value" [(badges)]="badges" />
+                <ui-input-string label="Name" [value]="name" [badges]="[{ start: 0, length: name.length }]" />
+                <ui-input-string label="Read only" [value]="value" [badges]="badges" readonly />
+                <ui-input-string label="Disabled" [value]="value" [badges]="badges" disabled />
+                <ui-input-string label="Search" type="search" [required]="false" [value]="value" [badges]="badges" />
+                @for (size of ['sm', 'lg']; track size) {
+                    <ui-input-string label="Subject" [size]="size" [value]="value" [badges]="badges" />
+                }
             </div>
         `
     })

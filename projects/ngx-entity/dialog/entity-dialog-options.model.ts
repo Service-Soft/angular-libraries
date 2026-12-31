@@ -3,7 +3,7 @@
  */
 export type EntityDialogOptions = {
     /**
-     * The heading, like 'New task' or 'Delete "Write the docs"?'.
+     * The heading, like 'New task'.
      */
     title?: string
 };

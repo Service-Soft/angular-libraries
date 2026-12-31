@@ -17,12 +17,14 @@ function getDefaultSessionsConfig(): SessionsConfig {
             unknownBrowser: $localize`:@@ngx-auth.sessions.unknownBrowser:Unknown browser`,
             lastUsedOn: date => $localize`:@@ngx-auth.sessions.lastUsedOn:last used on ${date}:date:`,
             logout: $localize`:@@ngx-auth.sessions.logout:Log out`,
+            logoutTitle: browser => $localize`:@@ngx-auth.sessions.logoutTitle:Log out of ${browser}:browser:?`,
+            logoutMessage: $localize`:@@ngx-auth.sessions.logoutMessage:The device has to log in again to be used.`,
+            logoutCurrentMessage: $localize`:@@ngx-auth.sessions.logoutCurrentMessage:This is the device you are using: you are logged out here.`,
             logoutEverywhere: $localize`:@@ngx-auth.sessions.logoutEverywhere:Log out everywhere`,
             logoutEverywhereTitle: $localize`:@@ngx-auth.sessions.logoutEverywhereTitle:Log out everywhere?`,
             logoutEverywhereMessage: $localize`:@@ngx-auth.sessions.logoutEverywhereMessage:You are logged out on every device, this one too.`,
             cancel: $localize`:@@ngx-auth.sessions.cancel:Cancel`,
-            loggedOut: $localize`:@@ngx-auth.sessions.loggedOut:Logged out there.`,
-            failed: $localize`:@@ngx-auth.sessions.failed:Something went wrong. Please try again.`
+            loggedOut: $localize`:@@ngx-auth.sessions.loggedOut:Logged out there.`
         }
     };
 }

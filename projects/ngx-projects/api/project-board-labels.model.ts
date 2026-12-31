@@ -91,7 +91,7 @@ export type ProjectBoardLabels = {
      */
     columnAdded: (name: string) => string,
     /**
-     * What the board says when the api refused a move, which it then shows as the api has it.
+     * What the board announces when the api refused a move, which it then shows as the api has it.
      */
     moveFailed: string,
     /**

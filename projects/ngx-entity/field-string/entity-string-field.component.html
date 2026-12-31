@@ -9,8 +9,10 @@
     [maxLength]="metadata().maxLength"
     [pattern]="pattern()"
     [autocomplete]="metadata().autocomplete"
-    [customValidation]="problemValidation()"
+    [placeholder]="placeholder()"
+    [customValidation]="validation"
     [value]="value() ?? ''"
+    [(badges)]="badges"
     [(showValidationError)]="showError"
     (valueChange)="changeText($event)"
 />

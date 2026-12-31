@@ -5,7 +5,8 @@ import { MediaSplitConfig } from './media-split-config.model';
 const DEFAULT_MEDIA_SPLIT_CONFIG: MediaSplitConfig = {
     position: 'start',
     mediaWidth: 'half',
-    align: 'center'
+    align: 'center',
+    textFirst: false
 };
 
 /**

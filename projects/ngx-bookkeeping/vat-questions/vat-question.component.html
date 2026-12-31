@@ -1,0 +1,26 @@
+<!-- the message names what it is about where there is no title -->
+@if (view().title; as title) {
+    <p class="text-label wrap-break-word">{{ title }}</p>
+}
+<p class="text-body wrap-break-word" [id]="messageId">{{ view().question.message }}</p>
+@if (canAnswer()) {
+    @if (actions().length) {
+        <div class="flex flex-wrap gap-2">
+            @for (action of actions(); track action.label) {
+                <button ui-button type="button" variant="outlined" [attr.aria-describedby]="messageId" [disabled]="!action.isEnabled" [loading]="opening()" (click)="action.run()">
+                    {{ action.label }}
+                </button>
+            }
+        </div>
+    } @else if (hasForm()) {
+        <ui-form class="grid gap-3" (submit)="save()">
+            <ngx-entity-form [entity]="answerClass" [value]="formValue()" (valueChange)="answer.set($event)" />
+            <div class="flex flex-wrap gap-2">
+                <button ui-button type="submit" [attr.aria-describedby]="messageId" [loading]="saving()">{{ labels.saveAnswer }}</button>
+                @if (view().expense?.receiptId; as receiptId) {
+                    <button ui-button type="button" variant="text" (click)="downloadReceipt(receiptId)">{{ labels.downloadReceipt }}</button>
+                }
+            </div>
+        </ui-form>
+    }
+}

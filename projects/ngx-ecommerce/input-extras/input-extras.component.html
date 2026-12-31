@@ -53,6 +53,7 @@
                                 ui-button
                                 type="button"
                                 variant="outlined"
+                                iconOnly
                                 [size]="size()"
                                 [disabled]="!card.canDecrease"
                                 [attr.aria-label]="labels.decrease + ': ' + card.option.label"
@@ -92,6 +93,7 @@
                                 ui-button
                                 type="button"
                                 variant="outlined"
+                                iconOnly
                                 [size]="size()"
                                 [disabled]="!card.canIncrease"
                                 [attr.aria-label]="labels.increase + ': ' + card.option.label"

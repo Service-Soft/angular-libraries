@@ -11,18 +11,6 @@ export type ServiceAccountsLabels = {
      */
     description: string,
     /**
-     * Read by screen readers while the service accounts load.
-     */
-    loading: string,
-    /**
-     * Shown when the service accounts couldn't be loaded.
-     */
-    loadingFailed: string,
-    /**
-     * Shown when a request failed without a message of the api, like without a connection.
-     */
-    failed: string,
-    /**
      * Shown while there is no service account.
      */
     noServiceAccounts: string,
@@ -59,29 +47,9 @@ export type ServiceAccountsLabels = {
      */
     none: string,
     /**
-     * The button that saves a form.
-     */
-    save: string,
-    /**
      * The button that closes a form or a question without changing anything.
      */
     cancel: string,
-    /**
-     * Announced once a service account was created, from its name.
-     */
-    created: (name: string) => string,
-    /**
-     * The button that opens the form changing the roles of a service account.
-     */
-    changeRoles: string,
-    /**
-     * Announced once the roles of a service account were saved, from its name.
-     */
-    rolesSaved: (name: string) => string,
-    /**
-     * The button that deletes a service account.
-     */
-    delete: string,
     /**
      * The question before a service account is deleted, from its name.
      */
@@ -90,10 +58,6 @@ export type ServiceAccountsLabels = {
      * Says what deleting a service account does.
      */
     deleteWarning: string,
-    /**
-     * Announced once a service account was deleted, from its name.
-     */
-    deleted: (name: string) => string,
     /**
      * The heading of the API keys of a service account.
      */

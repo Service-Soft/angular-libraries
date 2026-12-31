@@ -5,20 +5,28 @@
     @if (match().badge; as badge) {
         <ui-badge color="neutral">{{ badge }}</ui-badge>
     }
-    @if (match().canReverse) {
-        <button
-            ui-button
-            class="ms-auto"
-            type="button"
-            variant="text"
-            size="sm"
-            [attr.aria-label]="match().reverseLabel"
-            (click)="reversing.emit()"
-        >
-            {{ labels.reverse }}
-        </button>
+    @if (match().hasDocument || match().canReverse) {
+        <!-- the buttons stay together at the end of the row, and wrap below it as one -->
+        <div class="ms-auto flex gap-1">
+            @if (match().hasDocument) {
+                <button ui-button type="button" variant="text" size="sm" [attr.aria-label]="match().documentLabel" (click)="downloading.emit()">
+                    {{ labels.document }}
+                </button>
+            }
+            @if (match().canReverse) {
+                <button ui-button type="button" variant="text" size="sm" [attr.aria-label]="match().reverseLabel" (click)="reversing.emit()">
+                    {{ labels.reverse }}
+                </button>
+            }
+        </div>
     }
 </div>
+@if (match().targetAmount; as targetAmount) {
+    <dl class="flex gap-1 text-body-sm text-on-surface-variant">
+        <dt>{{ labels.targetAmount }}</dt>
+        <dd class="tabular-nums">{{ targetAmount }}</dd>
+    </dl>
+}
 @if (match().difference; as difference) {
     <dl class="flex gap-1 text-body-sm text-on-surface-variant">
         <dt>{{ labels.difference }}</dt>

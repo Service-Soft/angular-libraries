@@ -11,6 +11,10 @@ import { FilterTilesConfig } from './filter-tiles-config.model';
 function getDefaultFilterTilesConfig(): FilterTilesConfig {
     return {
         color: 'primary',
+        layout: 'wrap',
+        size: 'md',
+        showLabel: false,
+        countDisplay: 'number',
         allLabel: $localize`:@@ui.filter-tiles.allLabel:All`,
         allIcon: faBorderAll,
         // a text of its own for each form, as $localize has no plurals.

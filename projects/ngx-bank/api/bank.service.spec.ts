@@ -2,10 +2,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideApprovalRequestsConfig } from '@service-soft/ngx-approval-requests/api';
-import { describe, expect, test } from 'vitest';
-import { BankMatchModel, BankMatchTargetType, BankStatementImportModel, BankTransactionDetailsModel, BankTransactionStatus, BankTransactionSuggestionModel, PaginationResult } from 'zibri-contract';
+import { describe, expect, test, vi } from 'vitest';
+import { BankMatchModel, BankMatchTargetType, BankStatementImportModel, BankTransactionDetailsModel, BankTransactionStatus, BankTransactionSuggestionModel, InvoiceModel, InvoiceType, PaginationResult, VatPaymentQuestionModel } from 'zibri-contract';
 
-import { APPROVAL_REQUESTS_BASE_URL, BANK_BASE_URL, BANK_URLS, BOOKKEEPING_ACCOUNTS, BOOKKEEPING_BASE_URL, IDS, IMPORT_RESULT, INVOICES, INVOICING_BASE_URL, OPEN_INVOICES, PARTIAL_MATCH, RENT_EXPENSE, RENT_MATCH, RENT_REVERSAL, SHORT_MATCH, toJson, TRANSACTION_DETAILS, TRANSACTION_SUGGESTIONS } from '../fixtures/bank.fixtures';
+import { APPROVAL_REQUESTS_BASE_URL, BANK_BASE_URL, BANK_URLS, BOOKKEEPING_ACCOUNTS, BOOKKEEPING_BASE_URL, IDS, IMPORT_RESULT, INVOICES, INVOICING_BASE_URL, OPEN_CREDIT_NOTE, OPEN_INVOICES, PARTIAL_MATCH, RENT_EXPENSE, RENT_MATCH, RENT_REVERSAL, SHORT_MATCH, toJson, TRANSACTION_DETAILS, TRANSACTION_SUGGESTIONS, VAT_PAYMENT_QUESTION } from '../fixtures/bank.fixtures';
 import { provideBankConfig } from './bank-config.provider';
 import { BankMatchTargetOption } from './bank-match-target-option.model';
 import { BankService } from './bank.service';
@@ -41,6 +41,19 @@ describe('BankService', () => {
         request.flush(toJson({ items: TRANSACTION_DETAILS, totalAmount: 26 }));
 
         await expect(loaded).resolves.toEqual({ items: TRANSACTION_DETAILS, totalAmount: 26 });
+        http.verify();
+    });
+
+    test('loads matches by their ids in one request, and sends none for no ids', async () => {
+        const [service, http] = setup();
+
+        const loaded: Promise<BankMatchModel[]> = service.resolveMatchesById([RENT_MATCH.id, RENT_REVERSAL.id]);
+        const request: TestRequest = http.expectOne(({ url }) => url === `${BANK_BASE_URL}/matches`);
+        expect(request.request.params.toString()).toBe(`page=1&limit=100&ids=${RENT_MATCH.id}&ids=${RENT_REVERSAL.id}`);
+        request.flush(toJson({ items: [RENT_REVERSAL, RENT_MATCH], totalAmount: 2 }));
+
+        await expect(loaded).resolves.toEqual([RENT_REVERSAL, RENT_MATCH]);
+        await expect(service.resolveMatchesById([])).resolves.toEqual([]);
         http.verify();
     });
 
@@ -86,12 +99,15 @@ describe('BankService', () => {
         const [service, http] = setup();
 
         const invoices: Promise<BankMatchTargetOption[]> = service.findTargets(BankMatchTargetType.INVOICE, '2026');
-        const invoiceSearch: TestRequest = http.expectOne(({ url }) => url === `${INVOICING_BASE_URL}/invoices`);
-        expect(invoiceSearch.request.params.toString()).toBe('page=1&limit=20&search=2026&issued=true&open=true&type=INVOICE');
-        invoiceSearch.flush(toJson({ items: OPEN_INVOICES, totalAmount: OPEN_INVOICES.length }));
+        const [invoiceSearch, creditNoteSearch] = http.match(({ url }) => url === `${INVOICING_BASE_URL}/invoices`);
+        expect(invoiceSearch?.request.params.toString()).toBe('page=1&limit=20&search=2026&issued=true&open=true&type=INVOICE');
+        invoiceSearch?.flush(toJson({ items: OPEN_INVOICES, totalAmount: OPEN_INVOICES.length }));
+        expect(creditNoteSearch?.request.params.toString()).toBe('page=1&limit=20&search=2026&issued=true&open=true&type=CREDIT_NOTE');
+        creditNoteSearch?.flush(toJson({ items: [OPEN_CREDIT_NOTE], totalAmount: 1 }));
         await expect(invoices).resolves.toEqual([
             { id: IDS.invoice7, label: '2026-0007 Example Ltd.' },
-            { id: IDS.invoice5, label: '2026-0005 Sample Corp' }
+            { id: IDS.invoice5, label: '2026-0005 Sample Corp' },
+            { id: OPEN_CREDIT_NOTE.id, label: 'Credit note 2026-0006-C1 Example Ltd.' }
         ]);
 
         // the first ones without a search
@@ -100,6 +116,29 @@ describe('BankService', () => {
         expect(expenseSearch.request.params.toString()).toBe('page=1&limit=20');
         expenseSearch.flush(toJson({ items: [RENT_EXPENSE], totalAmount: 1 }));
         await expect(expenses).resolves.toEqual([{ id: IDS.rentExpense, label: 'R-2026-11 Property management Miller' }]);
+    });
+
+    test('finds the invoices paid in the direction of a transaction, on further pages too', async () => {
+        const [service, http] = setup();
+        const selfBilled: InvoiceModel[] = Array.from({ length: 10 }).flatMap((_, index) => OPEN_INVOICES
+            .map(invoice => ({ ...invoice, id: `${invoice.id}-${index}`, selfBilled: true })));
+        const flush: (type: InvoiceType, page: number, items: InvoiceModel[], totalAmount: number) => Promise<void> = async (type, page, items, totalAmount) => {
+            await vi.waitFor(() => http
+                .expectOne(({ params }) => params.get('type') === type && params.get('page') === String(page))
+                .flush(toJson({ items, totalAmount })));
+        };
+
+        const ofReceived: Promise<BankMatchTargetOption[]> = service.findTargets(BankMatchTargetType.INVOICE, '', true);
+        await flush(InvoiceType.INVOICE, 1, selfBilled, 21);
+        await flush(InvoiceType.INVOICE, 2, OPEN_INVOICES.slice(0, 1), 21);
+        await flush(InvoiceType.CREDIT_NOTE, 1, [OPEN_CREDIT_NOTE, { ...OPEN_CREDIT_NOTE, id: 'of-self-billed', selfBilled: true }], 2);
+        expect((await ofReceived).map(({ id }) => id)).toEqual([IDS.invoice7, 'of-self-billed']);
+
+        const ofPaid: Promise<BankMatchTargetOption[]> = service.findTargets(BankMatchTargetType.INVOICE, '', false);
+        await flush(InvoiceType.INVOICE, 1, OPEN_INVOICES, 2);
+        await flush(InvoiceType.CREDIT_NOTE, 1, [OPEN_CREDIT_NOTE], 1);
+        expect((await ofPaid).map(({ id }) => id)).toEqual([OPEN_CREDIT_NOTE.id]);
+        http.verify();
     });
 
     test('has the api search the open accounts of the books', async () => {
@@ -114,6 +153,26 @@ describe('BankService', () => {
         // every open account without a search
         void service.findTargets(BankMatchTargetType.ACCOUNT, '');
         expect(http.expectOne(({ url }) => url === `${BOOKKEEPING_BASE_URL}/accounts`).request.params.toString()).toBe('open=true');
+    });
+
+    test('finds what to ask about the VAT of a payment, and nothing where the api has no such route', async () => {
+        const [service, http] = setup();
+        const url: string = `${BOOKKEEPING_BASE_URL}/vat-payment-question`;
+
+        const question: Promise<VatPaymentQuestionModel | undefined> = service.findVatPaymentQuestion(IDS.feesAccount, IDS.fee);
+        const request: TestRequest = http.expectOne(candidate => candidate.url === url);
+        expect(request.request.params.toString()).toBe(`accountId=${IDS.feesAccount}&transactionId=${IDS.fee}`);
+        request.flush(toJson(VAT_PAYMENT_QUESTION));
+        await expect(question).resolves.toEqual(VAT_PAYMENT_QUESTION);
+
+        const missing: Promise<VatPaymentQuestionModel | undefined> = service.findVatPaymentQuestion(IDS.feesAccount, IDS.fee);
+        http.expectOne(candidate => candidate.url === url).flush('', { status: 404, statusText: 'Not Found' });
+        await expect(missing).resolves.toBeUndefined();
+
+        // anything else is a failure, not an answer
+        const failed: Promise<VatPaymentQuestionModel | undefined> = service.findVatPaymentQuestion(IDS.feesAccount, IDS.fee);
+        http.expectOne(candidate => candidate.url === url).flush('', { status: 500, statusText: 'Internal Server Error' });
+        await expect(failed).rejects.toMatchObject({ status: 500 });
     });
 
     test('names the targets of matches as it finds them, each by its own route and each target once', async () => {

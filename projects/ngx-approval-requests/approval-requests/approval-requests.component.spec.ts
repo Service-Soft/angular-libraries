@@ -169,6 +169,35 @@ describe('ApprovalRequestsComponent', () => {
             }
         });
 
+        test('loads the list and its review from the config of its route, where the app has none', async () => {
+            TestBed.configureTestingModule({
+                providers: [
+                    provideHttpClient(),
+                    provideHttpClientTesting(),
+                    provideRouter([
+                        {
+                            path: 'section',
+                            providers: [provideApprovalRequestsConfig({ baseUrl: '/api/section/approval-requests' })],
+                            children: [{ ...APPROVAL_REQUESTS_ROUTE, component: PageComponent }]
+                        }
+                    ], withComponentInputBinding())
+                ]
+            });
+            const harness: RouterTestingHarness = await RouterTestingHarness.create();
+            document.body.append(harness.fixture.nativeElement as HTMLElement);
+            await harness.navigateByUrl('/section/requests/request-1');
+            TestBed.tick();
+            const controller: HttpTestingController = TestBed.inject(HttpTestingController);
+            controller.expectOne(({ url }) => url === '/api/section/approval-requests').flush(toJson({ items: REQUESTS, totalAmount: REQUESTS.length }));
+            TestBed.tick();
+            await new Promise(resolve => setTimeout(resolve));
+            controller.expectOne({ method: 'GET', url: '/api/section/approval-requests/request-1' }).flush(toJson(ARCHIVE_DETAILS));
+            await harness.fixture.whenStable();
+
+            expect(document.querySelector('dialog[open]')?.getAttribute('aria-label')).toBe('Archive the project "Website"');
+            controller.verify();
+        });
+
         test('opens the review of requests/:requestId in a dialog over the list, and goes back to the list once it closes', async () => {
             const harness: RouterTestingHarness = await renderReview('/dashboard/requests/request-1');
             const page: unknown = harness.routeDebugElement?.componentInstance;
@@ -274,7 +303,7 @@ async function flushReview(fixture: ComponentFixture<unknown>, requestId: string
 
 async function closeReview(fixture: ComponentFixture<unknown>): Promise<void> {
     const dialog: HTMLDialogElement | null = document.querySelector('dialog[open]');
-    [...dialog?.querySelectorAll('button') ?? []].find(button => button.textContent.trim() === 'Close')?.click();
+    dialog?.querySelector<HTMLButtonElement>('button[aria-label="Close"]')?.click();
     await fixture.whenStable();
 }
 

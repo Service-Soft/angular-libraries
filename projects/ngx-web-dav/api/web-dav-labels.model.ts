@@ -1,3 +1,4 @@
+import { CalendarConnectionLabels } from './calendar-connection-labels.model';
 import { FileMirrorConflictsLabels } from './file-mirror-conflicts-labels.model';
 import { FileMirrorShareLinkLabels } from './file-mirror-share-link-labels.model';
 import { WebDavConnectionsLabels } from './web-dav-connections-labels.model';
@@ -11,6 +12,10 @@ export type WebDavLabels = {
      * The texts of the connections of the tenant.
      */
     connections: WebDavConnectionsLabels,
+    /**
+     * The texts of the calendar connection of the current user.
+     */
+    calendarConnection: CalendarConnectionLabels,
     /**
      * The texts of the mirrored files in conflict.
      */

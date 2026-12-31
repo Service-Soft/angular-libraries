@@ -24,24 +24,26 @@ class HostComponent {
 
 @Component({
     selector: 'ui-read-only-host',
-    template: '<ui-input-chips label="Tags" readonly [options]="tags" [value]="chosen" />',
+    template: '<ui-input-chips label="Tags" readonly [options]="tags" [customValue]="toTag" [value]="chosen" />',
     imports: [InputChipsComponent]
 })
 class ReadOnlyHostComponent {
     readonly tags: InputOption<string>[] = TAGS;
     readonly chosen: string[] = ['angular', 'testing'];
+    readonly toTag: InputChipsCustomValue<string> = text => text.toLowerCase();
 }
 
 // like a field that searches a backend for the typed text, whose options arrive after the keystroke.
 @Component({
     selector: 'ui-search-host',
-    template: '<ui-input-chips label="Tags" [options]="found()" [(query)]="query" [(value)]="chosen" />',
+    template: '<ui-input-chips label="Tags" [options]="found()" [customValue]="toTag" [(query)]="query" [(value)]="chosen" />',
     imports: [InputChipsComponent]
 })
 class SearchHostComponent {
     readonly found: WritableSignal<InputOption<string>[]> = signal([]);
     readonly query: WritableSignal<string> = signal('');
     readonly chosen: WritableSignal<string[]> = signal([]);
+    readonly toTag: InputChipsCustomValue<string> = text => text.toLowerCase();
 }
 
 async function render<T>(component: new () => T): Promise<[ComponentFixture<T>, HTMLElement]> {

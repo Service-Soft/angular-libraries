@@ -8,15 +8,15 @@ import { BOOKKEEPING_CONFIG,
     EBilanzConfig,
     EBilanzFilingLabels,
     EBilanzService } from '@service-soft/ngx-bookkeeping/api';
+import { EntityActionService } from '@service-soft/ngx-entity/action';
+import { EntityActionWithForm } from '@service-soft/ngx-entity/entity';
 import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { CalloutComponent } from '@service-soft/ui/callout';
 import { ConfirmDialogComponent, ConfirmDialogData, DialogService } from '@service-soft/ui/dialog';
 import { SpinnerComponent } from '@service-soft/ui/spinner';
-import { EBilanzFilingModel, EBilanzStateModel, EBilanzTransmissionModel } from 'zibri-contract';
+import { EBilanzStateModel, EBilanzTransmissionModel } from 'zibri-contract';
 
-import { EBilanzManualFilingDialogData } from './e-bilanz-manual-filing-dialog-data.model';
-import { EBilanzManualFilingDialogComponent } from './e-bilanz-manual-filing-dialog.component';
 import { EBilanzOutcome } from './e-bilanz-outcome.model';
 import { EBilanzUnsettledListComponent } from './e-bilanz-unsettled-list.component';
 import { EBilanzUnsettledView } from './e-bilanz-unsettled-view.model';
@@ -33,6 +33,8 @@ import { EBilanzViewUtilities } from './e-bilanz-view.utilities';
     selector: 'ngx-e-bilanz-transmission',
     templateUrl: './e-bilanz-transmission.component.html',
     imports: [ButtonComponent, CalloutComponent, EBilanzUnsettledListComponent, SpinnerComponent],
+    // the form of a filing by hand is a dialog of the transmission
+    providers: [EntityActionService],
     host: { class: 'grid gap-2 empty:hidden' }
 })
 export class EBilanzTransmissionComponent {
@@ -45,6 +47,8 @@ export class EBilanzTransmissionComponent {
     private readonly dialogService: DialogService = inject(DialogService);
 
     private readonly locale: string = inject(LOCALE_ID);
+
+    private readonly actionService: EntityActionService = inject(EntityActionService);
 
     /**
      * The E-Bilanz of the fiscal year.
@@ -112,13 +116,12 @@ export class EBilanzTransmissionComponent {
      * Asks for the protocol of the filing by hand, like the last step, and records it once the user confirms with one.
      */
     protected async recordManualFiling(): Promise<void> {
-        const data: EBilanzManualFilingDialogData = { fiscalYearId: this.state().fiscalYearId };
-        const filing: EBilanzFilingModel | undefined = await this.dialogService
-            .open<EBilanzFilingModel>(EBilanzManualFilingDialogComponent, data)
-            .closed;
-        if (filing != undefined) {
-            this.outcome.emit({ kind: 'announcement', message: this.labels.manuallyFiled, messages: [], recorded: true });
-        }
+        const recordFiling: EntityActionWithForm<string> = EBilanzViewUtilities.resolveManualFilingAction(
+            this.labels,
+            this.eBilanzService,
+            () => this.outcome.emit({ kind: 'announcement', message: this.labels.manuallyFiled, messages: [], recorded: true })
+        );
+        await this.actionService.run(recordFiling, this.state().fiscalYearId);
     }
 
     /**
@@ -133,8 +136,7 @@ export class EBilanzTransmissionComponent {
             cancelButtonLabel: this.commonLabels.cancel,
             confirmButtonColor: 'error'
         };
-        const confirmed: boolean | undefined = await this.dialogService.open<boolean>(ConfirmDialogComponent, question).closed;
-        if (confirmed !== true) {
+        if (!await this.dialogService.confirm(ConfirmDialogComponent, question)) {
             return;
         }
         this.sending.set(true);

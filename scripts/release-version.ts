@@ -59,6 +59,41 @@ export abstract class ReleaseVersionUtilities {
     }
 
     /**
+     * Gets the git tag a release of a library of INDEPENDENT_LIBRARIES is tagged with, like
+     * 'entity-form-definitions@1.0.0'. The libraries that share their version are tagged 'v<version>'.
+     * @param directory - Its directory in projects, like 'entity-form-definitions'.
+     * @param version - The version.
+     * @returns The tag.
+     */
+    static getReleaseTag(directory: string, version: string): string {
+        return `${directory}@${version}`;
+    }
+
+    /**
+     * Validates that a library of INDEPENDENT_LIBRARIES is unchanged since the release of its version, so that a change
+     * always comes with a new version. Before its version is released, there is nothing to compare it with.
+     * @param root - The root of the workspace.
+     * @param directory - Its directory in projects.
+     * @param version - Its version.
+     * @throws {Error} When its version is released and something in it changed since, committed or not.
+     */
+    static validateUnchangedSinceRelease(root: string, directory: string, version: string): void {
+        const tag: string = this.getReleaseTag(directory, version);
+        if (!this.runGit(root, ['tag', '--list', tag]).length) {
+            return;
+        }
+        const projectPath: string = `projects/${directory}`;
+        const changed: string[] = [
+            ...this.runGit(root, ['diff', '--name-only', tag, '--', projectPath]),
+            ...this.runGit(root, ['ls-files', '--others', '--exclude-standard', '--', projectPath])
+        ];
+        if (changed.length) {
+            throw new Error(`${directory} changed since its release ${version} (${changed.join(', ')}), so it needs a new version: `
+                + `run npm run release:bump -- ${directory} <major.minor.patch>`);
+        }
+    }
+
+    /**
      * Finds a field of a package on the registry, like the version a tag points to.
      * @param spec - The package, with a version where it asks about one, like '@service-soft/ui@22.0.0'.
      * @param field - The field, like 'dist-tags.latest'.
@@ -77,9 +112,16 @@ export abstract class ReleaseVersionUtilities {
             return undefined;
         }
     }
+
+    // the lines git answers, without empty ones. A tag is only known where it was fetched, which CI does explicitly
+    private static runGit(root: string, args: string[]): string[] {
+        return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split('\n').filter(line => line !== '');
+    }
 }
 
-// only when run as a script, not when a test imports the utilities. Writes the outputs of the release workflow.
+// only when run as a script, not when a test imports the utilities. Writes the outputs of the release workflow: the
+// version the libraries share, its npm tag and those of them the registry doesn't have at it yet, and each library of
+// INDEPENDENT_LIBRARIES the registry doesn't have at its own version, as `<directory>:<version>:<npm tag>`.
 if (process.argv[1] != undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
     const manifestPaths: string[] = BumpVersionUtilities.findPublishedManifests(path.resolve(import.meta.dirname, '../projects'));
     // named by their directory in projects and dist, which the workflow publishes them from
@@ -87,17 +129,27 @@ if (process.argv[1] != undefined && import.meta.url === pathToFileURL(process.ar
         const { name, version } = JSON.parse(readFileSync(manifestPath, 'utf8')) as ReleasedLibrary;
         return { name, version, directory: path.basename(path.dirname(manifestPath)) };
     });
-    const version: string = ReleaseVersionUtilities.resolveVersion(libraries);
+    const isIndependent: (library: ReleasedLibrary) => boolean = library => BumpVersionUtilities.INDEPENDENT_LIBRARIES
+        .includes(library.directory);
+    const version: string = ReleaseVersionUtilities.resolveVersion(libraries.filter(library => !isIndependent(library)));
     // ui is the one every other library needs, so it is released every time
     const latest: string | undefined = ReleaseVersionUtilities.findRegistryField('@service-soft/ui', 'dist-tags.latest');
     const distTag: string = ReleaseVersionUtilities.resolveDistTag(version, latest);
     // a release that went out halfway is finished by the next run, since npm refuses to publish over a version. Separated
     // by spaces, which the workflow loops over.
     const unpublished: string[] = libraries
+        .filter(library => !isIndependent(library))
         .filter(library => ReleaseVersionUtilities.findRegistryField(`${library.name}@${version}`, 'version') == undefined)
         .map(library => library.directory);
-    if (!unpublished.length) {
-        throw new Error(`every library is published at ${version} already: bump the version first`);
+    const independent: string[] = libraries
+        .filter(library => isIndependent(library))
+        .filter(library => ReleaseVersionUtilities.findRegistryField(`${library.name}@${library.version}`, 'version') == undefined)
+        .map(library => {
+            const independentLatest: string | undefined = ReleaseVersionUtilities.findRegistryField(library.name, 'dist-tags.latest');
+            return `${library.directory}:${library.version}:${ReleaseVersionUtilities.resolveDistTag(library.version, independentLatest)}`;
+        });
+    if (!unpublished.length && !independent.length) {
+        throw new Error(`every library is published at its version already, ${version} for those that share it: bump a version first`);
     }
-    process.stdout.write(`version=${version}\ndist_tag=${distTag}\npublish=${unpublished.join(' ')}\n`);
+    process.stdout.write(`version=${version}\ndist_tag=${distTag}\npublish=${unpublished.join(' ')}\nindependent=${independent.join(' ')}\n`);
 }

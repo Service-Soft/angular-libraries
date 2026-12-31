@@ -1,0 +1,7 @@
+<!-- basis-64: the buttons go below the text once it would get narrower than that, like on a phone -->
+<div class="grid min-w-0 grow basis-64 gap-1">
+    <div class="text-label-lg text-on-surface wrap-break-word empty:hidden"><ng-content select="[uiListItemTitle]" /></div>
+    <div class="text-body-sm text-on-surface-variant wrap-break-word empty:hidden"><ng-content select="[uiListItemSupporting]" /></div>
+    <ng-content />
+</div>
+<div class="flex flex-wrap items-center gap-2 empty:hidden"><ng-content select="[uiListItemTrailing]" /></div>

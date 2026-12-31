@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, InputSignal, Signal } from '@angular/core';
-import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
+import { HeadingComponent, HeadingLevel, HeadingSize } from '@service-soft/ui/heading';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 
 import { EmptyStateConfig } from './empty-state-config.model';
@@ -28,6 +28,11 @@ const ICON_COLOR_CLASSES: Record<EmptyStateVariant, string> = {
 const TITLE_CLASSES: Record<EmptyStateSize, string> = {
     md: 'font-heading text-title text-on-surface',
     compact: 'text-label-lg text-on-surface'
+};
+
+const TITLE_SIZES: Record<EmptyStateSize, HeadingSize> = {
+    md: 'title',
+    compact: 'label-lg'
 };
 
 /**
@@ -96,7 +101,12 @@ export class EmptyStateComponent {
     );
 
     /**
-     * The tailwind classes of the title.
+     * The tailwind classes of the title without a heading level.
      */
     protected readonly titleClasses: Signal<string> = computed(() => TITLE_CLASSES[this.size()]);
+
+    /**
+     * The size of the title as a heading.
+     */
+    protected readonly titleSize: Signal<HeadingSize> = computed(() => TITLE_SIZES[this.size()]);
 }

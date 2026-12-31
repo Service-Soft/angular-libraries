@@ -1,0 +1,52 @@
+<div class="@container grid gap-4">
+    @let guide = data.guide;
+    @if (guide.warning) {
+        <ui-callout tone="warning" [heading]="labels.warning">
+            <p class="text-body">{{ guide.warning }}</p>
+        </ui-callout>
+    }
+    <p class="text-body empty:hidden">{{ guide.hint }}</p>
+    @for (section of guide.sections; track section.form + section.title) {
+        <section class="grid gap-2" [attr.aria-label]="section.form + ': ' + section.title">
+            <h3 class="font-heading text-label-lg font-semibold wrap-anywhere">{{ section.form }}: {{ section.title }}</h3>
+            <ul class="grid gap-2">
+                @for (field of section.fields; track $index) {
+                    <!-- the value next to its field, below it on narrow screens -->
+                    <li class="
+                        grid items-center gap-x-4 gap-y-1 rounded-md border border-outline-variant p-3
+                        @md:grid-cols-[1fr_auto_auto]
+                    ">
+                        <div class="grid min-w-0 gap-0.5 wrap-break-word">
+                            <span class="text-label text-on-surface-variant">{{ resolvePlace(field) }}</span>
+                            <span class="text-body">{{ field.label }}</span>
+                            <span class="text-body-sm text-on-surface-variant empty:hidden">{{ field.note }}</span>
+                        </div>
+                        <span class="font-code tabular-nums">{{ field.value }}</span>
+                        <div>
+                            <button
+                                ui-button
+                                type="button"
+                                iconOnly
+                                variant="outlined"
+                                [attr.aria-label]="labels.copyOf(resolvePlace(field) + ' ' + field.label)"
+                                (click)="copy(field)"
+                            >
+                                <ui-icon [icon]="copyIcon" />
+                            </button>
+                        </div>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+    @if (checks.length) {
+        <section class="grid gap-2" [attr.aria-label]="labels.checks">
+            <h3 class="font-heading text-label-lg font-semibold">{{ labels.checks }}</h3>
+            <p class="text-body text-on-surface-variant">{{ labels.checksHint }}</p>
+            <ui-data-list [items]="checks" />
+        </section>
+    }
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <p class="text-body text-error empty:hidden" role="alert">{{ copyError() }}</p>
+    <p class="text-body empty:hidden" role="status">{{ announcement() }}</p>
+</div>

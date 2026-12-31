@@ -38,7 +38,7 @@ export abstract class EntityFormDataUtilities {
             else if (value === null) {
                 // zibri reads an object or an array as json, so null is 'null' there. A text, number, date or boolean
                 // has no null in a multipart body: zibri reads the empty text, which a number, date or boolean refuses.
-                formData.append(key, type === 'object' || type === 'array' ? 'null' : '');
+                formData.append(key, type === 'object' || type === 'array' || type === 'oneOf' ? 'null' : '');
             }
             else {
                 formData.append(key, this.resolveText(value));

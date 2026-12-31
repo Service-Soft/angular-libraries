@@ -1,5 +1,15 @@
 # Changelog
 
+## 22.5.1
+
+### Features
+- `ErrorResponseUtilities.resolveReadableError(error)`: reads the body of a refused download, which holds the error
+  as a Blob, so `findMessage` finds its message.
+
+### Fixes
+- `showDialogErrorHandler` shows the message of a refused download, like a file that no longer exists, instead of
+  saying that something went wrong.
+
 ## 22.5.0
 
 ### Breaking changes

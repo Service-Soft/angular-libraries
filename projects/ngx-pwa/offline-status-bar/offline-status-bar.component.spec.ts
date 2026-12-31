@@ -52,6 +52,7 @@ describe('OfflineStatusBarComponent', () => {
         expect(getStatus(root)).toBe('');
         // no empty bar takes up space
         expect(root.querySelector('div')?.className).toBe('');
+        expect(root.querySelector('p')?.className).not.toContain('py-');
 
         setConnection(false);
         await fixture.whenStable();

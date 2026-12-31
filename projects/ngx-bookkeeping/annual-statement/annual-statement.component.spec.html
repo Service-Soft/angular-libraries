@@ -1,0 +1,5 @@
+<ngx-annual-statement [fiscalYearId]="fiscalYearId()">
+    <ng-template let-fiscalYear ngxAnnualStatementChecks>
+        <p data-checks>Bank matched until {{ fiscalYear.end.toISOString() }}</p>
+    </ng-template>
+</ngx-annual-statement>

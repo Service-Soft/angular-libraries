@@ -1,0 +1,14 @@
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <ui-badge variant="filled" [color]="statement().closed ? 'success' : 'neutral'">
+        {{ statement().closed ? labels.final : labels.preliminary }}
+    </ui-badge>
+    <p class="text-body-sm text-on-surface-variant">{{ statement().closed ? labels.finalNote : labels.preliminaryNote }}</p>
+</div>
+<ngx-statement-table [statement]="statement()" />
+<ui-data-list [items]="resultItems()" />
+@if (statement().unmapped.length) {
+    <ui-callout tone="warning" [heading]="labels.unmapped">
+        <p class="text-body">{{ labels.unmappedText }}</p>
+        <ui-data-list class="mt-2" [items]="statement().unmapped" />
+    </ui-callout>
+}

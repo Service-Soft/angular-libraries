@@ -1,3 +1,6 @@
+export * from './calendar-connection-labels.model';
+export * from './calendar-connection-pause-problem.type';
+export * from './calendar-connection.service';
 export * from './file-mirror-conflicts-labels.model';
 export * from './file-mirror-share-link-labels.model';
 export * from './file-mirror-source-label-loader.type';

@@ -1,4 +1,4 @@
-import { Component, signal, WritableSignal } from '@angular/core';
+import { Component, inject, Injector, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DateRange, EntityClass, EntityUtilities, Property } from '@service-soft/ngx-entity/entity';
 import { EntityFormComponent } from '@service-soft/ngx-entity/form';
@@ -25,7 +25,7 @@ class Course {
 })
 class HostComponent {
     readonly entity: EntityClass<Course> = Course;
-    readonly value: WritableSignal<Partial<Course>> = signal(EntityUtilities.resolveDefaults(Course));
+    readonly value: WritableSignal<Partial<Course>> = signal(EntityUtilities.resolveDefaults(Course, inject(Injector)));
     readonly submits: WritableSignal<number> = signal(0);
 }
 

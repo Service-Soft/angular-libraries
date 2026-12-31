@@ -17,6 +17,7 @@ const DEFAULT_ENTITY_FIELDS: EntityFieldLoaders = {
     boolean: async () => (await import('@service-soft/ngx-entity/field-boolean')).EntityBooleanFieldComponent,
     date: async () => (await import('@service-soft/ngx-entity/field-date')).EntityDateFieldComponent,
     chips: async () => (await import('@service-soft/ngx-entity/field-chips')).EntityChipsFieldComponent,
+    multiSelect: async () => (await import('@service-soft/ngx-entity/field-multi-select')).EntityMultiSelectFieldComponent,
     textareaArray: async () => (await import('@service-soft/ngx-entity/field-textarea-array')).EntityTextareaArrayFieldComponent,
     dateArray: async () => (await import('@service-soft/ngx-entity/field-date-array')).EntityDateArrayFieldComponent,
     objectArray: async () => (await import('@service-soft/ngx-entity/field-object-array')).EntityObjectArrayFieldComponent,

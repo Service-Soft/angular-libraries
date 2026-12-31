@@ -1,3 +1,4 @@
+import { faPlus } from '@fortawesome/free-solid-svg-icons/faPlus';
 import { InputOption } from '@service-soft/ui/input';
 import { Meta, StoryObj } from '@storybook/angular';
 
@@ -9,6 +10,33 @@ const SIZES: InputOption<string>[] = [
     { label: 'Large', value: 'L' },
     { label: 'Extra large', value: 'XL', disabled: true }
 ];
+
+// a long list, like the countries, which the user types to search.
+const COUNTRIES: InputOption<string>[] = [
+    'Austria',
+    'Belgium',
+    'Croatia',
+    'Czechia',
+    'Denmark',
+    'Estonia',
+    'Finland',
+    'France',
+    'Germany',
+    'Greece',
+    'Hungary',
+    'Ireland',
+    'Italy',
+    'Latvia',
+    'Lithuania',
+    'Luxembourg',
+    'Netherlands',
+    'Poland',
+    'Portugal',
+    'Slovakia',
+    'Slovenia',
+    'Spain',
+    'Sweden'
+].map(country => ({ label: country, value: country }));
 
 const meta: Meta<InputSelectComponent<string>> = {
     title: 'UI/Input select',
@@ -95,6 +123,46 @@ export const Sizes: Story = {
                 @for (size of ['sm', 'md', 'lg']; track size) {
                     <ui-input-select label="Shirt size" value="M" [options]="options" [size]="size" />
                 }
+            </div>
+        `
+    })
+};
+
+// the last entry of the list adds what is missing, and stays below the options while the user scrolls and searches.
+export const Action: Story = {
+    render: () => ({
+        props: { options: COUNTRIES, action: { label: 'Add a country', icon: faPlus } },
+        template: '<ui-input-select class="max-w-80" label="Country" searchable [options]="options" [action]="action" />'
+    })
+};
+
+// typed in to search the options by their labels, for a long list; the chosen ones show again once the user leaves it.
+export const Searchable: Story = {
+    render: () => ({
+        props: { options: COUNTRIES },
+        template: `
+            <div class="grid max-w-80 gap-4">
+                <ui-input-select label="Country" searchable placeholder="Type to search" [options]="options" />
+                <ui-input-select label="Read only" searchable readonly [options]="options" value="Germany" />
+            </div>
+        `
+    })
+};
+
+// options that say more about themselves in the list, while the field shows the label alone.
+export const Descriptions: Story = {
+    render: () => ({
+        props: {
+            options: [
+                { label: 'Basic', value: 'basic', description: 'One user and 5 GB, for trying it out.' },
+                { label: 'Team', value: 'team', description: 'Up to 20 users who share their files, with a backup every night and support by email.' },
+                { label: 'Custom', value: 'custom', disabled: true, description: 'Not offered in your country yet.' }
+            ]
+        },
+        template: `
+            <div class="grid max-w-96 gap-4">
+                <ui-input-select label="Plan" [options]="options" value="team" />
+                <ui-input-select label="Searched plan" searchable [options]="options" />
             </div>
         `
     })

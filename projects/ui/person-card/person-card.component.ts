@@ -5,7 +5,7 @@ import { faPhone } from '@fortawesome/free-solid-svg-icons/faPhone';
 import { AvatarComponent, AvatarSize } from '@service-soft/ui/avatar';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { CardComponent } from '@service-soft/ui/card';
-import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
+import { HeadingComponent, HeadingLevel, HeadingSize } from '@service-soft/ui/heading';
 import { IconComponent } from '@service-soft/ui/icon';
 import { LinkUtilities } from '@service-soft/ui/link';
 
@@ -38,15 +38,18 @@ const TEXT_CLASSES: Record<PersonCardLayout, string> = {
 };
 
 // the name of a portrait is the title of the card, the one of a contact card as large as the text next to it.
-const NAME_CLASSES: Record<PersonCardLayout, string> = {
-    portrait: 'font-heading text-title',
-    contact: 'font-heading text-label-lg'
+const NAME_SIZES: Record<PersonCardLayout, HeadingSize> = {
+    portrait: 'title',
+    contact: 'label-lg'
 };
 
 const AVATAR_SIZES: Record<PersonCardLayout, AvatarSize> = {
     portrait: 'lg',
     contact: 'md'
 };
+
+// the photo of a contact card is always as wide as w-20.
+const CONTACT_PHOTO_SIZES: string = '5rem';
 
 // NgOptimizedImage refuses inline images, which photos stored by a backend often are.
 const INLINE_IMAGE: RegExp = /^(data|blob):/;
@@ -88,6 +91,14 @@ export class PersonCardComponent {
     readonly photo: InputSignal<string | undefined> = input<string>();
 
     /**
+     * How wide the photo of a portrait shows at which width of the screen, as the sizes of an img, like
+     * '(min-width: 64rem) 15rem, 100vw' for a grid of four cards from 64rem on. With an IMAGE_LOADER, like the one of a
+     * CDN, the browser loads the size of the photo that fits it. Without, a browser that can't measure it itself takes
+     * the width of the screen. The photo of a contact card is always 5rem wide.
+     */
+    readonly photoSizes: InputSignal<string | undefined> = input<string>();
+
+    /**
      * The phone number as it is written. Its button calls the digits.
      */
     readonly phone: InputSignal<string | undefined> = input<string>();
@@ -119,6 +130,13 @@ export class PersonCardComponent {
      * The photo that shows, or undefined for the initials.
      */
     protected readonly shownPhoto: Signal<string | undefined> = computed(() => this.photoFailed() ? undefined : this.photo());
+
+    /**
+     * The sizes of the photo.
+     */
+    protected readonly shownPhotoSizes: Signal<string | undefined> = computed(() => {
+        return this.layout() === 'contact' ? CONTACT_PHOTO_SIZES : this.photoSizes();
+    });
 
     /**
      * Whether the photo is an inline image, which NgOptimizedImage can't show.
@@ -156,9 +174,9 @@ export class PersonCardComponent {
     protected readonly textClasses: Signal<string> = computed(() => TEXT_CLASSES[this.layout()]);
 
     /**
-     * The tailwind classes of the name.
+     * The size of the name.
      */
-    protected readonly nameClasses: Signal<string> = computed(() => NAME_CLASSES[this.layout()]);
+    protected readonly nameSize: Signal<HeadingSize> = computed(() => NAME_SIZES[this.layout()]);
 
     /**
      * The size of the initials without a photo.

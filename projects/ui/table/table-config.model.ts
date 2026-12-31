@@ -37,6 +37,14 @@ export type TableConfig = {
      */
     allLabel: string,
     /**
+     * The label of the field of a number range filter with the smallest value.
+     */
+    fromLabel: string,
+    /**
+     * The label of the field of a number range filter with the largest value.
+     */
+    toLabel: string,
+    /**
      * What screen readers call the list of the badges of the filters that are set, below the table.
      */
     filtersLabel: string,
@@ -66,6 +74,10 @@ export type TableConfig = {
      * What the table says while it has no rows.
      */
     noRowsLabel: string,
+    /**
+     * What the table says while it has no rows, as they couldn't be loaded.
+     */
+    loadingFailedLabel: string,
     /**
      * What screen readers announce while the rows load.
      */

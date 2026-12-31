@@ -1,0 +1,13 @@
+<ui-heading size="title" [level]="headingLevel()">{{ labels.postingRules }}</ui-heading>
+<p class="text-body text-on-surface-variant">{{ labels.postingRulesText }}</p>
+<div class="grid min-h-16 gap-3" [uiLoading]="ruleSets.isLoading()" [loadingLabel]="commonLabels.loading">
+    <!-- always there, so that screen readers announce the alert once it has a text -->
+    <p class="text-body text-error empty:hidden" role="alert">{{ loadingFailed() ? commonLabels.loadingFailed : '' }}</p>
+    @if (ruleSets.hasValue()) {
+        @if (rules()) {
+            <ui-data-list [items]="items()" />
+        } @else {
+            <p class="text-body">{{ labels.noPostingRules }}</p>
+        }
+    }
+</div>

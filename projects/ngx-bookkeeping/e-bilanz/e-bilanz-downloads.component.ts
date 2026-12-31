@@ -1,5 +1,5 @@
 import { Component, inject, input, InputSignal, output, OutputEmitterRef } from '@angular/core';
-import { BOOKKEEPING_CONFIG, BookkeepingCommonLabels, E_BILANZ_CONFIG, EBilanzFilingLabels } from '@service-soft/ngx-bookkeeping/api';
+import { E_BILANZ_CONFIG, EBilanzFilingLabels } from '@service-soft/ngx-bookkeeping/api';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { EBilanzExporterModel } from 'zibri-contract';
 
@@ -29,11 +29,6 @@ export class EBilanzDownloadsComponent {
     readonly action: InputSignal<EBilanzActionView> = input.required<EBilanzActionView>();
 
     /**
-     * Whether the last download failed.
-     */
-    readonly failed: InputSignal<boolean> = input.required<boolean>();
-
-    /**
      * Emits the exporter the user chose to download with.
      */
     readonly chosen: OutputEmitterRef<EBilanzExporterModel> = output<EBilanzExporterModel>();
@@ -43,8 +38,4 @@ export class EBilanzDownloadsComponent {
      */
     protected readonly labels: EBilanzFilingLabels = inject(E_BILANZ_CONFIG).labels.filing;
 
-    /**
-     * The texts several views show.
-     */
-    protected readonly commonLabels: BookkeepingCommonLabels = inject(BOOKKEEPING_CONFIG).labels.common;
 }

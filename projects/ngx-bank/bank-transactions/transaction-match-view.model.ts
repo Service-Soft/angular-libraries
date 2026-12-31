@@ -23,6 +23,10 @@ export type TransactionMatchView = {
      */
     difference: string | undefined,
     /**
+     * What it pays of an expense in another currency, formatted, or undefined for anything else.
+     */
+    targetAmount: string | undefined,
+    /**
      * Who confirmed it, and when.
      */
     confirmed: string,
@@ -37,5 +41,13 @@ export type TransactionMatchView = {
     /**
      * What screen readers call the button that reverses it.
      */
-    reverseLabel: string
+    reverseLabel: string,
+    /**
+     * Whether its target has a document to download, like the pdf of an invoice.
+     */
+    hasDocument: boolean,
+    /**
+     * What screen readers call the button that downloads it.
+     */
+    documentLabel: string
 };

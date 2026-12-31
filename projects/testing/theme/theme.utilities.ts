@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/postcss';
 import Color from 'colorjs.io';
 import postcss, { Declaration, Root } from 'postcss';
 
+import { ColorScheme } from './color-scheme.type';
 import { ContrastRequirement } from './contrast-requirement.model';
 
 // WCAG AA: 4.5:1 for text, 3:1 for the boundaries of controls (1.4.11).
@@ -16,6 +17,8 @@ const ON_SURFACE_VARIANT: string = 'on-surface-variant';
 const SECONDARY_TEXT: string = 'secondary-text';
 const SUCCESS_TEXT: string = 'success-text';
 const WARNING_TEXT: string = 'warning-text';
+const INVERSE: string = 'inverse';
+const ON_INVERSE: string = 'on-inverse';
 
 /**
  * A color with hover and pressed states, see the states in the theme of @service-soft/ui.
@@ -66,6 +69,23 @@ const COLORED_SURFACE_REQUIREMENTS: ContrastRequirement[] = SURFACE_COLORS.flatM
     { foreground: color, background: `on-${color}-pressed`, minimum: TEXT_CONTRAST }
 ]);
 
+// surface-inverse is dark mode inside, on a background that follows the mode of the page: its own text, and the text,
+// hints, links and borders of controls of dark mode on it, whichever mode the page is in.
+const INVERSE_REQUIREMENTS: ContrastRequirement[] = [
+    { foreground: ON_INVERSE, background: INVERSE, minimum: TEXT_CONTRAST },
+    { foreground: ON_SURFACE, background: INVERSE, minimum: TEXT_CONTRAST, foregroundScheme: 'dark' },
+    { foreground: ON_SURFACE_VARIANT, background: INVERSE, minimum: TEXT_CONTRAST, foregroundScheme: 'dark' },
+    { foreground: 'primary', background: INVERSE, minimum: TEXT_CONTRAST, foregroundScheme: 'dark' },
+    { foreground: 'outline', background: INVERSE, minimum: CONTROL_BOUNDARY_CONTRAST, foregroundScheme: 'dark' },
+    // the inverse button inside of it, dark mode as well: filled, its text inverse on on-inverse and its states, and
+    // outlined, its text on-inverse on the tints. Its focus ring is on-inverse on inverse, checked above
+    { foreground: INVERSE, background: ON_INVERSE, minimum: TEXT_CONTRAST, foregroundScheme: 'dark' },
+    { foreground: INVERSE, background: 'on-inverse-hover', minimum: TEXT_CONTRAST, foregroundScheme: 'dark' },
+    { foreground: INVERSE, background: 'on-inverse-pressed', minimum: TEXT_CONTRAST, foregroundScheme: 'dark' },
+    { foreground: ON_INVERSE, background: 'on-inverse-tint', minimum: TEXT_CONTRAST },
+    { foreground: ON_INVERSE, background: 'on-inverse-tint-pressed', minimum: TEXT_CONTRAST }
+];
+
 // the header and the footer of a table hold text, secondary text like the notice of its filters, and links and focus
 // rings in primary.
 const TABLE_BACKGROUNDS: string[] = ['table-header', 'table-footer'];
@@ -98,6 +118,13 @@ const ROW_REQUIREMENTS: ContrastRequirement[] = CALLOUT_TINTS.flatMap(background
     { foreground: 'error', background, minimum: TEXT_CONTRAST }
 ]);
 
+// the bars of a chart are a graphic, on the surface of the page or of a card.
+const CHART_COLORS: string[] = ['chart-brand-1', 'chart-brand-2', ...Array.from({ length: 8 }, (_, index) => `chart-${index + 1}`)];
+const CHART_REQUIREMENTS: ContrastRequirement[] = CHART_COLORS.flatMap(foreground => [
+    { foreground, background: SURFACE, minimum: CONTROL_BOUNDARY_CONTRAST },
+    { foreground, background: SURFACE_CONTAINER, minimum: CONTROL_BOUNDARY_CONTRAST }
+]);
+
 const CONTRAST_REQUIREMENTS: ContrastRequirement[] = [
     { foreground: 'on-primary', background: 'primary', minimum: TEXT_CONTRAST },
     { foreground: 'on-secondary', background: 'secondary', minimum: TEXT_CONTRAST },
@@ -123,13 +150,15 @@ const CONTRAST_REQUIREMENTS: ContrastRequirement[] = [
     ...CALLOUT_REQUIREMENTS,
     ...ROW_REQUIREMENTS,
     ...COLORED_SURFACE_REQUIREMENTS,
+    ...INVERSE_REQUIREMENTS,
     ...TABLE_REQUIREMENTS,
     ...FAINT_REQUIREMENTS,
     { foreground: 'outline', background: SURFACE, minimum: CONTROL_BOUNDARY_CONTRAST },
     { foreground: 'outline', background: SURFACE_CONTAINER, minimum: CONTROL_BOUNDARY_CONTRAST },
     // the filled stars of a rating are a graphic
     { foreground: 'rating', background: SURFACE, minimum: CONTROL_BOUNDARY_CONTRAST },
-    { foreground: 'rating', background: SURFACE_CONTAINER, minimum: CONTROL_BOUNDARY_CONTRAST }
+    { foreground: 'rating', background: SURFACE_CONTAINER, minimum: CONTROL_BOUNDARY_CONTRAST },
+    ...CHART_REQUIREMENTS
 ];
 
 const COLOR_TOKEN_PREFIX: string = '--color-';
@@ -153,11 +182,6 @@ type ColorMixComponent = {
      */
     percentage?: number
 };
-
-/**
- * A color scheme, which light-dark() picks its value by.
- */
-type ColorScheme = 'light' | 'dark';
 
 /**
  * The custom properties a theme defines, by their name including the leading '--'.
@@ -288,9 +312,12 @@ export abstract class ThemeUtilities {
     private static findContrastFailures(context: ThemeContext): string[] {
         return context.schemes.flatMap(scheme => CONTRAST_REQUIREMENTS.flatMap(requirement => {
             const where: string = `${context.name} (${scheme})`;
-            const pair: string = `${requirement.foreground} on ${requirement.background}`;
+            const foregroundScheme: ColorScheme = requirement.foregroundScheme ?? scheme;
+            const pair: string = requirement.foregroundScheme == undefined
+                ? `${requirement.foreground} on ${requirement.background}`
+                : `${requirement.foreground} (${foregroundScheme}) on ${requirement.background}`;
             try {
-                const foreground: Color = this.resolveColor(requirement.foreground, context.properties, scheme);
+                const foreground: Color = this.resolveColor(requirement.foreground, context.properties, foregroundScheme);
                 const background: Color = this.resolveColor(requirement.background, context.properties, scheme);
                 const ratio: number = foreground.contrast(background, 'WCAG21');
                 return ratio < requirement.minimum

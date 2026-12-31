@@ -1,4 +1,5 @@
-import { Component, computed, inject, input, InputSignal, Signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { booleanAttribute, Component, computed, inject, input, InputSignal, InputSignalWithTransform, Signal } from '@angular/core';
 
 import { MediaSplitAlign } from './media-split-align.type';
 import { MediaSplitConfig } from './media-split-config.model';
@@ -29,11 +30,11 @@ const ALIGN_CLASSES: Record<MediaSplitAlign, string> = {
     center: '@3xl:items-center'
 };
 
-// the media stays first in the html, so screen readers and the stacked layout on narrow screens have the same order
-// whichever side it is on; at the end it only moves there visually.
-const MEDIA_POSITION_CLASSES: Record<MediaSplitPosition, string> = {
-    start: 'min-w-0',
-    end: 'min-w-0 @3xl:order-last'
+// the media keeps its place in the html, first or after the text, so screen readers and the stacked layout on narrow
+// screens have the same order whichever side it is on; next to the text it only moves to its side visually.
+const MEDIA_POSITION_CLASSES: Record<MediaSplitPosition, Record<'mediaFirst' | 'textFirst', string>> = {
+    start: { mediaFirst: 'min-w-0', textFirst: 'min-w-0 @3xl:order-first' },
+    end: { mediaFirst: 'min-w-0 @3xl:order-last', textFirst: 'min-w-0' }
 };
 
 /**
@@ -46,6 +47,7 @@ const MEDIA_POSITION_CLASSES: Record<MediaSplitPosition, string> = {
 @Component({
     selector: 'ui-media-split',
     templateUrl: './media-split.component.html',
+    imports: [NgTemplateOutlet],
     host: {
         // a container, so the split decides by its own width whether the media fits next to the text.
         class: 'block @container'
@@ -73,6 +75,13 @@ export class MediaSplitComponent {
     readonly align: InputSignal<MediaSplitAlign> = input<MediaSplitAlign>(this.config.align);
 
     /**
+     * Whether the text comes before the media while they are below each other, and for screen readers, like the name of
+     * a business above its photo in a hero. Next to each other, the media stays on the side of its position. The
+     * default comes from provideMediaSplitConfig.
+     */
+    readonly textFirst: InputSignalWithTransform<boolean, unknown> = input(this.config.textFirst, { transform: booleanAttribute });
+
+    /**
      * The tailwind classes of the grid.
      */
     protected readonly classes: Signal<string> = computed(() => {
@@ -82,5 +91,7 @@ export class MediaSplitComponent {
     /**
      * The tailwind classes of the column of the media.
      */
-    protected readonly mediaClasses: Signal<string> = computed(() => MEDIA_POSITION_CLASSES[this.position()]);
+    protected readonly mediaClasses: Signal<string> = computed(
+        () => MEDIA_POSITION_CLASSES[this.position()][this.textFirst() ? 'textFirst' : 'mediaFirst']
+    );
 }

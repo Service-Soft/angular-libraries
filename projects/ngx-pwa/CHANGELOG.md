@@ -1,5 +1,15 @@
 # Changelog
 
+## 22.5.1
+
+### Features
+- The labels `discardTitle` and `discardMessage` of the sync dialog.
+
+### Fixes
+- The sync dialog asks before it discards a single change, which can't be synced afterwards, like it does before it
+  discards every change.
+- The offline status bar takes up no space while it says nothing: its empty live region kept its padding.
+
 ## 22.4.0
 
 ### Breaking changes

@@ -3,7 +3,7 @@
  */
 export type EBilanzCertificateLabels = {
     /**
-     * The tab and the heading of the certificate.
+     * The name of the step of the certificate.
      */
     certificate: string,
     /**
@@ -15,13 +15,17 @@ export type EBilanzCertificateLabels = {
      */
     loadingFailed: string,
     /**
-     * Since when the certificate is uploaded.
-     */
-    uploadedAt: (moment: string) => string,
-    /**
-     * What the view says while no certificate is uploaded.
+     * What a user who may not manage the certificate reads while none is uploaded.
      */
     noCertificate: string,
+    /**
+     * What the view says to a user who may not manage the certificate while one is uploaded.
+     */
+    isUploaded: string,
+    /**
+     * Who uploads the certificate, after noCertificate to a user who may not manage it.
+     */
+    uploadedByManager: string,
     /**
      * The input of the certificate file.
      */
@@ -39,11 +43,23 @@ export type EBilanzCertificateLabels = {
      */
     pinHint: string,
     /**
-     * The button that uploads the certificate.
+     * The button that uploads the chosen certificate with its PIN.
      */
     upload: string,
     /**
-     * What the view says once the certificate was uploaded.
+     * The button that saves only a new PIN of the certificate uploaded, like to correct a mistyped one.
      */
-    uploaded: string
+    savePin: string,
+    /**
+     * The heading of the question before another certificate replaces the one uploaded.
+     */
+    replaceTitle: string,
+    /**
+     * Says what replacing the certificate does.
+     */
+    replaceText: string,
+    /**
+     * The button of that question that replaces it.
+     */
+    replace: string
 };

@@ -89,20 +89,28 @@ export const navbarComponents: Partial<NavElementComponents> = {
 <ngx-footer [rows]="footerRows" [components]="footerComponents" />
 ```
 
-The navbar is a `<header>` with a `<nav>` inside, labelled "Navigation". Each row has its elements at the `start`, in the `center` and at the `end`, the start by default; on a narrow screen the three wrap below each other. In the footer they go below each other on a phone, centered, where a group without elements takes no line, instead of three ragged lines that keep their sides. Your pages are no longer inside the navbar, so lay out the page around it as you like, like making it sticky with `class="sticky top-0 z-10"` on `<ngx-navbar>`.
+The navbar is a `<header>` with a `<nav>` inside, labelled "Navigation". Each row has its elements at the `start`, in the `center` and at the `end`, the start by default; on a narrow screen the three wrap below each other. The start and the end take the same space, so the center is in the middle; a row without a center gives the end what the start leaves, so its links wrap only where the row is full. In the footer they go below each other on a phone, centered, where a group without elements takes no line, instead of three ragged lines that keep their sides. Your pages are no longer inside the navbar, so lay out the page around it as you like, like making it sticky with `class="sticky top-0 z-10"` on `<ngx-navbar>`. While it is sticky or fixed, a link to a part of a page, like a `routerLink` with a `fragment`, scrolls that part below the navbar rather than behind it: the navbar gives the `ViewportScroller` its height as the offset, which replaces an offset of your own. On the server nothing is measured.
+
+What you put inside the navbar comes below its rows, in the `<header>` but outside of the `<nav>`, like a bar of opening hours: it stays with a sticky navbar and the shadow is below it, but screen readers don't count it to the navigation. It has no background of its own, so give it one:
+
+```html
+<ngx-navbar class="sticky top-0 z-10" [rows]="navbarRows" [components]="components">
+    <app-opening-hours-bar class="block border-t border-outline-variant bg-surface-container" />
+</ngx-navbar>
+```
 
 ## Elements
 | Type | What it is | Its own fields | Component |
 |---|---|---|---|
-| `title` | the name of the app, linked when it has a `link` | `title`, `icon?`, `link?` | `NavTitleComponent` of `/nav-title` |
+| `title` | the name of the app, linked when it has a `link`, with a smaller `subtitle` below it and a `logo` in front of it in the same link if it has them, like the name of the owner below the name of a business | `title`, `subtitle?`, `icon?`, `logo?`, `hideText?`, `link?` | `NavTitleComponent` of `/nav-title` |
 | `image` | an image like the logo, linked when it has a `link`, shown with `NgOptimizedImage` | `url`, `alt`, `width`, `height`, `link?` | `NavImageComponent` of `/nav-image` |
-| `link` | a link, to a route of the app with `route`, or to another site with `url` | `name`, `icon?`, `route` or `url`, `fragment?`, `openInNewTab?`, `activeRoutes?` (further routes on which it is the current page, with the pages below them; a route with a parameter, like `boards/:id`, never matches, so use the route above it, `boards`. Development builds throw for one), `variant?` and `color?` (of `ui-button`: drawn as a button in a row, like a call to action; a link in the drawer and in menus) | `NavLinkComponent` of `/nav-link` |
+| `link` | a link, to a route of the app with `route`, or to another site with `url` | `name`, `icon?`, `route` or `url`, `fragment?`, `openInNewTab?`, `activeRoutes?` (further routes on which it is the current page, with the pages below them; a route with a parameter, like `boards/:id`, never matches, so use the route above it, `boards`. Development builds throw for one), `variant?` and `color?` (of `ui-button`: drawn as a button in a row, like a call to action; a link in the drawer and in menus), `hideText?` (`'sm'`, `'md'`, `'lg'` or `'always'`: only the `icon` in a row up to that width, or always, like the links to social media in a footer; the name stays its name for screen readers and shows in the drawer) | `NavLinkComponent` of `/nav-link` |
 | `button` | a button that runs an action | `name`, `icon?`, `variant?` (of `ui-button`, `'text'` by default), `action` | `NavButtonComponent` of `/nav-button` |
 | `menu` | links, buttons, menus and custom components under one name; a menu inside opens beside it | `name`, `icon?`, `appearance?` (`'name'` by default; `'icon'` shows only the `icon`, which it then requires, in a row, like a menu of the account, with the `name` as its accessible name and in the drawer), `elements` | `NavMenuComponent` of `/nav-menu` |
 | `text` | plain text, like the copyright in the footer | `text` | `NavTextComponent` of `/nav-text` |
 | `custom` | a component of your own, like a switch of the language | `component`, `inputs?` | its own `component` |
 
-A `link` of a title or an image is `{ route }` or `{ url }`, like the fields of a link. A link inside the app tells screen readers when it is the current page, on its path and, if it has one, its fragment, and is underlined then. The `alt` of a linked image is the name of the link, so say where it goes.
+A `link` of a title or an image is `{ route }` or `{ url }`, like the fields of a link. A link inside the app tells screen readers when it is the current page, on its path and, if it has one, its fragment, and is underlined then. A link to a route with pages below it, its `children` or `loadChildren`, like a section with its own sub navigation, is the current page on each of them as well. A route given by its path alone, like `''` of the start page, is the current page only on that path. The `alt` of a linked image is the name of the link, so say where it goes.
 
 ## Components of the elements
 The navbar and the footer import none of the components of the elements: `components` brings the ones their rows need, so a navbar with only a title and links never ships the code of images, menus or buttons. A menu shows the links, buttons and menus inside of it itself, so only its own type counts.
@@ -137,6 +145,20 @@ Each row of the navbar and the footer is a `<ngx-nav-row>` of `@service-soft/ngx
 | `'never'` | never |
 
 The widths are Tailwind's breakpoints `md`, `lg` and `xl`, so they follow when your theme changes them. While an element is in the drawer, a button at the end of the first row opens it. The drawer is a modal `ui-drawer`: focus stays inside, escape or a click next to it closes it, and so does following a link. A menu is a section that opens there. When the screen gets wide enough that the drawer would be empty, like a tablet turned sideways, it closes.
+
+`hide` leaves an element out of the navbar up to a width, without moving it into the drawer, for what a narrow screen has no room for and doesn't miss. It takes the widths of `collapse`, `'sm'`, `'md'` or `'lg'`, and an element that hides is never in the drawer, whatever its `collapse`. A title can also keep its `logo` and leave only its text, with `hideText`: the logo and the name are one link, and the name stays its name for screen readers:
+
+```ts
+{
+    type: 'title',
+    title: 'Dental practice',
+    subtitle: 'Dr. Example',
+    logo: { url: '/logo.svg', width: 44, height: 44, priority: true },
+    hideText: 'sm',
+    link: { route: '' },
+    collapse: 'never'
+},
+```
 
 ## Conditions and actions
 Every element can have a `condition`, which says whether it is shown. Conditions and the actions of buttons run in an injection context, so they can use `inject()`, written inline or as a function:
@@ -200,6 +222,33 @@ const footerRows: FooterRow[] = [{
 const footerComponents: Partial<NavElementComponents> = { text: NavTextComponent, link: NavLinkComponent };
 ```
 
+A row lays out its elements in groups at the start, in the center and at the end, like the navbar. With `layout: 'columns'` it shows them as columns of the same width instead, like the business, its opening hours and its contact of a website: each starts at 15rem and grows by the same share, they line up at their top and go below each other where they don't fit. The position only orders them, the start first:
+
+```ts
+const footerRows: FooterRow[] = [
+    {
+        layout: 'columns',
+        elements: [
+            { type: 'custom', component: AboutComponent },
+            { type: 'custom', component: OpeningHoursComponent, position: 'center' },
+            { type: 'custom', component: ContactComponent, position: 'end' }
+        ]
+    },
+    {
+        divider: true,
+        elements: [{ type: 'text', text: '© 2026 Shop' }, { type: 'link', name: 'Imprint', route: 'imprint', position: 'end' }]
+    }
+];
+```
+
+A component of your own fills its column. A line above the footer sets it apart from the page, also from a section of its color. The rows have space between them, and `divider: true` draws a line above a row, which separates it from the rows above, like the copyright from the columns. `ngx-nav-row` takes it as its input `divider`.
+
+Its background is `surface-container` by default. `color` gives it another one: `'surface'`, a theme color, `'primary'` or `'secondary'`, whose rows take the on- colors of it like a [colored surface](https://www.npmjs.com/package/@service-soft/ui#colored-surfaces) of ui, or `'inverse'`, a dark footer in both modes, whose rows take the colors of dark mode, see `surface-inverse` of ui. `provideFooterConfig({ color })` sets it for every footer.
+
+```html
+<ngx-footer color="inverse" [rows]="footerRows" [components]="footerComponents" />
+```
+
 # Breadcrumbs
 `<ngx-breadcrumbs />` shows the way from the start page to the current one, a step for every route of the url, the current page last. A step is named by the breadcrumb in the data of its route, or by its title:
 
@@ -236,7 +285,7 @@ protected readonly footballPages: NavLink[] = [
 <ngx-secondary-nav label="Football" [links]="footballPages" />
 ```
 
-It is a navigation named by its `label`, which is required, as screen readers have to tell it apart from the navbar. The pill of the current page is filled and tells screen readers that it is the current page, on its exact path, so the start page of the section isn't current on its sub pages. Pills that don't fit, like on a phone, scroll sideways in their row, and the current one is scrolled into the middle of it. That works in every browser and keeps every pill one click away; a menu instead would have to measure the row to know when, which a server can't, so a prerendered page would jump once it loads. The pills are `ui-link` with `appearance="pill"`, their corner radius is the token `--radius-link-pill`. `appearance="tabs"` makes them tabs on a line instead, `ui-link` with `appearance="tab"`, in the look of the underlined tabs of ui, the current page marked by a bar below it.
+It is a navigation named by its `label`, which is required, as screen readers have to tell it apart from the navbar. The pill of the current page is filled and tells screen readers that it is the current page, on its exact path, so the start page of the section isn't current on its sub pages. A link keeps the scroll position of the page, as it shows another page of the section in place: the router would otherwise scroll to the top, out of the row that was just clicked. That needs `@angular/router` 22.3, whose `RouterLink` takes `scroll="manual"`; back and forward still restore the position of their page. Pills that don't fit, like on a phone, scroll sideways in their row, and the current one is scrolled into the middle of it. That works in every browser and keeps every pill one click away; a menu instead would have to measure the row to know when, which a server can't, so a prerendered page would jump once it loads. The pills are `ui-link` with `appearance="pill"`, their corner radius is the token `--radius-link-pill`. `appearance="tabs"` makes them tabs on a line instead, `ui-link` with `appearance="tab"`, in the look of the underlined tabs of ui, the current page marked by a bar below it. `appearance="folder"` makes them the tabs of a folder on the bottom edge of a section in surface-container, inside its `ui-section-end`, the current page in the color of the section below it, which shows that page; the `border` and `shadow` of the section end outline it and let it rise out of its section.
 
 # Switching the language
 `<ngx-language-switcher />` of `/language-switcher` links to the current page in other languages, like at the end of the navbar or in the footer. Give it the languages, each with its name in the language itself, which is how its speakers find it:
@@ -262,7 +311,7 @@ protected readonly languages: LanguageSwitcherLanguage[] = [
 | `appearance` | `'menu'` \| `'icon'` \| `'list'` | `'menu'` — a button with the icon of languages and the current language that opens a [menu](https://www.npmjs.com/package/@service-soft/ui#menu) of all of them, the same button with only the icon, like the theme switcher beside it, or a row of links. Inside of a `ui-drawer`, like the drawer of the navbar, the button of `'menu'` and `'icon'` is a row of the drawer with the current language |
 | `label` | `string` | `'Language'` — what screen readers call it; the button is named "Language: English" |
 
-The link to the current page in a language has its code as `hreflang` and `lang`, so search engines know the page in that language, and screen readers read its name in it. The one of the current language is marked with a check in the menu, underlined in the row, and tells screen readers that it is the current page. The links are plain hrefs, which load the page in the other language. By default they go to `/<subPath><url>`, like `/de/orders?page=2`, where Angular's i18n puts the build of every language. Give a language whose path isn't its code its `subPath`, like `{ code: 'de-CH', label: 'Deutsch', subPath: 'de' }`, the same as the `subPath` of its [SEO locale](#several-languages). Change the links for all languages with `provideLanguageSwitcherConfig({ href: (url, code, subPath) => … })`, and the `label`, the `icon` and the `appearance` there as well. Inside of a `ui-menu`, like a menu of the navbar as a `custom` element, its links are items of that menu.
+The link to the current page in a language has its code as `hreflang` and `lang`, so search engines know the page in that language, and screen readers read its name in it. The one of the current language is marked with a check in the menu, underlined in the row, and tells screen readers that it is the current page. The links are plain hrefs, which load the page in the other language. By default they go to `/<subPath><url>`, like `/de/orders?page=2`, where Angular's i18n puts the build of every language. Give a language whose path isn't its code its `subPath`, like `{ code: 'de-CH', label: 'Deutsch', subPath: 'de' }`, the same as the `subPath` of its [SEO locale](#several-languages). Change the links for all languages with `provideLanguageSwitcherConfig({ href: (url, code, subPath) => … })`, and the `label`, the `icon` and the `appearance` there as well. Inside of a `ui-menu`, like a menu of the navbar as a `custom` element, it is an item of that menu, which names the current language and opens its links as a submenu.
 
 ## The language of the api
 An api answers in the languages of the browser, the `Accept-Language` it sends, which need not be the one the user chose with the switcher. `languageInterceptor` of `/language-switcher` sends the `LOCALE_ID` of the app in its place, the language the switcher marks, with every request that names none itself, so an api answers in it, such as the texts [zibri](https://www.npmjs.com/package/zibri) writes in the locale of a request and keeps:
@@ -287,7 +336,7 @@ Every page tells search engines and AI assistants about itself, next to its titl
 ```ts
 providers: [
     provideRouter(routes),
-    provideSeoConfig({ origin: 'https://club.example', defaultImage: '/images/club.png' })
+    provideSeoConfig({ origin: 'https://club.example', siteName: 'Sports club', defaultImage: '/images/club.png' })
 ]
 ```
 
@@ -306,10 +355,13 @@ const routes: NavRoute[] = [{
 | Tag | From |
 |---|---|
 | `<meta name="description">` | `description` of the data |
-| `<link rel="canonical">` | the `origin` and the path of the url, without its query and fragment |
+| `<link rel="canonical">` | the `origin` and the path of the url, without its query and fragment. None on a page that isn't indexed: the one of unknown urls (`path: '**'`) and one with `noindex` in its `robots` |
 | `<script type="application/ld+json">` | `structuredData`, an object as https://schema.org describes it, or a function of the route that resolves it in an injection context |
 | `<meta name="robots">` | `robots`, like `'noindex'` for a thank-you page |
 | `og:title`, `og:description`, `og:url`, `og:image` | the title of the route, the description, the canonical url and `image`, or the `defaultImage`, so a shared link and an assistant citing the page show a preview |
+| `og:site_name` | the `siteName`, which a shared link shows next to the title |
+| `og:type` | `website` on every page |
+| `<meta name="twitter:card">` | `summary_large_image` for a page with an image, which X shows large above the title, `summary` without. Everything else X takes from the og tags |
 
 Each value comes from the deepest route that has it, and `NavRouteData` types them. A tag the page has no value for is removed, so none of the page before survives a navigation; leave them out of your `index.html`. The JSON-LD of the site itself, like its `Organization`, can stay there: only the one of the pages is replaced.
 
@@ -320,7 +372,7 @@ For a site that Angular i18n builds in several languages, give `locales` the lan
 provideSeoConfig({ origin: 'https://club.example', locales: [{ code: 'en', subPath: 'en' }, { code: 'de', subPath: 'de' }] })
 ```
 
-Each build knows its language by its `LOCALE_ID`. Then the canonical url of a page has its language, like `https://club.example/de/teams`. Every page also links to itself in each language with `<link rel="alternate" hreflang>`, and to its url without a language as `x-default`, which the server redirects by the language of the visitor. `og:locale` is the language, like `de_CH`, and `og:locale:alternate` names the others. With one language, or none given, pages have no alternates and no prefix.
+Each build knows its language by its `LOCALE_ID`. Then the canonical url of a page has its language, like `https://club.example/de/teams`. Every page also links to itself in each language with `<link rel="alternate" hreflang>`, and to its url without a language as `x-default`, which the server redirects by the language of the visitor. `og:locale` is the language with its territory, like `de_CH`, and `og:locale:alternate` names the others. A code without a territory, like `de`, gets the one its language is most likely spoken in, `de_DE`, as Open Graph takes nothing else. With one language, or none given, pages have no alternates and no prefix. One language given is still the `og:locale`.
 
 ## The server: sitemap, robots.txt and llms.txt
 `SeoServerUtilities` of `@service-soft/ngx-navigation/seo-server` gives the server of the site what it tells about all of its pages. That entry point needs `@angular/ssr`, an optional peer dependency. `resolvePages` finds them in the routes of the app, so the sitemap has every page, however it renders:
@@ -383,7 +435,9 @@ Every part reads its defaults and texts from a config, which `provideXConfig` ch
 | `provideNavigationConfig` | `labels` | `home: 'Home'` — the first step of the breadcrumbs, `anchors: 'On this page'` — what screen readers call the links to the sections |
 | | `routeCondition` | every link shows — see [conditions and actions](#conditions-and-actions) |
 | | `rowWidth` | `'full'` — the content of the rows of the navbar and the footer spans the window, like an admin wants it. `'content'` gives it the width and the padding of a [section](https://www.npmjs.com/package/@service-soft/ui#section) of ui, so on a website the title stands above the start of the sections. The background spans the window either way |
-| `provideSeoConfig` | `origin`, `defaultImage`, `locales` | required, none, `[]` — see [SEO](#seo) |
+| | `linkAppearance` | `'nav'` — the links of the navbar, its drawer and the footer underline the current page. `'nav-pill'` makes it a bold pill in the tint of their color instead, the appearance `nav-pill` of `ui-link` |
+| `provideFooterConfig` | `color` | `'surface-container'` — the background of the footer, see [the footer](#the-footer) |
+| `provideSeoConfig` | `origin`, `siteName`, `defaultImage`, `locales` | required, none, none, `[]` — see [SEO](#seo) |
 | `provideNotFoundConfig` | `title`, `message`, `homeLabel`, `homeRoute`, `icon` | `'Page not found'`, a sentence, `'Back to the start page'`, `'/'`, `faSignsPost` |
 | `provideLanguageSwitcherConfig` | `appearance`, `label`, `icon`, `href` | `'menu'`, `'Language'`, `faLanguage`, `(url, code, subPath) => '/' + subPath + url` |
 | `provideBreadcrumbsConfig` of `@service-soft/ui/breadcrumbs` | `label` | `'Breadcrumbs'` — what screen readers call the breadcrumbs |

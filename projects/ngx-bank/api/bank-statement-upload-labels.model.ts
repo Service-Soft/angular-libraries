@@ -3,6 +3,26 @@
  */
 export type BankStatementUploadLabels = {
     /**
+     * The button that opens the import in a dialog, and the heading of the dialog.
+     */
+    open: string,
+    /**
+     * The button that closes the dialog.
+     */
+    close: string,
+    /**
+     * The hint below the account while the file names it, which then can't be chosen.
+     */
+    accountFromFile: string,
+    /**
+     * What the account shows while the file has statements of several accounts.
+     */
+    severalAccounts: string,
+    /**
+     * The error of a file with a statement of an IBAN the tenant has no account of.
+     */
+    noAccountOfIban: (iban: string) => string,
+    /**
      * The input of the file.
      */
     file: string,

@@ -7,13 +7,14 @@ import { IconDefinition } from '@service-soft/ui/icon';
 import { describe, expect, test } from 'vitest';
 
 import { provideCalloutConfig } from './callout-config.provider';
+import { CalloutSize } from './callout-size.type';
 import { CalloutTone } from './callout-tone.type';
 import { CalloutComponent } from './callout.component';
 
 @Component({
     selector: 'ui-callout-host',
     template: `
-        <ui-callout [tone]="tone()" [heading]="heading()" [icon]="icon()">
+        <ui-callout [tone]="tone()" [size]="size()" [heading]="heading()" [icon]="icon()">
             <p>The office is closed on public holidays.</p>
         </ui-callout>
     `,
@@ -21,6 +22,8 @@ import { CalloutComponent } from './callout.component';
 })
 class CalloutHostComponent {
     readonly tone: WritableSignal<CalloutTone> = signal('warning');
+
+    readonly size: WritableSignal<CalloutSize> = signal('md');
 
     readonly heading: WritableSignal<string | undefined> = signal('Closed on holidays');
 
@@ -81,5 +84,19 @@ describe('CalloutComponent', () => {
         await fixture.whenStable();
         expect(root.querySelector('.sr-only')?.textContent.trim()).toBe('Hinweis');
         expect(getIconPath(root)).toBe(faCircleInfo.icon[4]);
+    });
+
+    test('takes less room when small, in smaller text, which its icon follows', async () => {
+        const [fixture, root] = await render();
+        const box: HTMLElement | null = root.querySelector('ui-callout > div');
+        expect([box?.classList.contains('p-4'), box?.classList.contains('text-body')]).toEqual([true, true]);
+
+        fixture.componentInstance.size.set('sm');
+        await fixture.whenStable();
+
+        expect([box?.classList.contains('py-2'), box?.classList.contains('text-body-sm')]).toEqual([true, true]);
+        expect(box?.classList).not.toContain('p-4');
+        // the heading stays above the text in its own, smaller size
+        expect([...root.querySelectorAll('p')].map(paragraph => paragraph.className)).toEqual(['text-label', '']);
     });
 });

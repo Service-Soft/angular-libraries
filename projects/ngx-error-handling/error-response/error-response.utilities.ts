@@ -45,6 +45,26 @@ export abstract class ErrorResponseUtilities {
         return body.paragraphs.length ? body.paragraphs.join('\n') : body.message;
     }
 
+    /**
+     * Reads the body of a refused request that answered with a file, like a download, which holds the error of the
+     * server as a Blob, so findErrorResponseBody and findMessage find it.
+     * @param error - What the request failed with.
+     * @returns The error with its body read as json, or the error as it is when its body is no json Blob.
+     */
+    static async resolveReadableError(error: unknown): Promise<unknown> {
+        if (!(error instanceof HttpErrorResponse) || !(error.error instanceof Blob)) {
+            return error;
+        }
+        try {
+            const body: unknown = JSON.parse(await error.error.text());
+            return new HttpErrorResponse({ error: body, headers: error.headers, status: error.status, url: error.url ?? undefined });
+        }
+        catch {
+            // a body that is no json, like a page of a proxy, says nothing the user could read either.
+            return error;
+        }
+    }
+
     private static findProblems(problems: unknown): ValidationProblem[] | undefined {
         return Array.isArray(problems) ? problems.filter((problem: unknown) => this.isProblem(problem)) : undefined;
     }

@@ -3,9 +3,10 @@ import { EnvironmentProviders, Provider } from '@angular/core';
 import { ComponentFixture } from '@angular/core/testing';
 import { WebDavConfigChanges, provideWebDavConfig } from '@service-soft/ngx-web-dav/api';
 
+import { FakeCalendarConnectionBackend } from './fake-calendar-connection-backend.model';
 import { FakeFileMirrorBackend } from './fake-file-mirror-backend.model';
 import { FakeWebDavConnectionsBackend } from './fake-web-dav-connections-backend.model';
-import { FILE_MIRROR_BASE_URL, WEB_DAV_CONNECTIONS_BASE_URL } from './web-dav.fixtures';
+import { CALENDAR_CONNECTION_URL, FILE_MIRROR_BASE_URL, WEB_DAV_CONNECTIONS_BASE_URL } from './web-dav.fixtures';
 
 /**
  * Utilities for the specs of the WebDAV connections, which render them against a FakeWebDavConnectionsBackend.
@@ -36,6 +37,24 @@ export abstract class WebDavTestingUtilities {
             provideHttpClient(),
             backend.provide(),
             provideWebDavConfig({ fileMirrorBaseUrl: FILE_MIRROR_BASE_URL, ...config })
+        ];
+    }
+
+    /**
+     * Gets the providers of a spec of the calendar connection: HttpClient on the fake backend, and the config with its
+     * url.
+     * @param backend - The fake backend of the spec.
+     * @param config - The config beside the url.
+     * @returns The providers.
+     */
+    static getCalendarConnectionProviders(
+        backend: FakeCalendarConnectionBackend,
+        config: WebDavConfigChanges = {}
+    ): (Provider | EnvironmentProviders)[] {
+        return [
+            provideHttpClient(),
+            backend.provide(),
+            provideWebDavConfig({ calendarConnectionUrl: CALENDAR_CONNECTION_URL, ...config })
         ];
     }
 
@@ -85,21 +104,5 @@ export abstract class WebDavTestingUtilities {
         }
         select.value = option.value;
         select.dispatchEvent(new Event('change'));
-    }
-
-    /**
-     * Finds a button by its text.
-     * @param root - The element the button is in.
-     * @param text - Its text.
-     * @returns The button.
-     * @throws {Error} When there is none.
-     */
-    static findButton(root: ParentNode, text: string): HTMLButtonElement {
-        const button: HTMLButtonElement | undefined = [...root.querySelectorAll('button')]
-            .find(candidate => candidate.textContent.trim() === text);
-        if (button == undefined) {
-            throw new Error(`There is no button "${text}".`);
-        }
-        return button;
     }
 }

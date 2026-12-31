@@ -57,6 +57,21 @@ export const Navigation: Story = {
     })
 };
 
+// a navigation whose current page is a tinted pill, rather than underlined.
+export const NavPill: Story = {
+    render: () => ({
+        template: `
+            <nav aria-label="Main">
+                <ul class="flex flex-wrap gap-1">
+                    <li><a ui-link appearance="nav-pill" href="#home" aria-current="page">Home</a></li>
+                    <li><a ui-link appearance="nav-pill" href="#departments">Departments</a></li>
+                    <li><a ui-link appearance="nav-pill" href="#contact">Contact</a></li>
+                </ul>
+            </nav>
+        `
+    })
+};
+
 // a row of pills, like the sub pages of a section: the current page is filled.
 export const Pills: Story = {
     render: () => ({
@@ -68,6 +83,25 @@ export const Pills: Story = {
                     <li><a ui-link appearance="pill" href="#teams">Teams</a></li>
                 </ul>
             </nav>
+        `
+    })
+};
+
+// a row of folder tabs on the bottom edge of a section in surface-container: the current page is in surface, the color
+// of the section below it.
+export const Folder: Story = {
+    render: () => ({
+        template: `
+            <div class="bg-surface-container px-4 pt-6">
+                <nav aria-label="About the club">
+                    <ul class="flex gap-1">
+                        <li><a ui-link appearance="folder" href="#team" aria-current="page"><span data-text="Team">Team</span></a></li>
+                        <li><a ui-link appearance="folder" href="#history"><span data-text="History">History</span></a></li>
+                        <li><a ui-link appearance="folder" href="#grounds"><span data-text="Grounds">Grounds</span></a></li>
+                    </ul>
+                </nav>
+            </div>
+            <div class="bg-surface p-4 text-on-surface">The team of the club.</div>
         `
     })
 };
@@ -101,6 +135,29 @@ export const Subtle: Story = {
                 <li><a ui-link appearance="subtle" href="#summer-party">Summer party on July 12</a></li>
                 <li><a ui-link appearance="subtle" href="#courses">New courses from May on</a></li>
             </ul>
+        `
+    })
+};
+
+// a link that already ends with an arrow of its own, without the icon of another site. Screen readers still hear that it
+// opens a new tab.
+export const WithoutExternalIcon: Story = {
+    render: () => ({
+        template: `
+            <a ui-link appearance="plain" class="font-bold" href="https://example.com/reviews" target="_blank" [externalIcon]="false">
+                All reviews →
+            </a>
+        `
+    })
+};
+
+// a phone number stays on one line, so it never breaks between its groups of digits at the end of a line.
+export const Phone: Story = {
+    render: () => ({
+        template: `
+            <p class="max-w-56 text-body text-on-surface">
+                Outside of the opening hours, call the emergency service: <a ui-link href="tel:+49231123456">0231 / 12 34 56</a>
+            </p>
         `
     })
 };

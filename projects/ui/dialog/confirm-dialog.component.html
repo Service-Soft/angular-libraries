@@ -6,11 +6,11 @@
     <ui-input-boolean class="mt-4" [label]="data.confirmation" [(value)]="confirmed" />
 }
 <!-- cancel comes first: the dialog focuses its first button, so pressing enter right away never confirms -->
-<div class="mt-6 flex flex-wrap justify-end gap-2">
-    <button ui-button type="button" variant="text" (click)="dialogRef.close(false)">
+<div class="mt-form-actions flex flex-wrap justify-end gap-2">
+    <button ui-button type="button" variant="text" [disabled]="running()" (click)="dialogRef.close(false)">
         {{ data.cancelButtonLabel }}
     </button>
-    <button ui-button type="button" [color]="data.confirmButtonColor ?? 'primary'" [disabled]="!confirmed()" (click)="dialogRef.close(true)">
+    <button ui-button type="button" [color]="data.confirmButtonColor ?? 'primary'" [disabled]="!confirmed()" [loading]="running()" (click)="confirm()">
         {{ data.confirmButtonLabel }}
     </button>
 </div>

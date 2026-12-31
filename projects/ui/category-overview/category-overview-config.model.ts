@@ -1,3 +1,4 @@
+import { ExpandableTextLines } from '@service-soft/ui/expandable-text';
 import { IconDefinition } from '@service-soft/ui/icon';
 
 import { CategoryOverviewHeadingLevel } from './category-overview-heading-level.type';
@@ -13,5 +14,9 @@ export type CategoryOverviewConfig = {
     /**
      * The icon in front of every item.
      */
-    icon: IconDefinition
+    icon: IconDefinition,
+    /**
+     * How many lines of the text of an item show, with a button that shows the rest. All of it when undefined.
+     */
+    textLines: ExpandableTextLines | undefined
 };

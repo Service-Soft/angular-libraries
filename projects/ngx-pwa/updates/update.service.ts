@@ -52,8 +52,7 @@ export class UpdateService {
                 confirmButtonLabel: this.config.labels.reload,
                 cancelButtonLabel: this.config.labels.notNow
             };
-            const reload: boolean | undefined = await this.injector.get(DialogService).open<boolean>(ConfirmDialogComponent, data).closed;
-            if (reload === true) {
+            if (await this.injector.get(DialogService).confirm(ConfirmDialogComponent, data)) {
                 this.document.location.reload();
             }
         }

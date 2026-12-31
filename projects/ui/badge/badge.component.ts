@@ -23,7 +23,10 @@ const SIZE_CLASSES: Record<BadgeSize, string> = {
 // all of them its own values, so a badge keeps its contrast there; status colors keep theirs, like their text does.
 // secondary and success are too light for text on their tints, so those use their -text tokens. The transparent borders
 // keep the shape of the badge in forced colors mode, which removes backgrounds; a tinted neutral badge has a visible one,
-// like a chip, as its tint is the container color, which sets it apart from little else.
+// like a chip, as its tint is the container color, which sets it apart from little else. An outlined badge is the
+// surface of the page, on a colored surface as well, where surface-page gives it the colors of the page back, which
+// the status colors keep anyway: its text keeps the contrast checked on the surface everywhere. Its border is
+// decorative, so it may be the lighter secondary and success, like the border of an outlined button.
 const VARIANT_CLASSES: Record<BadgeVariant, Record<BadgeColor, string>> = {
     filled: {
         neutral: 'border-transparent bg-on-surface text-surface',
@@ -38,6 +41,13 @@ const VARIANT_CLASSES: Record<BadgeVariant, Record<BadgeColor, string>> = {
         secondary: 'border-transparent bg-secondary-tint text-secondary-text',
         error: 'border-transparent bg-error-tint text-error',
         success: 'border-transparent bg-success-tint text-success-text'
+    },
+    outlined: {
+        neutral: 'surface-page border-outline bg-surface text-on-surface',
+        primary: 'surface-page border-primary bg-surface text-primary',
+        secondary: 'surface-page border-secondary bg-surface text-secondary-text',
+        error: 'surface-page border-error bg-surface text-error',
+        success: 'surface-page border-success bg-surface text-success-text'
     }
 };
 
@@ -64,8 +74,8 @@ export class BadgeComponent {
     readonly color: InputSignal<BadgeColor> = input<BadgeColor>(this.config.color);
 
     /**
-     * How much it stands out: filled with its color, or its color as text on a tint of it. The default comes from
-     * provideBadgeConfig.
+     * How much it stands out: filled with its color, its color as text on a tint of it, or as text and border on the
+     * surface. The default comes from provideBadgeConfig.
      */
     readonly variant: InputSignal<BadgeVariant> = input<BadgeVariant>(this.config.variant);
 

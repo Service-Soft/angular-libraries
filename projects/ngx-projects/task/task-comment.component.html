@@ -17,10 +17,10 @@
     @if (comment().editable || comment().deletable) {
         <div class="flex flex-wrap gap-2">
             @if (comment().editable) {
-                <button ui-button type="button" size="sm" variant="text" (click)="startEditing.emit()">{{ commonLabels.edit }}</button>
+                <button ui-button type="button" iconOnly size="sm" variant="text" [attr.aria-label]="commonLabels.edit" (click)="startEditing.emit()"><ui-icon [icon]="editIcon" /></button>
             }
             @if (comment().deletable) {
-                <button ui-button type="button" size="sm" variant="text" color="error" (click)="remove.emit()">{{ commonLabels.delete }}</button>
+                <button ui-button type="button" iconOnly size="sm" variant="text" color="error" [attr.aria-label]="commonLabels.delete" (click)="remove.emit()"><ui-icon [icon]="deleteIcon" /></button>
             }
         </div>
     }

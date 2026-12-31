@@ -23,6 +23,18 @@ export type SessionsLabels = {
      */
     logout: string,
     /**
+     * The question before one login is ended, with what the table calls its browser.
+     */
+    logoutTitle: (browser: string) => string,
+    /**
+     * Says what ending the login of another device does.
+     */
+    logoutMessage: string,
+    /**
+     * Says what ending the login of this browser does.
+     */
+    logoutCurrentMessage: string,
+    /**
      * The button that ends every login.
      */
     logoutEverywhere: string,
@@ -41,11 +53,7 @@ export type SessionsLabels = {
     /**
      * Announced once a login was ended.
      */
-    loggedOut: string,
-    /**
-     * Shown when a request failed without a message of the api, like without a connection.
-     */
-    failed: string
+    loggedOut: string
 };
 
 /**

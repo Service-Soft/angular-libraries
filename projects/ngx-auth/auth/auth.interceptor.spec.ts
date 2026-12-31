@@ -1,6 +1,7 @@
+import { DOCUMENT } from '@angular/common';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
-import { Component, Service } from '@angular/core';
+import { Component, PLATFORM_ID, Service } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -147,6 +148,29 @@ describe('authInterceptor', () => {
 
         expect((await expectRequest(backend, 'GET', TASKS)).request.headers.get('Authorization')).toBe('Bearer access-1');
         expect((await expectRequest(backend, 'GET', 'https://tracker.example.org/pixel')).request.headers.has('Authorization')).toBe(false);
+    });
+
+    test('sends a request on while the page is rendered on the server, whose document has no baseURI', async () => {
+        // the document of server-side rendering throws for what it doesn't implement, like the baseURI
+        const serverDocument: Document = document.implementation.createHTMLDocument();
+        Object.defineProperty(serverDocument, 'baseURI', {
+            get: () => {
+                throw new Error('NotYetImplemented');
+            }
+        });
+        TestBed.configureTestingModule({
+            providers: [
+                provideHttpClient(withInterceptors([authInterceptor])),
+                provideHttpClientTesting(),
+                provideAuth(AppAuthService, { apiUrl: API, strategy: 'jwt', dpop: true }),
+                { provide: DOCUMENT, useValue: serverDocument },
+                { provide: PLATFORM_ID, useValue: 'server' }
+            ]
+        });
+
+        void firstValueFrom(TestBed.inject(HttpClient).get(TASKS));
+
+        expect((await expectRequest(TestBed.inject(HttpTestingController), 'GET', TASKS)).request.headers.has('Authorization')).toBe(false);
     });
 
     test('refreshes an access token that runs out soon before the request', async () => {

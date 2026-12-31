@@ -3,13 +3,19 @@ import { HttpBackend, HttpErrorResponse, HttpHeaders, HttpRequest, HttpResponse 
 import { Provider } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { FakeAnswer } from 'testing/http';
-import { EBilanzAccountingStandard,
+import { BookkeepingObligationAction,
+    BookkeepingObligationKindModel,
+    BookkeepingObligationFillInModel,
+    BookkeepingObligationModel,
+    EBilanzAccountingStandard,
+    EBilanzAccountingStandardProposalModel,
     EBilanzAccountMappingModel,
     EBilanzCertificateSettingsModel,
     EBilanzExporterModel,
     EBilanzFilingKind,
     EBilanzFilingModel,
     EBilanzFixedAssetInputModel,
+    EBilanzObligationAction,
     EBilanzPreparationInputModel,
     EBilanzPreviewModel,
     EBilanzRevisionStatus,
@@ -17,11 +23,24 @@ import { EBilanzAccountingStandard,
     EBilanzTransmissionModel,
     EBilanzTransmissionStatus,
     ErrorResponseBody,
+    FileReference,
     FiscalYearModel,
-    FiscalYearReopeningResultModel } from 'zibri-contract';
+    FiscalYearReopeningResultModel,
+    ValidationProblem } from 'zibri-contract';
 
-import { ACCOUNT_IDS, ACCOUNTS, BOOKKEEPING_BASE_URL, FISCAL_YEAR_IDS, FISCAL_YEARS, SETTINGS, TENANT_ID, toJson } from './bookkeeping.fixtures';
-import { DEADLINE_2025, DEPRECIATION_COLUMN, E_BILANZ_BASE_URL, OFFICE_EQUIPMENT_POSITION, resolveEBilanzContent, resolveEBilanzFindings, TRANSIT_POSITION, TRIAL_BALANCE_2025, XBRL_EXPORTER } from './e-bilanz.fixtures';
+import { ACCOUNT_IDS,
+    ACCOUNTS,
+    BALANCE_SHEET_2026,
+    BOOKKEEPING_BASE_URL,
+    FISCAL_YEAR_IDS,
+    FISCAL_YEARS,
+    INCOME_STATEMENT_2026,
+    POSTING_RULE_SET_2026,
+    SETTINGS,
+    STATEMENT_FORMS_2026,
+    TENANT_ID,
+    toJson } from './bookkeeping.fixtures';
+import { BALANCE_SHEET_EMPTY_FINDING, DEADLINE_2025, DEPRECIATION_COLUMN, E_BILANZ_BASE_URL, FIXED_ASSET_TAX_VALUE_FINDING, OFFICE_EQUIPMENT_POSITION, resolveEBilanzContent, resolveEBilanzFindings, TRANSIT_POSITION, TRIAL_BALANCE_2025, XBRL_EXPORTER } from './e-bilanz.fixtures';
 import { FakeEBilanzBackendOptions } from './fake-e-bilanz-backend-options.model';
 
 /**
@@ -53,6 +72,8 @@ const NOT_KNOWN: string = 'A transmission of the E-Bilanz may have reached the t
     + 'in ELSTER, then record the E-Bilanz as filed by hand, or confirm that the transmission did not arrive, before it is sent again.';
 const TIMEOUT: string = 'The transmitter did not answer in time. The E-Bilanz may have reached the tax administration: check it in ELSTER.';
 const REASON_MAX_LENGTH: number = 500;
+// the PIN no certificate of the fake opens, like a mistyped one, which it refuses at the field like the api
+const WRONG_PIN: string = '000000';
 
 // why the E-Bilanz can't be sent, as the state of the api says it
 const UNAVAILABLE_REASONS: Record<FakeTransmitter, string | null> = {
@@ -69,7 +90,7 @@ const UNAVAILABLE_REASONS: Record<FakeTransmitter, string | null> = {
  * while the E-Bilanz needs something, without a transmitter or a certificate, once the content prepared is filed, for
  * real until a test of the same content was accepted, while a transmission runs, and while one of the same kind has a
  * result that is not known. A preparation of a filed E-Bilanz needs its revisionStatus, which one not filed is refused
- * with.
+ * with. A certificate is refused at its PIN for the PIN 000000, which opens none, like a mistyped one.
  *
  * A transmission is answered with 202 and the record it started with, and has its result after the duration of the
  * options, in the `transmissions` of the state. It also answers the bookkeeping routes of the fixtures the E-Bilanz and
@@ -94,13 +115,31 @@ export class FakeEBilanzBackend {
 
     private readonly transmissionDurationInMs: number;
 
+    private readonly withoutTaxonomy: boolean;
+
+    private readonly balanceSheetEmpty: boolean;
+
+    private readonly fixedAssetTaxValueBelowZero: boolean;
+
+    private readonly corporateTaxReturn: boolean;
+
+    private readonly accountingStandardProposal: EBilanzAccountingStandardProposalModel | null;
+
+    private readonly grantedActions: (EBilanzObligationAction | BookkeepingObligationAction)[];
+
     private transmitter: FakeTransmitter;
 
     private certificateUploadedAt: string | null;
 
+    // the certificate uploaded, by its name, type and size, which no url downloads
+    private certificateFile: FileReference | null;
+
     private mappings: EBilanzAccountMappingModel[] = [];
 
     private readonly filings: EBilanzFilingModel[] = [];
+
+    // the days the obligations recorded by hand were done on, by the conformance and the name of each
+    private readonly fulfillments: Map<string, string> = new Map();
 
     private fiscalYears: FiscalYearModel[];
 
@@ -114,11 +153,26 @@ export class FakeEBilanzBackend {
         this.exporters = options.exporters ?? [XBRL_EXPORTER];
         this.transmissionOutcome = options.transmissionOutcome ?? 'accepted';
         this.transmissionDurationInMs = options.transmissionDurationInMs ?? 3000;
+        this.withoutTaxonomy = options.withoutTaxonomy ?? false;
+        this.balanceSheetEmpty = options.balanceSheetEmpty ?? false;
+        this.fixedAssetTaxValueBelowZero = options.fixedAssetTaxValueBelowZero ?? false;
+        this.corporateTaxReturn = options.corporateTaxReturn ?? false;
+        this.accountingStandardProposal = options.accountingStandardProposal === undefined
+            ? { accountingStandard: EBilanzAccountingStandard.UNIFIED, fiscalYearId: null }
+            : options.accountingStandardProposal;
+        this.grantedActions = options.grantedActions ?? [...Object.values(EBilanzObligationAction), BookkeepingObligationAction.FULFILL];
         this.certificateUploadedAt = this.transmitter === 'configured' ? '2026-02-20T08:00:00.000Z' : null;
+        this.certificateFile = this.transmitter === 'configured'
+            ? { name: 'acme-software.pfx', mimeType: 'application/x-pkcs12', size: 4210, url: null }
+            : null;
         this.fiscalYears = FISCAL_YEARS.map(fiscalYear => options.laterYearClosed === true && fiscalYear.id === FISCAL_YEAR_IDS.year2026
             ? { ...fiscalYear, closedAt: new Date('2027-02-15T10:00:00.000Z') }
             : fiscalYear);
         this.startAt(options.stage ?? 'unprepared', options.booksChanged ?? false);
+        if (options.transitMapped === true) {
+            const accountId: string = ACCOUNT_IDS.transit;
+            this.mappings = [{ id: this.resolveId(), tenantId: TENANT_ID, accountId, position: TRANSIT_POSITION, creditPosition: null }];
+        }
     }
 
     /**
@@ -217,12 +271,32 @@ export class FakeEBilanzBackend {
             this.requests.push(request);
             return this.reopen(segments[1] ?? '', request.body);
         }
+        if (segments[0] === 'fiscal-years' && segments[2] === 'obligations') {
+            this.requests.push(request);
+            return this.answerObligations(request, segments[1] ?? '', segments.slice(3));
+        }
         const answers: Record<string, unknown> = {
             'GET settings': SETTINGS,
             'GET fiscal-years': this.fiscalYears,
             'GET accounts': ACCOUNTS,
+            'GET obligation-kinds': [
+{
+    conformance: 'e-bilanz',
+    name: 'e-bilanz',
+    actions: [EBilanzObligationAction.PREPARE, EBilanzObligationAction.TRANSMIT, EBilanzObligationAction.MANAGE]
+} satisfies BookkeepingObligationKindModel<EBilanzObligationAction>
+            ],
+            'GET posting-rule-sets': [POSTING_RULE_SET_2026],
+            'GET vat-purchase-accounts': [],
             'GET reports/trial-balance': TRIAL_BALANCE_2025,
-            ...Object.fromEntries(this.fiscalYears.map(fiscalYear => [`GET fiscal-years/${fiscalYear.id}/closing-proposals`, []]))
+            // the statements of the open fiscal year, which the annual statement shows
+            [`GET fiscal-years/${FISCAL_YEAR_IDS.year2026}/statement-forms`]: STATEMENT_FORMS_2026,
+            'GET reports/balance-sheet': BALANCE_SHEET_2026,
+            'GET reports/income-statement': INCOME_STATEMENT_2026,
+            ...Object.fromEntries(this.fiscalYears.map(fiscalYear => [`GET fiscal-years/${fiscalYear.id}/closing-proposals`, []])),
+            ...Object.fromEntries(this.fiscalYears.map(
+                fiscalYear => [`GET fiscal-years/${fiscalYear.id}/closing-result-account`, { resultAccountId: null }]
+            ))
         };
         const answer: unknown = answers[`${request.method} ${path}`];
         return answer == undefined ? undefined : { status: 200, body: toJson(answer) };
@@ -254,6 +328,9 @@ export class FakeEBilanzBackend {
             case 'POST transmission-not-received': {
                 return this.recordNotReceived(fiscalYearId);
             }
+            case 'POST filed-elsewhere': {
+                return this.recordFiledElsewhere(fiscalYearId);
+            }
             case 'POST manual-filing': {
                 return this.recordManualFiling(fiscalYearId, request.body);
             }
@@ -280,8 +357,11 @@ export class FakeEBilanzBackend {
             preparationCurrent: preparation != undefined && this.isCurrent(preparation),
             filed: filings.some(filing => FakeEBilanzBackend.isFiling(filing)),
             transmitterConfigured: this.transmitter === 'configured',
+            transmitterRegistered: this.transmitter !== 'missing',
             transmitterUnavailableReason: UNAVAILABLE_REASONS[this.transmitter],
-            exporters: this.exporters
+            exporters: this.exporters,
+            taxonomyVersion: this.withoutTaxonomy ? null : '6.9',
+            ...this.accountingStandardProposal == undefined ? {} : { accountingStandardProposal: this.accountingStandardProposal }
         };
     }
 
@@ -489,10 +569,28 @@ export class FakeEBilanzBackend {
         return this.answerJson(records);
     }
 
+    // only while the E-Bilanz has no records, as the api refuses it after
+    private recordFiledElsewhere(fiscalYearId: string): FakeAnswer {
+        if (this.findFilings(fiscalYearId).length) {
+            return FakeEBilanzBackend.refuse(409, 'ConflictError', 'The E-Bilanz of the fiscal year has records here already, so it is '
+                + 'recorded as filed by hand rather than as filed elsewhere.');
+        }
+        return this.answerJson(this.createFiling(fiscalYearId, EBilanzFilingKind.FILED_ELSEWHERE, {
+            preparationId: null,
+            contentHash: '',
+            filedAt: null
+        }));
+    }
+
     private recordManualFiling(fiscalYearId: string, body: unknown): FakeAnswer {
         const protocol: unknown = body instanceof FormData ? body.get('protocol') : undefined;
         if (!(protocol instanceof File)) {
             return FakeEBilanzBackend.refuse(400, 'ValidationError', 'protocol is required');
+        }
+        // the api takes it without one until zibri 4.0, which records no day
+        const filedAt: unknown = body instanceof FormData ? body.get('filedAt') : undefined;
+        if (filedAt != undefined && (typeof filedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(filedAt))) {
+            return FakeEBilanzBackend.refuse(400, 'BadRequestError', 'The filedAt needs to be a day without a time, such as 2026-03-31.');
         }
         const refusal: FakeAnswer | undefined = this.findRunningRefusal(fiscalYearId)
             ?? this.findPreparationRefusal(fiscalYearId)
@@ -503,7 +601,8 @@ export class FakeEBilanzBackend {
         const preparation: EBilanzFilingModel | undefined = this.findPreparation(fiscalYearId);
         return this.answerJson(this.createFiling(fiscalYearId, EBilanzFilingKind.MANUAL_FILING, {
             preparationId: preparation?.id ?? null,
-            contentHash: preparation?.contentHash ?? ''
+            contentHash: preparation?.contentHash ?? '',
+            filedAt: filedAt == undefined ? null : `${filedAt}T00:00:00.000Z`
         }, protocol.name));
     }
 
@@ -569,14 +668,23 @@ export class FakeEBilanzBackend {
     private updateCertificate(body: unknown): FakeAnswer {
         const certificate: unknown = body instanceof FormData ? body.get('certificate') : undefined;
         const pin: unknown = body instanceof FormData ? body.get('pin') : undefined;
-        if (!(certificate instanceof File) || typeof pin !== 'string' || pin.length < 6 || pin.length > 128) {
+        // a PIN alone corrects the one of the certificate uploaded
+        const withoutCertificate: boolean = !(certificate instanceof File) && this.certificateFile == undefined;
+        if (withoutCertificate || typeof pin !== 'string' || pin.length < 6 || pin.length > 128) {
             return FakeEBilanzBackend.refuse(
                 400,
                 'ValidationError',
                 'certificate is required, and pin needs to be 6 to 128 characters long'
             );
         }
-        this.certificateUploadedAt = this.resolveMoment();
+        if (pin === WRONG_PIN) {
+            const message: string = 'The PIN needs to be the one of the certificate.';
+            return FakeEBilanzBackend.refuse(400, 'ValidationError', message, [{ key: 'pin', code: 'pin', message }]);
+        }
+        if (certificate instanceof File) {
+            this.certificateUploadedAt = this.resolveMoment();
+            this.certificateFile = { name: certificate.name, mimeType: certificate.type, size: certificate.size, url: null };
+        }
         if (this.transmitter === 'no-certificate') {
             this.transmitter = 'configured';
         }
@@ -623,7 +731,9 @@ export class FakeEBilanzBackend {
                 depreciation,
                 input.revisionStatus ?? EBilanzRevisionStatus.ORIGINAL
             ),
-            findings: resolveEBilanzFindings(transitMapped, depreciation)
+            findings: this.balanceSheetEmpty
+                ? [BALANCE_SHEET_EMPTY_FINDING]
+                : this.fixedAssetTaxValueBelowZero ? [FIXED_ASSET_TAX_VALUE_FINDING] : resolveEBilanzFindings(transitMapped, depreciation)
         };
     }
 
@@ -706,6 +816,7 @@ export class FakeEBilanzBackend {
 
     private getSettings(): EBilanzCertificateSettingsModel {
         return {
+            certificateFile: this.certificateFile,
             certificateUploadedAt: this.certificateUploadedAt,
             certificateUploadedBy: this.certificateUploadedAt == undefined ? null : USER_ID
         };
@@ -799,6 +910,256 @@ export class FakeEBilanzBackend {
         }
     }
 
+    // what a closed fiscal year asks for like the api of a UG would: its E-Bilanz, fulfilled once it is filed, and
+    // adopting and disclosing its annual accounts, recorded by hand.
+    private answerObligations(request: HttpRequest<unknown>, fiscalYearId: string, path: string[]): FakeAnswer {
+        const fiscalYear: FiscalYearModel | undefined = this.fiscalYears.find(candidate => candidate.id === fiscalYearId);
+        if (fiscalYear == undefined) {
+            return this.refuseRoute(request, request.url);
+        }
+        if (path.length === 0 && request.method === 'GET') {
+            return this.answerJson(this.resolveObligations(fiscalYear));
+        }
+        const [conformance = '', name = '', fulfillment] = path;
+        const key: string = `${conformance} ${name}`;
+        const obligation: BookkeepingObligationModel | undefined = this.resolveObligations(fiscalYear)
+            .find(candidate => `${candidate.conformance} ${candidate.name}` === key);
+        if (fulfillment === 'fill-in' && request.method === 'GET' && obligation?.fillIn === true) {
+            return this.answerJson(
+                conformance === 'gewstg'
+                    ? FakeEBilanzBackend.resolveTradeTaxFillIn(fiscalYear)
+                    : FakeEBilanzBackend.resolveFillIn(fiscalYear)
+            );
+        }
+        if (fulfillment !== 'fulfillment' || obligation?.manual !== true) {
+            return FakeEBilanzBackend.refuse(
+                409,
+                'ConflictError',
+                'The fiscal year has no obligation of that name that is recorded by hand.'
+            );
+        }
+        switch (request.method) {
+            case 'PUT': {
+                const fulfilledAt: unknown = typeof request.body === 'object' && request.body != undefined
+                    ? Reflect.get(request.body, 'fulfilledAt')
+                    : undefined;
+                if (!(fulfilledAt instanceof Date)) {
+                    return FakeEBilanzBackend.refuse(400, 'BadRequestError', 'fulfilledAt needs to be a date.');
+                }
+                this.fulfillments.set(key, fulfilledAt.toISOString());
+                break;
+            }
+            case 'DELETE': {
+                this.fulfillments.delete(key);
+                break;
+            }
+            default: {
+                return this.refuseRoute(request, request.url);
+            }
+        }
+        return this.answerJson({ ...obligation, fulfilledAt: this.fulfillments.get(key) ?? null });
+    }
+
+    private resolveObligations(fiscalYear: FiscalYearModel): BookkeepingObligationModel[] {
+        if (fiscalYear.closedAt == undefined) {
+            return [];
+        }
+        const filed: EBilanzFilingModel | undefined = this.findFilings(fiscalYear.id).find(filing => FakeEBilanzBackend.isFiling(filing));
+        const year: number = fiscalYear.end.getUTCFullYear();
+        return [
+            {
+                conformance: 'e-bilanz',
+                name: 'e-bilanz',
+                description: 'Prepare the E-Bilanz of the fiscal year and file it with the tax administration, § 5b EStG.',
+                dueOn: this.resolveState(fiscalYear.id).deadline,
+                fulfilledAt: filed == undefined ? null : filed.filedAt ?? filed.createdAt,
+                manual: false,
+                grantedActions: this.grantedActions.filter(action => action !== BookkeepingObligationAction.FULFILL)
+            },
+            {
+                conformance: 'hgb-corporation',
+                name: 'adoption',
+                description: 'Have the shareholders adopt the annual accounts of the fiscal year, § 42a (2) GmbHG.',
+                dueOn: `${year + 1}-11-30T00:00:00.000Z`,
+                fulfilledAt: this.fulfillments.get('hgb-corporation adoption') ?? null,
+                manual: true,
+                grantedActions: this.grantedActions.filter(action => action === BookkeepingObligationAction.FULFILL)
+            },
+            {
+                conformance: 'hgb-corporation',
+                name: 'disclosure',
+                description: 'Submit the annual accounts of the fiscal year to the company register, or deposit the balance sheet '
+                    + 'of a micro corporation, § 325 (1a) and § 326 (2) HGB.',
+                dueOn: `${year + 1}-12-31T00:00:00.000Z`,
+                fulfilledAt: this.fulfillments.get('hgb-corporation disclosure') ?? null,
+                manual: true,
+                grantedActions: this.grantedActions.filter(action => action === BookkeepingObligationAction.FULFILL)
+            },
+            ...this.corporateTaxReturn
+                ? [
+                    {
+                        conformance: 'kstg',
+                        name: 'tax-return',
+                        description: 'File the corporate income tax return of the fiscal year with the tax office, § 31 KStG and § 149 AO.',
+                        dueOn: `${year + 1}-07-31T00:00:00.000Z`,
+                        fulfilledAt: this.fulfillments.get('kstg tax-return') ?? null,
+                        manual: true,
+                        fillIn: true,
+                        grantedActions: this.grantedActions.filter(action => action === BookkeepingObligationAction.FULFILL)
+                    },
+                    {
+                        conformance: 'gewstg',
+                        name: 'tax-return',
+                        description: 'File the trade tax return of the fiscal year with the tax office, § 14a GewStG and § 149 AO.',
+                        dueOn: `${year + 1}-07-31T00:00:00.000Z`,
+                        fulfilledAt: this.fulfillments.get('gewstg tax-return') ?? null,
+                        manual: true,
+                        fillIn: true,
+                        grantedActions: this.grantedActions.filter(action => action === BookkeepingObligationAction.FULFILL)
+                    }
+                ]
+                : []
+        ];
+    }
+
+    // how to fill in the corporate income tax return of a fiscal year, as the conformance kstg answers it
+    private static resolveFillIn(fiscalYear: FiscalYearModel): BookkeepingObligationFillInModel {
+        const year: number = fiscalYear.end.getUTCFullYear();
+        return {
+            title: `Körperschaftsteuererklärung ${year}`,
+            hint: 'In Mein ELSTER unter „Formulare & Leistungen“, „Alle Formulare“: '
+                + `die Körperschaftsteuererklärung ${year} mit den Anlagen GK und ZVE.`,
+            warning: 'Die Zeilen stammen aus der Anleitung von ELSTER und aus Handbüchern, nicht aus den amtlichen Vordrucken, '
+                + 'und sind nicht mit Mein ELSTER abgeglichen. Prüfen Sie jedes Feld vor dem Übermitteln.',
+            sections: [
+                {
+                    form: 'Anlage GK',
+                    title: 'Ermittlung der Einkünfte aus Gewerbebetrieb',
+                    fields: [
+                        {
+                            line: '11',
+                            code: null,
+                            label: 'Jahresüberschuss/-fehlbetrag',
+                            value: '14430',
+                            note: 'Das Ergebnis der Gewinn- und Verlustrechnung.',
+                            transmissionId: null
+                        },
+                        { line: '81', code: null, label: 'Körperschaftsteuer', value: '2550', note: null, transmissionId: null },
+                        {
+                            line: '90',
+                            code: null,
+                            label: 'Sonstige nicht abziehbare Aufwendungen',
+                            value: '500',
+                            note: 'Die Summe der Konten 4654 Bewirtung (500,00).',
+                            transmissionId: null
+                        }
+                    ]
+                },
+                {
+                    form: 'Anlage KSt 1 F',
+                    title: 'Ermittlung des steuerlichen Einlagekontos, § 27 KStG',
+                    fields: [
+                        {
+                            line: '42',
+                            code: null,
+                            label: 'Anfangsbestand des steuerlichen Einlagekontos (Spalte 3)',
+                            value: '0',
+                            note: 'Der Endbestand des Vorjahres, wie ihn der letzte Feststellungsbescheid nennt.',
+                            transmissionId: null
+                        },
+                        {
+                            line: '152',
+                            code: null,
+                            label: 'Endbestand des steuerlichen Einlagekontos zum Schluss des Wirtschaftsjahres (Spalte 3)',
+                            value: '0',
+                            note: 'Der Anfangsbestand mit den Einlagen des Wirtschaftsjahres. '
+                                + 'Zurückgezahlte Einlagen kennt die Buchhaltung nicht.',
+                            transmissionId: null
+                        }
+                    ]
+                },
+                {
+                    form: 'Ohne bekannte Zeile',
+                    title: 'Werte, die eingetragen werden, deren Feld aber nicht bekannt ist',
+                    fields: [
+                        {
+                            line: null,
+                            code: null,
+                            label: 'Verlustabzug',
+                            value: '3000',
+                            note: 'Wohl in der Anlage Verluste oder der Anlage ZVE.',
+                            transmissionId: null
+                        },
+                        {
+                            line: null,
+                            code: null,
+                            label: 'Nennkapital zum Schluss des Wirtschaftsjahres',
+                            value: '1000',
+                            note: 'Das Gezeichnete Kapital laut Bilanz; eine Quelle nennt Zeile 18 der Anlage KSt 1 F, '
+                                + 'die nicht bestätigt ist.',
+                            transmissionId: null
+                        }
+                    ]
+                }
+            ],
+            checks: [
+                { label: 'Zu versteuerndes Einkommen', value: '17000' },
+                { label: 'Körperschaftsteuer (15 %)', value: '2550,00' }
+            ]
+        };
+    }
+
+    // how to fill in the trade tax return of a fiscal year, as the conformance gewstg answers it
+    private static resolveTradeTaxFillIn(fiscalYear: FiscalYearModel): BookkeepingObligationFillInModel {
+        const year: number = fiscalYear.end.getUTCFullYear();
+        return {
+            title: `Gewerbesteuererklärung ${year}`,
+            hint: `In Mein ELSTER unter „Formulare & Leistungen“, „Alle Formulare“: die Gewerbesteuererklärung ${year} (GewSt 1 A).`
+                + ' Die Angaben zum Betrieb, die hebeberechtigte Gemeinde und die Hinzurechnungen und Kürzungen der §§ 8 und 9 GewStG,'
+                + ' etwa von Zinsen und Mieten, sind hier nicht enthalten.',
+            warning: `Die Zeilen und Kennzahlen stammen aus der Anleitung von ELSTER zur Gewerbesteuererklärung ${year}`
+                + ' und aus anderen Quellen, nicht aus dem amtlichen Vordruck, und sind nicht mit Mein ELSTER'
+                + ' abgeglichen. Prüfen Sie jedes Feld vor dem Übermitteln, am besten mit einer steuerberatenden Person.'
+                + ' Die Beträge sind auf volle Euro gerundet.',
+            sections: [
+                {
+                    form: 'GewSt 1 A',
+                    title: 'Ermittlung des Gewerbeertrags',
+                    fields: [
+                        {
+                            line: '39',
+                            code: '10',
+                            label: 'Gewinn aus Gewerbebetrieb vor Anwendung des § 7 Satz 4 GewStG',
+                            value: '20000',
+                            note: 'Die Einkünfte aus Gewerbebetrieb der Körperschaftsteuererklärung (Anlage GK, Zeile 300).',
+                            transmissionId: null
+                        }
+                    ]
+                },
+                {
+                    form: 'Ohne bekannte Zeile',
+                    title: 'Werte, die eingetragen werden, deren Feld aber nicht bekannt ist',
+                    fields: [
+                        {
+                            line: null,
+                            code: null,
+                            label: 'Abgezogener Gewerbeverlust',
+                            value: '3000',
+                            note: 'Der Gewerbeverlust aus Vorjahren, der vom Gewerbeertrag abgezogen wird, § 10a GewStG; '
+                                + 'wohl im Abschnitt zur Feststellung des vortragsfähigen Gewerbeverlusts.',
+                            transmissionId: null
+                        }
+                    ]
+                }
+            ],
+            checks: [
+                { label: 'Gewerbeertrag, auf volle 100 Euro abgerundet', value: '17000' },
+                { label: 'Steuermessbetrag (3,5 %)', value: '595,00' },
+                { label: 'Gewerbesteuer bei einem Hebesatz von 400 %', value: '2380,00' }
+            ]
+        };
+    }
+
     private answerJson(body: unknown): FakeAnswer {
         return { status: 200, body: toJson(body) };
     }
@@ -839,7 +1200,9 @@ export class FakeEBilanzBackend {
     }
 
     private static isFiling(filing: EBilanzFilingModel): boolean {
-        return (filing.kind === EBilanzFilingKind.TRANSMISSION && filing.succeeded) || filing.kind === EBilanzFilingKind.MANUAL_FILING;
+        return (filing.kind === EBilanzFilingKind.TRANSMISSION && filing.succeeded)
+            || filing.kind === EBilanzFilingKind.MANUAL_FILING
+            || filing.kind === EBilanzFilingKind.FILED_ELSEWHERE;
     }
 
     private static isFigureRow(row: unknown): row is EBilanzFixedAssetInputModel {
@@ -862,8 +1225,8 @@ export class FakeEBilanzBackend {
         return day.toISOString().slice(0, 10);
     }
 
-    private static refuse(status: number, name: string, message: string): FakeAnswer {
-        const body: ErrorResponseBody = { status, name, message, paragraphs: [message] };
+    private static refuse(status: number, name: string, message: string, problems?: ValidationProblem[]): FakeAnswer {
+        const body: ErrorResponseBody = { status, name, message, paragraphs: [message], problems };
         return { status, body };
     }
 }

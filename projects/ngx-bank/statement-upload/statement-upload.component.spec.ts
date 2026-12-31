@@ -4,13 +4,14 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideApprovalRequestsConfig } from '@service-soft/ngx-approval-requests/api';
 import { provideBankConfig } from '@service-soft/ngx-bank/api';
+import { ErrorHandlerTestingUtilities } from 'testing/error-handler';
 import { FormTestingUtilities } from 'testing/form';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { ErrorResponseBody } from 'zibri-contract';
 
 import { BankBackendUtilities } from '../fixtures/bank-backend.utilities';
 import { BankTestingUtilities } from '../fixtures/bank-testing.utilities';
-import { APPROVAL_REQUESTS_BASE_URL, BANK_BASE_URL, IMPORT_RESULT, toJson } from '../fixtures/bank.fixtures';
+import { APPROVAL_REQUESTS_BASE_URL, BANK_BASE_URL, BUSINESS_ACCOUNT, createCamt, IMPORT_RESULT, RESERVE_ACCOUNT, toJson } from '../fixtures/bank.fixtures';
 import { StatementUploadComponent } from './statement-upload.component';
 
 @Component({
@@ -28,25 +29,42 @@ async function render(): Promise<[ComponentFixture<HostComponent>, HTMLElement]>
     return [fixture, fixture.nativeElement as HTMLElement];
 }
 
-// chooses the file like the native picker does, and imports it.
-async function upload(fixture: ComponentFixture<HostComponent>, root: HTMLElement): Promise<TestRequest> {
+// chooses a file like the native picker does, and waits for the view to read it.
+async function choose(fixture: ComponentFixture<HostComponent>, root: HTMLElement, file: File): Promise<void> {
     const input: HTMLInputElement | null = root.querySelector('input[type="file"]');
-    Object.defineProperty(input, 'files', { value: [FILE], configurable: true });
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
     input?.dispatchEvent(new Event('change'));
     await BankTestingUtilities.render(fixture);
+    await BankTestingUtilities.render(fixture);
+}
+
+// the select of the account, as people see it.
+function findAccount(root: HTMLElement): HTMLElement | null {
+    const label: HTMLLabelElement | undefined = [...root.querySelectorAll('label')].find(candidate => candidate.textContent.replace('*', '').trim() === 'Account');
+    return root.querySelector(`[role="combobox"][aria-labelledby="${label?.id ?? ''}"]`);
+}
+
+// imports the chosen file.
+async function upload(fixture: ComponentFixture<HostComponent>, root: HTMLElement, file: File = FILE): Promise<TestRequest> {
+    await choose(fixture, root, file);
     FormTestingUtilities.click(root, 'Import');
     await BankTestingUtilities.render(fixture);
     return TestBed.inject(HttpTestingController).expectOne({ method: 'POST', url: `${BANK_BASE_URL}/statements` });
 }
 
 describe('StatementUploadComponent', () => {
+    // the errors the ErrorHandler of the app got.
+    let errors: unknown[];
+
     beforeEach(() => {
+        errors = [];
         TestBed.configureTestingModule({
             providers: [
                 provideHttpClient(),
                 provideHttpClientTesting(),
                 provideBankConfig({ baseUrl: BANK_BASE_URL }),
-                provideApprovalRequestsConfig({ baseUrl: APPROVAL_REQUESTS_BASE_URL })
+                provideApprovalRequestsConfig({ baseUrl: APPROVAL_REQUESTS_BASE_URL }),
+                ErrorHandlerTestingUtilities.provideErrorList(errors)
             ]
         });
     });
@@ -69,6 +87,61 @@ describe('StatementUploadComponent', () => {
         ]);
     });
 
+    test('shows the upload only once the accounts loaded, so it doesn\'t show and hide again', async () => {
+        const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+        TestBed.tick();
+        expect(root.querySelector('input[type="file"], ui-empty-state')).toBeNull();
+
+        await BankTestingUtilities.settle(fixture, BankBackendUtilities.getAnswers());
+        expect(root.querySelector('input[type="file"]')).not.toBeNull();
+    });
+
+    test('says when the tenant has no bank account yet, which no statement can be imported into', async () => {
+        const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
+        await BankTestingUtilities.settle(fixture, { [`GET ${BANK_BASE_URL}/accounts`]: { status: 200, body: [] } });
+
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+        expect(BankTestingUtilities.getText(root)).toContain('There is no bank account yet.');
+        expect(root.querySelector('input[type="file"]')).toBeNull();
+    });
+
+    test('shows the account of a CAMT.053 file, which can\'t be chosen until another file is', async () => {
+        const [fixture, root] = await render();
+        expect(findAccount(root)?.textContent.trim()).toBe('Business account (DE89 3704 0044 0532 0130 00)');
+
+        const request: TestRequest = await upload(fixture, root, new File([createCamt(RESERVE_ACCOUNT.iban)], 'reserve.xml', { type: 'application/xml' }));
+        expect(findAccount(root)?.textContent.trim()).toBe('Reserve account (DE02 1203 0000 0000 2020 51)');
+        expect(findAccount(root)?.getAttribute('aria-disabled')).toBe('true');
+        expect(BankTestingUtilities.getText(root)).toContain('The account the file is of');
+
+        // once imported, the file is gone, and the account can be chosen again
+        request.flush(toJson(IMPORT_RESULT));
+        await BankTestingUtilities.settle(fixture, BankBackendUtilities.getAnswers());
+        expect(findAccount(root)?.textContent.trim()).toBe('Business account (DE89 3704 0044 0532 0130 00)');
+        expect(findAccount(root)?.getAttribute('aria-disabled')).not.toBe('true');
+    });
+
+    test('says which account a file has statements of several of', async () => {
+        const [fixture, root] = await render();
+
+        await choose(fixture, root, new File([createCamt(BUSINESS_ACCOUNT.iban, RESERVE_ACCOUNT.iban)], 'both.xml', { type: 'application/xml' }));
+        expect(findAccount(root)?.textContent.trim()).toBe('Several accounts');
+    });
+
+    test('refuses a file of an IBAN without an account before sending it', async () => {
+        const [fixture, root] = await render();
+
+        await choose(fixture, root, new File([createCamt('DE75 5121 0800 1245 1261 99')], 'other.xml', { type: 'application/xml' }));
+        FormTestingUtilities.click(root, 'Import');
+        await BankTestingUtilities.render(fixture);
+
+        expect(BankTestingUtilities.getText(root)).toContain(
+            'The file is of the IBAN DE75 5121 0800 1245 1261 99, which there is no bank account of. Add it under the accounts first.'
+        );
+        TestBed.inject(HttpTestingController).expectNone({ method: 'POST', url: `${BANK_BASE_URL}/statements` });
+    });
+
     test('says when the file holds nothing that wasn\'t imported before', async () => {
         const [fixture, root] = await render();
 
@@ -79,7 +152,7 @@ describe('StatementUploadComponent', () => {
         expect(root.querySelector('ui-local-table')).toBeNull();
     });
 
-    test('shows the message of the api when it refuses the file, like for an IBAN without an account', async () => {
+    test('hands the refusal of the file to the error handler, like for an IBAN without an account', async () => {
         const [fixture, root] = await render();
 
         const message: string = 'The statement "S-2026-011" is of DE02120300000000202052, which the tenant has no account of.';
@@ -87,7 +160,7 @@ describe('StatementUploadComponent', () => {
         (await upload(fixture, root)).flush(body, { status: 409, statusText: 'Conflict' });
         await BankTestingUtilities.settle(fixture, {});
 
-        expect(BankTestingUtilities.getText(root.querySelector('[role="alert"]'))).toBe(`Error ${message}`);
+        expect(errors).toEqual([expect.objectContaining({ status: 409, error: body })]);
         expect(root.querySelector('ui-data-list')).toBeNull();
     });
 });

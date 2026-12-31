@@ -1,9 +1,10 @@
 <ngx-nav-anchor
-    appearance="nav"
+    [appearance]="appearance"
     [block]="layout() === 'drawer'"
     [link]="link()"
     [name]="element().name"
     [icon]="element().icon"
+    [hideText]="hideText()"
     [variant]="layout() === 'row' ? element().variant : undefined"
     [color]="element().color"
 />

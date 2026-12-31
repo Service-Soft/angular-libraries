@@ -20,9 +20,11 @@ jobs:
             LIBRARIES: ui ngx-persistence-logger ngx-tracking ngx-pwa ngx-auth ngx-error-handling ngx-navigation ngx-entity ngx-change-sets ngx-ecommerce ngx-approval-requests ngx-bookkeeping ngx-bank ngx-websocket ngx-web-dav ngx-backup ngx-projects
         steps:
             # the merge itself rather than the branch, which may have moved on by the time this runs
+            # with every tag, which the tests compare a library with its own version to: tests/release-version.spec.ts
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                 ref: ${{ github.event.pull_request.merge_commit_sha }}
+                fetch-depth: 0
             - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
               with:
                 node-version: '24'
@@ -39,26 +41,47 @@ jobs:
             # an older major, `next` for a prerelease), and the libraries the registry doesn't have at that version
             # yet, by their directory and separated by spaces: a release that went out halfway is finished by the next
             # run.
+            # The libraries with a version of their own (INDEPENDENT_LIBRARIES of scripts/bump-version.ts) the registry
+            # doesn't have at it yet, each as `<directory>:<version>:<npm tag>`, separated by spaces. Either list may be
+            # empty, not both.
             - name: read the version this release publishes, and what of it isn't published yet
               id: version
               run: node scripts/release-version.ts >> "$GITHUB_OUTPUT"
             # trusted publishing is set up on npmjs.com per package, so a package the registry has never seen has
             # nowhere to be set up: its first version is published by hand.
             - name: refuse a library the registry has never seen
+              env:
+                INDEPENDENT: ${{ steps.version.outputs.independent }}
               run: |
-                for library in $LIBRARIES; do
+                libraries="$LIBRARIES"
+                for release in $INDEPENDENT; do
+                  IFS=: read -r library version tag <<< "$release"
+                  libraries="$libraries $library"
+                done
+                for library in $libraries; do
                   if ! npm view "@service-soft/$library" name > /dev/null 2>&1; then
                     echo "@service-soft/$library is not on the registry, and trusted publishing can't create it: publish its first version by hand"
                     exit 1
                   fi
                 done
-            # the tag is made after the publishes, so what could stop it has to be asked here
+            # the tags are made after the publishes, so what could stop them has to be asked here
             - name: refuse a version that already has a tag
+              env:
+                PUBLISH: ${{ steps.version.outputs.publish }}
+                INDEPENDENT: ${{ steps.version.outputs.independent }}
               run: |
-                if git ls-remote --exit-code --tags origin "refs/tags/v${{ steps.version.outputs.version }}" > /dev/null; then
-                  echo "the tag v${{ steps.version.outputs.version }} already exists"
-                  exit 1
-                fi
+                tags=""
+                if [ -n "$PUBLISH" ]; then tags="v${{ steps.version.outputs.version }}"; fi
+                for release in $INDEPENDENT; do
+                  IFS=: read -r library version tag <<< "$release"
+                  tags="$tags $library@$version"
+                done
+                for tag in $tags; do
+                  if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+                    echo "the tag $tag already exists"
+                    exit 1
+                  fi
+                done
 
             # every build before any publish, and the tests on what is about to be published: npm test builds each
             # library into dist, in the order of tests/global-setup.ts
@@ -70,11 +93,17 @@ jobs:
             # refuses to publish over it.
             # matched by whole names between spaces: as a substring, 'ui' would match nothing else today, but
             # 'ngx-auth' would match an 'ngx-auth-x' tomorrow
+            # the libraries with a version of their own first: they use no other library, and others require them
             - name: rehearse the publishes
               env:
                 PUBLISH: ${{ steps.version.outputs.publish }}
                 DIST_TAG: ${{ steps.version.outputs.dist_tag }}
+                INDEPENDENT: ${{ steps.version.outputs.independent }}
               run: |
+                for release in $INDEPENDENT; do
+                  IFS=: read -r library version tag <<< "$release"
+                  npm publish "./dist/$library" --provenance --tag "$tag" --dry-run
+                done
                 for library in $LIBRARIES; do
                   case " $PUBLISH " in
                     *" $library "*) npm publish "./dist/$library" --provenance --tag "$DIST_TAG" --dry-run ;;
@@ -84,7 +113,12 @@ jobs:
               env:
                 PUBLISH: ${{ steps.version.outputs.publish }}
                 DIST_TAG: ${{ steps.version.outputs.dist_tag }}
+                INDEPENDENT: ${{ steps.version.outputs.independent }}
               run: |
+                for release in $INDEPENDENT; do
+                  IFS=: read -r library version tag <<< "$release"
+                  npm publish "./dist/$library" --provenance --tag "$tag"
+                done
                 for library in $LIBRARIES; do
                   case " $PUBLISH " in
                     *" $library "*) npm publish "./dist/$library" --provenance --tag "$DIST_TAG" ;;
@@ -93,13 +127,28 @@ jobs:
 
             # last, because a tag says a version exists, on the commit that produced it. Marked latest only when npm's
             # `latest` is this release too.
+            # A library with a version of its own is tagged `<directory>@<version>`, which tells the tests what its version
+            # was released from, and never marked latest, which belongs to the libraries that share their version.
             - name: tag the release
               env:
                 GH_TOKEN: ${{ github.token }}
+                PUBLISH: ${{ steps.version.outputs.publish }}
+                INDEPENDENT: ${{ steps.version.outputs.independent }}
               run: |
-                gh release create "v${{ steps.version.outputs.version }}" \
-                  --target "$(git rev-parse HEAD)" \
-                  --title "v${{ steps.version.outputs.version }}" \
-                  --generate-notes \
-                  --latest=${{ steps.version.outputs.dist_tag == 'latest' }} \
-                  --prerelease=${{ steps.version.outputs.dist_tag == 'next' }}
+                for release in $INDEPENDENT; do
+                  IFS=: read -r library version tag <<< "$release"
+                  gh release create "$library@$version" \
+                    --target "$(git rev-parse HEAD)" \
+                    --title "$library@$version" \
+                    --notes-file "projects/$library/CHANGELOG.md" \
+                    --latest=false \
+                    --prerelease=$([ "$tag" = next ] && echo true || echo false)
+                done
+                if [ -n "$PUBLISH" ]; then
+                  gh release create "v${{ steps.version.outputs.version }}" \
+                    --target "$(git rev-parse HEAD)" \
+                    --title "v${{ steps.version.outputs.version }}" \
+                    --generate-notes \
+                    --latest=${{ steps.version.outputs.dist_tag == 'latest' }} \
+                    --prerelease=${{ steps.version.outputs.dist_tag == 'next' }}
+                fi

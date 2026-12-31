@@ -11,10 +11,6 @@ export type EBilanzAccountMappingsLabels = {
      */
     accountMappingsText: string,
     /**
-     * What the view says when the account mappings couldn't be loaded.
-     */
-    loadingFailed: string,
-    /**
      * The heading of the accounts the findings say need a position.
      */
     unmappedAccounts: string,
@@ -27,23 +23,23 @@ export type EBilanzAccountMappingsLabels = {
      */
     noMappings: string,
     /**
-     * The heading of the form that maps an account.
+     * The button that maps an account, and the heading of its dialog.
      */
     mapAccountTitle: string,
     /**
-     * The header and the input of the position of a mapping.
+     * The column and the field of the position of a mapping.
      */
     position: string,
     /**
-     * The hint below the position of a mapping.
+     * The hint below the field of the position of a mapping.
      */
     positionHint: string,
     /**
-     * The input of the position of a credit balance.
+     * The column and the field of the position of a credit balance.
      */
     creditPosition: string,
     /**
-     * The hint below that input.
+     * The hint below that field.
      */
     creditPositionHint: string,
     /**
@@ -55,31 +51,11 @@ export type EBilanzAccountMappingsLabels = {
      */
     mapOf: (account: string) => string,
     /**
-     * The button that edits a mapping.
-     */
-    edit: string,
-    /**
-     * The name of that button, with the account.
+     * The heading of the dialog that edits a mapping, with the account.
      */
     editOf: (account: string) => string,
     /**
-     * The button that removes a mapping.
+     * The question before a mapping is deleted, with the account.
      */
-    remove: string,
-    /**
-     * The name of that button, with the account.
-     */
-    removeOf: (account: string) => string,
-    /**
-     * The button that saves a mapping.
-     */
-    save: string,
-    /**
-     * What the view says once an account was mapped, with the account.
-     */
-    mapped: (account: string) => string,
-    /**
-     * What the view says once a mapping was removed, with the account.
-     */
-    removed: (account: string) => string
+    deleteTitle: (account: string) => string
 };

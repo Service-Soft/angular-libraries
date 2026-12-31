@@ -1,6 +1,19 @@
+@if (logo(); as logo) {
+    <!-- decorative, the name next to it says what it is, also while only screen readers get it -->
+    <img class="block" alt="" [ngSrc]="logo.url" [width]="logo.width" [height]="logo.height" [priority]="logo.priority ?? false" />
+}
 @if (icon(); as icon) {
     <ui-icon [icon]="icon" />
 }
-<!-- data-text lets a tab keep the width of the bold name, see the appearance tab of ui-link. The spaces inside keep the
-     name a word of its own in the text of the page, like for crawlers, where Angular drops them outside -->
-<span [attr.data-text]="name()"> {{ name() }} </span>
+@if (subtitle(); as subtitle) {
+    <!-- the name above the subtitle, which is smaller and in the font and the secondary color of the text of the page. The
+         spaces inside keep each a word of its own in the text of the page -->
+    <span [class]="twoLinesClasses()">
+        <span> {{ name() }} </span>
+        <span class="font-body text-body-sm font-normal text-on-surface-variant"> {{ subtitle }} </span>
+    </span>
+} @else {
+    <!-- data-text lets a tab keep the width of the bold name, see the appearance tab of ui-link. The spaces inside keep the
+         name a word of its own in the text of the page, like for crawlers, where Angular drops them outside -->
+    <span [attr.data-text]="name()" [class]="nameClasses()"> {{ name() }} </span>
+}

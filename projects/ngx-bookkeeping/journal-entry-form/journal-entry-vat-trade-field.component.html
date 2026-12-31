@@ -1,0 +1,19 @@
+@if (open()) {
+    <ui-input-select
+        required
+        hintDisplay="text"
+        [name]="name()"
+        [label]="questionLabel()"
+        [hint]="description()"
+        [options]="options()"
+        [customValidation]="validation()"
+        [(showValidationError)]="showError"
+        [(value)]="value"
+    />
+}
+<!-- always there, so that screen readers say what appears in it -->
+<div role="status" class="empty:hidden">
+    @if (nextStep(); as nextStep) {
+        <ui-callout tone="warning"><p class="text-body wrap-break-word">{{ nextStep }}</p></ui-callout>
+    }
+</div>

@@ -37,6 +37,26 @@ export abstract class BookkeepingAmountUtilities {
     }
 
     /**
+     * Resolves the decimals of the minor unit of a currency, in any language.
+     * @param currency - The code of the currency, like 'EUR', undefined while it isn't known.
+     * @returns The decimals, like 2 for EUR and 0 for JPY, and 2 without a currency.
+     */
+    static resolveCurrencyFractionDigits(currency: string | undefined): number {
+        // the decimals of a currency are the same in every language, so any locale tells them, and a function of an
+        // entity, like the step of an amount, has no injection context to ask the one of the app.
+        return currency == undefined ? 2 : this.resolveFractionDigits(this.resolveFormat(currency, 'en'));
+    }
+
+    /**
+     * Resolves the minor unit of a currency, the smallest amount and the step of an amount typed into an input.
+     * @param currency - The code of the currency, like 'EUR', undefined while it isn't known.
+     * @returns The minor unit, like 0.01 for EUR, and 0.01 without a currency.
+     */
+    static resolveMinorUnit(currency: string | undefined): number {
+        return 1 / (10 ** this.resolveCurrencyFractionDigits(currency));
+    }
+
+    /**
      * Resolves an amount typed into an input in minor units, which add up without the rounding errors of decimals.
      * @param amount - The amount, like 12.3.
      * @param fractionDigits - The decimals of the currency.
@@ -54,6 +74,17 @@ export abstract class BookkeepingAmountUtilities {
      */
     static resolveDecimal(minorUnits: number, fractionDigits: number): string {
         return (minorUnits / (10 ** fractionDigits)).toFixed(fractionDigits);
+    }
+
+    /**
+     * Resolves the sum of amounts of the api, without the rounding errors of decimals.
+     * @param amounts - The decimal strings, like '3000.00' and '-600.00'.
+     * @param fractionDigits - The decimals of the currency.
+     * @returns The decimal string of their sum, like '2400.00', '0' in the decimals of the currency for none.
+     */
+    static resolveSum(amounts: string[], fractionDigits: number): string {
+        const minorUnits: number = amounts.reduce((sum, amount) => sum + this.resolveMinorUnits(Number(amount), fractionDigits), 0);
+        return this.resolveDecimal(minorUnits, fractionDigits);
     }
 
     /**

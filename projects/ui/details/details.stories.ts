@@ -29,6 +29,26 @@ export const Default: Story = {
     })
 };
 
+// over the page below it, which doesn't move, like the opening hours in a sticky navbar. Escape and a click outside of
+// it close it.
+export const Overlay: Story = {
+    render: () => ({
+        template: `
+            <div class="grid max-w-xl gap-4">
+                <ui-details overlay variant="plain">
+                    <ui-summary>Opening hours</ui-summary>
+                    <p>Monday to Friday from 8 to 18, Saturday from 9 to 13.</p>
+                </ui-details>
+                <ui-details overlay variant="filled">
+                    <ui-summary>Emergencies</ui-summary>
+                    <p>Outside of the opening hours, call the emergency service.</p>
+                </ui-details>
+                <p>The page below them stays where it is when they open.</p>
+            </div>
+        `
+    })
+};
+
 // the same name makes them exclusive, like an accordion: opening one closes the other.
 export const OnlyOneOpen: Story = {
     render: () => ({

@@ -8,5 +8,5 @@ import { EntityPageOptions } from './entity-page-options.model';
  */
 export const ENTITY_PAGE_OPTIONS: InjectionToken<EntityPageOptions<object>> = new InjectionToken<EntityPageOptions<object>>(
     'ENTITY_PAGE_OPTIONS',
-    { providedIn: 'root', factory: () => ({ canUpdate: true, canDelete: false, actions: [], editTitle: undefined }) }
+    { providedIn: 'root', factory: () => ({ canUpdate: true, canDelete: false, actions: [], editTitle: undefined, scope: undefined }) }
 );

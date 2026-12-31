@@ -1,4 +1,4 @@
-import { EBilanzExporterModel } from 'zibri-contract';
+import { BookkeepingObligationAction, EBilanzAccountingStandardProposalModel, EBilanzExporterModel, EBilanzObligationAction } from 'zibri-contract';
 
 /**
  * How a FakeEBilanzBackend answers.
@@ -40,5 +40,41 @@ export type FakeEBilanzBackendOptions = {
     /**
      * Whether the fiscal year 2026 after it is closed as well, so 2025 is only reopened after it. False by default.
      */
-    laterYearClosed?: boolean
+    laterYearClosed?: boolean,
+    /**
+     * Whether a closed fiscal year asks for the corporate income tax and the trade tax return as well, whose forms are filled in by hand
+     * with the guide the backend answers. False by default.
+     */
+    corporateTaxReturn?: boolean,
+    /**
+     * Whether no version of the taxonomy covers the fiscal years, so their E-Bilanz is only marked as filed elsewhere.
+     * False by default.
+     */
+    withoutTaxonomy?: boolean,
+    /**
+     * Whether a preview finds the balance sheet empty, as the api does for books without balances: its finding is then
+     * the only one, while the content stays that of the stage. False by default.
+     */
+    balanceSheetEmpty?: boolean,
+    /**
+     * Whether a preview finds a tax balance sheet value of the office equipment below 0, as the api does for an
+     * Überleitungsrechnung changing a column by more than the books state in it: its finding is then the only one.
+     * False by default.
+     */
+    fixedAssetTaxValueBelowZero?: boolean,
+    /**
+     * Which balance sheet the api proposes, with the fiscal year it was filed for, or null to answer as an api before
+     * zibri 3.5, which proposes none. The Einheitsbilanz, filed for no fiscal year, by default.
+     */
+    accountingStandardProposal?: EBilanzAccountingStandardProposalModel | null,
+    /**
+     * What the user may do on the obligations, as the api answers it by their permissions: each of the E-Bilanz on its
+     * obligation, and `fulfill` on those recorded by hand. Every action by default.
+     */
+    grantedActions?: (EBilanzObligationAction | BookkeepingObligationAction)[],
+    /**
+     * Whether the account money in transit is mapped to a position of its own already, so its finding is gone. False
+     * by default.
+     */
+    transitMapped?: boolean
 };

@@ -56,6 +56,14 @@ export type EntityArrayFieldConfig = {
      */
     duplicateError: string,
     /**
+     * The error of an array with fewer items than its minItems.
+     */
+    minItemsError: (minItems: number) => string,
+    /**
+     * The error of an array with more items than its maxItems.
+     */
+    maxItemsError: (maxItems: number) => string,
+    /**
      * The label of the field of several lines of an item, from the label of the array and its position, starting at 1.
      */
     itemLabel: (displayName: string, position: number) => string,
@@ -78,5 +86,14 @@ export type EntityArrayFieldConfig = {
     /**
      * What the fields of several lines of a read-only array of strings show without an item, like its table does.
      */
-    emptyLabel: string
+    emptyLabel: string,
+    /**
+     * The header of the column of the shapes of an array of oneOf items, and the label of the select of the shape in
+     * its dialog, while the items have no shapeDisplayName.
+     */
+    shapeLabel: string,
+    /**
+     * The header of the column of the values of an array of oneOf items.
+     */
+    valueLabel: string
 };

@@ -1,5 +1,5 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { Component, computed, inject, linkedSignal, PLATFORM_ID, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
+import { Component, computed, ErrorHandler, inject, linkedSignal, PLATFORM_ID, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
 import { ActivatedRoute, ParamMap } from '@angular/router';
 import { AuthErrorUtilities, AuthService } from '@service-soft/ngx-auth/auth';
 import { ServiceAccountsService } from '@service-soft/ngx-auth/service-accounts';
@@ -7,7 +7,7 @@ import { ButtonComponent } from '@service-soft/ui/button';
 import { CalloutComponent } from '@service-soft/ui/callout';
 import { FormComponent } from '@service-soft/ui/form';
 import { InputOption } from '@service-soft/ui/input';
-import { InputChipsComponent } from '@service-soft/ui/input-chips';
+import { InputMultiSelectComponent } from '@service-soft/ui/input-multi-select';
 import { InputSelectComponent } from '@service-soft/ui/input-select';
 import { LoadingDirective } from '@service-soft/ui/loading';
 import { AuthorizationDecisionModel, PendingAuthorizationRequestModel, ServiceAccountModel } from 'zibri-contract';
@@ -31,7 +31,7 @@ import { AuthorizationConsentService } from './authorization-consent.service';
 @Component({
     selector: 'ngx-authorization-consent',
     templateUrl: './authorization-consent.component.html',
-    imports: [ButtonComponent, CalloutComponent, FormComponent, InputChipsComponent, InputSelectComponent, LoadingDirective],
+    imports: [ButtonComponent, CalloutComponent, FormComponent, InputMultiSelectComponent, InputSelectComponent, LoadingDirective],
     host: {
         class: 'block'
     }
@@ -44,6 +44,8 @@ export class AuthorizationConsentComponent {
     private readonly serviceAccountsService: ServiceAccountsService = inject(ServiceAccountsService);
 
     private readonly document: Document = inject(DOCUMENT);
+
+    private readonly errorHandler: ErrorHandler = inject(ErrorHandler);
 
     // a server render knows no login, so it loads nothing
     private readonly inBrowser: boolean = isPlatformBrowser(inject(PLATFORM_ID));
@@ -157,12 +159,12 @@ export class AuthorizationConsentComponent {
     protected readonly saving: WritableSignal<boolean> = signal(false);
 
     /**
-     * What the api answered a refused decision with, empty while nothing was refused.
+     * Why the browser doesn't go back to the client after the decision, empty while nothing stands in the way.
      */
     private readonly error: WritableSignal<string[]> = signal([]);
 
     /**
-     * Why nothing can be granted, and what the api answered a refused decision with.
+     * Why nothing can be granted, and why the browser doesn't go back to the client.
      */
     protected readonly alerts: Signal<string[]> = computed(() => [...this.refusal(), ...this.error()]);
 
@@ -212,7 +214,8 @@ export class AuthorizationConsentComponent {
             this.document.location.assign(decision.redirectUrl);
         }
         catch (error) {
-            this.error.set(AuthErrorUtilities.findErrorParagraphs(error) ?? [this.labels.failed]);
+            // a refused decision goes to the error handler, handed on rather than thrown: nothing awaits the click.
+            this.errorHandler.handleError(error);
             this.saving.set(false);
         }
     }

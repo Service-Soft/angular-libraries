@@ -26,7 +26,7 @@ export type StepperStepView = {
      */
     isLast: boolean,
     /**
-     * Whether its name is a button that goes back to it.
+     * Whether its name is a button that goes to it: a step the user reached, but not the current one.
      */
     isNavigable: boolean,
     /**

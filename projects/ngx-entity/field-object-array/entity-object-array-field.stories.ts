@@ -1,4 +1,4 @@
-import { Component, input, InputSignal, linkedSignal, WritableSignal } from '@angular/core';
+import { Component, inject, Injector, input, InputSignal, linkedSignal, WritableSignal } from '@angular/core';
 import { DateRange, EntityClass, EntityUtilities, Property } from '@service-soft/ngx-entity/entity';
 import { EntityFormComponent } from '@service-soft/ngx-entity/form';
 import { ButtonComponent } from '@service-soft/ui/button';
@@ -54,7 +54,7 @@ class Conference {
     imports: [FormComponent, EntityFormComponent, ButtonComponent]
 })
 class ConferenceFormComponent {
-    readonly initial: InputSignal<Partial<Conference>> = input(EntityUtilities.resolveDefaults(Conference));
+    readonly initial: InputSignal<Partial<Conference>> = input(EntityUtilities.resolveDefaults(Conference, inject(Injector)));
 
     readonly entity: EntityClass<Conference> = Conference;
     readonly value: WritableSignal<Partial<Conference>> = linkedSignal(() => this.initial());

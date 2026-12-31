@@ -35,12 +35,17 @@ const ROUTES: NavRoute[] = [
                 data: { structuredData: route => ({ '@type': 'SportsTeam', name: route.paramMap.get('team') }) }
             }
         ]
-    }
+    },
+    // the page of unknown urls, which answers 404 on the server
+    { path: '**', title: 'Page not found', component: PageComponent }
 ];
 
 function setup(): Router {
     TestBed.configureTestingModule({
-        providers: [provideRouter(ROUTES), provideSeoConfig({ origin: 'https://club.example/', defaultImage: 'https://cdn.example/default.png' })]
+        providers: [
+            provideRouter(ROUTES),
+            provideSeoConfig({ origin: 'https://club.example/', siteName: 'Sports club', defaultImage: 'https://cdn.example/default.png' })
+        ]
     });
     return TestBed.inject(Router);
 }
@@ -78,6 +83,9 @@ describe('provideSeoConfig', () => {
         expect(findContent('meta[property="og:description"]')).toBe('The sports club of the town.');
         expect(findContent('meta[property="og:url"]')).toBe('https://club.example/');
         expect(findContent('meta[property="og:image"]')).toBe('https://club.example/images/club.png');
+        expect(findContent('meta[property="og:type"]')).toBe('website');
+        expect(findContent('meta[property="og:site_name"]')).toBe('Sports club');
+        expect(findContent('meta[name="twitter:card"]')).toBe('summary_large_image');
         expect(findContent('meta[name="robots"]')).toBeUndefined();
     });
 
@@ -96,8 +104,21 @@ describe('provideSeoConfig', () => {
         expect(findContent('meta[property="og:description"]')).toBeUndefined();
         expect(findContent('meta[name="robots"]')).toBe('noindex');
         expect(findContent('meta[property="og:image"]')).toBe('https://cdn.example/default.png');
-        expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://club.example/imprint');
+        // noindex, so no url to index either
+        expect(document.head.querySelectorAll('link[rel="canonical"]')).toHaveLength(0);
+
+        await router.navigateByUrl('/teams/juniors');
+        expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://club.example/teams/juniors');
         expect(document.head.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
+    });
+
+    test('names no canonical url on the page of unknown urls', async () => {
+        const router: Router = setup();
+        await router.navigateByUrl('/');
+
+        await router.navigateByUrl('/no/such/page');
+        expect(document.head.querySelectorAll('link[rel="canonical"]')).toHaveLength(0);
+        expect(findContent('meta[property="og:title"]')).toBe('Page not found');
     });
 
     test('takes each value from the deepest route that has it, and resolves structured data from the route', async () => {
@@ -129,8 +150,12 @@ describe('provideSeoConfig', () => {
         ]);
         expect(findContent('meta[property="og:url"]')).toBe('https://club.example/de/teams/juniors');
         expect(findContent('meta[property="og:locale"]')).toBe('de_CH');
+        // og takes a language with its territory only, the one it is most likely spoken in where the code names none
         expect([...document.head.querySelectorAll('meta[property="og:locale:alternate"]')].map(meta => meta.getAttribute('content')))
-            .toEqual(['en']);
+            .toEqual(['en_US']);
+        // neither a name nor an image, which X shows small then
+        expect(findContent('meta[property="og:site_name"]')).toBeUndefined();
+        expect(findContent('meta[name="twitter:card"]')).toBe('summary');
 
         // the start page of a language has no slash at its end, the one of the whole site is /
         await router.navigateByUrl('/');
@@ -143,12 +168,26 @@ describe('provideSeoConfig', () => {
         expect(document.head.querySelectorAll('meta[property="og:locale:alternate"]')).toHaveLength(1);
     });
 
+    test('names the territory of a language whose code has none in og:locale', async () => {
+        TestBed.configureTestingModule({
+            providers: [
+                provideRouter(ROUTES),
+                provideSeoConfig({ origin: 'https://club.example', locales: [{ code: 'de', subPath: '' }] }),
+                { provide: LOCALE_ID, useValue: 'de' }
+            ]
+        });
+        await TestBed.inject(Router).navigateByUrl('/');
+
+        expect(findContent('meta[property="og:locale"]')).toBe('de_DE');
+        expect(findAlternates()).toEqual([]);
+    });
+
     test('writes no alternates for a site of one language', async () => {
         const router: Router = setup();
-        await router.navigateByUrl('/imprint');
+        await router.navigateByUrl('/teams/juniors');
 
         expect(findAlternates()).toEqual([]);
-        expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://club.example/imprint');
+        expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://club.example/teams/juniors');
         expect(findContent('meta[property="og:locale"]')).toBeUndefined();
     });
 });

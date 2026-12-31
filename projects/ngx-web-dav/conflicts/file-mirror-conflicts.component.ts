@@ -1,8 +1,5 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { afterNextRender, booleanAttribute, Component, computed, effect, ElementRef, ErrorHandler, inject, Injector, input, InputSignalWithTransform, LOCALE_ID, resource, ResourceRef, runInInjectionContext, Signal, signal, untracked, WritableSignal } from '@angular/core';
-import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
 import { FileMirrorConflictsLabels, FileMirrorService, FileMirrorSourceLabelLoader, WEB_DAV_CONFIG, WebDavConfig } from '@service-soft/ngx-web-dav/api';
-import { CalloutComponent } from '@service-soft/ui/callout';
 import { ConfirmDialogComponent, ConfirmDialogData, DialogService } from '@service-soft/ui/dialog';
 import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
 import { LoadingDirective } from '@service-soft/ui/loading';
@@ -32,7 +29,7 @@ let nextId: number = 0;
 @Component({
     selector: 'ngx-web-dav-conflicts',
     templateUrl: './file-mirror-conflicts.component.html',
-    imports: [CalloutComponent, FileMirrorConflictListComponent, HeadingComponent, LoadingDirective, PaginationComponent],
+    imports: [FileMirrorConflictListComponent, HeadingComponent, LoadingDirective, PaginationComponent],
     host: { class: 'block' }
 })
 export class FileMirrorConflictsComponent {
@@ -73,16 +70,6 @@ export class FileMirrorConflictsComponent {
      * The page that shows.
      */
     protected readonly page: WritableSignal<number> = signal(1);
-
-    /**
-     * Whether a conflict is being resolved, which the api may take a moment for.
-     */
-    protected readonly resolving: WritableSignal<boolean> = signal(false);
-
-    /**
-     * Why the api refused resolving a conflict, one paragraph each, or none.
-     */
-    protected readonly error: WritableSignal<string[]> = signal([]);
 
     /**
      * What the view last said about a change, read by screen readers as it changes.
@@ -143,11 +130,6 @@ export class FileMirrorConflictsComponent {
      */
     protected readonly totalAmount: Signal<number> = computed(() => this.result().totalAmount);
 
-    /**
-     * Whether the view says no file is in conflict: once the conflicts loaded.
-     */
-    protected readonly isEmpty: Signal<boolean> = computed(() => !this.isLoading() && !this.loadingFailed() && !this.rows().length);
-
     constructor() {
         effect(() => {
             const files: MirroredFileModel[] = this.result().items;
@@ -161,7 +143,7 @@ export class FileMirrorConflictsComponent {
     }
 
     /**
-     * Overwrites a file with the last version mirrored, after asking.
+     * Overwrites a file with the last version mirrored, from the question that confirms it.
      * @param row - The file.
      */
     protected async overwrite(row: FileMirrorConflictRow): Promise<void> {
@@ -173,7 +155,7 @@ export class FileMirrorConflictsComponent {
     }
 
     /**
-     * Stops mirroring a file, after asking.
+     * Stops mirroring a file, from the question that confirms it.
      * @param row - The file.
      */
     protected async stopMirroring(row: FileMirrorConflictRow): Promise<void> {
@@ -190,29 +172,16 @@ export class FileMirrorConflictsComponent {
         question: Pick<ConfirmDialogData, 'title' | 'paragraphs' | 'confirmButtonLabel'>,
         announcement: string
     ): Promise<void> {
-        if (this.resolving()) {
-            return;
-        }
-        this.error.set([]);
         this.announcement.set('');
-        const confirmed: boolean | undefined = await this.dialogService.open<boolean>(ConfirmDialogComponent, {
+        // the question stays open while the api resolves it, and while it refuses, which goes to the ErrorHandler
+        const resolved: boolean = await this.dialogService.confirm(ConfirmDialogComponent, {
             ...question,
             cancelButtonLabel: this.labels.cancel,
-            confirmButtonColor: 'error'
-        }).closed;
-        if (confirmed !== true) {
+            confirmButtonColor: 'error',
+            run: async () => await this.fileMirrorService.resolveConflict(row.file.id, resolution)
+        });
+        if (!resolved) {
             return;
-        }
-        this.resolving.set(true);
-        try {
-            await this.fileMirrorService.resolveConflict(row.file.id, resolution);
-        }
-        catch (error) {
-            this.error.set(this.resolveErrorParagraphs(error));
-            return;
-        }
-        finally {
-            this.resolving.set(false);
         }
         const remaining: number = this.result().items.length - 1;
         // a page left empty shows the one before it, loaded again
@@ -264,13 +233,5 @@ export class FileMirrorConflictsComponent {
 
     private getSourceKey(file: MirroredFileModel): string {
         return `${file.sourceType} ${file.sourceId}`;
-    }
-
-    // the paragraphs of the message of the api, all of them
-    private resolveErrorParagraphs(error: unknown): string[] {
-        if (!(error instanceof HttpErrorResponse)) {
-            throw error;
-        }
-        return ErrorResponseUtilities.findMessage(error)?.split('\n') ?? [this.labels.requestFailed];
     }
 }

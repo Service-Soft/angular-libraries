@@ -5,6 +5,7 @@ import { BackupConfigChanges } from './backup-config-changes.model';
 import { BackupConfig } from './backup-config.model';
 import { BackupLabelsChanges } from './backup-labels-changes.model';
 import { BackupLabels } from './backup-labels.model';
+import { BackupTransportsService } from './backup-transports.service';
 
 /**
  * The texts of the views when nothing changes them, as $localize, which an app translates like its own.
@@ -14,9 +15,6 @@ function getDefaultBackupLabels(): BackupLabels {
     return {
         tenantTransports: {
             transports: $localize`:@@ngx-backup.api.tenantTransports.transports:Storage of the backups`,
-            loading: $localize`:@@ngx-backup.api.tenantTransports.loading:Loading`,
-            loadingFailed: $localize`:@@ngx-backup.api.tenantTransports.loadingFailed:The storage of the backups couldn't be loaded.`,
-            requestFailed: $localize`:@@ngx-backup.api.tenantTransports.requestFailed:The request couldn't be sent. Please try again.`,
             noTransports: $localize`:@@ngx-backup.api.tenantTransports.noTransports:There is no storage for the backups yet.`,
             name: $localize`:@@ngx-backup.api.tenantTransports.name:Name`,
             nameHint: $localize`:@@ngx-backup.api.tenantTransports.nameHint:What the storage is called, like Office bucket`,
@@ -35,10 +33,8 @@ function getDefaultBackupLabels(): BackupLabels {
             regionHint: $localize`:@@ngx-backup.api.tenantTransports.regionHint:Like eu-central-1`,
             accessKeyId: $localize`:@@ngx-backup.api.tenantTransports.accessKeyId:Access key ID`,
             secretAccessKey: $localize`:@@ngx-backup.api.tenantTransports.secretAccessKey:Secret access key`,
-            newSecretAccessKey: $localize`:@@ngx-backup.api.tenantTransports.newSecretAccessKey:New secret access key`,
             prefix: $localize`:@@ngx-backup.api.tenantTransports.prefix:Folder in the bucket`,
             prefixHint: $localize`:@@ngx-backup.api.tenantTransports.prefixHint:The backups go below it. Leave it empty for the top of the bucket`,
-            topOfBucket: $localize`:@@ngx-backup.api.tenantTransports.topOfBucket:The top of the bucket`,
             addressingStyle: $localize`:@@ngx-backup.api.tenantTransports.addressingStyle:Bucket named in`,
             addressingStyles: {
                 'virtual-hosted': $localize`:@@ngx-backup.api.tenantTransports.addressingStyles.virtual-hosted:The host, like agency-backups.s3.example.com`,
@@ -47,7 +43,6 @@ function getDefaultBackupLabels(): BackupLabels {
             host: $localize`:@@ngx-backup.api.tenantTransports.host:Host`,
             port: $localize`:@@ngx-backup.api.tenantTransports.port:Port`,
             portHint: $localize`:@@ngx-backup.api.tenantTransports.portHint:Leave it empty for 22`,
-            defaultPort: $localize`:@@ngx-backup.api.tenantTransports.defaultPort:22`,
             username: $localize`:@@ngx-backup.api.tenantTransports.username:Username`,
             hostKeyFingerprint: $localize`:@@ngx-backup.api.tenantTransports.hostKeyFingerprint:Fingerprint of the host key`,
             hostKeyFingerprintHint: $localize`:@@ngx-backup.api.tenantTransports.hostKeyFingerprintHint:Its SHA256 fingerprint as ssh-keygen -lf prints it, like SHA256:…`,
@@ -71,25 +66,18 @@ function getDefaultBackupLabels(): BackupLabels {
             folder: $localize`:@@ngx-backup.api.tenantTransports.folder:Folder`,
             folderHint: $localize`:@@ngx-backup.api.tenantTransports.folderHint:Relative to the URL of the connection, like Backups. Leave it empty for the folder of the connection`,
             nextcloudFolderHint: $localize`:@@ngx-backup.api.tenantTransports.nextcloudFolderHint:Relative to the URL of the connection, like Backups. Only the app writes into it`,
-            folderOfConnection: $localize`:@@ngx-backup.api.tenantTransports.folderOfConnection:The folder of the connection`,
             sharedWithUsers: $localize`:@@ngx-backup.api.tenantTransports.sharedWithUsers:Shared with the users`,
             sharedWithGroups: $localize`:@@ngx-backup.api.tenantTransports.sharedWithGroups:Shared with the groups`,
             sharedWithHint: $localize`:@@ngx-backup.api.tenantTransports.sharedWithHint:Their IDs in the Nextcloud, each followed by Enter. They read the backups and sync them to their devices`,
-            nobody: $localize`:@@ngx-backup.api.tenantTransports.nobody:Nobody`,
             secretHint: $localize`:@@ngx-backup.api.tenantTransports.secretHint:It is stored and never shown again.`,
             keepSecretHint: $localize`:@@ngx-backup.api.tenantTransports.keepSecretHint:Leave it empty to keep the one it has.`,
+            settings: $localize`:@@ngx-backup.api.tenantTransports.settings:Settings`,
+            secret: $localize`:@@ngx-backup.api.tenantTransports.secret:Login`,
+            location: $localize`:@@ngx-backup.api.tenantTransports.location:Location`,
             editHint: $localize`:@@ngx-backup.api.tenantTransports.editHint:While backups are stored on it, only its name and its secret can change.`,
             add: $localize`:@@ngx-backup.api.tenantTransports.add:Add storage`,
-            edit: $localize`:@@ngx-backup.api.tenantTransports.edit:Edit`,
-            delete: $localize`:@@ngx-backup.api.tenantTransports.delete:Remove`,
-            save: $localize`:@@ngx-backup.api.tenantTransports.save:Save`,
-            cancel: $localize`:@@ngx-backup.api.tenantTransports.cancel:Cancel`,
-            testing: $localize`:@@ngx-backup.api.tenantTransports.testing:Testing the storage…`,
-            added: name => $localize`:@@ngx-backup.api.tenantTransports.added:The storage ${name}:name: was added.`,
-            saved: name => $localize`:@@ngx-backup.api.tenantTransports.saved:The storage ${name}:name: was saved.`,
-            deleted: name => $localize`:@@ngx-backup.api.tenantTransports.deleted:The storage ${name}:name: was removed.`,
-            deleteQuestion: name => $localize`:@@ngx-backup.api.tenantTransports.deleteQuestion:Remove the storage ${name}:name:?`,
-            deleteWarning: $localize`:@@ngx-backup.api.tenantTransports.deleteWarning:The app forgets the storage and its secret, and backs up nothing to it anymore. What is stored on it stays there. While backups are stored on it, it can't be removed: delete those backups first.`
+            deleteQuestion: name => $localize`:@@ngx-backup.api.tenantTransports.deleteQuestion:Delete the storage ${name}:name:?`,
+            deleteWarning: $localize`:@@ngx-backup.api.tenantTransports.deleteWarning:The app forgets the storage and its secret, and backs up nothing to it anymore. What is stored on it stays there. While backups are stored on it, it can't be deleted: delete those backups first.`
         }
     };
 }
@@ -133,21 +121,25 @@ export const BACKUP_CONFIG: InjectionToken<BackupConfig> = new InjectionToken<Ba
  * Sets where the backup transports are, `{ baseUrl }`, and changes the values their views use, like whether the user
  * may manage them or the labels to translate them. Provide it in the application config for the whole app, or in a
  * component or route for only that part of it. Values you leave out are taken from the parent injector, including
- * single labels.
+ * single labels. It provides the BackupTransportsService there as well, which reads it.
  * @param config - The values to change.
- * @returns The provider for BACKUP_CONFIG.
+ * @returns The providers of BACKUP_CONFIG and of the BackupTransportsService.
  */
-export function provideBackupConfig(config: BackupConfigChanges): Provider {
-    return {
-        provide: BACKUP_CONFIG,
-        useFactory: (): BackupConfig => {
-            const parent: BackupConfig = inject(BACKUP_CONFIG, { skipSelf: true, optional: true }) ?? getDefaultBackupConfig();
-            return {
-                ...parent,
-                ...config,
-                baseUrl: config.baseUrl ?? parent.baseUrl,
-                labels: mergeLabels(parent.labels, config.labels)
-            };
-        }
-    };
+export function provideBackupConfig(config: BackupConfigChanges): Provider[] {
+    return [
+        {
+            provide: BACKUP_CONFIG,
+            useFactory: (): BackupConfig => {
+                const parent: BackupConfig = inject(BACKUP_CONFIG, { skipSelf: true, optional: true }) ?? getDefaultBackupConfig();
+                return {
+                    ...parent,
+                    ...config,
+                    baseUrl: config.baseUrl ?? parent.baseUrl,
+                    labels: mergeLabels(parent.labels, config.labels)
+                };
+            }
+        },
+        // the BackupTransportsService of the root would only know the config of the root.
+        BackupTransportsService
+    ];
 }

@@ -1,4 +1,4 @@
-<ui-callout tone="warning" [heading]="labels.findings">
+<ui-callout tone="error" [heading]="labels.findings">
     <p class="text-body">{{ labels.findingsText }}</p>
     <ul class="mt-2 grid list-disc gap-2 ps-5">
         @for (finding of views(); track $index) {
@@ -15,6 +15,10 @@
                     <span class="ms-1 text-body-sm wrap-anywhere">({{ finding.detail }})</span>
                 }
                 <span class="block wrap-break-word">{{ finding.message }}</span>
+                @if (finding.journalLink; as link) {
+                    <!-- where it is fixed, a page of its own: the dialog of the E-Bilanz closes on it -->
+                    <a ui-link [routerLink]="link">{{ labels.toJournal }}</a>
+                }
             </li>
         }
     </ul>

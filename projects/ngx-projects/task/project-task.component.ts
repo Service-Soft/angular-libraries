@@ -1,8 +1,10 @@
-import { Component,
+import { afterNextRender,
+    Component,
     computed,
     DestroyRef,
     effect,
     inject,
+    Injector,
     input,
     InputSignal,
     linkedSignal,
@@ -13,9 +15,12 @@ import { Component,
     Signal,
     signal,
     untracked,
+    viewChild,
     WritableSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { faTrashCan } from '@fortawesome/free-solid-svg-icons/faTrashCan';
 import { ChangeSetsComponent, ChangeSetService } from '@service-soft/ngx-change-sets/change-sets';
+import { EntityEditorComponent } from '@service-soft/ngx-entity/editor';
 import { ProjectBoardService,
     ProjectDayUtilities,
     ProjectLabelColorUtilities,
@@ -27,14 +32,8 @@ import { ProjectBoardService,
 import { BadgeComponent } from '@service-soft/ui/badge';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { EmptyStateComponent } from '@service-soft/ui/empty-state';
-import { FormComponent } from '@service-soft/ui/form';
 import { HeadingComponent } from '@service-soft/ui/heading';
-import { InputOption } from '@service-soft/ui/input';
-import { InputChipsComponent } from '@service-soft/ui/input-chips';
-import { InputDateComponent } from '@service-soft/ui/input-date';
-import { InputSelectComponent } from '@service-soft/ui/input-select';
-import { InputStringComponent } from '@service-soft/ui/input-string';
-import { InputTextareaComponent } from '@service-soft/ui/input-textarea';
+import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { LoadingDirective } from '@service-soft/ui/loading';
 import { TabComponent, TabsComponent } from '@service-soft/ui/tabs';
 import { ChangeSetEntity,
@@ -43,9 +42,10 @@ import { ChangeSetEntity,
     ProjectUserModel,
     TaskCommentModel,
     TaskCommentPageModel,
-    TaskModel,
-    ZIBRI_PROJECTS_LIMITS } from 'zibri-contract';
+    TaskModel } from 'zibri-contract';
 
+import { ProjectTaskDetails } from './project-task-details.entity';
+import { ProjectTaskDetailsService } from './project-task-details.service';
 import { TaskChangeSetService } from './task-change-set.service';
 import { TaskCommentView } from './task-comment-view.model';
 import { TaskCommentsComponent } from './task-comments.component';
@@ -54,43 +54,13 @@ import { TaskLinkView } from './task-link-view.model';
 import { TaskSubtasksComponent } from './task-subtasks.component';
 
 /**
- * The values of the form of a task, as they are compared: the due date as its day.
- */
-type TaskFormValues = {
-    /**
-     * The title.
-     */
-    title: string,
-    /**
-     * The description, as markdown.
-     */
-    description: string,
-    /**
-     * The day the task is due on, like `2027-03-01`.
-     */
-    dueDay: string | undefined,
-    /**
-     * The users the task is assigned to.
-     */
-    assigneeIds: string[],
-    /**
-     * The labels of the task.
-     */
-    labelIds: string[],
-    /**
-     * The task it is a part of.
-     */
-    parentTaskId: string | undefined
-};
-
-/**
  * The details of a task of the api of provideProjectsConfig: `<ngx-project-task [taskId]="id" />`.
  * Its title, its description as markdown, its due date, whom it is assigned to, its labels, its column and the task it
  * is a part of, its sub-tasks, its comments and its history, in the tabs Details, Comments and History. What the user
  * does follows their role on the project, which the api answers with the board of the project: a viewer reads, a
  * commenter also comments, an editor also deletes the task, adds sub-tasks and changes its fields, which are editable
- * right away and saved with one button. `dirty` says whether they have changes that weren't saved, which a change of
- * somebody else keeps. What is projected into it shows beside its title, like a button closing a dialog. Everybody
+ * right away and saved with one button, in an ngx-entity-editor. `dirty` says whether they have changes that weren't
+ * saved, which a change of somebody else keeps; where both changed a field, it says what was saved meanwhile. What is projected into it shows beside its title, like a button closing a dialog. Everybody
  * changes and deletes the comments of their own, which `userId` tells apart, and an editor deletes any. The comments
  * and the task follow the changes of others live while `liveUpdates` of the config is on.
  */
@@ -98,17 +68,13 @@ type TaskFormValues = {
     selector: 'ngx-project-task',
     templateUrl: './project-task.component.html',
     imports: [
+        IconComponent,
         BadgeComponent,
         ButtonComponent,
         ChangeSetsComponent,
         EmptyStateComponent,
-        FormComponent,
+        EntityEditorComponent,
         HeadingComponent,
-        InputChipsComponent,
-        InputDateComponent,
-        InputSelectComponent,
-        InputStringComponent,
-        InputTextareaComponent,
         LoadingDirective,
         ProjectsAlertsComponent,
         TabComponent,
@@ -117,10 +83,21 @@ type TaskFormValues = {
         TaskDetailsComponent,
         TaskSubtasksComponent
     ],
-    providers: [ProjectBoardService, TaskChangeSetService, { provide: ChangeSetService, useExisting: TaskChangeSetService }],
+    // the services of the entities here rather than in the root, so they read with the ProjectsService of where it is used.
+    providers: [
+        ProjectBoardService,
+        ProjectTaskDetailsService,
+        TaskChangeSetService,
+        { provide: ChangeSetService, useExisting: TaskChangeSetService }
+    ],
     host: { class: 'block' }
 })
 export class ProjectTaskComponent extends ProjectsViewDirective {
+    /**
+     * The icon of the buttons that delete.
+     */
+    protected readonly deleteIcon: IconDefinition = faTrashCan;
+
     /**
      * The id of the task, like from the route with withComponentInputBinding.
      */
@@ -142,16 +119,13 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
     protected readonly labels: ProjectTaskLabels = this.config.labels.task;
 
     /**
-     * The longest title, description and comment.
-     */
-    protected readonly limits: typeof ZIBRI_PROJECTS_LIMITS = ZIBRI_PROJECTS_LIMITS;
-
-    /**
      * The board of the project of the task, with its columns, labels and the other tasks, kept up to date.
      */
     protected readonly boardService: ProjectBoardService = inject(ProjectBoardService);
 
     private readonly changeSetService: TaskChangeSetService = inject(TaskChangeSetService);
+
+    private readonly injector: Injector = inject(Injector);
 
     /**
      * Loads the task with its change sets, and again after each change of it.
@@ -286,80 +260,27 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
     });
 
     /**
-     * The users to assign the task to.
+     * Saves the fields of the task.
      */
-    protected readonly assigneeOptions: Signal<InputOption<string>[]> = computed(() => {
-        return this.users().map(user => ({ label: user.name, value: user.id }));
+    protected readonly taskDetailsService: ProjectTaskDetailsService = inject(ProjectTaskDetailsService);
+
+    /**
+     * The fields of the task the editor changes, as the task loaded, also after a change of somebody else, which the
+     * editor merges with what the user changed.
+     */
+    protected readonly details: Signal<ProjectTaskDetails | undefined> = computed(() => {
+        const task: TaskModel | undefined = this.task();
+        return task == undefined ? undefined : this.taskDetailsService.toDetails(task);
     });
 
-    /**
-     * The labels of the project to give the task.
-     */
-    protected readonly labelOptions: Signal<InputOption<string>[]> = computed(() => {
-        return (this.board()?.labels ?? []).map(label => ({ label: label.name, value: label.id }));
-    });
-
-    /**
-     * The tasks the task can be a part of: every other task of the project that is no part of it.
-     */
-    protected readonly parentOptions: Signal<InputOption<string>[]> = computed(() => {
-        const tasks: TaskModel[] = this.board()?.tasks ?? [];
-        const taskId: string | undefined = this.task()?.id;
-        const parts: Set<string | undefined> = new Set([taskId]);
-        // a part of a part is a part as well, so the set grows until no task is added
-        for (let size: number = 0; size !== parts.size;) {
-            size = parts.size;
-            for (const task of tasks) {
-                if (parts.has(task.parentTaskId ?? undefined)) {
-                    parts.add(task.id);
-                }
-            }
-        }
-        return tasks.filter(task => !parts.has(task.id)).map(task => ({ label: task.title, value: task.id }));
-    });
-
-    /**
-     * The title of the form.
-     */
-    protected readonly title: WritableSignal<string> = signal('');
-
-    /**
-     * The description of the form, as markdown.
-     */
-    protected readonly description: WritableSignal<string> = signal('');
-
-    /**
-     * The day the form sets the task due on, at its midnight in the time zone of the browser, as the date input holds it.
-     */
-    protected readonly dueOn: WritableSignal<Date | undefined> = signal(undefined);
-
-    /**
-     * The users the form assigns the task to.
-     */
-    protected readonly assigneeIds: WritableSignal<string[]> = signal([]);
-
-    /**
-     * The labels of the form.
-     */
-    protected readonly labelIds: WritableSignal<string[]> = signal([]);
-
-    /**
-     * The task the form makes it a part of.
-     */
-    protected readonly parentTaskId: WritableSignal<string | undefined> = signal(undefined);
-
-    /**
-     * The task the form was filled from last, whose values a field the user didn't change has.
-     */
-    private readonly formTask: WritableSignal<TaskModel | undefined> = signal(undefined);
+    private readonly editor: Signal<EntityEditorComponent<ProjectTaskDetails> | undefined> = viewChild<
+        EntityEditorComponent<ProjectTaskDetails>
+    >(EntityEditorComponent);
 
     /**
      * Whether the form has changes that weren't saved, like to ask before a dialog it is in closes.
      */
-    readonly dirty: Signal<boolean> = computed(() => {
-        const task: TaskModel | undefined = this.formTask();
-        return task != undefined && this.editable() && !this.isSame(this.getFormValues(), this.toFormValues(task));
-    });
+    readonly dirty: Signal<boolean> = computed(() => this.editor()?.hasUnsavedChanges() ?? false);
 
     /**
      * The title of the sub-task to add.
@@ -380,11 +301,6 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
      * The new text of the comment being changed.
      */
     protected readonly editedCommentText: WritableSignal<string> = signal('');
-
-    /**
-     * Why the api refused the last change, its paragraphs one per line, or undefined.
-     */
-    protected readonly error: WritableSignal<string | undefined> = signal(undefined);
 
     /**
      * What the view last said about a change, read by screen readers as it changes.
@@ -435,12 +351,6 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
     constructor() {
         super();
         effect(() => {
-            const task: TaskModel | undefined = this.task();
-            if (task != undefined) {
-                untracked(() => this.fillForm(task));
-            }
-        });
-        effect(() => {
             const projectId: string | undefined = this.projectId();
             if (projectId != undefined) {
                 untracked(() => void this.boardService.open(projectId));
@@ -462,30 +372,13 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
     }
 
     /**
-     * Saves the form, and loads the task with the change sets of the change.
+     * Loads the task with the change sets of the change the editor saved, and says it was saved.
      */
-    protected async save(): Promise<void> {
-        const sent: TaskFormValues = this.getFormValues();
-        const description: string = this.description().trim();
-        const dueOn: Date | undefined = this.dueOn();
-        await this.change(async taskId => {
-            /* eslint-disable unicorn/no-null -- the api clears what is null and keeps what is absent */
-            const saved: TaskModel = await this.projectsService.updateTask(taskId, {
-                title: this.title().trim(),
-                description: description === '' ? null : description,
-                // the day the input shows, wherever the browser is
-                dueOn: dueOn == undefined ? null : ProjectDayUtilities.getDay(dueOn),
-                assigneeIds: this.assigneeIds(),
-                labelIds: this.labelIds(),
-                parentTaskId: this.parentTaskId() ?? null
-            });
-            /* eslint-enable unicorn/no-null */
-            // the form holds what was sent, which the api may store differently, like a title without the spaces around
-            // it or the ids in another order: the fields take what it saved, so the form isn't left with changes
-            this.fillForm(saved, sent);
-            this.taskResource.reload();
-            return this.labels.saved;
-        });
+    protected saved(): void {
+        this.taskResource.reload();
+        // emptied first and set once that rendered, so screen readers announce a second save as well
+        this.announcement.set('');
+        afterNextRender(() => this.announcement.set(this.labels.saved), { injector: this.injector });
     }
 
     /**
@@ -512,22 +405,25 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
     }
 
     /**
-     * Deletes the task, after asking.
+     * Deletes the task from the question that confirms it.
      */
     protected async deleteTask(): Promise<void> {
         const task: TaskModel | undefined = this.task();
         if (task == undefined) {
             return;
         }
-        if (!await this.confirm(this.labels.deleteTaskQuestion, this.labels.deleteTaskWarning, this.commonLabels.delete)) {
-            return;
-        }
-        await this.change(async taskId => {
-            await this.projectsService.deleteTask(taskId);
+        this.announcement.set('');
+        const deleted: boolean = await this.confirm(
+            this.labels.deleteTaskQuestion,
+            this.labels.deleteTaskWarning,
+            this.commonLabels.delete,
+            async () => await this.projectsService.deleteTask(task.id)
+        );
+        if (deleted) {
             this.taskDeleted.set(true);
             this.deleted.emit(task);
-            return this.labels.taskDeleted;
-        });
+            this.announcement.set(this.labels.taskDeleted);
+        }
     }
 
     /**
@@ -581,29 +477,31 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
     }
 
     /**
-     * Deletes a comment, after asking.
+     * Deletes a comment from the question that confirms it.
      * @param comment - The comment.
      */
     protected async deleteComment(comment: TaskCommentView): Promise<void> {
-        if (!await this.confirm(this.labels.deleteCommentQuestion, comment.text, this.commonLabels.delete)) {
-            return;
-        }
-        await this.change(async () => {
-            await this.projectsService.deleteComment(comment.id);
+        this.announcement.set('');
+        const deleted: boolean = await this.confirm(
+            this.labels.deleteCommentQuestion,
+            comment.text,
+            this.commonLabels.delete,
+            async () => await this.projectsService.deleteComment(comment.id)
+        );
+        if (deleted) {
             this.removeComment(comment.id);
-            return '';
-        });
+        }
     }
 
-    // a change of the task: what the api refuses shows its message, what it does is announced
+    // a change of the task: what the api refuses goes to the error handler, what it does is announced
     private async change(send: (taskId: string) => Promise<string>): Promise<void> {
-        this.error.set(undefined);
         this.announcement.set('');
         try {
             this.announcement.set(await send(this.taskId()));
         }
         catch (error) {
-            this.error.set(this.resolveErrorMessage(error));
+            // handed on rather than thrown: nothing awaits the click.
+            this.errorHandler.handleError(error);
         }
     }
 
@@ -695,63 +593,5 @@ export class ProjectTaskComponent extends ProjectsViewDirective {
 
     private toLink(task: TaskModel): TaskLinkView {
         return { id: task.id, title: task.title, link: this.getTaskLink(task) };
-    }
-
-    // fills the form with a task as it loaded, also after a change of somebody else: a field the user changed keeps their
-    // value, so it is saved over the change, and every other field takes the value of the task. After saving, a field
-    // still holding what was sent takes the value saved.
-    private fillForm(task: TaskModel, sent?: TaskFormValues): void {
-        const before: TaskModel | undefined = this.formTask();
-        const kept: TaskFormValues | undefined = sent ?? (before?.id === task.id ? this.toFormValues(before) : undefined);
-        const current: TaskFormValues = this.getFormValues();
-        const next: TaskFormValues = this.toFormValues(task);
-        const takes: (field: keyof TaskFormValues) => boolean = field => kept == undefined || this.isSame(current[field], kept[field]);
-        if (takes('title')) {
-            this.title.set(next.title);
-        }
-        if (takes('description')) {
-            this.description.set(next.description);
-        }
-        if (takes('dueDay')) {
-            this.dueOn.set(task.dueOn == undefined ? undefined : ProjectDayUtilities.getDate(task.dueOn));
-        }
-        if (takes('assigneeIds')) {
-            this.assigneeIds.set(next.assigneeIds);
-        }
-        if (takes('labelIds')) {
-            this.labelIds.set(next.labelIds);
-        }
-        if (takes('parentTaskId')) {
-            this.parentTaskId.set(next.parentTaskId);
-        }
-        this.formTask.set(task);
-    }
-
-    private getFormValues(): TaskFormValues {
-        const dueOn: Date | undefined = this.dueOn();
-        return {
-            title: this.title(),
-            description: this.description(),
-            dueDay: dueOn == undefined ? undefined : ProjectDayUtilities.getDay(dueOn),
-            assigneeIds: this.assigneeIds(),
-            labelIds: this.labelIds(),
-            parentTaskId: this.parentTaskId()
-        };
-    }
-
-    private toFormValues(task: TaskModel): TaskFormValues {
-        return {
-            title: task.title,
-            description: task.description ?? '',
-            dueDay: task.dueOn == undefined ? undefined : ProjectDayUtilities.getDayOf(task.dueOn),
-            assigneeIds: task.assigneeIds,
-            labelIds: task.labelIds,
-            parentTaskId: task.parentTaskId ?? undefined
-        };
-    }
-
-    // the values are text, days as text and lists of ids, which json compares
-    private isSame(a: unknown, b: unknown): boolean {
-        return JSON.stringify(a) === JSON.stringify(b);
     }
 }

@@ -1,8 +1,11 @@
 import { inject, InjectionToken, Provider } from '@angular/core';
 import { MirroredFileConflict, WebDavConnectionKind } from 'zibri-contract';
 
+import { CalendarConnectionService } from './calendar-connection.service';
+import { FileMirrorService } from './file-mirror.service';
 import { WebDavConfigChanges } from './web-dav-config-changes.model';
 import { WebDavConfig } from './web-dav-config.model';
+import { WebDavConnectionsService } from './web-dav-connections.service';
 import { WebDavLabelsChanges } from './web-dav-labels-changes.model';
 import { WebDavLabels } from './web-dav-labels.model';
 
@@ -14,15 +17,11 @@ function getDefaultWebDavLabels(): WebDavLabels {
     return {
         connections: {
             connections: $localize`:@@ngx-web-dav.api.connections.connections:WebDAV connections`,
-            loading: $localize`:@@ngx-web-dav.api.connections.loading:Loading`,
-            loadingFailed: $localize`:@@ngx-web-dav.api.connections.loadingFailed:The connections couldn't be loaded.`,
-            requestFailed: $localize`:@@ngx-web-dav.api.connections.requestFailed:The request couldn't be sent. Please try again.`,
             noConnections: $localize`:@@ngx-web-dav.api.connections.noConnections:There are no connections yet.`,
             name: $localize`:@@ngx-web-dav.api.connections.name:Name`,
             nameHint: $localize`:@@ngx-web-dav.api.connections.nameHint:What the connection is called, like Nextcloud`,
             kind: $localize`:@@ngx-web-dav.api.connections.kind:Server`,
             kindHint: $localize`:@@ngx-web-dav.api.connections.kindHint:A Nextcloud also finds files somebody moved, and shares folders by link`,
-            chooseKind: $localize`:@@ngx-web-dav.api.connections.chooseKind:Choose the server`,
             kinds: {
                 [WebDavConnectionKind.WEB_DAV]: $localize`:@@ngx-web-dav.api.connections.kinds.WEB_DAV:WebDAV server`,
                 [WebDavConnectionKind.NEXTCLOUD]: $localize`:@@ngx-web-dav.api.connections.kinds.NEXTCLOUD:Nextcloud`
@@ -33,26 +32,47 @@ function getDefaultWebDavLabels(): WebDavLabels {
             username: $localize`:@@ngx-web-dav.api.connections.username:Username`,
             password: $localize`:@@ngx-web-dav.api.connections.password:Password`,
             passwordHint: $localize`:@@ngx-web-dav.api.connections.passwordHint:Like an app password of Nextcloud. It is stored and never shown again.`,
-            newPassword: $localize`:@@ngx-web-dav.api.connections.newPassword:New password`,
             add: $localize`:@@ngx-web-dav.api.connections.add:Add a connection`,
-            edit: $localize`:@@ngx-web-dav.api.connections.edit:Edit`,
-            changePassword: $localize`:@@ngx-web-dav.api.connections.changePassword:Change the password`,
-            delete: $localize`:@@ngx-web-dav.api.connections.delete:Delete`,
-            save: $localize`:@@ngx-web-dav.api.connections.save:Save`,
-            cancel: $localize`:@@ngx-web-dav.api.connections.cancel:Cancel`,
             testing: $localize`:@@ngx-web-dav.api.connections.testing:Testing the connection…`,
-            added: name => $localize`:@@ngx-web-dav.api.connections.added:The connection ${name}:name: was added.`,
-            saved: name => $localize`:@@ngx-web-dav.api.connections.saved:The connection ${name}:name: was saved.`,
-            passwordChanged: name => $localize`:@@ngx-web-dav.api.connections.passwordChanged:The password of ${name}:name: was changed.`,
-            deleted: name => $localize`:@@ngx-web-dav.api.connections.deleted:The connection ${name}:name: was deleted.`,
             deleteQuestion: name => $localize`:@@ngx-web-dav.api.connections.deleteQuestion:Delete the connection ${name}:name:?`,
             deleteWarning: $localize`:@@ngx-web-dav.api.connections.deleteWarning:The connection and its password are deleted for good. What was written through it stays on the server, like the events in its calendars.`
+        },
+        calendarConnection: {
+            calendar: $localize`:@@ngx-web-dav.api.calendarConnection.calendar:Your calendar`,
+            description: $localize`:@@ngx-web-dav.api.calendarConnection.description:The calendar the app writes into for you, like your calendar in Nextcloud.`,
+            noConnection: $localize`:@@ngx-web-dav.api.calendarConnection.noConnection:You haven't connected a calendar.`,
+            loading: $localize`:@@ngx-web-dav.api.calendarConnection.loading:Loading`,
+            loadingFailed: $localize`:@@ngx-web-dav.api.calendarConnection.loadingFailed:Your calendar connection couldn't be loaded.`,
+            connect: $localize`:@@ngx-web-dav.api.calendarConnection.connect:Connect a calendar`,
+            calendarPath: $localize`:@@ngx-web-dav.api.calendarConnection.calendarPath:Path of the calendar`,
+            calendarPathHint: $localize`:@@ngx-web-dav.api.calendarConnection.calendarPathHint:Relative to the URL, like calendars/ada/personal in a Nextcloud`,
+            test: $localize`:@@ngx-web-dav.api.calendarConnection.test:Test`,
+            testing: $localize`:@@ngx-web-dav.api.calendarConnection.testing:Testing the connection…`,
+            tested: $localize`:@@ngx-web-dav.api.calendarConnection.tested:The connection works.`,
+            testFailed: $localize`:@@ngx-web-dav.api.calendarConnection.testFailed:The connection doesn't work`,
+            change: $localize`:@@ngx-web-dav.api.calendarConnection.change:Change`,
+            changeTitle: $localize`:@@ngx-web-dav.api.calendarConnection.changeTitle:Change the connection`,
+            saved: $localize`:@@ngx-web-dav.api.calendarConnection.saved:The connection was saved.`,
+            remove: $localize`:@@ngx-web-dav.api.calendarConnection.remove:Remove`,
+            removeQuestion: $localize`:@@ngx-web-dav.api.calendarConnection.removeQuestion:Remove the connection to your calendar?`,
+            removeWarning: $localize`:@@ngx-web-dav.api.calendarConnection.removeWarning:Nothing more is written into your calendar. What was written stays in it.`,
+            cancel: $localize`:@@ngx-web-dav.api.calendarConnection.cancel:Cancel`,
+            removed: $localize`:@@ngx-web-dav.api.calendarConnection.removed:The connection was removed.`,
+            paused: since => $localize`:@@ngx-web-dav.api.calendarConnection.paused:Paused since ${since}:since:. Nothing is written into your calendar.`,
+            pauseProblems: {
+                credentials: $localize`:@@ngx-web-dav.api.calendarConnection.pauseProblems.credentials:The server refused the username or the password.`,
+                forbidden: $localize`:@@ngx-web-dav.api.calendarConnection.pauseProblems.forbidden:The user may not read the calendar.`,
+                folder: $localize`:@@ngx-web-dav.api.calendarConnection.pauseProblems.folder:The calendar wasn't found on the server.`,
+                unreachable: $localize`:@@ngx-web-dav.api.calendarConnection.pauseProblems.unreachable:The server couldn't be reached.`,
+                unknownHost: $localize`:@@ngx-web-dav.api.calendarConnection.pauseProblems.unknownHost:The host of the server couldn't be found.`
+            },
+            otherPauseProblem: $localize`:@@ngx-web-dav.api.calendarConnection.otherPauseProblem:The connection stopped working.`,
+            resumeHint: $localize`:@@ngx-web-dav.api.calendarConnection.resumeHint:Test or change the connection to resume it.`
         },
         conflicts: {
             conflicts: $localize`:@@ngx-web-dav.api.conflicts.conflicts:Files in conflict`,
             loading: $localize`:@@ngx-web-dav.api.conflicts.loading:Loading`,
             loadingFailed: $localize`:@@ngx-web-dav.api.conflicts.loadingFailed:The conflicts couldn't be loaded.`,
-            requestFailed: $localize`:@@ngx-web-dav.api.conflicts.requestFailed:The request couldn't be sent. Please try again.`,
             noConflicts: $localize`:@@ngx-web-dav.api.conflicts.noConflicts:No file is in conflict.`,
             pages: $localize`:@@ngx-web-dav.api.conflicts.pages:Pages of the conflicts`,
             path: $localize`:@@ngx-web-dav.api.conflicts.path:Mirrored to`,
@@ -87,8 +107,7 @@ function getDefaultWebDavLabels(): WebDavLabels {
             revokeQuestion: $localize`:@@ngx-web-dav.api.shareLink.revokeQuestion:Revoke the link?`,
             revokeWarning: $localize`:@@ngx-web-dav.api.shareLink.revokeWarning:The link opens nothing from then on, for everyone who has it. Sharing again creates a new link.`,
             shared: $localize`:@@ngx-web-dav.api.shareLink.shared:Shared by the link below.`,
-            revoked: $localize`:@@ngx-web-dav.api.shareLink.revoked:The link was revoked.`,
-            requestFailed: $localize`:@@ngx-web-dav.api.shareLink.requestFailed:The request couldn't be sent. Please try again.`
+            revoked: $localize`:@@ngx-web-dav.api.shareLink.revoked:The link was revoked.`
         }
     };
 }
@@ -102,6 +121,7 @@ function getDefaultWebDavConfig(): WebDavConfig {
     return {
         baseUrl: undefined,
         fileMirrorBaseUrl: undefined,
+        calendarConnectionUrl: undefined,
         canManage: false,
         canManageFileMirror: false,
         conflictsPageSize: 20,
@@ -122,6 +142,7 @@ function getDefaultWebDavConfig(): WebDavConfig {
 function mergeLabels(parent: WebDavLabels, changes: WebDavLabelsChanges | undefined): WebDavLabels {
     return {
         connections: { ...parent.connections, ...changes?.connections },
+        calendarConnection: { ...parent.calendarConnection, ...changes?.calendarConnection },
         conflicts: { ...parent.conflicts, ...changes?.conflicts },
         shareLink: { ...parent.shareLink, ...changes?.shareLink }
     };
@@ -140,22 +161,31 @@ export const WEB_DAV_CONFIG: InjectionToken<WebDavConfig> = new InjectionToken<W
  * Sets where the WebDAV connections are, `{ baseUrl }`, and changes the values their views use, like whether the user
  * may manage them or the labels to translate them. Provide it in the application config for the whole app, or in a
  * component or route for only that part of it. Values you leave out are taken from the parent injector, including
- * single labels.
+ * single labels. It provides the WebDavConnectionsService, the CalendarConnectionService and the FileMirrorService there
+ * as well, which read it.
  * @param config - The values to change.
- * @returns The provider for WEB_DAV_CONFIG.
+ * @returns The providers of WEB_DAV_CONFIG, the WebDavConnectionsService, the CalendarConnectionService and the
+ * FileMirrorService.
  */
-export function provideWebDavConfig(config: WebDavConfigChanges): Provider {
-    return {
-        provide: WEB_DAV_CONFIG,
-        useFactory: (): WebDavConfig => {
-            const parent: WebDavConfig = inject(WEB_DAV_CONFIG, { skipSelf: true, optional: true }) ?? getDefaultWebDavConfig();
-            return {
-                ...parent,
-                ...config,
-                baseUrl: config.baseUrl ?? parent.baseUrl,
-                fileMirrorBaseUrl: config.fileMirrorBaseUrl ?? parent.fileMirrorBaseUrl,
-                labels: mergeLabels(parent.labels, config.labels)
-            };
-        }
-    };
+export function provideWebDavConfig(config: WebDavConfigChanges): Provider[] {
+    return [
+        {
+            provide: WEB_DAV_CONFIG,
+            useFactory: (): WebDavConfig => {
+                const parent: WebDavConfig = inject(WEB_DAV_CONFIG, { skipSelf: true, optional: true }) ?? getDefaultWebDavConfig();
+                return {
+                    ...parent,
+                    ...config,
+                    baseUrl: config.baseUrl ?? parent.baseUrl,
+                    fileMirrorBaseUrl: config.fileMirrorBaseUrl ?? parent.fileMirrorBaseUrl,
+                    calendarConnectionUrl: config.calendarConnectionUrl ?? parent.calendarConnectionUrl,
+                    labels: mergeLabels(parent.labels, config.labels)
+                };
+            }
+        },
+        // the services of the root would only know the config of the root.
+        WebDavConnectionsService,
+        CalendarConnectionService,
+        FileMirrorService
+    ];
 }

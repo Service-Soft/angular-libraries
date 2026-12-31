@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { ProjectModel } from 'zibri-contract';
 
-import { FAIR, IDS, PROJECTS, WEBSITE } from '../fixtures/projects.fixtures';
+import { FAIR, IDS, LISTED_WEBSITE, PROJECTS, WEBSITE } from '../fixtures/projects.fixtures';
 import { ProjectNode } from './project-node.model';
 import { ProjectTreeUtilities } from './project-tree.utilities';
 
@@ -26,7 +26,8 @@ describe('ProjectTreeUtilities', () => {
             'Internal',
             '  Marketing',
             '    SEO blog',
-            '  Trade fair 2025'
+            '  Trade fair 2025',
+            'Office'
         ]);
         const internal: ProjectNode | undefined = tree.find(node => node.project.id === IDS.internal);
         expect(internal?.link).toEqual(['/projects', IDS.internal]);
@@ -35,7 +36,7 @@ describe('ProjectTreeUtilities', () => {
     });
 
     test('puts a project whose parent the user doesn\'t see at the top, like the one shared with a guest', () => {
-        expect(resolveOutline(ProjectTreeUtilities.buildTree([WEBSITE], '', getLink))).toEqual(['Website']);
+        expect(resolveOutline(ProjectTreeUtilities.buildTree([LISTED_WEBSITE], '', getLink))).toEqual(['Website']);
     });
 
     test('keeps the projects whose name contains the search, in any case, with the projects above them', () => {
@@ -48,6 +49,14 @@ describe('ProjectTreeUtilities', () => {
 
     test('builds no tree of no projects', () => {
         expect(ProjectTreeUtilities.buildTree([], '', getLink)).toEqual([]);
+    });
+
+    test('finds a project of the tree at any depth', () => {
+        const tree: ProjectNode[] = ProjectTreeUtilities.buildTree(PROJECTS, '', getLink);
+
+        expect(ProjectTreeUtilities.findNode(tree, IDS.internal)?.children.map(node => node.project.name)).toEqual(['Marketing']);
+        expect(ProjectTreeUtilities.findNode(tree, IDS.seoBlog)?.project.name).toBe('SEO blog');
+        expect(ProjectTreeUtilities.findNode(tree, IDS.fair)).toBeUndefined();
     });
 
     test('gets the names of a project and the ones above it, as far as the user sees them', () => {

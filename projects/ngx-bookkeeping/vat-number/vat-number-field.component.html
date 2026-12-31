@@ -1,0 +1,26 @@
+<ui-input-string
+    [label]="label()"
+    [name]="name()"
+    [hint]="hint()"
+    [required]="required()"
+    [readonly]="readonly()"
+    [customValidation]="problemValidation()"
+    [value]="value() ?? ''"
+    [(showValidationError)]="showError"
+    (valueChange)="changeText($event)"
+    (focusout)="requestCheck()"
+/>
+<!-- always rendered, screen readers only announce changes of live regions that already exist -->
+<div class="empty:hidden" aria-live="polite">
+    @if (answer(); as text) {
+        <ui-callout size="sm" [tone]="tone()"><p class="wrap-break-word">{{ text }}</p></ui-callout>
+    }
+</div>
+@if (isExplainable()) {
+    <ui-input-textarea [name]="name() + '.explanation'" [label]="labels.vatNumberExplanation" [hint]="labels.vatNumberExplanationHint" [(value)]="explanation" />
+    <div>
+        <button ui-button type="button" variant="outlined" [disabled]="!explanation().trim()" [loading]="saving()" (click)="explain()">
+            {{ labels.saveAnswer }}
+        </button>
+    </div>
+}

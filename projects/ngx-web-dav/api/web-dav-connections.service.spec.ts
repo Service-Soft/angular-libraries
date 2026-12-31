@@ -71,7 +71,7 @@ describe('WebDavConnectionsService', () => {
         expect(service.revision()).toBe(1);
     });
 
-    test('rejects with the message of the api when the server refuses the password, and counts nothing', async () => {
+    test('rejects with the problem at the password when the server refuses it, and counts nothing', async () => {
         const error: HttpErrorResponse = await findRefusal(service.createConnection({
             name: 'Archive',
             kind: WebDavConnectionKind.WEB_DAV,
@@ -81,7 +81,7 @@ describe('WebDavConnectionsService', () => {
         }));
 
         expect(error.status).toBe(400);
-        expect(error.error).toMatchObject({ message: 'The WebDAV server refused the username or the password.' });
+        expect(error.error).toMatchObject({ problems: [{ key: 'password', message: 'The WebDAV server refused the username or the password.' }] });
         expect(service.revision()).toBe(0);
     });
 

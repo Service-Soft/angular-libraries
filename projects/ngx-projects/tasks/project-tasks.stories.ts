@@ -1,4 +1,5 @@
 import { Meta, StoryObj } from '@storybook/angular';
+import { DomTestingUtilities } from 'testing/dom';
 
 import { ProjectsBackendUtilities } from '../fixtures/projects-backend.utilities';
 import { ProjectsStoryUtilities } from '../fixtures/projects-story.utilities';
@@ -50,7 +51,7 @@ export const AllTasks: Story = {
 };
 
 /**
- * The tasks with the done ones, which the user asked for, each marked as done.
+ * The tasks with the done ones, as the user removed the filter of the open ones, each with its status.
  */
 export const WithDone: Story = {
     args: { assigneeId: undefined, label: undefined, compact: false, pageSize: undefined },
@@ -62,9 +63,10 @@ export const WithDone: Story = {
             }
         })
     ],
-    // the filters show before the tasks loaded
-    play: ({ canvasElement }) => {
-        canvasElement.querySelector<HTMLInputElement>('input[name="showDone"]')?.click();
+    // the filter of the open ones is a badge below the table, once the tasks loaded
+    play: async ({ canvasElement }) => {
+        const selector: string = 'ui-table-footer button[aria-label^="Remove filter"]';
+        (await DomTestingUtilities.waitForElement<HTMLButtonElement>(canvasElement, selector)).click();
     }
 };
 

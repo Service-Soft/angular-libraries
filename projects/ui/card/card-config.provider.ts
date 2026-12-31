@@ -4,7 +4,8 @@ import { CardConfig } from './card-config.model';
 
 const DEFAULT_CARD_CONFIG: CardConfig = {
     variant: 'elevated',
-    color: 'neutral'
+    color: 'neutral',
+    bordered: false
 };
 
 /**

@@ -1,7 +1,9 @@
-import { Component, computed, inject, LOCALE_ID, signal, Signal, WritableSignal } from '@angular/core';
-import { DateArrayItemMetadata, DateBound, DateFilter, DateRange, EntityTextUtilities, EntityUtilities, PropertyMetadata } from '@service-soft/ngx-entity/entity';
-import { BaseEntityFieldDirective, ENTITY_ARRAY_FIELD_CONFIG, EntityArrayFieldConfig } from '@service-soft/ngx-entity/field-base';
+import { Component, computed, inject, LOCALE_ID, runInInjectionContext, signal, Signal, WritableSignal } from '@angular/core';
+import { faTrashCan } from '@fortawesome/free-solid-svg-icons/faTrashCan';
+import { ArrayPropertyMetadata, DateArrayItemMetadata, DateBound, DateFilter, DateRange, EntityTextUtilities, EntityUtilities, PropertyMetadata } from '@service-soft/ngx-entity/entity';
+import { BaseEntityFieldDirective, ENTITY_ARRAY_FIELD_CONFIG, EntityArrayFieldConfig, EntityArrayFieldUtilities } from '@service-soft/ngx-entity/field-base';
 import { ButtonComponent } from '@service-soft/ui/button';
+import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { INPUT_CONFIG, InputConfig, InputValidation } from '@service-soft/ui/input';
 import { InputDateComponent, InputDateType } from '@service-soft/ui/input-date';
 import { LocalTableColumn, LocalTableComponent } from '@service-soft/ui/local-table';
@@ -13,12 +15,13 @@ export type EntityDateArrayItem = Date | DateRange;
 
 /**
  * The field of an array of dates or date ranges: a table of them, each with a button that removes it, and below it the
- * inputs and the button that add one, between the bounds of the items. A required array needs an item.
+ * inputs and the button that add one, between the bounds of the items. A required array needs an item, and the field
+ * adds none beyond the maxItems of the array and removes none below its minItems.
  */
 @Component({
     selector: 'ngx-entity-date-array-field',
     templateUrl: './entity-date-array-field.component.html',
-    imports: [LocalTableComponent, InputDateComponent, ButtonComponent],
+    imports: [LocalTableComponent, InputDateComponent, ButtonComponent, IconComponent],
     host: { class: 'block' }
 })
 export class EntityDateArrayFieldComponent<T extends object> extends BaseEntityFieldDirective<T, EntityDateArrayItem[]> {
@@ -30,6 +33,11 @@ export class EntityDateArrayFieldComponent<T extends object> extends BaseEntityF
      * The texts of the field.
      */
     protected readonly labels: EntityArrayFieldConfig = inject(ENTITY_ARRAY_FIELD_CONFIG);
+
+    /**
+     * The icon of the button of a row that removes its item.
+     */
+    protected readonly removeIcon: IconDefinition = faTrashCan;
 
     /**
      * What the items of the array say about themselves.
@@ -68,7 +76,8 @@ export class EntityDateArrayFieldComponent<T extends object> extends BaseEntityF
     protected readonly dayFilter: Signal<((day: Date) => boolean) | undefined> = computed(() => {
         const filter: DateFilter<T> | undefined = this.items().filter;
         const entity: Partial<T> = this.entity();
-        return filter == undefined ? undefined : day => filter(day, entity);
+        const parent: object | undefined = this.parent();
+        return filter == undefined ? undefined : day => runInInjectionContext(this.injector, () => filter(day, entity, parent));
     });
 
     /**
@@ -117,25 +126,55 @@ export class EntityDateArrayFieldComponent<T extends object> extends BaseEntityF
         return this.rows().some(row => EntityUtilities.isEqual(row, item));
     });
 
+    private readonly metadata: Signal<ArrayPropertyMetadata<T>> = computed(() => {
+        const metadata: PropertyMetadata<T> = this.property().metadata;
+        if (metadata.type !== 'array') {
+            throw this.resolveKindError('array');
+        }
+        return metadata;
+    });
+
     /**
-     * Whether the inputs hold an item to add: a date, or a start and an end that doesn't come before it.
+     * Whether the inputs hold an item to add: a date, or a start and an end that doesn't come before it, while the
+     * array has fewer items than its maxItems.
      */
     protected readonly canAdd: Signal<boolean> = computed(() => {
         const start: Date | undefined = this.start();
         const end: Date | undefined = this.end();
         const complete: boolean = start == undefined ? false : !this.isRange() || (end != undefined && end.getTime() >= start.getTime());
-        return complete && !this.isDuplicate();
+        const maxItems: number | undefined = EntityUtilities.resolveNumberBound(
+            this.metadata().maxItems,
+            this.entity(),
+            this.injector,
+            this.parent()
+        );
+        return complete && !this.isDuplicate() && (maxItems == undefined || this.rows().length < maxItems);
     });
 
     /**
-     * The error of a required array without an item, or of an item that is in it already, then the problem of the
-     * server, shown at the input that adds one.
+     * Whether an item can be removed, which the fewest items the array needs don't allow.
+     */
+    protected readonly canRemove: Signal<boolean> = computed(() => {
+        return this.rows().length > EntityUtilities.resolveMinItems(this.metadata(), this.entity(), this.injector, this.parent());
+    });
+
+    /**
+     * The error of a required array without an item, or of an item that is in it already, then the error of the number
+     * of items and the problem of the server, shown at the input that adds one.
      */
     protected readonly validation: InputValidation<Date | undefined> = () => {
         if (this.required() && this.rows().length === 0) {
             return this.inputConfig.errorMessages.valueMissing;
         }
-        return this.isDuplicate() ? this.labels.duplicateError : this.problemValidation()?.();
+        const count: string | undefined = EntityArrayFieldUtilities.resolveCountError(
+            this.metadata(),
+            this.rows().length,
+            this.labels,
+            this.entity(),
+            this.injector,
+            this.parent()
+        );
+        return this.isDuplicate() ? this.labels.duplicateError : count ?? this.problemValidation()?.();
     };
 
     /**
@@ -168,7 +207,7 @@ export class EntityDateArrayFieldComponent<T extends object> extends BaseEntityF
      * @returns The name.
      */
     protected resolveRemoveLabel(item: EntityDateArrayItem): string {
-        const value: string = EntityTextUtilities.resolveItemText(this.items(), item, this.labels, this.locale);
+        const value: string = EntityTextUtilities.resolveItemText(this.items(), item, this.labels, this.locale, this.injector);
         return $localize`:@@ngx-entity.field-date-array.removeItemLabel:${this.labels.removeLabel}:removeLabel: ${value}:value:`;
     }
 
@@ -177,6 +216,6 @@ export class EntityDateArrayFieldComponent<T extends object> extends BaseEntityF
     }
 
     private resolveBound(bound: DateBound<T> | undefined): Date | undefined {
-        return typeof bound === 'function' ? bound(this.entity()) : bound;
+        return typeof bound === 'function' ? runInInjectionContext(this.injector, () => bound(this.entity(), this.parent())) : bound;
     }
 }

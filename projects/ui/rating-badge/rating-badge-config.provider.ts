@@ -16,8 +16,14 @@ const GOOGLE_LOGO: string = `data:image/svg+xml,${encodeURIComponent(
     + '</svg>'
 )}`;
 
+// its texts are $localize, which an app translates like its own texts, or takes the German ones of ui
 const DEFAULT_RATING_BADGE_CONFIG: RatingBadgeConfig = {
-    logo: { src: GOOGLE_LOGO, alt: 'Google' }
+    logo: { src: GOOGLE_LOGO, alt: 'Google' },
+    variant: 'pill',
+    compact: false,
+    countLabel: count => count === 1
+        ? $localize`:@@ui.rating-badge.countLabel.one:1 review`
+        : $localize`:@@ui.rating-badge.countLabel.other:${count}:count: reviews`
 };
 
 /**
@@ -30,7 +36,8 @@ export const RATING_BADGE_CONFIG: InjectionToken<RatingBadgeConfig> = new Inject
 });
 
 /**
- * Changes the values rating badges use when their inputs are not set, like the logo of the site the ratings are from.
+ * Changes the values rating badges use when their inputs are not set and their texts, like the logo of the site the
+ * ratings are from.
  * Provide it in the application config for the whole app, or in a component or route for only that part of it.
  * Values you leave out are taken from the parent injector.
  * @param config - The values to change.

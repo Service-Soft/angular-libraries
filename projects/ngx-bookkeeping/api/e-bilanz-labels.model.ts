@@ -11,7 +11,7 @@ import { EBilanzReviewLabels } from './e-bilanz-review-labels.model';
  */
 export type EBilanzLabels = {
     /**
-     * The texts around its parts: its heading, its status, its tabs and the steps of filing it.
+     * The texts around its parts: its heading, its status and the steps of filing it.
      */
     common: EBilanzCommonLabels,
     /**

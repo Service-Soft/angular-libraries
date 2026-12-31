@@ -1,7 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Directive, inject, LOCALE_ID } from '@angular/core';
+import { Directive, inject, linkedSignal, LOCALE_ID, ResourceRef, Signal } from '@angular/core';
 import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
 import { HeadingLevel } from '@service-soft/ui/heading';
+import { BankAccountModel } from 'zibri-contract';
 
 import { BankAmountUtilities } from './bank-amount.utilities';
 import { BankCommonLabels } from './bank-common-labels.model';
@@ -94,6 +95,29 @@ export abstract class BankViewDirective {
      */
     protected formatIban(iban: string): string {
         return BankIbanUtilities.format(iban);
+    }
+
+    /**
+     * Resolves whether the tenant has a bank account: undefined until the accounts loaded first, and the answer of
+     * before while they load again, so what depends on it doesn't show and hide again while they load.
+     * @param accounts - The accounts of the view.
+     * @returns Whether there is an account, undefined while that isn't known yet.
+     */
+    protected resolveHasAccounts(accounts: ResourceRef<BankAccountModel[] | undefined>): Signal<boolean | undefined> {
+        return linkedSignal<boolean | undefined, boolean | undefined>({
+            source: () => accounts.hasValue() ? (accounts.value()?.length ?? 0) > 0 : undefined,
+            computation: (hasAccounts, previous) => hasAccounts ?? previous?.value
+        });
+    }
+
+    /**
+     * Resolves whether more than one account is in use, so a view tells the accounts apart, like with a choice of the
+     * account. A closed account tells nothing apart while one other is in use, as its statements are older.
+     * @param accounts - The accounts.
+     * @returns Whether more than one isn't closed.
+     */
+    protected resolveSeveralInUse(accounts: BankAccountModel[]): boolean {
+        return accounts.filter(account => account.closedAt == undefined).length > 1;
     }
 
     /**

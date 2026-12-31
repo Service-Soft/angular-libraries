@@ -132,3 +132,41 @@ const ALWAYS_IN_THE_DRAWER: NavbarRow[] = ROWS.map(row => ({
 export const DrawerOpen: Story = {
     args: { rows: ALWAYS_IN_THE_DRAWER, openDrawer: true }
 };
+
+// content of your own below the rows, like a bar of opening hours: in the header, so the shadow is below it and it
+// stays with a sticky navbar, but outside of the navigation.
+export const WithContentBelow: Story = {
+    render: args => ({
+        props: { ...args, components: COMPONENTS },
+        template: `
+            <ngx-navbar [rows]="rows" [components]="components">
+                <div class="border-t border-outline-variant bg-surface-container px-4 py-3 text-body text-on-surface">
+                    Open today from 8:00 to 18:00
+                </div>
+            </ngx-navbar>
+        `,
+        moduleMetadata: { imports: [NavbarComponent] }
+    })
+};
+
+// the logo and the name in two lines as one link, only the logo on a phone, where the name is for screen readers.
+export const TitleWithLogoAndSubtitle: Story = {
+    args: {
+        rows: [
+            {
+                elements: [
+                    {
+                        type: 'title',
+                        title: 'Shop',
+                        subtitle: 'Since 1990',
+                        logo: { url: '/logo.svg', width: 40, height: 40 },
+                        hideText: 'sm',
+                        link: { route: '' },
+                        collapse: 'never'
+                    },
+                    { type: 'link', name: 'Orders', route: 'orders', position: 'end', collapse: 'never' }
+                ]
+            }
+        ]
+    }
+};

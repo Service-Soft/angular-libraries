@@ -1,1 +1,14 @@
-<ng-content />
+<!-- before the label, which stays: it names the button for screen readers, which read nothing of a progressbar inside a
+     button, and the button only grows by the spinner. An icon-only button shows it in place of its icon, so it stays
+     square -->
+@if (loading()) {
+    <ui-spinner size="sm" />
+}
+@if (!loading() || !iconOnly()) {
+    <ng-content />
+    <!-- says that it opens something, else it looks like it does what it says right away. An icon-only button, like the
+         three dots of a menu of actions, says so by its icon -->
+    @if (opensMenu && !iconOnly()) {
+        <ui-icon [icon]="menuIcon" />
+    }
+}

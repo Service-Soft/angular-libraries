@@ -183,18 +183,30 @@ export class FakeWebDavConnectionsBackend {
         return { status: 204 };
     }
 
-    // the test of the api: the url of a Nextcloud, the url, then the login at the server, then the name
+    // the test of the api: the url of a Nextcloud, the url, then the login at the server, then the name. Like zibri, it
+    // answers a failed test with a problem at the field to change.
     private findRefusal(connection: FakeStoredConnection, ownId: string | undefined): FakeAnswer | undefined {
         if (connection.kind === WebDavConnectionKind.NEXTCLOUD && !new URL(connection.url, 'https://invalid.example').pathname.includes('/remote.php/dav/')) {
-            return FakeWebDavConnectionsBackend.refuse(400, 'BadRequestError', ['The url of a Nextcloud connection needs to be below /remote.php/dav/ of the server, such as https://cloud.example.com/remote.php/dav/.']);
+            return FakeWebDavConnectionsBackend.refuseAt('url', 'nextcloudUrl', 'The url of a Nextcloud connection needs to be below /remote.php/dav/ of the server, such as https://cloud.example.com/remote.php/dav/.');
         }
         if (!connection.url.startsWith('https://')) {
-            return FakeWebDavConnectionsBackend.refuse(400, 'BadRequestError', ['The url of a WebDAV connection needs to start with https://.']);
+            return FakeWebDavConnectionsBackend.refuseAt('url', 'https', 'The url of a WebDAV connection needs to start with https://.');
         }
         const loginRefused: boolean = this.password != undefined && connection.password !== this.password;
         return loginRefused
-            ? FakeWebDavConnectionsBackend.refuse(400, 'BadRequestError', ['The WebDAV server refused the username or the password.'])
+            ? FakeWebDavConnectionsBackend.refuseAt('password', 'credentials', 'The WebDAV server refused the username or the password.')
             : this.findNameRefusal(connection, ownId);
+    }
+
+    private static refuseAt(key: keyof TenantWebDavConnectionChangeModel, code: string, message: string): FakeAnswer {
+        const body: ErrorResponseBody = {
+            status: 400,
+            name: 'ValidationError',
+            message: 'Validation failed for request body',
+            paragraphs: ['Validation failed for request body', `- ${key}: ${message}`],
+            problems: [{ key, code, message }]
+        };
+        return { status: 400, body };
     }
 
     private findNameRefusal(connection: FakeStoredConnection, ownId: string | undefined): FakeAnswer | undefined {

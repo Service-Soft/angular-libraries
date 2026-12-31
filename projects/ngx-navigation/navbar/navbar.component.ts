@@ -1,3 +1,4 @@
+import { ViewportScroller } from '@angular/common';
 import { Component, computed, DOCUMENT, effect, ElementRef, inject, Injector, input, InputSignal, signal, Signal, viewChild, WritableSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
@@ -15,7 +16,7 @@ import { NAVBAR_CONFIG } from './navbar-config.provider';
 // set by the angular cli and false in production builds, which then leave out everything it guards.
 declare const ngDevMode: unknown;
 
-// in the navbar from the breakpoint after the size it collapses at, in the drawer below it. The breakpoints are the
+// in the navbar from the breakpoint after the size it collapses or hides at, in the drawer below it. The breakpoints are the
 // ones of the consumer's theme, so both follow when it changes them.
 const ROW_ITEM_CLASSES: Record<NavCollapse, string> = {
     sm: 'hidden items-center md:flex',
@@ -63,6 +64,7 @@ const COLLAPSE_ORDER: Exclude<NavCollapse, 'never'>[] = ['always', 'lg', 'md', '
  * The navigation at the top of the app, built from rows of elements, each shown by the component for its type:
  * `<ngx-navbar [rows]="navbarRows" [components]="{ title: NavTitleComponent, link: NavLinkComponent }" />`. Elements
  * move into a drawer on screens up to the width their collapse says, which a button at the end of the first row opens.
+ * What you put inside comes below the rows, in the header but outside of the navigation, like a bar of opening hours.
  */
 @Component({
     selector: 'ngx-navbar',
@@ -76,6 +78,7 @@ export class NavbarComponent {
     private readonly config: NavbarConfig = inject(NAVBAR_CONFIG);
     private readonly injector: Injector = inject(Injector);
     private readonly document: Document = inject(DOCUMENT);
+    private readonly element: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
     // read as an element: on a ui-button the reference would otherwise be the component.
     private readonly menuButton: Signal<ElementRef<HTMLButtonElement> | undefined> = viewChild('menuButton', { read: ElementRef });
@@ -168,6 +171,10 @@ export class NavbarComponent {
             .pipe(filter(event => event instanceof NavigationEnd), takeUntilDestroyed())
             .subscribe(() => this.drawerOpen.set(false));
         this.closeDrawerOnceItIsEmpty();
+        // a link to a part of a page, like routerLink with a fragment, scrolls it below a sticky navbar rather than
+        // behind it: the anchor scrolling of the router ignores scroll-padding. Measured at each scroll, as the navbar
+        // changes its height, like content of its own that opens.
+        inject(ViewportScroller).setOffset(() => [0, this.resolveCoveredHeight()]);
     }
 
     /**
@@ -185,12 +192,21 @@ export class NavbarComponent {
         content.focus();
     }
 
-    private getRowItems(elements: NavbarElement[]): NavRowItem[] {
-        return elements.map(element => ({ element, classes: ROW_ITEM_CLASSES[this.getCollapse(element)] }));
+    // how much of the top of the window the navbar covers: its height while it is sticky or fixed, nothing while it
+    // scrolls away with the page.
+    private resolveCoveredHeight(): number {
+        const position: string = getComputedStyle(this.element).position;
+        return position === 'sticky' || position === 'fixed' ? this.element.getBoundingClientRect().height : 0;
     }
 
+    // an element that hides is out of the navbar below its width like one that collapses, only not in the drawer.
+    private getRowItems(elements: NavbarElement[]): NavRowItem[] {
+        return elements.map(element => ({ element, classes: ROW_ITEM_CLASSES[element.hide ?? this.getCollapse(element)] }));
+    }
+
+    // an element that hides never collapses, so it is neither in the drawer nor a reason for the button that opens it.
     private getCollapse(element: NavbarElement): NavCollapse {
-        return element.collapse ?? this.config.collapse;
+        return element.hide == undefined ? element.collapse ?? this.config.collapse : 'never';
     }
 
     // on a screen that got wide enough, like a tablet turned sideways, every element of the drawer is back in the navbar

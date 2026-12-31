@@ -1,0 +1,10 @@
+<div class="flex flex-wrap items-center justify-between gap-3">
+    <ui-heading size="headline" [level]="headingLevel">{{ labels.subProjects }}</ui-heading>
+    @if (canCreate()) {
+        <button ui-button type="button" (click)="actions.create(view()?.parent)">{{ labels.create }}</button>
+    }
+</div>
+<ngx-project-cards [cards]="view()?.cards ?? []" [level]="sectionLevel" [canWrite]="canWrite()" [canManage]="canManage()" />
+@if (view()?.cards?.length === 0) {
+    <ui-empty-state [title]="labels.noSubProjects" [headingLevel]="sectionLevel" />
+}

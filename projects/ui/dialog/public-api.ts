@@ -1,5 +1,7 @@
 export * from './confirm-dialog-data.model';
 export * from './confirm-dialog.component';
+export * from './dialog-config.model';
+export * from './dialog-config.provider';
 export * from './dialog-data.provider';
 export * from './dialog-options.model';
 export * from './dialog-ref.model';

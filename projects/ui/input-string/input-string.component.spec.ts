@@ -1,6 +1,6 @@
 import { Component, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideInputConfig } from '@service-soft/ui/input';
+import { InputTextBadge, provideInputConfig } from '@service-soft/ui/input';
 import { describe, expect, test } from 'vitest';
 
 import { InputStringValidation } from './input-string-validation.type';
@@ -408,5 +408,74 @@ describe('InputStringComponent with a hint', () => {
 
         expect(root.querySelector('button[popovertarget]')).toBeNull();
         expect(findDescription(root, getInput(root))).toBe('As in your passport');
+    });
+});
+
+@Component({
+    selector: 'ui-badges-host',
+    template: `
+        <ui-input-string label="Subject" [(value)]="subject" [(badges)]="badges" />
+        <ui-input-string label="Password" type="password" value="secret" [badges]="[{ start: 0, length: 3 }]" />
+    `,
+    imports: [InputStringComponent]
+})
+class BadgesHostComponent {
+    readonly subject: WritableSignal<string> = signal('Call [Ada] at [home]');
+    readonly badges: WritableSignal<InputTextBadge[]> = signal([{ start: 5, length: 5 }, { start: 14, length: 6 }]);
+}
+
+/**
+ * Edits the text of an input as the browser does: its text and its cursor change, and then it fires its input event.
+ * @param fixture - The fixture.
+ * @param input - The input.
+ * @param text - Its text after the edit.
+ * @param caret - Where its cursor is after the edit.
+ */
+async function edit(fixture: ComponentFixture<unknown>, input: HTMLInputElement, text: string, caret: number): Promise<void> {
+    input.value = text;
+    input.setSelectionRange(caret, caret);
+    input.dispatchEvent(new InputEvent('input', { inputType: 'deleteContentBackward' }));
+    await fixture.whenStable();
+}
+
+describe('InputStringComponent with badges', () => {
+    test('draws the badges behind the input, and tells screen readers how they are edited', async () => {
+        const [, root] = await render(BadgesHostComponent);
+        const input: HTMLInputElement = getInput(root);
+        const badges: string[] = [...root.querySelectorAll('ui-input-text-badges span[class]')]
+            .filter(span => span.className !== '')
+            .map(span => span.textContent);
+
+        expect(badges).toEqual(['[Ada]', '[home]']);
+        expect(root.querySelector('ui-input-text-badges')?.getAttribute('aria-hidden')).toBe('true');
+        expect(input.className).toContain('bg-transparent');
+        expect(findDescription(root, input)).toBe('The highlighted parts of the text can only be deleted as a whole.');
+        // a password shows as dots, which no badge lies under
+        expect(root.querySelectorAll('ui-input-text-badges')).toHaveLength(1);
+    });
+
+    test('deletes a badge as a whole when the user deletes into it, and moves the ones after', async () => {
+        const [fixture, root] = await render(BadgesHostComponent);
+        const input: HTMLInputElement = getInput(root);
+
+        await edit(fixture, input, 'Call [Ada at [home]', 9);
+
+        expect(fixture.componentInstance.subject()).toBe('Call  at [home]');
+        expect(input.value).toBe('Call  at [home]');
+        expect(input.selectionStart).toBe(5);
+        expect(fixture.componentInstance.badges()).toEqual([{ start: 9, length: 6 }]);
+    });
+
+    test('moves the cursor past a badge it is put into', async () => {
+        const [fixture, root] = await render(BadgesHostComponent);
+        const input: HTMLInputElement = getInput(root);
+        input.setSelectionRange(5, 5);
+        input.dispatchEvent(new Event('keyup'));
+
+        input.setSelectionRange(6, 6);
+        input.dispatchEvent(new Event('keyup'));
+        await fixture.whenStable();
+
+        expect(input.selectionStart).toBe(10);
     });
 });

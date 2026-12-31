@@ -1,12 +1,22 @@
 @if (!hideLabel()) {
-    <!-- pushes what follows to the end, which stays there on a line of its own once the row wraps. A step below the
-         headings, so it reads as the title of the table without competing with the heading of the page -->
-    <p class="me-auto font-heading text-label-lg font-semibold text-on-surface" [id]="labelId()">
-        {{ label() }}
-        @if (required()) {
-            <!-- aria-hidden, so it isn't part of the name of the table -->
-            <span class="text-error" aria-hidden="true">*</span>
-        }
-    </p>
+    <!-- pushes what follows to the end, which stays there on a line of its own once the row wraps. As a heading, it
+         looks like one of its level, like the title of the page; else a step below the headings, so it reads as the
+         title of the table without competing with the heading of the page -->
+    @if (labelLevel(); as level) {
+        <ui-heading class="me-auto text-on-surface" [id]="labelId()" [level]="level">
+            <ng-container *ngTemplateOutlet="text" />
+        </ui-heading>
+    } @else {
+        <p class="me-auto font-heading text-label-lg font-semibold text-on-surface" [id]="labelId()">
+            <ng-container *ngTemplateOutlet="text" />
+        </p>
+    }
 }
+<ng-template #text>
+    {{ label() }}
+    @if (required()) {
+        <!-- aria-hidden, so it isn't part of the name of the table -->
+        <span class="text-error" aria-hidden="true">*</span>
+    }
+</ng-template>
 <ng-content />

@@ -64,9 +64,12 @@ async function setup(
     return [root, fixture, backend];
 }
 
-// each way to log in as the user reads it: its name, more about it, and its button.
+// each way to log in as the user reads it: its name, more about it, and its buttons, an icon button by its name.
 function getRows(root: HTMLElement): string[] {
-    return [...root.querySelectorAll('li')].map(item => item.textContent.replaceAll(/\s+/g, ' ').trim());
+    return [...root.querySelectorAll('ui-list-item')].map(item => [...item.querySelectorAll('[uiListItemTitle], [uiListItemSupporting], button')]
+        .map(element => element.textContent.trim() || (element.getAttribute('aria-label') ?? ''))
+        .filter(text => text !== '')
+        .join(' '));
 }
 
 describe('IdentitiesComponent', () => {
@@ -90,7 +93,7 @@ describe('IdentitiesComponent', () => {
 
         expect(FormTestingUtilities.getText(root, 'h2')).toBe('Ways to log in');
         expect(getRows(root)).toEqual(['Google Remove', 'Passkey added on Nov 11, 2026 Remove']);
-        expect([...root.querySelectorAll('div > button')].map(button => button.textContent.trim())).toEqual(['Connect GitHub', 'Add a passkey']);
+        expect([...root.querySelectorAll(':scope > div > button')].map(button => button.textContent.trim())).toEqual(['Connect GitHub', 'Add a passkey']);
     });
 
     test('adds a passkey under the email of the user', async () => {
@@ -131,7 +134,7 @@ describe('IdentitiesComponent', () => {
     test('removes a way to log in once the user confirmed it', async () => {
         const [root, fixture, backend] = await setup(IDENTITIES);
 
-        FormTestingUtilities.click(root.querySelectorAll('li')[0] ?? root, 'Remove');
+        FormTestingUtilities.click(root.querySelectorAll('ui-list-item')[0] ?? root, 'Remove');
         const question: HTMLDialogElement = await vi.waitFor(() => document.querySelector('dialog') ?? Promise.reject(new Error('no question yet')));
         expect(FormTestingUtilities.getText(question, 'h2')).toBe('Remove this way to log in?');
         FormTestingUtilities.click(question, 'Remove');
@@ -143,7 +146,7 @@ describe('IdentitiesComponent', () => {
         await vi.waitFor(() => expect(getRows(root)).toEqual(['Passkey added on Nov 11, 2026 Remove']));
         expect(FormTestingUtilities.getText(root, '[role="status"]')).toBe('Removed.');
         // google is not connected anymore, so it can be again
-        expect(FormTestingUtilities.getText(root, 'div > button')).toBe('Connect Google');
+        expect(FormTestingUtilities.getText(root, ':scope > div > button')).toBe('Connect Google');
     });
 
     test('asks a connected provider for access to its apis it hasn\'t granted, and connects others with their scopes', async () => {
@@ -157,7 +160,7 @@ describe('IdentitiesComponent', () => {
         );
         expect(getRows(root)).toEqual(['Google for its apis only Allow access to your calendar Remove']);
 
-        FormTestingUtilities.click(root.querySelectorAll('li')[0] ?? root, 'Allow access to your calendar');
+        FormTestingUtilities.click(root.querySelectorAll('ui-list-item')[0] ?? root, 'Allow access to your calendar');
         const grant: TestRequest = await vi.waitFor(() => backend.expectOne(`${API}/link-identity/request?authenticator=google`));
         // the scopes it granted stay, and so does whether the user logs in with it
         expect(grant.request.body).toEqual({ redirectTo: document.location.href, forLogin: false, scopes: ['openid', calendar] });

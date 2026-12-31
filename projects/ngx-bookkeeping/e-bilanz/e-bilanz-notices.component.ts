@@ -46,8 +46,14 @@ export class EBilanzNoticesComponent {
             return undefined;
         }
         const moment: string = BookkeepingDayUtilities.formatMoment(new Date(filing.createdAt), this.config.dateFormat, this.locale);
-        return filing.kind === EBilanzFilingKind.TRANSMISSION
-            ? this.labels.transmittedSummary(moment, filing.ticket ?? '')
-            : this.labels.manuallyFiledSummary(moment);
+        if (filing.kind === EBilanzFilingKind.TRANSMISSION) {
+            return this.labels.transmittedSummary(moment, filing.ticket ?? '');
+        }
+        // the day the user said it was filed, else, for one recorded without, when it was recorded
+        return filing.filedAt == undefined
+            ? this.labels.manuallyFiledSummary(moment)
+            : this.labels.manuallyFiledOnSummary(
+                BookkeepingDayUtilities.format(new Date(filing.filedAt), this.config.dateFormat, this.locale)
+            );
     });
 }

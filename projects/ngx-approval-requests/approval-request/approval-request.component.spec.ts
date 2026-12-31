@@ -4,6 +4,7 @@ import { Component, input, InputSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideApprovalRequestsConfig } from '@service-soft/ngx-approval-requests/api';
 import { DialogTestingUtilities } from 'testing/dialog';
+import { ErrorHandlerTestingUtilities } from 'testing/error-handler';
 import { FormTestingUtilities } from 'testing/form';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ApprovalActorKind, ApprovalDecisionModel, ApprovalDecisionType, ApprovalRequestDetailsModel, ApprovalRequestModel, ApprovalRequestStatus, ErrorResponseBody } from 'zibri-contract';
@@ -121,11 +122,19 @@ function getText(element: Element | null): string {
 
 describe('ApprovalRequestComponent', () => {
     let removeModalDialogs: () => void;
+    // the errors the ErrorHandler of the app got.
+    let errors: unknown[];
 
     beforeEach(() => {
         removeModalDialogs = DialogTestingUtilities.addModalDialogs();
+        errors = [];
         TestBed.configureTestingModule({
-            providers: [provideHttpClient(), provideHttpClientTesting(), provideApprovalRequestsConfig({ baseUrl: '/api/approval-requests' })]
+            providers: [
+                provideHttpClient(),
+                provideHttpClientTesting(),
+                provideApprovalRequestsConfig({ baseUrl: '/api/approval-requests' }),
+                ErrorHandlerTestingUtilities.provideErrorList(errors)
+            ]
         });
     });
 
@@ -176,7 +185,7 @@ describe('ApprovalRequestComponent', () => {
         expect(document.activeElement).toBe(root.querySelector('[tabindex="-1"]'));
     });
 
-    test('shows the message of the api when it refuses the approval, and keeps the request to decide', async () => {
+    test('hands the refusal of the approval to the error handler, and keeps the question and the request to decide', async () => {
         const [fixture, root] = await render();
 
         await decide(fixture, root, 'Approve', 'Approve');
@@ -190,22 +199,9 @@ describe('ApprovalRequestComponent', () => {
             .flush(body, { status: 409, statusText: 'Conflict' });
         await settle(fixture);
 
-        expect(getText(root.querySelector('section [role="alert"]'))).toBe(
-            'Error The row task-1 of task changed since the approval request was proposed. Propose the action again.'
-        );
+        expect(errors).toEqual([expect.objectContaining({ status: 409, error: body })]);
+        expect(findDialog()?.querySelector('h2')?.textContent.trim()).toBe('Approve this request?');
         expect(getText(root.querySelector('ui-badge'))).toBe('Pending');
-        expect([...root.querySelectorAll<HTMLButtonElement>('section:last-of-type button:not([popovertarget])')].map(button => button.disabled)).toEqual([false, false]);
-    });
-
-    test('says that the decision couldn\'t be sent when the api gives no message, like without a connection', async () => {
-        const [fixture, root] = await render();
-
-        await decide(fixture, root, 'Reject', 'Reject');
-        TestBed.inject(HttpTestingController).expectOne({ method: 'POST', url: '/api/approval-requests/request-1/reject' })
-            .error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
-        await settle(fixture);
-
-        expect(getText(root.querySelector('section [role="alert"]'))).toBe('Error The decision couldn\'t be sent. Please try again.');
     });
 
     test('neither approves nor rejects without a confirmation', async () => {

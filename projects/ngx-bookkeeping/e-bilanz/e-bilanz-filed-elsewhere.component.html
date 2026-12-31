@@ -1,0 +1,10 @@
+@if (isShown()) {
+    <section class="grid content-start gap-3 rounded-card border border-outline-variant p-4">
+        <ui-heading size="label-lg" [level]="headingLevel()">{{ labels.filedElsewhereHeading }}</ui-heading>
+        <p class="text-body">{{ labels.filedElsewhereText }}</p>
+        <!-- a button of its own, not a submit button: the form of the step submits to go on -->
+        <div>
+            <button ui-button type="button" variant="outlined" [disabled]="sending()" (click)="record()">{{ labels.filedElsewhere }}</button>
+        </div>
+    </section>
+}

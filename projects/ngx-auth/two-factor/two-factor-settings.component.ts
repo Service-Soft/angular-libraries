@@ -1,5 +1,5 @@
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, Signal, signal, WritableSignal } from '@angular/core';
-import { AuthErrorUtilities, AuthService } from '@service-soft/ngx-auth/auth';
+import { afterNextRender, Component, computed, ElementRef, ErrorHandler, inject, Injector, Signal, signal, WritableSignal } from '@angular/core';
+import { AuthService } from '@service-soft/ngx-auth/auth';
 import { SECOND_FACTOR_CONFIG, SecondFactorConfig } from '@service-soft/ngx-auth/second-factor';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { ConfirmDialogComponent, ConfirmDialogData, DialogService } from '@service-soft/ui/dialog';
@@ -28,6 +28,8 @@ export class TwoFactorSettingsComponent {
 
     private readonly dialogService: DialogService = inject(DialogService);
 
+    private readonly errorHandler: ErrorHandler = inject(ErrorHandler);
+
     private readonly secondFactorConfig: SecondFactorConfig = inject(SECOND_FACTOR_CONFIG);
 
     private readonly element: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -44,11 +46,6 @@ export class TwoFactorSettingsComponent {
      * The texts of the settings.
      */
     protected readonly labels: TwoFactorLabels = inject(TWO_FACTOR_CONFIG).labels;
-
-    /**
-     * What the api answered the last refused request with, empty while nothing was refused.
-     */
-    protected readonly errorParagraphs: WritableSignal<string[]> = signal([]);
 
     /**
      * What the last action did, which screen readers announce.
@@ -87,7 +84,7 @@ export class TwoFactorSettingsComponent {
     }
 
     /**
-     * Sets a method up, or turns it off once the user confirmed it.
+     * Sets a method up, or turns it off from the question that confirms it.
      * @param row - The method.
      * @param action - What to do.
      */
@@ -104,11 +101,15 @@ export class TwoFactorSettingsComponent {
             cancelButtonLabel: this.labels.cancel,
             confirmButtonColor: 'error'
         };
-        if (await this.dialogService.open<boolean>(ConfirmDialogComponent, data).closed !== true) {
+        this.status.set('');
+        const turnedOff: boolean = await this.dialogService.confirm(ConfirmDialogComponent, {
+            ...data,
+            run: async () => await this.authService.removeTwoFactorRegistration(row.method)
+        });
+        if (!turnedOff) {
             return;
         }
         await this.run(async () => {
-            await this.authService.removeTwoFactorRegistration(row.method);
             await this.loadMethods();
             this.status.set(this.labels.turnedOff);
         });
@@ -159,12 +160,12 @@ export class TwoFactorSettingsComponent {
     }
 
     private async run(work: () => Promise<void>): Promise<void> {
-        this.errorParagraphs.set([]);
         try {
             await work();
         }
         catch (error) {
-            this.errorParagraphs.set(AuthErrorUtilities.findErrorParagraphs(error) ?? [this.labels.failed]);
+            // handed on rather than thrown: nothing awaits it.
+            this.errorHandler.handleError(error);
         }
     }
 }

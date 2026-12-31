@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { createCamt } from '../fixtures/bank.fixtures';
 import { BankIbanUtilities } from './bank-iban.utilities';
 
 describe('BankIbanUtilities', () => {
@@ -22,5 +23,12 @@ describe('BankIbanUtilities', () => {
         expect(BankIbanUtilities.isValid('DE89')).toBe(false);
         expect(BankIbanUtilities.isValid('1234 5678 9012 3456 78')).toBe(false);
         expect(BankIbanUtilities.isValid('DE89 3704 0044 0532 0130 0!')).toBe(false);
+    });
+
+    test('finds the IBANs of the accounts of the statements of a CAMT.053 file, each once, not of their counterparties', () => {
+        expect(BankIbanUtilities.findInCamt(createCamt('de89 3704 0044 0532 0130 00', 'DE02120300000000202051', 'DE89370400440532013000')))
+            .toEqual(['DE89370400440532013000', 'DE02120300000000202051']);
+        expect(BankIbanUtilities.findInCamt('<Document/>')).toEqual([]);
+        expect(BankIbanUtilities.findInCamt('no xml')).toEqual([]);
     });
 });

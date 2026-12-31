@@ -156,13 +156,23 @@ describe('SyncDialogComponent', () => {
         await setup();
         await render();
 
+        // a change discarded can't be synced again, so one asks first as well, and stays when the user cancels
         findButton('Discard', 2)?.click();
+        let question: HTMLDialogElement = await vi.waitFor(() => findQuestion() ?? Promise.reject(new Error('no question yet')));
+        expect(question.querySelector('h2')?.textContent).toBe('Discard this change?');
+        findButtonIn(question, 'Cancel')?.click();
+        await vi.waitFor(() => expect(findQuestion()).toBeUndefined());
+        expect(getChanges()).toHaveLength(3);
+
+        findButton('Discard', 2)?.click();
+        findButtonIn(await vi.waitFor(() => findQuestion() ?? Promise.reject(new Error('no question yet'))), 'Discard')?.click();
+        await vi.waitFor(() => expect(findQuestion()).toBeUndefined());
         await render();
         expect(getStatus()).toBe('Discarded.');
         expect(getChanges().map(change => change.text)).toEqual(['New Buy milk', 'Changed Buy milk is done']);
 
         findButton('Discard all')?.click();
-        const question: HTMLDialogElement = await vi.waitFor(() => findQuestion() ?? Promise.reject(new Error('no question yet')));
+        question = await vi.waitFor(() => findQuestion() ?? Promise.reject(new Error('no question yet')));
         expect(question.querySelector('h2')?.textContent).toBe('Discard every change?');
         findButtonIn(question, 'Cancel')?.click();
         await vi.waitFor(() => expect(findQuestion()).toBeUndefined());

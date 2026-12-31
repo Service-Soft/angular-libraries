@@ -1,4 +1,4 @@
-import { ProjectModel } from 'zibri-contract';
+import { ProjectModel, ProjectWithSummaryModel } from 'zibri-contract';
 
 import { ProjectNode } from './project-node.model';
 
@@ -15,7 +15,7 @@ export abstract class ProjectTreeUtilities {
      * @param getLink - Gets the link to the board of a project from its id.
      * @returns The projects at the top, each with the ones below it, by name.
      */
-    static buildTree(projects: ProjectModel[], search: string, getLink: (projectId: string) => string[]): ProjectNode[] {
+    static buildTree(projects: ProjectWithSummaryModel[], search: string, getLink: (projectId: string) => string[]): ProjectNode[] {
         const ids: Set<string> = new Set(projects.map(project => project.id));
         const query: string = search.trim().toLocaleLowerCase();
         const build: (parentId: string | undefined) => ProjectNode[] = parentId => projects
@@ -31,6 +31,22 @@ export abstract class ProjectTreeUtilities {
             }))
             .filter(node => query === '' || node.project.name.toLocaleLowerCase().includes(query) || node.children.length > 0);
         return build(undefined);
+    }
+
+    /**
+     * Finds a project of a tree, at any depth.
+     * @param tree - The projects at the top, each with the ones below it.
+     * @param projectId - The id of the project.
+     * @returns The project with the ones below it, or undefined where the tree doesn't have it.
+     */
+    static findNode(tree: ProjectNode[], projectId: string): ProjectNode | undefined {
+        for (const node of tree) {
+            const found: ProjectNode | undefined = node.project.id === projectId ? node : this.findNode(node.children, projectId);
+            if (found != undefined) {
+                return found;
+            }
+        }
+        return undefined;
     }
 
     /**

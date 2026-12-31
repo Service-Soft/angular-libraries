@@ -60,10 +60,10 @@ class Project {
         // the tasks of the Docs team are only read here, and copied by a button of their dialog
         canUpdate: task => task.teamId !== 'team-1',
         canDelete: task => task.teamId !== 'team-1',
-        actions: injector => [
+        actions: () => [
             {
                 label: 'Duplicate',
-                run: async task => await injector.get(TaskService)
+                run: async task => await inject(TaskService)
                     .create({ title: `${task.title} (copy)`, projectId: task.projectId, teamId: task.teamId })
             }
         ]

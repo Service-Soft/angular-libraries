@@ -27,4 +27,14 @@ export class DialogRef<Result = unknown> {
         this.result = result;
         this.dialog.close();
     }
+
+    /**
+     * Keeps escape from closing the dialog until a work it started is done, like what its confirm button sends, whose
+     * end would else find the dialog closed: `await this.dialogRef.keepOpenWhile(this.send())`.
+     * @param work - The work.
+     * @returns What the work resolves with.
+     */
+    async keepOpenWhile<T>(work: Promise<T>): Promise<T> {
+        return await this.dialog.keepOpenWhile(work);
+    }
 }

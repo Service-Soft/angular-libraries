@@ -1,9 +1,14 @@
 import { afterNextRender, booleanAttribute, Component, computed, ElementRef, inject, input, InputSignal, InputSignalWithTransform, Signal } from '@angular/core';
+import { faChevronDown } from '@fortawesome/free-solid-svg-icons/faChevronDown';
+import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
+import { SpinnerComponent } from '@service-soft/ui/spinner';
+import { TooltipDirective } from '@service-soft/ui/tooltip';
 
 import { ButtonColor } from './button-color.type';
 import { ButtonConfig } from './button-config.model';
 import { BUTTON_CONFIG } from './button-config.provider';
 import { ButtonElevation } from './button-elevation.type';
+import { BUTTON_OPENS_MENU } from './button-opens-menu.provider';
 import { ButtonSize } from './button-size.type';
 import { ButtonVariant } from './button-variant.type';
 
@@ -18,7 +23,8 @@ const BASE_CLASSES: string = `
     inline-flex cursor-pointer items-center justify-center rounded-button border text-center transition
     focus-visible:outline-2 focus-visible:outline-offset-2
     disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none
-    aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-disabled:shadow-none
+    aria-disabled:pointer-events-none
+    aria-disabled:not-aria-busy:opacity-50 aria-disabled:not-aria-busy:shadow-none
     [&_svg]:size-[1.25em] [&_svg]:shrink-0
 `;
 
@@ -59,6 +65,8 @@ const ELEVATED_VARIANT_CLASSES: Record<ButtonVariant, string> = {
 // contrast requirements. secondary is too light for text and focus rings on surfaces, so those use secondary-text, and
 // success only just reaches 4.5:1 on the surface, not on its tints, so those use success-text.
 // The border of an outlined button is decorative, the label identifies it, so it may use the lighter secondary.
+// inverse is drawn on surface-inverse, whose content is dark mode in both modes of the page: on-inverse is light there,
+// and the -inverse tokens are the ones whose pairs the contrast requirements of surface-inverse check.
 // filled and text buttons have a transparent border: forced colors mode (eg. the contrast themes of Windows)
 // removes backgrounds but draws every border, which keeps the shape of the button visible there.
 const VARIANT_CLASSES: Record<ButtonVariant, Record<ButtonColor, string>> = {
@@ -81,6 +89,12 @@ const VARIANT_CLASSES: Record<ButtonVariant, Record<ButtonColor, string>> = {
             hover:bg-success-hover
             active:bg-success-pressed
             focus-visible:outline-success-text
+        `,
+        inverse: `
+            border-transparent bg-on-inverse text-inverse
+            hover:bg-on-inverse-hover
+            active:bg-on-inverse-pressed
+            focus-visible:outline-on-inverse
         `
     },
     outlined: {
@@ -92,7 +106,13 @@ const VARIANT_CLASSES: Record<ButtonVariant, Record<ButtonColor, string>> = {
             focus-visible:outline-secondary-text
         `,
         error: 'border-error text-error hover:bg-error-tint active:bg-error-tint-pressed focus-visible:outline-error',
-        success: 'border-success text-success-text hover:bg-success-tint active:bg-success-tint-pressed focus-visible:outline-success-text'
+        success: 'border-success text-success-text hover:bg-success-tint active:bg-success-tint-pressed focus-visible:outline-success-text',
+        inverse: `
+            border-on-inverse text-on-inverse
+            hover:bg-on-inverse-tint
+            active:bg-on-inverse-tint-pressed
+            focus-visible:outline-on-inverse
+        `
     },
     text: {
         primary: 'border-transparent text-primary hover:bg-primary-tint active:bg-primary-tint-pressed focus-visible:outline-primary',
@@ -108,25 +128,37 @@ const VARIANT_CLASSES: Record<ButtonVariant, Record<ButtonColor, string>> = {
             hover:bg-success-tint
             active:bg-success-tint-pressed
             focus-visible:outline-success-text
+        `,
+        inverse: `
+            border-transparent text-on-inverse
+            hover:bg-on-inverse-tint
+            active:bg-on-inverse-tint-pressed
+            focus-visible:outline-on-inverse
         `
     }
 };
 
 /**
  * Styles a native button or link as a button.
- * Unset inputs fall back to the values provided with provideButtonConfig.
+ * Unset inputs fall back to the values provided with provideButtonConfig. An `iconOnly` button shows its aria-label
+ * as a tooltip, and one with text that opens a menu, with `uiMenuTrigger` of `@service-soft/ui/menu`, a chevron after
+ * its text.
  */
 @Component({
     selector: 'button[ui-button], a[ui-button]',
     templateUrl: './button.component.html',
+    imports: [IconComponent, SpinnerComponent],
     host: {
         '[class]': 'classes()',
         '[attr.disabled]': 'isButton && disabled() ? "" : null',
-        '[attr.aria-disabled]': '!isButton && disabled() ? "true" : null',
+        '[attr.aria-disabled]': '(!isButton && disabled()) || loading() ? "true" : null',
+        '[attr.aria-busy]': 'loading() ? "true" : null',
         '[attr.tabindex]': '!isButton && disabled() ? -1 : null',
         '[attr.aria-pressed]': 'pressed()',
         '(click)': 'preventClickWhenDisabled($event)'
-    }
+    },
+    // an icon-only button shows its aria-label as a tooltip, which one with text doesn't need
+    hostDirectives: [TooltipDirective]
 })
 export class ButtonComponent {
     private readonly config: ButtonConfig = inject(BUTTON_CONFIG);
@@ -137,6 +169,16 @@ export class ButtonComponent {
      * Whether the host is a native button. Links can't be disabled natively, so they use aria-disabled instead.
      */
     protected readonly isButton: boolean = this.element.tagName === 'BUTTON';
+
+    /**
+     * Whether the button opens a menu, which its chevron shows.
+     */
+    protected readonly opensMenu: boolean = inject(BUTTON_OPENS_MENU, { self: true, optional: true }) ?? false;
+
+    /**
+     * The chevron after the text of a button that opens a menu.
+     */
+    protected readonly menuIcon: IconDefinition = faChevronDown;
 
     /**
      * How much the button stands out.
@@ -170,6 +212,14 @@ export class ButtonComponent {
     readonly iconOnly: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
 
     /**
+     * Whether what the button started is still running, like saving a form. It shows a spinner before its label, or in
+     * place of the icon of an icon-only button, ignores clicks and keeps the focus, which a disabled button would lose,
+     * and assistive technology hears that it is busy. Say what is running in text as well where it takes a while,
+     * like 'Testing the connection…'.
+     */
+    readonly loading: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
+
+    /**
      * Makes the button a toggle button, which is pressed while this is true and drawn filled then. Screen readers
      * announce whether it is pressed. Leave it unset for a button that does something instead of switching a state.
      */
@@ -200,11 +250,12 @@ export class ButtonComponent {
     }
 
     /**
-     * Stops clicks on a disabled link, which the browser would otherwise follow.
+     * Stops clicks on a disabled link, which the browser would otherwise follow, and on a loading button, which would
+     * submit its form again.
      * @param event - The click event.
      */
     protected preventClickWhenDisabled(event: Event): void {
-        if (!this.disabled()) {
+        if (!this.disabled() && !this.loading()) {
             return;
         }
         event.preventDefault();

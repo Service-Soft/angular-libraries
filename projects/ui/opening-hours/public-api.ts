@@ -7,5 +7,6 @@ export * from './opening-hours-range.model';
 export * from './opening-hours-row.model';
 export * from './opening-hours-shown-range.model';
 export * from './opening-hours-state.type';
+export * from './opening-hours-today.component';
 export * from './opening-hours.component';
 export * from './opening-hours.utilities';

@@ -34,7 +34,9 @@
     <span [class]="statusClasses[customer.status]">{{ customer.status }}</span>
 </ng-template>
 <ng-template #actions let-customer>
-    <button ui-button type="button" variant="text" size="sm" (click)="said.set('Deleted ' + customer.name + '.')">Delete</button>
+    <button ui-button type="button" variant="text" color="error" size="sm" iconOnly [attr.aria-label]="'Delete ' + customer.name" (click)="said.set('Deleted ' + customer.name + '.')">
+        <ui-icon [icon]="deleteIcon" />
+    </button>
 </ng-template>
 <p class="mt-4 text-body-sm text-on-surface-variant" role="status">
     {{ selected().length }} selected. {{ said() }}

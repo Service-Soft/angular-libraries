@@ -3,7 +3,8 @@ import { inject, InjectionToken, Provider } from '@angular/core';
 import { StepsConfig } from './steps-config.model';
 
 const DEFAULT_STEPS_CONFIG: StepsConfig = {
-    orientation: 'vertical'
+    orientation: 'vertical',
+    variant: 'line'
 };
 
 /**

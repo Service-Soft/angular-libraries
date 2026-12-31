@@ -1,0 +1,8 @@
+<!-- without a marker, Safari no longer tells screen readers it is a list, unless the role says so -->
+<ul role="list" [class]="classes()">
+    @if (emptyText(); as emptyText) {
+        <!-- first, so it shows only while it is the only item, and the last item keeps no line below it -->
+        <li [class]="emptyClasses()">{{ emptyText }}</li>
+    }
+    <ng-content />
+</ul>

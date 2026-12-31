@@ -1,7 +1,7 @@
 import { EBilanzAccountingStandard } from 'zibri-contract';
 
 /**
- * The texts of the E-Bilanz around its parts: its heading, its status, its tabs, the steps of filing it and what they
+ * The texts of the E-Bilanz around its parts: its heading, its status, the steps of filing it and what they
  * say about how far it is filed.
  */
 export type EBilanzCommonLabels = {
@@ -9,10 +9,6 @@ export type EBilanzCommonLabels = {
      * The heading of the E-Bilanz of a fiscal year, with what the fiscal year is called.
      */
     eBilanz: (fiscalYear: string) => string,
-    /**
-     * What the view says while no fiscal year is closed, which the E-Bilanz states.
-     */
-    noClosedFiscalYears: string,
     /**
      * What the view says when the E-Bilanz of the fiscal year couldn't be loaded.
      */
@@ -46,27 +42,19 @@ export type EBilanzCommonLabels = {
      */
     accountingStandards: Record<EBilanzAccountingStandard, string>,
     /**
-     * The tab of filing the E-Bilanz, with its steps.
-     */
-    filing: string,
-    /**
      * What screen readers call the list of the steps of filing it.
      */
     steps: string,
     /**
-     * The step that prepares the E-Bilanz.
+     * The step of the details of the E-Bilanz, like the balance sheet it states.
      */
-    prepareStep: string,
+    detailsStep: string,
     /**
-     * The step that shows what was prepared.
+     * The step that reviews the preview of the details: what the E-Bilanz needs, and its content.
      */
     reviewStep: string,
     /**
-     * The step that sends the E-Bilanz as a test.
-     */
-    testStep: string,
-    /**
-     * The step that sends the E-Bilanz for real, or downloads it and marks it as filed by hand.
+     * The step that sends the E-Bilanz as a test and for real, or downloads it and marks it as filed by hand.
      */
     fileStep: string,
     /**
@@ -74,11 +62,16 @@ export type EBilanzCommonLabels = {
      */
     showRecords: string,
     /**
-     * Why the steps after preparing it wait while it isn't prepared.
+     * Why the details can't go on to the review, and filing is disabled: they are incomplete.
+     */
+    detailsMissing: string,
+    /**
+     * Why filing is disabled for a user who may not prepare the E-Bilanz, while it isn't prepared.
      */
     notPreparedReason: string,
     /**
-     * Why the steps after preparing it wait, and filing is disabled, while the books changed since it was prepared.
+     * That the books or the details changed since the E-Bilanz was prepared, above the steps, and why filing is disabled
+     * then for a user who may not prepare it.
      */
     outdatedReason: string,
     /**
@@ -99,7 +92,19 @@ export type EBilanzCommonLabels = {
      */
     manuallyFiledSummary: (moment: string) => string,
     /**
+     * How a filed E-Bilanz was filed: by hand, on the day the user gave when marking it.
+     */
+    manuallyFiledOnSummary: (day: string) => string,
+    /**
      * What a step of filing says to a user who may neither send nor download it.
      */
-    noPermission: string
+    noPermission: string,
+    /**
+     * The button of the annual statement that opens the E-Bilanz to file it, while its obligation is open.
+     */
+    file: string,
+    /**
+     * The button of the annual statement that opens the E-Bilanz once its obligation is done.
+     */
+    show: string
 };

@@ -30,6 +30,11 @@ export class EntityEditorActionsComponent<T> {
     readonly disabled: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
 
     /**
+     * Whether an action runs, which the button that opens the actions shows with a spinner in place of its icon.
+     */
+    readonly running: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
+
+    /**
      * Emits the action the user chose.
      */
     readonly chosen: OutputEmitterRef<EntityAction<T>> = output<EntityAction<T>>();

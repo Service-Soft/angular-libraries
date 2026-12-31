@@ -12,16 +12,18 @@ const meta: Meta<CalloutComponent> = {
     component: CalloutComponent,
     decorators: [moduleMetadata({ imports: [LinkComponent] })],
     argTypes: {
-        tone: { control: 'inline-radio', options: TONES }
+        tone: { control: 'inline-radio', options: TONES },
+        size: { control: 'inline-radio', options: ['sm', 'md'] }
     },
     args: {
         tone: 'info',
+        size: 'md',
         heading: 'Training in the summer holidays'
     },
     render: args => ({
         props: args,
         template: `
-            <ui-callout class="max-w-xl" [tone]="tone" [heading]="heading">
+            <ui-callout class="max-w-xl" [tone]="tone" [size]="size" [heading]="heading">
                 <p>All groups train as usual, only the pool is closed from July 20 to August 3.</p>
             </ui-callout>
         `
@@ -97,6 +99,22 @@ export const CustomIconAndLongContent: Story = {
                 <p>Try every sport for free, meet the coaches and have a look at the new hall.</p>
                 <p>Children under 12 come with an adult.</p>
             </ui-callout>
+        `
+    })
+};
+
+// small, closer to its content and in smaller text, like next to the opening hours in a footer.
+export const Small: Story = {
+    render: () => ({
+        props: { tones: TONES },
+        template: `
+            <div class="grid max-w-xs gap-4">
+                @for (tone of tones; track tone) {
+                    <ui-callout size="sm" [tone]="tone" heading="After hours?">
+                        <p>The emergency service: <a ui-link href="tel:+49231123456">0231 12 34 56</a></p>
+                    </ui-callout>
+                }
+            </div>
         `
     })
 };

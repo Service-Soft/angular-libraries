@@ -1,7 +1,7 @@
 import { EBilanzCorrectionStatus } from './e-bilanz-correction-status.type';
 
 /**
- * The texts of the step that prepares the E-Bilanz.
+ * The texts of the step of the details of the E-Bilanz.
  */
 export type EBilanzPreparationLabels = {
     /**
@@ -16,6 +16,21 @@ export type EBilanzPreparationLabels = {
      * The hint below that select.
      */
     accountingStandardHint: string,
+    /**
+     * Where the balance sheet proposed comes from, with the fiscal year it was filed for, before the hint of the
+     * select.
+     */
+    accountingStandardProposedFrom: (fiscalYear: string) => string,
+    /**
+     * Why the Einheitsbilanz is proposed while no filed E-Bilanz of an earlier fiscal year names a balance sheet, before
+     * the hint of the select.
+     */
+    accountingStandardProposedDefault: string,
+    /**
+     * The hint of the select while the api proposes the commercial balance sheet with its reconciliation to the tax
+     * balance sheet, the only one it offers then: why the books need it.
+     */
+    accountingStandardCommercialHint: string,
     /**
      * The choice of what a correction of a filed E-Bilanz corrects.
      */
@@ -33,10 +48,6 @@ export type EBilanzPreparationLabels = {
      */
     revisionStatusDescriptions: Record<EBilanzCorrectionStatus, string>,
     /**
-     * Why a correction can't be previewed: what it corrects isn't chosen.
-     */
-    revisionStatusMissing: string,
-    /**
      * The heading of the figures of the statement of changes in fixed assets the books don't hold.
      */
     fixedAssetFigures: string,
@@ -49,31 +60,7 @@ export type EBilanzPreparationLabels = {
      */
     figuresOf: (position: string) => string,
     /**
-     * The button that previews the E-Bilanz.
+     * Why the review can't go on to filing, and filing is disabled: the preview of the details still needs something.
      */
-    preview: string,
-    /**
-     * Why it can't be previewed: no balance sheet is chosen.
-     */
-    accountingStandardMissing: string,
-    /**
-     * The button that prepares the E-Bilanz.
-     */
-    prepare: string,
-    /**
-     * What the view says once the preview shows.
-     */
-    previewed: string,
-    /**
-     * Why the E-Bilanz can't be prepared from the preview: it still needs something.
-     */
-    previewHasFindings: string,
-    /**
-     * Why the E-Bilanz can't be prepared: there is no preview of what the step holds now.
-     */
-    previewMissing: string,
-    /**
-     * What the view says once the E-Bilanz was prepared.
-     */
-    preparedAnnouncement: string
+    previewHasFindings: string
 };

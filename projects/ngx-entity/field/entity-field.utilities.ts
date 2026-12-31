@@ -1,4 +1,4 @@
-import { ArrayPropertyMetadata, CustomPropertyMetadata, PropertyMetadata, StringPropertyMetadata } from '@service-soft/ngx-entity/entity';
+import { ArrayPropertyMetadata, CustomPropertyMetadata, OneOfPropertyMetadata, PropertyMetadata, StringPropertyMetadata } from '@service-soft/ngx-entity/entity';
 
 import { EntityFieldKind } from './entity-field-kind.type';
 import { EntityFieldLoader, EntityFieldLoaders } from './entity-field-loaders.model';
@@ -13,18 +13,27 @@ export abstract class EntityFieldUtilities {
      * @param metadata - What the property says about itself.
      * @param loaders - The loaders of the kinds.
      * @returns The loader.
+     * @throws {Error} For a oneOf, whose field is the one of its shape.
      */
     static resolveLoader<T>(metadata: PropertyMetadata<T>, loaders: EntityFieldLoaders): EntityFieldLoader {
-        return metadata.type === 'custom' ? metadata.component : loaders[this.resolveKind(metadata)];
+        if (metadata.type === 'custom') {
+            return metadata.component;
+        }
+        // the form lays it out with the field of the shape its value is, and the select of the shape.
+        if (metadata.type === 'oneOf') {
+            throw new Error('A oneOf property has no field of its own: an ngx-entity-form shows the field of its shape.');
+        }
+        return loaders[this.resolveKind(metadata)];
     }
 
     /**
      * Resolves the kind of the field of a property: cards for an enum that shows segmented or as cards, a select for
-     * any other enum, else by its type and display style. A custom property has a component of its own instead.
+     * any other enum, else by its type and display style. A custom property has a component of its own instead, and a
+     * oneOf the field of its shape.
      * @param metadata - What the property says about itself.
      * @returns The kind.
      */
-    static resolveKind<T>(metadata: Exclude<PropertyMetadata<T>, CustomPropertyMetadata<T>>): EntityFieldKind {
+    static resolveKind<T>(metadata: Exclude<PropertyMetadata<T>, CustomPropertyMetadata<T> | OneOfPropertyMetadata<T>>): EntityFieldKind {
         switch (metadata.type) {
             case 'string': {
                 return this.resolveStringKind(metadata);
@@ -79,16 +88,20 @@ export abstract class EntityFieldUtilities {
         if (metadata.displayStyle === 'segmented' || metadata.displayStyle === 'cards') {
             return 'cards';
         }
-        if (metadata.enum != undefined) {
+        // a searchable select, whatever its display style, as only a text it found can be the value
+        if (metadata.enum != undefined || metadata.searchOptions != undefined) {
             return 'select';
         }
         switch (metadata.displayStyle) {
             case 'line': {
                 return 'string';
             }
-            case 'textarea':
+            case 'textarea': {
+                return 'textarea';
+            }
             case 'autocomplete': {
-                return metadata.displayStyle;
+                // only an option is the value: a select the user searches by typing
+                return metadata.restrictToOptions ? 'select' : 'autocomplete';
             }
             case 'dropdown': {
                 return 'select';
@@ -99,16 +112,20 @@ export abstract class EntityFieldUtilities {
     private static resolveArrayKind<T>(metadata: ArrayPropertyMetadata<T>): EntityFieldKind {
         switch (metadata.items.type) {
             case 'string': {
-                return metadata.items.displayStyle === 'textarea' ? 'textareaArray' : 'chips';
+                if (metadata.items.displayStyle === 'textarea') {
+                    return 'textareaArray';
+                }
+                return metadata.items.enum != undefined || metadata.items.restrictToOptions ? 'multiSelect' : 'chips';
             }
             case 'number': {
-                return 'chips';
+                return metadata.items.enum == undefined ? 'chips' : 'multiSelect';
             }
             case 'date':
             case 'dateRange': {
                 return 'dateArray';
             }
-            case 'object': {
+            case 'object':
+            case 'oneOf': {
                 return 'objectArray';
             }
         }

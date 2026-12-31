@@ -1,6 +1,7 @@
 <div [class]="barClasses()">
-    <!-- the live region stays while it is empty: screen readers only announce changes of a region that was there before -->
-    <p class="flex items-center gap-2 py-1 text-label" role="status">
+    <!-- the live region stays while it is empty: screen readers only announce changes of a region that was there before.
+         Its padding only while it says something, so the empty bar takes up no space -->
+    <p class="flex items-center gap-2 text-label" role="status" [class.py-1]="status() !== undefined">
         @if (status(); as status) {
             <ui-icon [icon]="status.icon" />
             {{ status.message }}

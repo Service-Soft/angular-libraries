@@ -16,6 +16,16 @@ export abstract class RatingUtilities {
     }
 
     /**
+     * Writes a number of reviews, like '1,234' or, in 'de', '1.234'.
+     * @param count - The number of reviews.
+     * @param locale - The language it is written in.
+     * @returns The number as text.
+     */
+    static formatCount(count: number, locale: string): string {
+        return new Intl.NumberFormat(locale).format(count);
+    }
+
+    /**
      * Calculates how wide the filled stars of a value are, from the start of the first star.
      * @param value - The value, which is limited to between 0 and max.
      * @param max - How many stars there are.

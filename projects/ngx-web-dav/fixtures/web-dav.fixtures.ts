@@ -1,4 +1,4 @@
-import { MirroredFileConflict, MirroredFileModel, TenantWebDavConnectionModel, WebDavConnectionKind } from 'zibri-contract';
+import { MirroredFileConflict, MirroredFileModel, TenantWebDavConnectionModel, UserCalendarConnectionModel, WebDavConnectionKind } from 'zibri-contract';
 
 // The connections of a small agency as the WebDAV connection routes of zibri answer them: its Nextcloud, which the
 // due dates of its projects are written into, and the server of its office. The ids and names are the ones the
@@ -144,3 +144,37 @@ export const NEXTCLOUD_USAGES: string[] = [
     'It is the calendar of the due dates of the projects Website, SEO blog.',
     'It is the calendar of the due dates of every project that sets none of its own.'
 ];
+/**
+ * The url the specs and stories have the routes of the calendar connection of the current user at.
+ */
+export const CALENDAR_CONNECTION_URL: string = '/api/me/calendar-connection';
+
+/**
+ * The personal calendar of Ada Lovelace on the Nextcloud of the agency, below the url of her connection.
+ */
+export const CALENDAR_PATH: string = 'calendars/ada/personal';
+
+/**
+ * The connection of Ada Lovelace to her personal calendar, which works.
+ */
+export const CALENDAR_CONNECTION: UserCalendarConnectionModel = {
+    id: 'a8000000-0000-4000-8000-000000000101',
+    userId: '3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f',
+    kind: WebDavConnectionKind.NEXTCLOUD,
+    url: 'https://cloud.example.com/remote.php/dav/',
+    username: 'ada',
+    calendarPath: CALENDAR_PATH,
+    // eslint-disable-next-line unicorn/no-null -- the api answers a connection that works so
+    pausedAt: null,
+    // eslint-disable-next-line unicorn/no-null -- the api answers a connection that works so
+    pauseProblem: null
+};
+
+/**
+ * The connection of Ada Lovelace, paused since her calendar was missing on the server.
+ */
+export const PAUSED_CALENDAR_CONNECTION: UserCalendarConnectionModel = {
+    ...CALENDAR_CONNECTION,
+    pausedAt: '2026-12-14T08:30:00.000Z',
+    pauseProblem: 'folder'
+};

@@ -7,7 +7,7 @@ export type EBilanzAccountView = {
      */
     label: string,
     /**
-     * The classes of the cell of its label, indented one level below its position.
+     * The classes of its label, which reads as a detail of its position. The table indents it below its position.
      */
     labelClasses: string,
     /**

@@ -1,11 +1,13 @@
 import { afterRenderEffect, Component, computed, inject, linkedSignal, LOCALE_ID, model, ModelSignal, resource, ResourceRef, Signal, signal, viewChild, WritableSignal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark';
 import { APPROVAL_REQUESTS_CONFIG, ApprovalRequestsConfig, ApprovalRequestService, ApprovalRequestsLabels, ApprovalRequestsQuery } from '@service-soft/ngx-approval-requests/api';
 import { ApprovalRequestComponent } from '@service-soft/ngx-approval-requests/approval-request';
 import { ChangeValueUtilities } from '@service-soft/ngx-change-sets/changes';
 import { BadgeComponent } from '@service-soft/ui/badge';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { DialogComponent } from '@service-soft/ui/dialog';
+import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { InputOption } from '@service-soft/ui/input';
 import { InputSelectComponent } from '@service-soft/ui/input-select';
 import { LinkComponent } from '@service-soft/ui/link';
@@ -27,6 +29,7 @@ const EMPTY_PAGE: PaginationResult<ApprovalRequestModel> = { items: [], totalAmo
     selector: 'ngx-approval-requests',
     templateUrl: './approval-requests.component.html',
     imports: [
+        IconComponent,
         ApprovalRequestComponent,
         BadgeComponent,
         ButtonComponent,
@@ -39,6 +42,11 @@ const EMPTY_PAGE: PaginationResult<ApprovalRequestModel> = { items: [], totalAmo
     host: { class: 'block' }
 })
 export class ApprovalRequestsComponent {
+    /**
+     * The icon of the button that closes the dialog.
+     */
+    protected readonly closeIcon: IconDefinition = faXmark;
+
     /**
      * The id of the request whose review is open in a dialog over the list, like from the route
      * `<reviewPath>/:requestId` of `APPROVAL_REQUESTS_ROUTE`. Set without that route, closing the dialog sets it to

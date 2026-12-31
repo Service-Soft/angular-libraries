@@ -1,37 +1,50 @@
-import { Component, computed, input, InputSignal, InputSignalWithTransform, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
+import { Component, computed, inject, Injector, input, InputSignal, InputSignalWithTransform, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
+import { EntityDialogService } from '@service-soft/ngx-entity/dialog';
 import { ProjectsAlertsComponent, ProjectSharingLabels, ProjectsViewDirective } from '@service-soft/ngx-projects/api';
 import { ButtonComponent } from '@service-soft/ui/button';
-import { FormComponent } from '@service-soft/ui/form';
 import { HeadingComponent } from '@service-soft/ui/heading';
 import { InputOption } from '@service-soft/ui/input';
-import { InputBooleanComponent } from '@service-soft/ui/input-boolean';
 import { InputSelectComponent } from '@service-soft/ui/input-select';
-import { InputStringComponent } from '@service-soft/ui/input-string';
+import { ListComponent, ListItemComponent } from '@service-soft/ui/list';
 import { LoadingDirective } from '@service-soft/ui/loading';
-import { PROJECT_ROLES, ProjectRole, ProjectShareModel, ProjectShareResultModel, ProjectUserModel } from 'zibri-contract';
+import { ProjectRole, ProjectShareModel, ProjectUserModel } from 'zibri-contract';
 
+import { ProjectShareByEmail } from './project-share-by-email.entity';
+import { ProjectShareByEmailService } from './project-share-by-email.service';
+import { getRoleOptions } from './project-share-role-options.function';
 import { ProjectShareView } from './project-share-view.model';
+import { ProjectShareWithMember } from './project-share-with-member.entity';
+import { ProjectShareWithMemberService } from './project-share-with-member.service';
+import { ProjectSharingMembersService } from './project-sharing-members.service';
 
 /**
  * The people a project of the api of provideProjectsConfig is shared with, like its customer:
  * `<ngx-project-sharing [projectId]="id" [members]="members" />`. Each share shows the name of its user, their email
- * where the api gives it, and their role, which the user changes, or ends the share after asking. A form shares the
- * project by email: at once with a member of the tenant, and by an invitation into the tenant with anybody else, who
- * logs in with a password or with a link sent by email. With `members`, the members of the tenant your app knows, a
- * second form shares it with one of them. Sharing takes `projects.manage`, so show it to users who have it.
+ * where the api gives it, and their role, which the user changes, or ends the share after asking. A button next to the
+ * heading shares the project by email, in a dialog: at once with a member of the tenant, and by an invitation into the
+ * tenant with anybody else, who logs in with a password or with a link sent by email. With `members`, the members of
+ * the tenant your app knows, a second button shares it with one of them it isn't shared with yet. The dialogs are
+ * ngx-entity forms, which show what the api refuses at its field. Sharing takes `projects.manage`, so show it to users
+ * who have it.
  */
 @Component({
     selector: 'ngx-project-sharing',
     templateUrl: './project-sharing.component.html',
     imports: [
         ButtonComponent,
-        FormComponent,
         HeadingComponent,
-        InputBooleanComponent,
         InputSelectComponent,
-        InputStringComponent,
+        ListComponent,
+        ListItemComponent,
         LoadingDirective,
         ProjectsAlertsComponent
+    ],
+    // the services of the entities here rather than in the root, so they read with the ProjectsService of where it is
+    // used. The dialogs get them through the injector they are opened with
+    providers: [
+        ProjectSharingMembersService,
+        ProjectShareByEmailService,
+        ProjectShareWithMemberService
     ],
     host: { class: 'block' }
 })
@@ -62,45 +75,7 @@ export class ProjectSharingComponent extends ProjectsViewDirective {
     /**
      * The roles a project is shared in.
      */
-    protected readonly roleOptions: InputOption<ProjectRole>[] = PROJECT_ROLES.map(role => ({
-        label: this.commonLabels.roles[role],
-        value: role
-    }));
-
-    /**
-     * The email to share the project with.
-     */
-    protected readonly email: WritableSignal<string> = signal('');
-
-    /**
-     * The name of whom it is shared with by email.
-     */
-    protected readonly name: WritableSignal<string> = signal('');
-
-    /**
-     * The role to share it by email in.
-     */
-    protected readonly emailRole: WritableSignal<ProjectRole | undefined> = signal<ProjectRole | undefined>('viewer');
-
-    /**
-     * Whether a guest invited by email logs in with a link instead of a password.
-     */
-    protected readonly withoutPassword: WritableSignal<boolean> = signal(false);
-
-    /**
-     * The id of the member to share it with.
-     */
-    protected readonly memberId: WritableSignal<string | undefined> = signal(undefined);
-
-    /**
-     * The role to share it with the member in.
-     */
-    protected readonly memberRole: WritableSignal<ProjectRole | undefined> = signal<ProjectRole | undefined>('viewer');
-
-    /**
-     * Why the api refused the last change, its paragraphs one per line, or undefined.
-     */
-    protected readonly error: WritableSignal<string | undefined> = signal(undefined);
+    protected readonly roleOptions: InputOption<ProjectRole>[] = getRoleOptions();
 
     /**
      * What the view last said about a change, read by screen readers as it changes.
@@ -108,6 +83,17 @@ export class ProjectSharingComponent extends ProjectsViewDirective {
     protected readonly announcement: WritableSignal<string> = signal('');
 
     private readonly revision: WritableSignal<number> = signal(0);
+
+    private readonly entityDialogService: EntityDialogService = inject(EntityDialogService);
+
+    // the forms of the dialogs inject from it, so they find what is provided here and on the route.
+    private readonly injector: Injector = inject(Injector);
+
+    private readonly shareByEmailService: ProjectShareByEmailService = inject(ProjectShareByEmailService);
+
+    private readonly shareWithMemberService: ProjectShareWithMemberService = inject(ProjectShareWithMemberService);
+
+    private readonly membersService: ProjectSharingMembersService = inject(ProjectSharingMembersService);
 
     private readonly shares: ResourceRef<ProjectShareModel[] | undefined> = resource({
         params: () => ({ projectId: this.projectId(), revision: this.revision() }),
@@ -152,80 +138,90 @@ export class ProjectSharingComponent extends ProjectsViewDirective {
     });
 
     /**
-     * Changes the role of a share.
+     * Changes the role of a share from the question that confirms it, as it may take away what they may do, their own
+     * too.
      * @param row - The share.
      * @param role - The new role, or undefined, which the select never gives.
+     * @param select - The select of the role, which shows the role of the share again when the user doesn't confirm.
      */
-    protected async changeRole(row: ProjectShareView, role: ProjectRole | undefined): Promise<void> {
+    protected async changeRole(
+        row: ProjectShareView,
+        role: ProjectRole | undefined,
+        select: InputSelectComponent<ProjectRole>
+    ): Promise<void> {
         if (role == undefined || role === row.role) {
             return;
         }
-        await this.change(async () => {
-            await this.projectsService.shareWithMember(this.projectId(), row.share.userId, role);
-            return this.labels.roleChanged(row.name, this.commonLabels.roles[role]);
-        });
+        this.announcement.set('');
+        const changed: boolean = await this.confirm(
+            this.labels.changeRoleQuestion(row.name, this.commonLabels.roles[role]),
+            this.labels.changeRoleWarning,
+            this.labels.changeRoleConfirm,
+            async () => await this.projectsService.shareWithMember(this.projectId(), row.share.userId, role)
+        );
+        if (!changed) {
+            select.value.set(row.role);
+            return;
+        }
+        this.announcement.set(this.labels.roleChanged(row.name, this.commonLabels.roles[role]));
+        this.revision.update(revision => revision + 1);
     }
 
     /**
-     * Ends a share, after asking.
+     * Ends a share from the question that confirms it.
      * @param row - The share.
      */
     protected async unshare(row: ProjectShareView): Promise<void> {
-        if (!await this.confirm(this.labels.unshareQuestion(row.name), this.labels.unshareWarning, this.labels.unshareConfirm)) {
-            return;
+        this.announcement.set('');
+        const unshared: boolean = await this.confirm(
+            this.labels.unshareQuestion(row.name),
+            this.labels.unshareWarning,
+            this.labels.unshareConfirm,
+            async () => await this.projectsService.unshare(this.projectId(), row.share.userId)
+        );
+        if (unshared) {
+            this.announcement.set(this.labels.unshared(row.name));
+            this.revision.update(revision => revision + 1);
         }
-        await this.change(async () => {
-            await this.projectsService.unshare(this.projectId(), row.share.userId);
-            return this.labels.unshared(row.name);
-        });
     }
 
     /**
-     * Shares the project by email, which the form only submits with an email, a name and a role.
+     * Opens the dialog that shares the project by email, and says once it is shared or an invitation was sent.
      */
     protected async shareByEmail(): Promise<void> {
-        const email: string = this.email().trim();
-        const name: string = this.name().trim();
-        await this.change(async () => {
-            const result: ProjectShareResultModel = await this.projectsService.shareByEmail(this.projectId(), {
-                email,
-                name,
-                role: this.emailRole() ?? 'viewer',
-                withoutPassword: this.withoutPassword()
-            });
-            this.email.set('');
-            this.name.set('');
-            return result.share == undefined ? this.labels.invited(email) : this.labels.shared(result.share.user.name);
+        this.announcement.set('');
+        const share: ProjectShareByEmail | undefined = await this.entityDialogService.create(this.shareByEmailService, {
+            title: this.labels.shareByEmail,
+            saveLabel: this.labels.shareByEmail,
+            scope: { projectId: this.projectId() },
+            injector: this.injector
         });
+        if (share != undefined) {
+            this.shared(share.sharedWith == undefined ? this.labels.invited(share.email) : this.labels.shared(share.sharedWith));
+        }
     }
 
     /**
-     * Shares the project with the member of the form.
+     * Opens the dialog that shares the project with one of the members it isn't shared with yet, and says once it is.
      */
     protected async shareWithMember(): Promise<void> {
-        const memberId: string | undefined = this.memberId();
-        if (memberId == undefined) {
-            return;
-        }
-        await this.change(async () => {
-            const role: ProjectRole = this.memberRole() ?? 'viewer';
-            const share: ProjectShareModel = await this.projectsService.shareWithMember(this.projectId(), memberId, role);
-            this.memberId.set(undefined);
-            return this.labels.shared(share.user.name);
+        this.announcement.set('');
+        this.membersService.options.set(this.memberOptions());
+        const share: ProjectShareWithMember | undefined = await this.entityDialogService.create(this.shareWithMemberService, {
+            title: this.labels.shareWithMember,
+            saveLabel: this.labels.shareWithMember,
+            scope: { projectId: this.projectId() },
+            size: 'md',
+            injector: this.injector
         });
+        if (share?.sharedWith != undefined) {
+            this.shared(this.labels.shared(share.sharedWith));
+        }
     }
 
-    // a change of the shares: what the api refuses shows its message, what it does is announced, and the shares load
-    // again
-    private async change(send: () => Promise<string>): Promise<void> {
-        this.error.set(undefined);
-        this.announcement.set('');
-        try {
-            this.announcement.set(await send());
-        }
-        catch (error) {
-            this.error.set(this.resolveErrorMessage(error));
-        }
+    // a new share: it is announced, and the shares load again
+    private shared(announcement: string): void {
+        this.announcement.set(announcement);
         this.revision.update(revision => revision + 1);
     }
 }

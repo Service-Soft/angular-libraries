@@ -1,18 +1,29 @@
-import { EBilanzCorrectionStatus, EBilanzLabels } from '@service-soft/ngx-bookkeeping/api';
+import { BookkeepingDayUtilities, EBilanzCorrectionStatus, EBilanzFilingLabels, EBilanzLabels, EBilanzService } from '@service-soft/ngx-bookkeeping/api';
+import { EntityActionWithForm, EntityFile, formAction } from '@service-soft/ngx-entity/entity';
 import { EBilanzAccountingStandard,
     EBilanzContentModel,
     EBilanzFilingKind,
     EBilanzFilingModel,
     EBilanzFindingModel,
+    EBilanzFixedAssetInputModel,
+    EBilanzPreparationInputModel,
     EBilanzRevisionStatus,
     EBilanzStateModel,
     EBilanzTransmissionModel,
     EBilanzTransmissionStatus } from 'zibri-contract';
 
+import type { EBilanzManualFiling } from './e-bilanz-manual-filing.entity';
 import { EBilanzOutcome } from './e-bilanz-outcome.model';
 import { EBilanzPhase } from './e-bilanz-phase.type';
 
-const ACCOUNTING_STANDARDS: EBilanzAccountingStandard[] = [EBilanzAccountingStandard.UNIFIED, EBilanzAccountingStandard.TAX];
+const ACCOUNTING_STANDARDS: EBilanzAccountingStandard[] = [
+    EBilanzAccountingStandard.UNIFIED,
+    EBilanzAccountingStandard.TAX,
+    EBilanzAccountingStandard.COMMERCIAL
+];
+
+// the balance sheets of books the tax balance sheet states as they are, of which either is legitimate
+const BOOKS_ACCOUNTING_STANDARDS: EBilanzAccountingStandard[] = [EBilanzAccountingStandard.UNIFIED, EBilanzAccountingStandard.TAX];
 
 const CORRECTION_STATUSES: EBilanzCorrectionStatus[] = [
     EBilanzRevisionStatus.CORRECTED,
@@ -48,6 +59,24 @@ export abstract class EBilanzViewUtilities {
             return 'filed';
         }
         return this.findAcceptedTest(state, preparation) == undefined ? 'prepared' : 'tested';
+    }
+
+    /**
+     * Whether the latest preparation is what preparing the E-Bilanz with an input would prepare now: prepared as the
+     * books state it, with the same balance sheet, figures and revision status. Sending it as a test or downloading it
+     * prepares it again otherwise.
+     * @param state - The E-Bilanz of the fiscal year.
+     * @param input - What a preparation would send now.
+     * @returns Whether it is.
+     */
+    static isPreparedAs(state: EBilanzStateModel, input: EBilanzPreparationInputModel): boolean {
+        const prepared: EBilanzPreparationInputModel | null | undefined = this.findPreparation(state)?.input;
+        // a preparation states `original` before the E-Bilanz is filed, which the input leaves out
+        return prepared != undefined
+            && state.preparationCurrent
+            && prepared.accountingStandard === input.accountingStandard
+            && (prepared.revisionStatus ?? EBilanzRevisionStatus.ORIGINAL) === (input.revisionStatus ?? EBilanzRevisionStatus.ORIGINAL)
+            && this.resolveFiguresKey(prepared.fixedAssets ?? []) === this.resolveFiguresKey(input.fixedAssets ?? []);
     }
 
     /**
@@ -173,21 +202,6 @@ export abstract class EBilanzViewUtilities {
     }
 
     /**
-     * Finds why the E-Bilanz can't be sent from the app, in words for its users: the reason of the api names what a
-     * developer sets up, so it isn't shown.
-     * @param state - The E-Bilanz of the fiscal year.
-     * @param labels - The texts of the E-Bilanz.
-     * @param certificateMissing - Whether to say that the certificate needs to be uploaded as well, to a user who may.
-     * @returns Why, or undefined while it can be sent.
-     */
-    static findTransmitterReason(state: EBilanzStateModel, labels: EBilanzLabels, certificateMissing: boolean): string | undefined {
-        if (state.transmitterConfigured) {
-            return undefined;
-        }
-        return certificateMissing ? `${labels.filing.noTransmitter} ${labels.filing.certificateMissing}` : labels.filing.noTransmitter;
-    }
-
-    /**
      * Finds the latest record that files the E-Bilanz: an accepted transmission, or a filing by hand.
      * @param state - The E-Bilanz of the fiscal year.
      * @returns The record, or undefined while it isn't filed.
@@ -197,17 +211,21 @@ export abstract class EBilanzViewUtilities {
     }
 
     /**
-     * Gets the balance sheets an E-Bilanz can state, in the order they are offered.
+     * Resolves the balance sheets the E-Bilanz of a fiscal year can state, in the order they are offered: the commercial
+     * one with its reconciliation to the tax balance sheet alone where the api proposes it, as the tax balance sheet
+     * states the books otherwise then, and else the Einheitsbilanz and a tax balance sheet of its own, which the api
+     * refuses the commercial one beside.
+     * @param proposed - The balance sheet the api proposes, undefined for none.
      * @returns The values the api takes.
      */
-    static getAccountingStandards(): EBilanzAccountingStandard[] {
-        return ACCOUNTING_STANDARDS;
+    static resolveAccountingStandardChoices(proposed: EBilanzAccountingStandard | undefined): EBilanzAccountingStandard[] {
+        return proposed === EBilanzAccountingStandard.COMMERCIAL ? [EBilanzAccountingStandard.COMMERCIAL] : BOOKS_ACCOUNTING_STANDARDS;
     }
 
     /**
      * Whether a value of the api is one of the balance sheets the labels name.
      * @param value - The accountingStandard of a content.
-     * @returns Whether it is `unified` or `tax`.
+     * @returns Whether it is `unified`, `tax` or `commercial`.
      */
     static isAccountingStandard(value: string): value is EBilanzAccountingStandard {
         return ACCOUNTING_STANDARDS.some(standard => standard === value);
@@ -235,6 +253,16 @@ export abstract class EBilanzViewUtilities {
                 && filing.succeeded
                 && filing.contentHash === preparation.contentHash;
         });
+    }
+
+    /**
+     * Finds the record of the latest test transmission, of whichever content.
+     * @param state - The E-Bilanz of the fiscal year.
+     * @returns Its record, or undefined while it was never sent as a test.
+     */
+    static findLatestTest(state: EBilanzStateModel): EBilanzFilingModel | undefined {
+        // the records are the earliest first
+        return [...state.filings].reverse().find(filing => filing.kind === EBilanzFilingKind.TEST_TRANSMISSION);
     }
 
     /**
@@ -290,6 +318,45 @@ export abstract class EBilanzViewUtilities {
             parent = parents.get(parent);
         }
         return depth;
+    }
+
+    /**
+     * Resolves the action that records an E-Bilanz filed by hand, with the id of its fiscal year: its form asks for the
+     * protocol of the filing and the day it was filed, which are required, and its code loads only once it opens.
+     * @param labels - The texts of filing the E-Bilanz.
+     * @param eBilanzService - Records the filing.
+     * @param recorded - Runs once it is recorded.
+     * @returns The action.
+     */
+    static resolveManualFilingAction(
+        labels: EBilanzFilingLabels,
+        eBilanzService: EBilanzService,
+        recorded: () => void
+    ): EntityActionWithForm<string> {
+        return formAction<string, EBilanzManualFiling>({
+            label: labels.confirmManualFiling,
+            form: {
+                entity: async () => (await import('./e-bilanz-manual-filing.entity')).EBilanzManualFiling,
+                title: labels.manualFilingTitle,
+                paragraphs: [labels.manualFilingText]
+            },
+            run: async (fiscalYearId, filing) => {
+                const protocol: EntityFile | undefined = filing.protocol;
+                // the form only submits with a protocol the user chose and the day.
+                if (!(protocol instanceof File) || filing.filedOn == undefined) {
+                    return;
+                }
+                await eBilanzService.recordManualFiling(fiscalYearId, protocol, BookkeepingDayUtilities.resolveDay(filing.filedOn));
+                recorded();
+            }
+        });
+    }
+
+    // the figures in an order of their own, each amount as a number: the api answers them as it stores them
+    private static resolveFiguresKey(rows: EBilanzFixedAssetInputModel[]): string {
+        return JSON.stringify(
+            rows.flatMap(row => row.values.map(value => `${row.position}:${value.column}=${Number(value.amount)}`)).sort()
+        );
     }
 
     private static isFiling(filing: EBilanzFilingModel): boolean {

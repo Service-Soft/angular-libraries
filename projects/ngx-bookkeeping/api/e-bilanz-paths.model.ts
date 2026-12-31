@@ -37,6 +37,11 @@ export type EBilanzPaths = {
      */
     manualFiling: string,
     /**
+     * Below a fiscal year: records it as filed elsewhere with a POST, like with another program before the books were
+     * kept here. 'filed-elsewhere' by default.
+     */
+    filedElsewhere: string,
+    /**
      * Whether the certificate is uploaded. 'settings' by default.
      */
     settings: string,

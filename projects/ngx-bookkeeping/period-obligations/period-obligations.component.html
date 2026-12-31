@@ -1,0 +1,46 @@
+@if (hasAny()) {
+    <ui-heading size="title" [level]="headingLevel()">{{ heading() }}</ui-heading>
+}
+<!-- always there, so that screen readers announce the alert once it has a text -->
+<p class="mt-4 text-body text-error empty:hidden" role="alert">{{ alert() }}</p>
+<!-- takes the focus once one was marked, as the button that had it is gone with it -->
+<p #status class="mt-4 text-body empty:hidden" role="status" tabindex="-1">{{ announcement() }}</p>
+<div class="mt-4 grid gap-4" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+    @if (hasAny()) {
+        <ui-list [emptyText]="labels.nothingDue">
+            @for (view of due(); track view.key) {
+                <ui-list-item>
+                    <ngx-obligation
+                        [fiscalYearId]="view.fiscalYearId"
+                        [obligation]="view.obligation"
+                        [format]="format()"
+                        [canEnterValues]="canManage() && view.fiscalYear !== undefined && !view.fiscalYear.closedAt"
+                        (changed)="take($event)"
+                        (valuesChosen)="enterValues(view.fiscalYear)"
+                    />
+                </ui-list-item>
+            }
+        </ui-list>
+        <p class="text-body text-on-surface-variant empty:hidden">{{ next() }}</p>
+        @if (done().length) {
+            <ui-details [(open)]="doneOpen">
+                <ui-summary>{{ labels.doneCount(done().length) }}</ui-summary>
+                <div class="grid gap-4">
+                    <ui-list>
+                        @for (view of donePage(); track view.key) {
+                            <ui-list-item>
+                                <ngx-obligation
+                                    [fiscalYearId]="view.fiscalYearId"
+                                    [obligation]="view.obligation"
+                                    [format]="format()"
+                                    (changed)="take($event)"
+                                />
+                            </ui-list-item>
+                        }
+                    </ui-list>
+                    <ui-pagination [label]="labels.donePages" [totalAmount]="done().length" [pageSize]="pageSize" [(page)]="page" />
+                </div>
+            </ui-details>
+        }
+    }
+</div>

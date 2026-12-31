@@ -15,6 +15,7 @@ All development is done using github.
   - [Texts and their German translation](#texts-and-their-german-translation)
 - [Workflow for submitting Code Changes](#workflow-for-submitting-code-changes)
 - [Releasing](#releasing)
+  - [A library with a version of its own](#a-library-with-a-version-of-its-own)
 - [License](#license)
 
 # Create an issue
@@ -72,7 +73,8 @@ Every text a user sees is `$localize` with an id of its own that starts with the
 9. Issue that pull request!
 
 # Releasing
-Every library is released with the same version, `<angular>.<breaking>.<non-breaking>`:
+Every library is released with the same version, `<angular>.<breaking>.<non-breaking>`, apart from those with [a version
+of their own](#a-library-with-a-version-of-its-own):
 
 - The major is always the major of Angular it is built for: `22.x.x` is for Angular 22. A new major of Angular starts the
   next major, with the minor and the patch at 0.
@@ -95,6 +97,23 @@ Every library is released with the same version, `<angular>.<breaking>.<non-brea
    have at that version yet, in the order they depend on each other (`LIBRARIES` in `.github/workflows/cd.yml`), with
    provenance and under the npm tag `latest`, `latest-<major>` for an older major or `next` for a prerelease. Then it
    tags the commit and creates the GitHub release. A release that stopped halfway is finished by running it again.
+
+## A library with a version of its own
+A library that uses no Angular, like `entity-form-definitions`, doesn't follow its major. It is listed in
+`INDEPENDENT_LIBRARIES` of `scripts/bump-version.ts`, has a semver version of its own starting at `1.0.0`, and is left
+out of `LIBRARIES` in `.github/workflows/cd.yml`:
+
+1. Whatever changes in it needs a new version: `npm run release:bump -- <library> <major.minor.patch>`, with an entry in
+   its `CHANGELOG.md`. The bump also sets the range of every library that requires it to `^<version>`.
+2. `tests/release-version.spec.ts` keeps it that way: it fails while the library differs from the git tag of its version,
+   `<library>@<version>`, which the release created, and while a library requires another version of it. A version
+   that isn't tagged yet is the one being prepared, so changes to it pass. CI fetches the tags for that.
+3. The `CD` workflow publishes it first, before the libraries that share their version, under the npm tag of its own
+   version, and creates the GitHub release `<library>@<version>`. A release may consist of it alone. A library that
+   requires it and changed its range is released with the next version of the others.
+
+Its first version is published by hand like that of any new library, and then tagged by hand:
+`git tag <library>@1.0.0 && git push origin <library>@1.0.0`.
 
 The workflow publishes through npm's trusted publishing, which is set up per package on npmjs.com (the `cd.yml` workflow
 of `Service-Soft/angular-libraries`). A package the registry has never seen can't be set up, so the first version of a

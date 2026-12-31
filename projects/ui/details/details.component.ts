@@ -1,4 +1,6 @@
-import { Component, computed, ElementRef, inject, input, InputSignal, model, ModelSignal, Signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { afterRenderEffect, booleanAttribute, Component, computed, ElementRef, inject, input, InputSignal, InputSignalWithTransform, model, ModelSignal, Signal, viewChild } from '@angular/core';
+import { ScrollRegionDirective } from '@service-soft/ui/scroll-region';
 
 import { DetailsColor } from './details-color.type';
 import { DetailsConfig } from './details-config.model';
@@ -44,6 +46,9 @@ const SUMMARY_BACKGROUND_CLASSES: Record<SummaryBackground, string> = {
     secondary: 'surface-secondary hover:bg-secondary-hover focus-visible:outline-on-secondary'
 };
 
+// the summary of an overlay is a button, which neither fills its row nor starts its text at the start by itself.
+const OVERLAY_SUMMARY_CLASSES: string = 'w-full text-start';
+
 const SUMMARY_BASE_CLASSES: string = `
     flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-3 text-body transition
     focus-visible:outline-2 focus-visible:-outline-offset-2
@@ -57,17 +62,42 @@ const CHEVRON_COLOR_CLASSES: Record<DetailsColor, string> = {
     secondary: 'text-secondary-text'
 };
 
-const CHEVRON_BASE_CLASSES: string = 'size-[1.25em] shrink-0 fill-current group-open:rotate-180 motion-safe:transition-transform';
+// turned while open: a details is open itself, the box of an overlay holds the popover that is open.
+const CHEVRON_BASE_CLASSES: string = `
+    size-[1.25em] shrink-0 fill-current
+    group-open:rotate-180
+    group-has-[:popover-open]:rotate-180
+    motion-safe:transition-transform
+`;
+
+// the panel of an overlay: a popover sits in the top layer, but the browser places it in the middle of the page and
+// gives it a border and padding. inset-auto and m-0 undo that, position-area puts it right below the box it is anchored
+// to, and anchor-size as wide as it. Its height ends at the bottom of the screen, where its content scrolls, and it
+// flips above the box when there is more room there. It sits on elevation 2, like a popover, in the color of the content
+// of its variant: a filled one on the container color, the others on the surface.
+const PANEL_BASE_CLASSES: string = `
+    inset-auto m-0 max-h-full w-[anchor-size(width)] overflow-y-auto rounded-b-details border border-outline-variant text-on-surface
+    shadow-2 [position-area:block-end] [position-try-fallbacks:flip-block]
+`;
+
+const PANEL_BACKGROUND_CLASSES: Record<'surface' | 'container', string> = {
+    surface: 'bg-surface',
+    container: 'bg-surface-container'
+};
+
+let nextId: number = 0;
 
 /**
  * A section that the user opens and closes, on a native details element:
  * `<ui-details><ui-summary>Shipping</ui-summary>…</ui-details>`. The `<ui-summary>` is always visible and opens the
  * rest. It is read as a button, so nothing inside it may be interactive, like a link or another button; put those into
- * the part that opens.
+ * the part that opens. With overlay, the part that opens is a popover over the page below it, which moves nothing, like
+ * the opening hours in a sticky navbar.
  */
 @Component({
     selector: 'ui-details',
     templateUrl: './details.component.html',
+    imports: [NgTemplateOutlet, ScrollRegionDirective],
     host: {
         class: 'block'
     }
@@ -76,6 +106,23 @@ export class DetailsComponent {
     private readonly config: DetailsConfig = inject(DETAILS_CONFIG);
 
     private readonly summary: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>('summary');
+
+    private readonly panel: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>('panel');
+
+    /**
+     * The id of the panel of an overlay, which its summary opens.
+     */
+    protected readonly panelId: string = `ui-details-panel-${nextId++}`;
+
+    /**
+     * The id of the summary of an overlay, which names its panel once that scrolls.
+     */
+    protected readonly summaryId: string = `${this.panelId}-summary`;
+
+    /**
+     * The name of the anchor the panel of an overlay is placed at, the box of the details.
+     */
+    protected readonly anchorName: string = `--${this.panelId}`;
 
     /**
      * How it looks: a box with a border, a filled box, or plain with a divider below. The default comes from
@@ -111,8 +158,16 @@ export class DetailsComponent {
         if (variant === 'filled') {
             background = color === 'neutral' ? 'container' : color;
         }
-        return `${SUMMARY_BASE_CLASSES} ${SUMMARY_BACKGROUND_CLASSES[background]}`;
+        const classes: string = `${SUMMARY_BASE_CLASSES} ${SUMMARY_BACKGROUND_CLASSES[background]}`;
+        return this.overlay() ? `${classes} ${OVERLAY_SUMMARY_CLASSES}` : classes;
     });
+
+    /**
+     * The classes of the panel of an overlay.
+     */
+    protected readonly panelClasses: Signal<string> = computed(
+        () => `${PANEL_BASE_CLASSES} ${PANEL_BACKGROUND_CLASSES[this.variant() === 'filled' ? 'container' : 'surface']}`
+    );
 
     /**
      * The classes of the chevron.
@@ -128,9 +183,26 @@ export class DetailsComponent {
     readonly open: ModelSignal<boolean> = model(false);
 
     /**
-     * Sections with the same name work like an accordion: opening one closes the others, like the native name.
+     * Sections with the same name work like an accordion: opening one closes the others, like the native name. An
+     * overlay has none: opening one closes every other overlay anyway.
      */
     readonly name: InputSignal<string | undefined> = input<string>();
+
+    /**
+     * Whether the part that opens is a panel over the page below it, which moves nothing, rather than pushing the page
+     * down. The browser closes it on escape, a click outside of it, and when another one opens. The default comes from
+     * provideDetailsConfig.
+     */
+    readonly overlay: InputSignalWithTransform<boolean, unknown> = input(this.config.overlay, { transform: booleanAttribute });
+
+    constructor() {
+        // the browser opens and closes the panel of an overlay itself, which the toggle event reports to open. An open set
+        // from outside opens or closes it; with the state it already has, togglePopover does nothing. In the browser
+        // only, a popover has no state on the server.
+        afterRenderEffect(() => {
+            this.panel()?.nativeElement.togglePopover(this.open());
+        });
+    }
 
     /**
      * Focuses the summary, which opens and closes it.

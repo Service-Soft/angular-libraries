@@ -11,18 +11,6 @@ export type TenantTransportsLabels = {
      */
     transports: string,
     /**
-     * What screen readers read while the storage loads.
-     */
-    loading: string,
-    /**
-     * What the view says when the storage couldn't be loaded.
-     */
-    loadingFailed: string,
-    /**
-     * What the view says when a request was refused without a message of the server, like without a connection.
-     */
-    requestFailed: string,
-    /**
      * What the view says when there is no storage.
      */
     noTransports: string,
@@ -75,10 +63,6 @@ export type TenantTransportsLabels = {
      */
     secretAccessKey: string,
     /**
-     * The new secret of the access key, in the form changing a bucket.
-     */
-    newSecretAccessKey: string,
-    /**
      * The folder in the bucket the backups go below.
      */
     prefix: string,
@@ -86,10 +70,6 @@ export type TenantTransportsLabels = {
      * The hint of the folder in the bucket.
      */
     prefixHint: string,
-    /**
-     * What shows for a bucket whose backups go to its top.
-     */
-    topOfBucket: string,
     /**
      * Where the requests name the bucket.
      */
@@ -110,10 +90,6 @@ export type TenantTransportsLabels = {
      * The hint of the port.
      */
     portHint: string,
-    /**
-     * What shows for a server without a port of its own.
-     */
-    defaultPort: string,
     /**
      * The user that logs in.
      */
@@ -195,10 +171,6 @@ export type TenantTransportsLabels = {
      */
     nextcloudFolderHint: string,
     /**
-     * What shows for backups kept in the folder of the connection itself.
-     */
-    folderOfConnection: string,
-    /**
      * The users of the Nextcloud the folder is shared with, to read.
      */
     sharedWithUsers: string,
@@ -211,10 +183,6 @@ export type TenantTransportsLabels = {
      */
     sharedWithHint: string,
     /**
-     * What shows for a folder shared with no user or no group.
-     */
-    nobody: string,
-    /**
      * The hint of a secret in the form adding a storage.
      */
     secretHint: string,
@@ -223,6 +191,18 @@ export type TenantTransportsLabels = {
      */
     keepSecretHint: string,
     /**
+     * The group of the settings of a storage in its form.
+     */
+    settings: string,
+    /**
+     * The group of the secret a storage is logged in to with in its form.
+     */
+    secret: string,
+    /**
+     * The column of the table that says where a storage keeps the backups, like its bucket or its folder.
+     */
+    location: string,
+    /**
      * The hint of the form changing a storage.
      */
     editHint: string,
@@ -230,38 +210,6 @@ export type TenantTransportsLabels = {
      * The button that opens the form adding a storage, and its heading.
      */
     add: string,
-    /**
-     * The button that opens the form changing a storage.
-     */
-    edit: string,
-    /**
-     * The button that removes a storage.
-     */
-    delete: string,
-    /**
-     * The button that saves a form.
-     */
-    save: string,
-    /**
-     * The button that closes a form or the question without doing anything.
-     */
-    cancel: string,
-    /**
-     * What shows while the api tests a storage, which may take a moment.
-     */
-    testing: string,
-    /**
-     * What screen readers hear once a storage was added, from its name.
-     */
-    added: (name: string) => string,
-    /**
-     * What screen readers hear once a storage was changed, from its name.
-     */
-    saved: (name: string) => string,
-    /**
-     * What screen readers hear once a storage was removed, from its name.
-     */
-    deleted: (name: string) => string,
     /**
      * The question before a storage is removed, from its name.
      */

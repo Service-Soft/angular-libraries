@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { computed, Directive, inject, linkedSignal, LOCALE_ID, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
+import { computed, Directive, ErrorHandler, inject, linkedSignal, LOCALE_ID, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
+import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
 import { InputOption } from '@service-soft/ui/input';
 import { BookkeepingSettingsModel, FiscalYearModel } from 'zibri-contract';
 
@@ -36,6 +37,11 @@ export abstract class BookkeepingViewDirective {
     protected readonly locale: string = inject(LOCALE_ID);
 
     /**
+     * Where the errors of what the user does go, like a download the api refused.
+     */
+    protected readonly errorHandler: ErrorHandler = inject(ErrorHandler);
+
+    /**
      * The texts several views show.
      */
     protected readonly commonLabels: BookkeepingCommonLabels = this.config.labels.common;
@@ -45,6 +51,13 @@ export abstract class BookkeepingViewDirective {
      */
     protected readonly settings: ResourceRef<BookkeepingSettingsModel | undefined> = resource({
         loader: async () => await this.bookkeepingService.resolveSettings()
+    });
+
+    /**
+     * Whether the books have a VAT method, without which they work out no VAT. False while the settings load.
+     */
+    protected readonly hasVatMethod: Signal<boolean> = computed(() => {
+        return this.settings.hasValue() && (this.settings.value()?.vatMethods?.length ?? 0) > 0;
     });
 
     /**
@@ -62,15 +75,19 @@ export abstract class BookkeepingViewDirective {
     });
 
     /**
-     * Whether the books have no fiscal year yet.
+     * Whether the books have a fiscal year: undefined until the fiscal years loaded first, and the answer of before
+     * while they load again, so what depends on it doesn't show and hide again while they load.
      */
-    protected readonly hasNoFiscalYears: Signal<boolean> = computed(() => this.fiscalYears.hasValue() && !this.getFiscalYears().length);
+    protected readonly hasFiscalYears: Signal<boolean | undefined> = linkedSignal<boolean | undefined, boolean | undefined>({
+        source: () => this.fiscalYears.hasValue() ? this.getFiscalYears().length > 0 : undefined,
+        computation: (hasFiscalYears, previous) => hasFiscalYears ?? previous?.value
+    });
 
     /**
-     * The id of the fiscal year that shows: the one of today at first, or the latest. It stays while it is one of the
-     * fiscal years, also when they change, like after one was added.
+     * The id of the fiscal year chosen in the select of the view: the one of today at first, or the latest. It stays
+     * while it is one of the fiscal years, also when they change, like after one was added.
      */
-    protected readonly fiscalYearId: WritableSignal<string | undefined> = linkedSignal<FiscalYearModel[], string | undefined>({
+    protected readonly selectedFiscalYearId: WritableSignal<string | undefined> = linkedSignal<FiscalYearModel[], string | undefined>({
         source: () => this.getFiscalYears(),
         computation: (fiscalYears, previous) => {
             return previous?.value != undefined && fiscalYears.some(fiscalYear => fiscalYear.id === previous.value)
@@ -83,7 +100,7 @@ export abstract class BookkeepingViewDirective {
      * The fiscal year that shows, undefined until the fiscal years are loaded.
      */
     protected readonly fiscalYear: Signal<FiscalYearModel | undefined> = computed(() => {
-        return this.getFiscalYears().find(fiscalYear => fiscalYear.id === this.fiscalYearId());
+        return this.getFiscalYears().find(fiscalYear => fiscalYear.id === this.selectedFiscalYearId());
     });
 
     /**
@@ -106,19 +123,18 @@ export abstract class BookkeepingViewDirective {
     });
 
     /**
-     * Whether the last file couldn't be downloaded.
+     * Why the api refused to load what the view shows, as the api says it, for a conflict the user can resolve, like a
+     * detail the fiscal year misses. Undefined for any other failure, of which the view says only that it couldn't be
+     * loaded.
      */
-    protected readonly downloadFailed: WritableSignal<boolean> = signal(false);
+    protected readonly loadingConflict: Signal<string | undefined> = signal(undefined);
 
     /**
-     * What the view says went wrong: that the books couldn't be loaded, or the last file downloaded. Undefined while
-     * nothing did.
+     * What the view says went wrong: why or that the books couldn't be loaded, or the last file downloaded. Undefined
+     * while nothing did.
      */
     protected readonly alert: Signal<string | undefined> = computed(() => {
-        if (this.loadingFailed()) {
-            return this.commonLabels.loadingFailed;
-        }
-        return this.downloadFailed() ? this.commonLabels.downloadFailed : undefined;
+        return this.loadingFailed() ? this.loadingConflict() ?? this.commonLabels.loadingFailed : undefined;
     });
 
     /**
@@ -127,20 +143,31 @@ export abstract class BookkeepingViewDirective {
     protected abstract readonly loadingFailed: Signal<boolean>;
 
     /**
+     * Finds the message of the first conflict the api refused loading something of the view with.
+     * @param loaded - What the view loads.
+     * @returns The message, or undefined while none was refused with a conflict.
+     */
+    protected findConflictMessage(loaded: ResourceRef<unknown>[]): string | undefined {
+        for (const resourceRef of loaded) {
+            const error: unknown = resourceRef.error();
+            if (error instanceof HttpErrorResponse && error.status === 409) {
+                return ErrorResponseUtilities.findMessage(error);
+            }
+        }
+        return undefined;
+    }
+
+    /**
      * Downloads a file and saves it, or says that it couldn't be downloaded.
      * @param resolveFile - Loads the file, like the pdf of a report.
      */
     protected async download(resolveFile: () => Promise<BookkeepingFile>): Promise<void> {
-        this.downloadFailed.set(false);
         try {
             BookkeepingFileUtilities.save(await resolveFile());
         }
         catch (error) {
-            // a failed request is the answer to the download, anything else a mistake for the error handler.
-            if (!(error instanceof HttpErrorResponse)) {
-                throw error;
-            }
-            this.downloadFailed.set(true);
+            // handed on rather than thrown: nothing awaits the click.
+            this.errorHandler.handleError(error);
         }
     }
 

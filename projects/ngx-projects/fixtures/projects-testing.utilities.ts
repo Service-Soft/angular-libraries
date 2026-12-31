@@ -135,31 +135,4 @@ export abstract class ProjectsTestingUtilities {
         await this.render(fixture);
         return options.map(candidate => candidate.textContent.trim());
     }
-
-    /**
-     * Finds a button by its text or its accessible name.
-     * @param root - The element the button is in.
-     * @param name - Its text, or its aria-label.
-     * @returns The button.
-     * @throws {Error} When there is none.
-     */
-    static findButton(root: ParentNode, name: string): HTMLButtonElement {
-        const button: HTMLButtonElement | undefined = [...root.querySelectorAll('button')]
-            .find(candidate => candidate.getAttribute('aria-label') === name || candidate.textContent.trim() === name);
-        if (button == undefined) {
-            throw new Error(`There is no button "${name}".`);
-        }
-        return button;
-    }
-
-    /**
-     * Finds the buttons of a text or an accessible name.
-     * @param root - The element the buttons are in.
-     * @param name - Their text, or their aria-label.
-     * @returns The buttons, none when there are none.
-     */
-    static findButtons(root: ParentNode, name: string): HTMLButtonElement[] {
-        return [...root.querySelectorAll('button')]
-            .filter(candidate => candidate.getAttribute('aria-label') === name || candidate.textContent.trim() === name);
-    }
 }

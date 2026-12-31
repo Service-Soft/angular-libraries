@@ -21,6 +21,10 @@ export type MapConfig = {
      */
     label: string,
     /**
+     * Whether the link that plans the route shows below the map.
+     */
+    routeLink: boolean,
+    /**
      * The text of the link that plans the route to the location.
      */
     routeLabel: string

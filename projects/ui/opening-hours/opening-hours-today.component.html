@@ -1,0 +1,28 @@
+<!-- nothing before it is known in the browser, where it takes no space in its line -->
+@if (moment()) {
+    <!-- shifted to the start by the width of the dot between the status and today, which the host cuts off where today
+         starts a line of its own: the dot stands only between the two, never at the start or the end of a line -->
+    <span class="-ms-6 flex flex-wrap items-center gap-y-1">
+        <span class="ms-6 flex items-center gap-2 font-semibold">
+            <span aria-hidden="true" [class]="statusClasses()"></span>
+            {{ open() ? labels.openNowLabel : labels.closedNowLabel }}
+        </span>
+        <span>
+            <!-- a dot for the eye, a comma for screen readers. No space after them, which would be left at the start of
+                 the line where the dot is cut off: the one of a copied text is in the box of the dot, which doesn't
+                 show it at its end -->
+            <span aria-hidden="true" class="inline-block w-6 text-center">· </span><span class="sr-only">, </span>{{ labels.todayLabel }}
+            @for (range of ranges(); track $index) {
+                <!-- the dash between the times is read as the word -->
+                <time [attr.datetime]="range.opens">{{ range.opensText }}</time>
+                <span aria-hidden="true"> – </span><span class="sr-only"> {{ labels.toLabel }} </span>
+                <time [attr.datetime]="range.closes">{{ range.closesText }}</time>
+                @if (!$last) {
+                    <span>, </span>
+                }
+            } @empty {
+                {{ labels.closedLabel }}
+            }
+        </span>
+    </span>
+}

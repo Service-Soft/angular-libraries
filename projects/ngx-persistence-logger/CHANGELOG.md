@@ -1,5 +1,11 @@
 # Changelog
 
+## 22.5.1
+
+### Fixes
+- The log history is a striped `ui-list`, which doesn't clip what an entry shows to its border. Requires
+  `@service-soft/ui` 22.5.1.
+
 ## 22.5.0
 
 ### Breaking changes

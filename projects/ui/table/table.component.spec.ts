@@ -2,9 +2,10 @@ import { Component, signal, Signal, TemplateRef, viewChild, WritableSignal } fro
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { faInbox } from '@fortawesome/free-solid-svg-icons/faInbox';
 import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons/faMagnifyingGlass';
+import { faTriangleExclamation } from '@fortawesome/free-solid-svg-icons/faTriangleExclamation';
 import { EmptyStateActionsComponent, EmptyStateComponent } from '@service-soft/ui/empty-state';
 import { provideInputConfig } from '@service-soft/ui/input';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import { TableActionsComponent } from './table-actions.component';
 import { TableCellContext } from './table-cell-context.model';
@@ -73,13 +74,23 @@ class HostComponent {
 @Component({
     selector: 'ui-empty-state-host',
     template: `
-        <ui-table label="Customers" [columns]="[]" [rows]="[]" [totalAmount]="0">
+        <ui-table label="Customers" [columns]="[]" [rows]="[]" [totalAmount]="0" [loadingFailed]="loadingFailed()">
             <ui-empty-state title="No customers yet"><ui-empty-state-actions><button type="button">Add the first</button></ui-empty-state-actions></ui-empty-state>
         </ui-table>
     `,
     imports: [TableComponent, EmptyStateComponent, EmptyStateActionsComponent]
 })
-class EmptyStateHostComponent {}
+class EmptyStateHostComponent {
+    readonly loadingFailed: WritableSignal<boolean> = signal(false);
+}
+
+// a table that is all of a view, headed by its label
+@Component({
+    selector: 'ui-heading-host',
+    template: '<ui-table label="Customers" required [labelLevel]="2" [columns]="[]" [rows]="[]" [totalAmount]="0" />',
+    imports: [TableComponent]
+})
+class HeadingHostComponent {}
 
 async function render(): Promise<[ComponentFixture<HostComponent>, HTMLElement]> {
     const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
@@ -147,6 +158,29 @@ describe('TableComponent', () => {
         expect(cells).toEqual(['', 'NameAlan', 'Orders12', 'StatusPaused', 'Delete Alan']);
     });
 
+    test('hides its header on a phone while nothing in it orders, filters or selects the rows', async () => {
+        const [fixture, root] = await render();
+        const host: HostComponent = fixture.componentInstance;
+        const isHidden: () => boolean = () => root.querySelector('thead')?.classList.contains('max-sm:hidden') === true;
+        const name: TableColumn<Customer> = { key: 'name', label: 'Name', value: customer => customer.name };
+
+        host.columns.set([name]);
+        await fixture.whenStable();
+        expect(isHidden()).toBe(false);
+
+        host.selectable.set(false);
+        await fixture.whenStable();
+        expect(isHidden()).toBe(true);
+
+        host.columns.set([{ ...name, sortable: true }]);
+        await fixture.whenStable();
+        expect(isHidden()).toBe(false);
+
+        host.columns.set([{ ...name, filter: { type: 'text' } }]);
+        await fixture.whenStable();
+        expect(isHidden()).toBe(false);
+    });
+
     test('shows its actions next to its label, and everything else it holds below it, both outside of the table', async () => {
         const [, root] = await render();
 
@@ -172,6 +206,18 @@ describe('TableComponent', () => {
         expect(root.querySelector('table')?.hasAttribute('aria-labelledby')).toBe(false);
         expect(root.querySelector('caption.sr-only')?.textContent?.trim()).toBe('Customers');
         expect([...root.querySelectorAll('p')].some(paragraph => paragraph.textContent === 'Customers')).toBe(false);
+    });
+
+    test('makes its label a heading of the level it is given, which still names the table', async () => {
+        const fixture: ComponentFixture<HeadingHostComponent> = TestBed.createComponent(HeadingHostComponent);
+        await fixture.whenStable();
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+
+        const heading: HTMLHeadingElement | null = root.querySelector('h2');
+        expect(heading?.textContent.trim()).toBe('Customers *');
+        const label: Element | null = document.getElementById(root.querySelector('table')?.getAttribute('aria-labelledby') ?? '');
+        expect(label?.contains(heading)).toBe(true);
+        expect(root.querySelector('ui-table-label-row > p')).toBeNull();
     });
 
     test('marks its label as required and frames itself in the error color while invalid', async () => {
@@ -253,6 +299,63 @@ describe('TableComponent', () => {
         expect(fixture.componentInstance.filters()).toEqual({ status: 'Paused' });
         expect(isFilterMarked(root, 'Name')).toBe(false);
         expect(findFilterBadgeTexts(root)).toEqual(['Status: Paused']);
+    });
+
+    test('filters by several options, a range of numbers and a range of days, and says them in their badges', async () => {
+        const [fixture, root] = await render();
+        fixture.componentInstance.columns.set([
+            {
+                key: 'status',
+                label: 'Status',
+                value: customer => customer.status,
+                filter: { type: 'multiSelect', options: [{ label: 'Active', value: 'Active' }, { label: 'Paused', value: 'Paused' }] }
+            },
+            { key: 'orders', label: 'Orders', value: customer => String(customer.orders), filter: { type: 'numberRange' } },
+            { key: 'since', label: 'Since', value: () => '', filter: { type: 'dateRange' } }
+        ]);
+        // the controls of these filters are loaded first
+        const [select, from, start, end] = await vi.waitFor(async (): Promise<[HTMLSelectElement, HTMLInputElement, HTMLInputElement, HTMLInputElement]> => {
+            await fixture.whenStable();
+            const foundSelect: HTMLSelectElement | undefined = findFilterPopover(root, 'Status')?.querySelector<HTMLSelectElement>('select[multiple]')
+                ?? undefined;
+            const foundFrom: HTMLInputElement | undefined = findFilterPopover(root, 'Orders')?.querySelector<HTMLInputElement>('input') ?? undefined;
+            const [foundStart, foundEnd] = [...findFilterPopover(root, 'Since')?.querySelectorAll<HTMLInputElement>('input') ?? []];
+            if (foundSelect == undefined || foundFrom == undefined || foundStart == undefined || foundEnd == undefined) {
+                throw new Error('The filters did not render.');
+            }
+            return [foundSelect, foundFrom, foundStart, foundEnd];
+        });
+        expect(findFilterPopover(root, 'Orders')?.querySelector('[role="group"]')
+            ?.getAttribute('aria-label')).toBe('Filter Orders');
+
+        for (const option of select.options) {
+            option.selected = true;
+        }
+        select.dispatchEvent(new Event('change'));
+        from.value = '5';
+        from.dispatchEvent(new Event('input'));
+        start.value = '01/01/2026';
+        start.dispatchEvent(new Event('input'));
+        end.value = '01/31/2026';
+        end.dispatchEvent(new Event('input'));
+        await fixture.whenStable();
+        // the last day is in the range until its end
+        expect(fixture.componentInstance.filters()).toEqual({
+            status: ['Active', 'Paused'],
+            orders: { from: 5 },
+            since: { from: new Date(2026, 0, 1), to: new Date(2026, 0, 31, 23, 59, 59, 999) }
+        });
+        expect(findFilterBadgeTexts(root)).toEqual(['Status: Active, Paused', 'Orders: ≥ 5', 'Since: Jan 1, 2026 – Jan 31, 2026']);
+
+        // emptied, they filter nothing
+        for (const option of select.options) {
+            option.selected = false;
+        }
+        select.dispatchEvent(new Event('change'));
+        from.value = '';
+        from.dispatchEvent(new Event('input'));
+        await fixture.whenStable();
+        expect(Object.keys(fixture.componentInstance.filters())).toEqual(['since']);
     });
 
     test('removes a filter by its badge, back on the first page, and keeps the focus on the badges or the filter', async () => {
@@ -406,6 +509,21 @@ describe('TableComponent', () => {
         expect(fallback?.matches('ui-empty-state + *')).toBe(true);
         expect(fallback?.classList).toContain('[ui-empty-state+&]:hidden');
         expect(cell?.querySelector('button')?.textContent).toBe('Add the first');
+    });
+
+    test('says that its rows couldn\'t be loaded in place of every empty state, as it doesn\'t know whether there are none', async () => {
+        const fixture: ComponentFixture<EmptyStateHostComponent> = TestBed.createComponent(EmptyStateHostComponent);
+        fixture.componentInstance.loadingFailed.set(true);
+        await fixture.whenStable();
+        const cell: HTMLElement | null = (fixture.nativeElement as HTMLElement).querySelector('tbody td');
+
+        // the one of the table follows the own one, which is hidden by the cell now
+        const [own, fallback] = cell?.querySelectorAll('ui-empty-state') ?? [];
+        expect(cell?.classList).toContain('[&>ui-empty-state:not(:last-child)]:hidden');
+        expect(own?.textContent).toContain('No customers yet');
+        expect(fallback?.classList).not.toContain('[ui-empty-state+&]:hidden');
+        expect(fallback?.textContent.trim()).toBe('This list couldn\'t be loaded.');
+        expect(fallback?.querySelector('svg path')?.getAttribute('d')).toBe(faTriangleExclamation.icon[4]);
     });
 
     test('shows the pagination below while there is more than one page', async () => {

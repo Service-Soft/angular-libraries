@@ -23,11 +23,6 @@ export class ClosingProposalComponent {
     readonly proposal: InputSignal<ClosingProposalView> = input.required<ClosingProposalView>();
 
     /**
-     * Whether a posting or the closing is being sent, which the button waits for.
-     */
-    readonly disabled: InputSignal<boolean> = input.required<boolean>();
-
-    /**
      * Emits when the user wants to post the proposal.
      */
     readonly posting: OutputEmitterRef<void> = output<void>();

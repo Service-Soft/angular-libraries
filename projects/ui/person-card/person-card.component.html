@@ -9,7 +9,7 @@
                     <img class="absolute inset-0 size-full object-cover" alt="" [src]="photo" (error)="photoFailed.set(true)" />
                 } @else {
                     <!-- fill takes the box of the 4:5 frame, which reserves its space before the photo loads -->
-                    <img class="object-cover" alt="" fill [ngSrc]="photo" (error)="photoFailed.set(true)" />
+                    <img class="object-cover" alt="" fill [ngSrc]="photo" [sizes]="shownPhotoSizes()" (error)="photoFailed.set(true)" />
                 }
             } @else {
                 <ui-avatar decorative [name]="name()" [size]="avatarSize()" />
@@ -18,7 +18,7 @@
         <div [class]="textClasses()">
             <div>
                 <!-- a native heading of the level the page needs -->
-                <ui-heading [class]="nameClasses()" [level]="headingLevel()">{{ name() }}</ui-heading>
+                <ui-heading [size]="nameSize()" [level]="headingLevel()">{{ name() }}</ui-heading>
                 @if (position()) {
                     <p class="text-body-sm text-on-surface-variant">{{ position() }}</p>
                 }

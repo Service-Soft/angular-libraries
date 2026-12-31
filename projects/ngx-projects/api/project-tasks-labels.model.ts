@@ -7,15 +7,7 @@ export type ProjectTasksLabels = {
      */
     tasks: string,
     /**
-     * The search of the tasks by their title and description.
-     */
-    search: string,
-    /**
-     * The checkbox that lists the tasks that are done as well.
-     */
-    showDone: string,
-    /**
-     * The header of the column of the title.
+     * The header of the column of the title, whose filter searches the title and the description.
      */
     title: string,
     /**
@@ -31,7 +23,15 @@ export type ProjectTasksLabels = {
      */
     overdue: string,
     /**
-     * The badge of a task that is done.
+     * The header of the column of whether a task is done, which filters by it.
+     */
+    status: string,
+    /**
+     * The badge of a task that is open, and the option of its filter.
+     */
+    open: string,
+    /**
+     * The badge of a task that is done, and the option of its filter.
      */
     done: string,
     /**
@@ -43,7 +43,7 @@ export type ProjectTasksLabels = {
      */
     noTasks: string,
     /**
-     * What the list says while no task matches the search.
+     * What the list says while no task matches the filter of the title.
      */
     noMatches: string
 };

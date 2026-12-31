@@ -1,15 +1,13 @@
 <!-- takes the focus once the last step of filing opened the records -->
 <ui-heading
     #heading
-    class="rounded-link font-heading text-title focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    class="rounded-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    size="title"
     tabindex="-1"
     [level]="headingLevel()"
 >
     {{ labels.records }}
 </ui-heading>
-@if (downloadFailed()) {
-    <p class="text-body text-error" role="alert">{{ commonLabels.downloadFailed }}</p>
-}
 @if (views().length) {
     <div class="overflow-x-auto rounded-table border border-outline-variant" [uiScrollRegion]="labels.records">
         <table class="w-full border-collapse text-body-sm">
@@ -42,7 +40,7 @@
                         </td>
                         <td class="px-3 py-2">
                             @if (view.protocol; as protocol) {
-                                <button ui-button type="button" variant="text" size="sm" (click)="downloadProtocol(protocol)">{{ view.downloadLabel }}</button>
+                                <button ui-button type="button" iconOnly variant="text" size="sm" [attr.aria-label]="view.downloadLabel" (click)="downloadProtocol(protocol)"><ui-icon [icon]="downloadIcon" /></button>
                             }
                         </td>
                     </tr>

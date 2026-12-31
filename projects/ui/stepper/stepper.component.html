@@ -12,19 +12,21 @@
                         [headingClasses]="headingClasses()"
                         [buttonClasses]="headerButtonClasses()"
                         [doneLabel]="doneLabel"
-                        (chosen)="goTo(view.index)"
+                        (chosen)="choose(view.index)"
                     />
                 </div>
                 <span aria-hidden="true" [class]="view.connectorClasses"></span>
                 <div class="pb-4">
                     <ui-stepper-panel
                         [step]="view"
+                        [buttons]="buttons()"
                         [headingLevel]="headingLevel()"
                         [headingClasses]="headingClasses()"
                         [backLabel]="backLabel()"
                         [nextLabel]="nextLabel()"
                         [finishLabel]="finishLabel()"
                         [busy]="isChecking()"
+                        [error]="view.state === 'current' ? nextError() : undefined"
                         [busyLabel]="busyLabel"
                         (next)="next()"
                         (back)="back()"
@@ -44,7 +46,7 @@
                     [headingClasses]="headingClasses()"
                     [buttonClasses]="headerButtonClasses()"
                     [doneLabel]="doneLabel"
-                    (chosen)="goTo(view.index)"
+                    (chosen)="choose(view.index)"
                 />
                 <span aria-hidden="true" [class]="view.connectorClasses"></span>
             </li>
@@ -55,12 +57,14 @@
         <ui-stepper-panel
             showsHeading
             [step]="view"
+            [buttons]="buttons()"
             [headingLevel]="headingLevel()"
             [headingClasses]="headingClasses()"
             [backLabel]="backLabel()"
             [nextLabel]="nextLabel()"
             [finishLabel]="finishLabel()"
             [busy]="isChecking()"
+            [error]="view.state === 'current' ? nextError() : undefined"
             [busyLabel]="busyLabel"
             (next)="next()"
             (back)="back()"

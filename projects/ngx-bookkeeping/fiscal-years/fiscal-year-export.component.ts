@@ -1,5 +1,4 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, input, InputSignal, Signal, signal, WritableSignal } from '@angular/core';
+import { Component, computed, ErrorHandler, inject, input, InputSignal, Signal, signal, WritableSignal } from '@angular/core';
 import { BOOKKEEPING_CONFIG, BookkeepingCommonLabels, BookkeepingConfig, BookkeepingFileUtilities, BookkeepingFiscalYearsLabels, BookkeepingService } from '@service-soft/ngx-bookkeeping/api';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
@@ -7,7 +6,7 @@ import { InputBooleanComponent } from '@service-soft/ui/input-boolean';
 import { FiscalYearModel } from 'zibri-contract';
 
 /**
- * Downloads the export of a fiscal year for a tax audit, with its documents or without. Only used by the fiscal years.
+ * Downloads the export of a fiscal year for a tax audit, with its documents or without. Only used by the annual statement.
  */
 @Component({
     selector: 'ngx-fiscal-year-export',
@@ -50,10 +49,7 @@ export class FiscalYearExportComponent {
      */
     protected readonly exporting: WritableSignal<boolean> = signal(false);
 
-    /**
-     * Whether the export couldn't be downloaded.
-     */
-    protected readonly downloadFailed: WritableSignal<boolean> = signal(false);
+    private readonly errorHandler: ErrorHandler = inject(ErrorHandler);
 
     /**
      * Whether the fiscal year is open, whose export can still change.
@@ -65,17 +61,13 @@ export class FiscalYearExportComponent {
      */
     protected async downloadExport(): Promise<void> {
         this.exporting.set(true);
-        this.downloadFailed.set(false);
         try {
             const documents: boolean = this.withDocuments();
             BookkeepingFileUtilities.save(await this.bookkeepingService.resolveExport(this.fiscalYear().id, { documents }));
         }
         catch (error) {
-            // a failed request is the answer to the download, anything else a mistake for the error handler.
-            if (!(error instanceof HttpErrorResponse)) {
-                throw error;
-            }
-            this.downloadFailed.set(true);
+            // handed on rather than thrown: nothing awaits the click.
+            this.errorHandler.handleError(error);
         }
         finally {
             this.exporting.set(false);

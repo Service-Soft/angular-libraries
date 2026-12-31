@@ -1,11 +1,15 @@
-import { Component, computed, inject, input, InputSignal, model, ModelSignal, Signal } from '@angular/core';
-import { BookkeepingAmountUtilities, E_BILANZ_CONFIG, EBilanzConfig, EBilanzReviewLabels } from '@service-soft/ngx-bookkeeping/api';
+import { Component, computed, inject, input, InputSignal, linkedSignal, model, ModelSignal, Signal, WritableSignal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { BookkeepingAccountUtilities, BookkeepingAmountUtilities, BookkeepingLink, E_BILANZ_CONFIG, EBilanzConfig, EBilanzReviewLabels } from '@service-soft/ngx-bookkeeping/api';
 import { DataListComponent, DataListItem } from '@service-soft/ui/data-list';
+import { LinkComponent } from '@service-soft/ui/link';
 import { TabComponent, TabsComponent } from '@service-soft/ui/tabs';
-import { EBilanzContentModel, EBilanzFixedAssetModel, EBilanzFixedAssetValueModel, EBilanzPositionModel } from 'zibri-contract';
+import { EBilanzAccountingStandard, EBilanzContentModel, EBilanzFindingModel, EBilanzFixedAssetModel, EBilanzFixedAssetValueModel, EBilanzPositionModel } from 'zibri-contract';
 
 import { EBilanzAccountView } from './e-bilanz-account-view.model';
 import { EBilanzContentTab } from './e-bilanz-content-tab.type';
+import { EBilanzFindingTarget } from './e-bilanz-finding-target.model';
+import { EBilanzFixedAssetValues } from './e-bilanz-fixed-asset-values.type';
 import { EBilanzFixedAssetView } from './e-bilanz-fixed-asset-view.model';
 import { EBilanzFixedAssetsTableComponent } from './e-bilanz-fixed-assets-table.component';
 import { EBilanzPositionView } from './e-bilanz-position-view.model';
@@ -13,6 +17,10 @@ import { EBilanzStatementTabView } from './e-bilanz-statement-tab-view.model';
 import { EBilanzStatementTableComponent } from './e-bilanz-statement-table.component';
 import { EBilanzStatementView } from './e-bilanz-statement-view.model';
 import { EBilanzViewUtilities } from './e-bilanz-view.utilities';
+
+// what a position the books don't state shows in place of its amount: NIL is no error, so it reads as nothing to state,
+// and screen readers read the nil label instead
+const NIL_MARK: string = '–';
 
 // the label of a row, indented by its depth below the top, like the positions of a statement. Deeper rows keep the
 // deepest indent.
@@ -44,7 +52,15 @@ const WEIGHT_CLASSES: Record<'sum' | 'position' | 'account', string> = {
 @Component({
     selector: 'ngx-e-bilanz-content',
     templateUrl: './e-bilanz-content.component.html',
-    imports: [DataListComponent, EBilanzFixedAssetsTableComponent, EBilanzStatementTableComponent, TabComponent, TabsComponent],
+    imports: [
+        DataListComponent,
+        EBilanzFixedAssetsTableComponent,
+        EBilanzStatementTableComponent,
+        LinkComponent,
+        RouterLink,
+        TabComponent,
+        TabsComponent
+    ],
     host: { class: 'grid gap-4' }
 })
 export class EBilanzContentComponent {
@@ -71,6 +87,16 @@ export class EBilanzContentComponent {
     readonly idPrefix: InputSignal<string> = input.required<string>();
 
     /**
+     * What the E-Bilanz needs, whose positions show in red, and those above them.
+     */
+    readonly findings: InputSignal<EBilanzFindingModel[]> = input<EBilanzFindingModel[]>([]);
+
+    /**
+     * The element a finding links to once the user chose it, whose row shows then, or undefined.
+     */
+    readonly revealed: InputSignal<EBilanzFindingTarget | undefined> = input<EBilanzFindingTarget>();
+
+    /**
      * The tab that shows, the balance sheet at first.
      */
     readonly tab: ModelSignal<EBilanzContentTab> = model<EBilanzContentTab>('balanceSheet');
@@ -79,6 +105,11 @@ export class EBilanzContentComponent {
      * The texts of the content.
      */
     protected readonly labels: EBilanzReviewLabels = this.config.labels.review;
+
+    /**
+     * The route of the register of the fixed assets, which the statement of changes in fixed assets links to.
+     */
+    protected readonly fixedAssetsLink: BookkeepingLink | undefined = this.config.fixedAssetsLink;
 
     /**
      * The version of its taxonomy, which balance sheet it states, and its company with its tax number.
@@ -103,6 +134,7 @@ export class EBilanzContentComponent {
         const positions: EBilanzPositionModel[] = this.content().positions;
         const parents: Map<string, string | null> = new Map(positions.map(position => [position.name, position.parent]));
         const sums: Set<string> = new Set(positions.map(position => position.parent ?? ''));
+        const needsChange: Set<string> = this.resolveNeedsChange(parents);
         const statements: EBilanzStatementView[] = [];
         for (const position of positions) {
             let statement: EBilanzStatementView | undefined = statements.find(candidate => candidate.name === position.statement);
@@ -114,8 +146,7 @@ export class EBilanzContentComponent {
                 };
                 statements.push(statement);
             }
-            const depth: number = EBilanzViewUtilities.resolveDepth(position.name, parents);
-            statement.positions.push(this.toPositionView(position, depth, sums.has(position.name)));
+            statement.positions.push(this.toPositionView(position, sums.has(position.name), needsChange.has(position.name)));
         }
         return statements;
     });
@@ -148,26 +179,47 @@ export class EBilanzContentComponent {
     });
 
     /**
-     * The rows of the statement of changes in fixed assets, in the order of the taxonomy.
+     * Whether the E-Bilanz states the commercial balance sheet with its Überleitungsrechnung, whose statement of changes
+     * in fixed assets states the values of the commercial balance sheet, what the Überleitungsrechnung changes of them
+     * and the values of the tax balance sheet they add up to.
      */
-    protected readonly fixedAssets: Signal<EBilanzFixedAssetView[]> = computed(() => {
-        const rows: EBilanzFixedAssetModel[] = this.content().fixedAssets;
-        const parents: Map<string, string | null> = new Map(rows.map(row => [row.position, row.parent]));
-        const sums: Set<string> = new Set(rows.map(row => row.parent ?? ''));
-        return rows.map(row => ({
-            position: row.position,
-            id: EBilanzViewUtilities.getTargetId(this.idPrefix(), 'fixed-asset', row.position),
-            label: row.label,
-            labelClasses: this.resolveLabelClasses(
-                EBilanzViewUtilities.resolveDepth(row.position, parents),
-                sums.has(row.position) ? 'sum' : 'position'
-            ),
-            values: this.fixedAssetColumns().map(({ column }) => {
-                const amount: string | null | undefined = row.values.find(value => value.column === column)?.amount;
-                return { column, amount: amount == undefined ? this.labels.nil : this.formatAmount(amount), nil: amount == undefined };
-            })
-        }));
+    protected readonly commercial: Signal<boolean> = computed(
+        () => this.content().accountingStandard === EBilanzAccountingStandard.COMMERCIAL
+    );
+
+    /**
+     * Which values of the statement of changes in fixed assets of a commercial balance sheet show, those a finding
+     * chosen links to.
+     */
+    // a finding links to a row of the values of the commercial balance sheet, or of those its target names, which need
+    // to show then
+    protected readonly fixedAssetValues: WritableSignal<EBilanzFixedAssetValues> = linkedSignal<
+        EBilanzFindingTarget | undefined,
+        EBilanzFixedAssetValues
+    >({
+        source: this.revealed,
+        computation: target => target?.values ?? 'commercial'
     });
+
+    /**
+     * The rows of the statement of changes in fixed assets with the values of the balance sheet of the books, in the
+     * order of the taxonomy.
+     */
+    protected readonly fixedAssets: Signal<EBilanzFixedAssetView[]> = computed(() => this.resolveFixedAssetViews('commercial'));
+
+    /**
+     * The rows with what the Überleitungsrechnung changes of the values of the commercial balance sheet, NIL for a row
+     * it does not change.
+     */
+    protected readonly fixedAssetReconciliation: Signal<EBilanzFixedAssetView[]> = computed(
+        () => this.resolveFixedAssetViews('reconciliation')
+    );
+
+    /**
+     * The rows with the values of the tax balance sheet: those of the commercial balance sheet with what the
+     * Überleitungsrechnung changes of them.
+     */
+    protected readonly fixedAssetTaxValues: Signal<EBilanzFixedAssetView[]> = computed(() => this.resolveFixedAssetViews('tax'));
 
     /**
      * Shows a tab, which ui-tabs names by its value.
@@ -179,20 +231,99 @@ export class EBilanzContentComponent {
         }
     }
 
-    private toPositionView(position: EBilanzPositionModel, depth: number, isSum: boolean): EBilanzPositionView {
+    /**
+     * Shows values of the statement of changes in fixed assets of a commercial balance sheet, which ui-tabs names by
+     * their value.
+     * @param values - The value of the tab, one of the values.
+     */
+    protected selectFixedAssetValues(values: string | undefined): void {
+        if (values === 'commercial' || values === 'reconciliation' || values === 'tax') {
+            this.fixedAssetValues.set(values);
+        }
+    }
+
+    private resolveFixedAssetViews(values: EBilanzFixedAssetValues): EBilanzFixedAssetView[] {
+        const rows: EBilanzFixedAssetModel[] = this.content().fixedAssets;
+        const parents: Map<string, string | null> = new Map(rows.map(row => [row.position, row.parent]));
+        const sums: Set<string> = new Set(rows.map(row => row.parent ?? ''));
+        const needsChange: Set<string> = this.resolveNeedsChange(parents);
+        const fractionDigits: number = BookkeepingAmountUtilities.resolveFractionDigits(this.format());
+        return rows.map(row => {
+            const id: string = EBilanzViewUtilities.getTargetId(this.idPrefix(), 'fixed-asset', row.position);
+            return {
+                position: row.position,
+                // a finding links to the row of the values of the commercial balance sheet, and an id is unique on the page
+                id: values === 'commercial' ? id : `${id}-${values}`,
+                label: row.label,
+                needsChange: needsChange.has(row.position),
+                labelClasses: this.resolveLabelClasses(
+                    EBilanzViewUtilities.resolveDepth(row.position, parents),
+                    sums.has(row.position) ? 'sum' : 'position'
+                ),
+                values: this.fixedAssetColumns().map(({ column }) => {
+                    const amount: string | undefined = this.resolveFixedAssetAmount(row, column, values, fractionDigits);
+                    return { column, amount: amount == undefined ? NIL_MARK : this.formatAmount(amount), nil: amount == undefined };
+                })
+            };
+        });
+    }
+
+    // the values of the tax balance sheet are those of the commercial one with the differences, NIL where both are, as
+    // the E-Bilanz states them
+    private resolveFixedAssetAmount(
+        row: EBilanzFixedAssetModel,
+        column: string,
+        values: EBilanzFixedAssetValues,
+        fractionDigits: number
+    ): string | undefined {
+        const of: (from: EBilanzFixedAssetValueModel[] | undefined) => string | undefined
+            = from => from?.find(value => value.column === column)?.amount ?? undefined;
+        switch (values) {
+            case 'commercial': {
+                return of(row.values);
+            }
+            case 'reconciliation': {
+                return of(row.differences);
+            }
+            case 'tax': {
+                const amounts: string[] = [of(row.values), of(row.differences)].filter((amount): amount is string => amount != undefined);
+                return amounts.length ? BookkeepingAmountUtilities.resolveSum(amounts, fractionDigits) : undefined;
+            }
+        }
+    }
+
+    private toPositionView(position: EBilanzPositionModel, isSum: boolean, needsChange: boolean): EBilanzPositionView {
         return {
             name: position.name,
+            parent: position.parent,
             id: EBilanzViewUtilities.getTargetId(this.idPrefix(), 'position', position.name),
             label: position.label,
-            labelClasses: this.resolveLabelClasses(depth, isSum ? 'sum' : 'position'),
-            amount: position.amount == undefined ? this.labels.nil : this.formatAmount(position.amount),
+            // the table indents it by its depth
+            labelClasses: WEIGHT_CLASSES[isSum ? 'sum' : 'position'],
+            amount: position.amount == undefined ? NIL_MARK : this.formatAmount(position.amount),
             nil: position.amount == undefined,
+            needsChange,
+            // what is NIL or 0 is rarely what the user looks for, unless something below it needs a change
+            expandedByDefault: needsChange || (position.amount != undefined && Number(position.amount) !== 0),
             accounts: position.accounts.map((account): EBilanzAccountView => ({
-                label: `${account.number} ${account.name}`,
-                labelClasses: this.resolveLabelClasses(depth + 1, 'account'),
+                label: BookkeepingAccountUtilities.getLabel(account),
+                labelClasses: WEIGHT_CLASSES.account,
                 balance: this.formatAmount(account.balance)
             }))
         };
+    }
+
+    // the positions the findings are about, and every position above one, so a hidden one shows from the top
+    private resolveNeedsChange(parents: Map<string, string | null>): Set<string> {
+        const res: Set<string> = new Set();
+        for (const finding of this.findings()) {
+            let name: string | null | undefined = finding.position;
+            while (name != undefined && parents.has(name) && !res.has(name)) {
+                res.add(name);
+                name = parents.get(name);
+            }
+        }
+        return res;
     }
 
     private resolveLabelClasses(depth: number, weight: keyof typeof WEIGHT_CLASSES): string {

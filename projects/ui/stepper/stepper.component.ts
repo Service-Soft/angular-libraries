@@ -1,4 +1,4 @@
-import { afterNextRender, booleanAttribute, Component, computed, contentChildren, ElementRef, inject, Injector, input, InputSignal, InputSignalWithTransform, model, ModelSignal, output, OutputEmitterRef, signal, Signal, WritableSignal } from '@angular/core';
+import { afterNextRender, booleanAttribute, Component, computed, contentChildren, effect, ElementRef, viewChildren, inject, Injector, input, InputSignal, InputSignalWithTransform, linkedSignal, model, ModelSignal, output, OutputEmitterRef, signal, Signal, untracked, WritableSignal } from '@angular/core';
 import { HeadingLevel } from '@service-soft/ui/heading';
 
 import { StepComponent } from './step.component';
@@ -36,6 +36,14 @@ const MARKER_STATE_CLASSES: Record<'done' | 'current', Record<StepperColor, stri
 // steps to come have the border of a control, in every color.
 const UPCOMING_MARKER_CLASSES: string = 'border-outline bg-surface text-on-surface-variant';
 
+// a step to come that the user reached before, so they may click it, has the border and the number in the color, not
+// filled like a done one. Secondary is too light for them on the surface, so it is secondary-text.
+const REACHED_MARKER_CLASSES: Record<StepperColor, string> = {
+    neutral: 'border-on-surface bg-surface text-on-surface',
+    primary: 'border-primary bg-surface text-primary',
+    secondary: 'border-secondary-text bg-surface text-secondary-text'
+};
+
 // the current step is set apart by its weight as well. text-label sets the weight through a variable, which
 // font-semibold sets, so it wins in any order.
 const LABEL_CLASSES: Record<StepperStepState, string> = {
@@ -62,7 +70,7 @@ const REACHED_COLOR_CLASSES: Record<StepperColor, string> = {
 
 const OPEN_COLOR_CLASSES: string = 'bg-outline-variant';
 
-// the name of a done step the user may go back to, underlined on hover, which says it can be clicked.
+// the name of a step the user reached and may go to, underlined on hover, which says it can be clicked.
 const HEADER_BUTTON_CLASSES: string = `
     flex min-h-6 cursor-pointer items-center gap-3 rounded-link text-start
     hover:underline
@@ -102,7 +110,9 @@ let nextId: number = 0;
  * controls of the step, which show their errors, and only goes on when they are valid, also when the user presses enter
  * in one of them. The last step finishes instead, which (finished) says. Focus moves to the heading of the step that
  * shows. The content of every step stays rendered while it is hidden, so it keeps what the user typed.
- * Bind the current step two-way with [(step)], its index from 0.
+ * Bind the current step two-way with [(step)], its index from 0. Without `buttons`, the steps have no buttons and no form,
+ * for steps your app moves on itself, like once something was sent, inside a form of its own as well. A step without
+ * `form` has its buttons, but no form, so it can hold forms of its own.
  * Unset inputs fall back to the values provided with provideStepperConfig.
  */
 @Component({
@@ -132,16 +142,50 @@ export class StepperComponent {
     readonly step: ModelSignal<number> = model(0);
 
     /**
+     * The furthest step the user went to, which they may click to go on to again, unless `reached` says otherwise.
+     */
+    private readonly furthest: Signal<number> = linkedSignal<number, number>({
+        source: this.step,
+        computation: (step, previous) => Math.max(step, previous?.value ?? step)
+    });
+
+    /**
+     * The step a click on a later step goes on to, through each one in between, or undefined while there is none.
+     */
+    private target: number | undefined;
+
+    /**
+     * The step that showed last, which the focus may still be in.
+     */
+    private shownStep: number = this.step();
+
+    private readonly panels: Signal<readonly StepperPanelComponent[]> = viewChildren(StepperPanelComponent);
+
+    /**
      * Whether the steps are in a row above the content of the current one, or below each other with the content of the
      * current step below its name.
      */
     readonly orientation: InputSignal<StepperOrientation> = input<StepperOrientation>(this.config.orientation);
 
     /**
-     * Whether the user only moves with the buttons, or may also go back to a done step by clicking its name. Going on
-     * always checks the current step, so a step can't be skipped either way.
+     * Whether the user only moves with the buttons, or may also click the name of a step they reached: one before goes
+     * back to it, one after goes on through each step in between, checked like Next, and stops at the first that isn't
+     * valid. Going on always checks the steps, so a step can't be skipped either way. False by default.
      */
     readonly linear: InputSignalWithTransform<boolean, unknown> = input(this.config.linear, { transform: booleanAttribute });
+
+    /**
+     * Whether the steps have buttons back and on. False for steps your app moves on itself, like once something was
+     * sent: each step only shows its content, without a form, `step` says which one is current, and a later step the
+     * user may go to by its name shows right away, without checks. True by default.
+     */
+    readonly buttons: InputSignalWithTransform<boolean, unknown> = input(true, { transform: booleanAttribute });
+
+    /**
+     * The index of the furthest step the user may go to by its name, like the furthest one your app says is ready, or
+     * undefined for the furthest one they went to.
+     */
+    readonly reached: InputSignal<number | undefined> = input<number>();
 
     /**
      * The color of the done and the current steps.
@@ -180,10 +224,19 @@ export class StepperComponent {
 
     /**
      * A check that runs once the controls of the current step are valid, before the stepper goes on or finishes, like
-     * whether the chosen car is still available. While its promise runs, the button that goes on is busy; false stays on
-     * the step, so show the user why, like with the customValidation of a control.
+     * whether the chosen car is still available. While its promise runs, the button that goes on is busy. A text stays
+     * on the step and shows as the error of that button; false stays on the step as well, so show the user why
+     * elsewhere, like with the customValidation of a control.
      */
     readonly beforeNext: InputSignal<StepperBeforeNext | undefined> = input<StepperBeforeNext>();
+
+    /**
+     * Why the current step didn't go on, as beforeNext said, until the user tries again or another step shows.
+     */
+    protected readonly nextError: WritableSignal<string | undefined> = linkedSignal<number, string | undefined>({
+        source: this.step,
+        computation: () => undefined
+    });
 
     /**
      * Read after the name of a done step.
@@ -215,7 +268,8 @@ export class StepperComponent {
         return steps.map((step, index) => {
             const state: StepperStepState = index < current ? 'done' : index === current ? 'current' : 'upcoming';
             const isLast: boolean = index === steps.length - 1;
-            const marker: string = state === 'upcoming' ? UPCOMING_MARKER_CLASSES : MARKER_STATE_CLASSES[state][color];
+            const isNavigable: boolean = !this.linear() && index !== current && index <= (this.reached() ?? this.furthest());
+            const marker: string = this.resolveMarkerClasses(state, isNavigable, color);
             const connector: string = index < current ? REACHED_COLOR_CLASSES[color] : OPEN_COLOR_CLASSES;
             return {
                 step,
@@ -223,10 +277,11 @@ export class StepperComponent {
                 state,
                 isFirst: index === 0,
                 isLast,
-                isNavigable: !this.linear() && state === 'done',
+                isNavigable,
                 headingId: `${this.id}-heading-${index}`,
                 markerClasses: `${MARKER_CLASSES} ${marker}`,
-                labelClasses: LABEL_CLASSES[state],
+                // a step to come that may be clicked has its name in the text color, like a done one
+                labelClasses: LABEL_CLASSES[state === 'upcoming' && isNavigable ? 'done' : state],
                 connectorClasses: isLast ? CONNECTOR_CLASSES.none : `${CONNECTOR_CLASSES[this.orientation()]} ${connector}`
             };
         });
@@ -255,6 +310,21 @@ export class StepperComponent {
      */
     protected readonly headingClasses: Signal<string> = computed(() => HEADING_CLASSES[this.orientation()]);
 
+    constructor() {
+        // a step your app moves on to hides the one the focus was in, like on the button that saved something, which
+        // would drop the focus on the body. The heading of the step that shows takes it then, like when the user goes
+        // to a step, and says where they are now. It runs before the view hides the old step, while the focus is in it.
+        effect(() => {
+            const index: number = this.step();
+            untracked(() => {
+                if (index !== this.shownStep && this.element.contains(document.activeElement)) {
+                    this.focusHeading(index);
+                }
+                this.shownStep = index;
+            });
+        });
+    }
+
     /**
      * Goes on to the next step, or finishes on the last one, once beforeNext agreed. The form of the step only submits
      * when its controls are valid.
@@ -269,8 +339,19 @@ export class StepperComponent {
         }
         if (beforeNext != undefined) {
             this.isChecking.set(true);
+            this.nextError.set(undefined);
             try {
-                if (!await beforeNext(index) || this.step() !== index) {
+                const goesOn: boolean | string = await beforeNext(index);
+                if (this.step() !== index) {
+                    return;
+                }
+                if (typeof goesOn === 'string') {
+                    this.nextError.set(goesOn);
+                    this.target = undefined;
+                    return;
+                }
+                if (!goesOn) {
+                    this.target = undefined;
                     return;
                 }
             }
@@ -283,12 +364,33 @@ export class StepperComponent {
             return;
         }
         this.goTo(index + 1);
+        this.goOnToTarget();
+    }
+
+    /**
+     * Goes to a step the user reached by its name: back to it right away, or on to it through each step in between,
+     * like Next, as long as they are valid.
+     * @param index - The index of the step.
+     */
+    protected choose(index: number): void {
+        // without buttons there is nothing to check on the way
+        if (index < this.step() || !this.buttons()) {
+            this.target = undefined;
+            this.goTo(index);
+            return;
+        }
+        if (this.isChecking()) {
+            return;
+        }
+        this.target = index;
+        this.submitCurrent();
     }
 
     /**
      * Goes back to the step before.
      */
     protected back(): void {
+        this.target = undefined;
         this.goTo(this.step() - 1);
     }
 
@@ -300,7 +402,37 @@ export class StepperComponent {
     // user is now, and the next Tab goes into the step.
     protected goTo(index: number): void {
         this.step.set(index);
+        this.focusHeading(index);
+    }
+
+    // once the step shows, as a hidden heading can't take the focus.
+    private focusHeading(index: number): void {
         const headingId: string | undefined = this.views()[index]?.headingId;
         afterNextRender(() => this.element.querySelector<HTMLElement>(`#${headingId}`)?.focus(), { injector: this.injector });
+    }
+
+    private resolveMarkerClasses(state: StepperStepState, isNavigable: boolean, color: StepperColor): string {
+        if (state !== 'upcoming') {
+            return MARKER_STATE_CLASSES[state][color];
+        }
+        return isNavigable ? REACHED_MARKER_CLASSES[color] : UPCOMING_MARKER_CLASSES;
+    }
+
+    // the next step of the way to the step the user clicked, once the one it went on to shows.
+    private goOnToTarget(): void {
+        if (this.target == undefined || this.target <= this.step()) {
+            this.target = undefined;
+            return;
+        }
+        afterNextRender(() => this.submitCurrent(), { injector: this.injector });
+    }
+
+    // submits the current step like its button does, which goes on through next once it is valid. The way stops at an
+    // invalid one, which shows its errors.
+    private submitCurrent(): void {
+        const panel: StepperPanelComponent | undefined = this.panels().at(this.step());
+        if (panel?.submit() !== true) {
+            this.target = undefined;
+        }
     }
 }

@@ -17,6 +17,8 @@ function getDefaultTableConfig(): TableConfig {
         selectRowLabel: $localize`:@@ui.table.selectRowLabel:Select`,
         filterLabel: column => $localize`:@@ui.table.filterLabel:Filter ${column}:column:`,
         allLabel: $localize`:@@ui.table.allLabel:All`,
+        fromLabel: $localize`:@@ui.table.fromLabel:From`,
+        toLabel: $localize`:@@ui.table.toLabel:To`,
         filtersLabel: $localize`:@@ui.table.filtersLabel:Filters`,
         removeFilterLabel: filter => $localize`:@@ui.table.removeFilterLabel:Remove filter ${filter}:filter:`,
         paginationLabel: table => $localize`:@@ui.table.paginationLabel:Pages of ${table}:table:`,
@@ -24,6 +26,7 @@ function getDefaultTableConfig(): TableConfig {
         pageSizeLabel: $localize`:@@ui.table.pageSizeLabel:Rows per page`,
         actionsLabel: $localize`:@@ui.table.actionsLabel:Actions`,
         noRowsLabel: $localize`:@@ui.table.noRowsLabel:Nothing found.`,
+        loadingFailedLabel: $localize`:@@ui.table.loadingFailedLabel:This list couldn't be loaded.`,
         loadingLabel: $localize`:@@ui.table.loadingLabel:Loading`
     };
 }

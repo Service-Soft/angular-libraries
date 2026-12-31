@@ -2,6 +2,7 @@ import { afterNextRender, Component, computed, ElementRef, inject, Injector, Sig
 import { ActivatedRoute, Router } from '@angular/router';
 import { AUTH_CONFIG, AuthConfig, AuthErrorUtilities, AuthService, LoginResult } from '@service-soft/ngx-auth/auth';
 import { LoginComponent, type PendingLogin } from '@service-soft/ngx-auth/login';
+import { ConfirmDialogComponent, ConfirmDialogData, DialogService } from '@service-soft/ui/dialog';
 import { InvitationTokenValidity } from 'zibri-contract';
 
 import { AcceptInvitationActionView } from './accept-invitation-action-view.model';
@@ -34,6 +35,8 @@ export class AcceptInvitationComponent {
     private readonly authService: AuthService = inject<AuthService>(AuthService);
 
     private readonly router: Router = inject(Router);
+
+    private readonly dialogService: DialogService = inject(DialogService);
 
     private readonly injector: Injector = inject(Injector);
 
@@ -160,11 +163,21 @@ export class AcceptInvitationComponent {
     }
 
     /**
-     * Declines the invitation.
+     * Declines the invitation once the user confirmed it, as it can't be accepted afterwards.
      */
     protected async decline(): Promise<void> {
         const token: string | null = this.token;
         if (token == undefined) {
+            return;
+        }
+        const data: ConfirmDialogData = {
+            title: this.labels.declineTitle,
+            paragraphs: [this.labels.declineMessage],
+            confirmButtonLabel: this.labels.decline,
+            cancelButtonLabel: this.labels.cancel,
+            confirmButtonColor: 'error'
+        };
+        if (await this.dialogService.open<boolean>(ConfirmDialogComponent, data).closed !== true) {
             return;
         }
         await this.send(async () => {

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import { TaskRecurrenceModel } from 'zibri-contract';
 
 import { RECURRING_TASKS } from '../fixtures/projects.fixtures';
+import { RecurringTask } from './recurring-task.entity';
 import { RecurringTaskUtilities } from './recurring-task.utilities';
 
 let labels: RecurringTasksLabels;
@@ -54,5 +55,25 @@ describe('RecurringTaskUtilities', () => {
         const german: RecurringTasksLabels = { ...labels, everyUnit: { ...labels.everyUnit, month: 'Jeden Monat' }, onLastDayOfMonth: 'am letzten Tag' };
 
         expect(RecurringTaskUtilities.resolveSummary({ every: 1, unit: 'month', dayOfMonth: -1 }, german, 'de-DE')).toBe('Jeden Monat, am letzten Tag');
+    });
+
+    test('turns a recurring task of the api into the one of the form and back, with the last day of the month as -1', () => {
+        const report: RecurringTask = RecurringTaskUtilities.resolveRecurringTask(RECURRING_TASKS[2] ?? RECURRING_TASKS[0]);
+
+        expect(report.recurrence).toMatchObject({ every: 3, unit: 'month', dayOfMonth: undefined, lastDayOfMonth: true, weekdays: [] });
+        // the days of the api are the same dates wherever the browser is
+        expect(report.startsOn).toEqual(new Date(2027, 0, 1));
+        expect(report.paused).toBe(false);
+        /* eslint-disable unicorn/no-null -- the api clears what is null */
+        expect(RecurringTaskUtilities.resolveModel(report)).toEqual({
+            title: 'Send the report to the customer',
+            description: null,
+            recurrence: { every: 3, unit: 'month', weekdays: null, dayOfMonth: -1, month: null, until: '2028-12-31', count: null },
+            startsOn: '2027-01-01',
+            timezone: 'Europe/Berlin',
+            leadTimeInDays: 14,
+            nonWorkingDay: null
+        });
+        /* eslint-enable unicorn/no-null */
     });
 });

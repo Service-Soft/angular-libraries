@@ -16,6 +16,7 @@ function getDefaultInputConfig(): InputConfig {
         hintButtonLabel: $localize`:@@ui.input.hintButtonLabel:More information`,
         showPasswordLabel: $localize`:@@ui.input.showPasswordLabel:Show password`,
         clearSearchLabel: $localize`:@@ui.input.clearSearchLabel:Clear search`,
+        searchable: false,
         passwordStrength: false,
         passwordStrengthLabels: {
             weak: $localize`:@@ui.input.passwordStrengthLabels.weak:Password strength: weak`,
@@ -23,6 +24,7 @@ function getDefaultInputConfig(): InputConfig {
             strong: $localize`:@@ui.input.passwordStrengthLabels.strong:Password strength: strong`
         },
         textareaRows: 3,
+        textBadgesDescription: $localize`:@@ui.input.textBadgesDescription:The highlighted parts of the text can only be deleted as a whole.`,
         booleanAppearance: 'checkbox',
         cardsAppearance: 'cards',
         chooseFileLabel: $localize`:@@ui.input.chooseFileLabel:Choose a file`,
@@ -59,7 +61,6 @@ function getDefaultInputConfig(): InputConfig {
             fileTooLarge: $localize`:@@ui.input.errorMessages.fileTooLarge:This file is too large.`,
             fileTypeMismatch: $localize`:@@ui.input.errorMessages.fileTypeMismatch:This file is of a type that isn't accepted.`,
             invalidFiles: $localize`:@@ui.input.errorMessages.invalidFiles:Remove the marked files, they can't be uploaded.`,
-            optionNotChosen: $localize`:@@ui.input.errorMessages.optionNotChosen:Choose one of the options.`,
             rangeIncomplete: $localize`:@@ui.input.errorMessages.rangeIncomplete:Choose the start and the end.`,
             rangeReversed: $localize`:@@ui.input.errorMessages.rangeReversed:The end is before the start.`,
             rangeTooShort: $localize`:@@ui.input.errorMessages.rangeTooShort:The period is too short.`,

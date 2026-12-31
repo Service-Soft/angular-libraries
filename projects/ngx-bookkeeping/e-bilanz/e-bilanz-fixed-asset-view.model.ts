@@ -21,6 +21,10 @@ export type EBilanzFixedAssetView = {
      */
     labelClasses: string,
     /**
+     * Whether a finding is about it, or about a row below it, so it shows in red.
+     */
+    needsChange: boolean,
+    /**
      * The value of each column, in the order of the columns.
      */
     values: EBilanzFixedAssetValueView[]

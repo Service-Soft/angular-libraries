@@ -29,11 +29,6 @@ export class EBilanzUnmappedAccountsComponent {
     readonly canManage: InputSignal<boolean> = input.required<boolean>();
 
     /**
-     * Whether a mapping is being saved or removed, while which the buttons wait.
-     */
-    readonly sending: InputSignal<boolean> = input.required<boolean>();
-
-    /**
      * The level of its heading.
      */
     readonly headingLevel: InputSignal<HeadingLevel> = input.required<HeadingLevel>();

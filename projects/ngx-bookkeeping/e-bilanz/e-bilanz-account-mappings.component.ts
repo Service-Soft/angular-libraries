@@ -1,61 +1,40 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, InputSignal, output, OutputEmitterRef, resource, ResourceRef, Signal, signal, viewChild, WritableSignal } from '@angular/core';
-import { BOOKKEEPING_CONFIG,
-    BookkeepingAmountUtilities,
-    BookkeepingCommonLabels,
-    BookkeepingService,
-    E_BILANZ_CONFIG,
-    EBilanzAccountMappingsLabels,
-    EBilanzService } from '@service-soft/ngx-bookkeeping/api';
-import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
-import { ButtonComponent } from '@service-soft/ui/button';
-import { CalloutComponent } from '@service-soft/ui/callout';
-import { FormComponent } from '@service-soft/ui/form';
-import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
-import { InputOption } from '@service-soft/ui/input';
-import { InputSelectComponent } from '@service-soft/ui/input-select';
-import { InputStringComponent } from '@service-soft/ui/input-string';
-import { BookkeepingAccountModel, BookkeepingTrialBalanceModel, EBilanzAccountMappingModel, EBilanzFindingModel } from 'zibri-contract';
+import { Component, computed, inject, Injector, input, InputSignal, output, OutputEmitterRef, resource, ResourceRef, Signal, viewChild } from '@angular/core';
+import { BookkeepingAccountUtilities, BookkeepingAmountUtilities, BookkeepingService, E_BILANZ_CONFIG, EBilanzAccountMappingsLabels } from '@service-soft/ngx-bookkeeping/api';
+import { EntityDialogService } from '@service-soft/ngx-entity/dialog';
+import { EntityTableColumnInput, EntityTableComponent } from '@service-soft/ngx-entity/table';
+import { EmptyStateComponent } from '@service-soft/ui/empty-state';
+import { HeadingComponent, HeadingLevel, HeadingUtilities } from '@service-soft/ui/heading';
+import { BookkeepingAccountModel, BookkeepingTrialBalanceModel, EBilanzFindingModel } from 'zibri-contract';
 
-import { EBilanzMappingView } from './e-bilanz-mapping-view.model';
-import { EBilanzMappingsTableComponent } from './e-bilanz-mappings-table.component';
+import { EBilanzAccountMapping } from './e-bilanz-account-mapping.entity';
+import { EBilanzAccountMappingService } from './e-bilanz-account-mapping.service';
 import { EBilanzUnmappedAccountView } from './e-bilanz-unmapped-account-view.model';
 import { EBilanzUnmappedAccountsComponent } from './e-bilanz-unmapped-accounts.component';
 import { EBilanzViewUtilities } from './e-bilanz-view.utilities';
 
-// the form is headed one level below the mappings, and a heading of level 6 has no level below.
-const SUB_LEVELS: Record<HeadingLevel, HeadingLevel> = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 6 };
-
 /**
  * The accounts mapped to a position of the taxonomy of their own, and the accounts the findings say need a position,
- * each with its balance at the end of the fiscal year. With `canManage` the user maps an account, changes a mapping or
- * removes it, which the E-Bilanz then states when it is previewed again. Only used by the E-Bilanz.
+ * each with its balance at the end of the fiscal year. With `canManage` the user maps an account, also one a finding
+ * names, changes a mapping or deletes it in dialogs of ngx-entity, which the E-Bilanz then states when it is previewed
+ * again. Only used by the E-Bilanz.
  */
 @Component({
     selector: 'ngx-e-bilanz-account-mappings',
     templateUrl: './e-bilanz-account-mappings.component.html',
-    imports: [
-        ButtonComponent,
-        CalloutComponent,
-        EBilanzMappingsTableComponent,
-        EBilanzUnmappedAccountsComponent,
-        FormComponent,
-        HeadingComponent,
-        InputSelectComponent,
-        InputStringComponent
-    ],
+    imports: [EBilanzUnmappedAccountsComponent, EmptyStateComponent, EntityTableComponent, HeadingComponent],
+    // here rather than in the root, so it reads with the services of the configs of where it is used.
+    providers: [EBilanzAccountMappingService],
     host: { class: 'grid gap-3' }
 })
 export class EBilanzAccountMappingsComponent {
-    private readonly eBilanzService: EBilanzService = inject(EBilanzService);
-
     private readonly bookkeepingService: BookkeepingService = inject(BookkeepingService);
+
+    private readonly dialogs: EntityDialogService = inject(EntityDialogService);
 
     private readonly injector: Injector = inject(Injector);
 
-    private readonly message: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>('message');
-
-    private readonly form: Signal<ElementRef<HTMLElement> | undefined> = viewChild('form', { read: ElementRef });
+    private readonly table: Signal<EntityTableComponent<EBilanzAccountMapping>>
+        = viewChild.required<EntityTableComponent<EBilanzAccountMapping>>('table');
 
     /**
      * The accounts of the books.
@@ -103,27 +82,23 @@ export class EBilanzAccountMappingsComponent {
     protected readonly labels: EBilanzAccountMappingsLabels = inject(E_BILANZ_CONFIG).labels.accountMappings;
 
     /**
-     * The texts several views show.
+     * The mappings, for the table.
      */
-    protected readonly commonLabels: BookkeepingCommonLabels = inject(BOOKKEEPING_CONFIG).labels.common;
+    protected readonly service: EBilanzAccountMappingService = inject(EBilanzAccountMappingService);
 
     /**
-     * The level of the heading of the form.
+     * The columns of the table: the account, and its positions.
      */
-    protected readonly subLevel: Signal<HeadingLevel> = computed(() => SUB_LEVELS[this.headingLevel()]);
-
-    private readonly mappings: ResourceRef<EBilanzAccountMappingModel[] | undefined> = resource({
-        loader: async () => await this.eBilanzService.resolveAccountMappings()
-    });
+    protected readonly columns: EntityTableColumnInput<EBilanzAccountMapping>[] = [
+        { key: 'accountId', value: mapping => this.service.getLabel(mapping) },
+        'position',
+        'creditPosition'
+    ];
 
     /**
-     * Whether the mappings couldn't be loaded.
+     * The level of the heading of the accounts that need a position.
      */
-    protected readonly loadingFailed: Signal<boolean> = computed(() => this.mappings.error() != undefined);
-
-    private readonly accountsById: Signal<Map<string, BookkeepingAccountModel>> = computed(() => {
-        return new Map(this.accounts().map(account => [account.id, account]));
-    });
+    protected readonly subLevel: Signal<HeadingLevel> = computed(() => HeadingUtilities.resolveSubLevel(this.headingLevel()));
 
     // the findings about an account, by the account they name.
     private readonly accountFindings: Signal<[BookkeepingAccountModel, EBilanzFindingModel][]> = computed(() => {
@@ -147,7 +122,7 @@ export class EBilanzAccountMappingsComponent {
         const trialBalance: BookkeepingTrialBalanceModel | undefined = this.trialBalance.hasValue() ? this.trialBalance.value() : undefined;
         return this.accountFindings().map(([account, finding]) => {
             const balance: string | undefined = trialBalance?.rows.find(row => row.account.id === account.id)?.balance;
-            const label: string = this.getAccountLabel(account);
+            const label: string = BookkeepingAccountUtilities.getLabel(account);
             return {
                 accountId: account.id,
                 id: EBilanzViewUtilities.getTargetId(this.idPrefix(), 'account', account.number),
@@ -160,139 +135,35 @@ export class EBilanzAccountMappingsComponent {
     });
 
     /**
-     * The accounts mapped to a position of their own, by number.
-     */
-    protected readonly mappingViews: Signal<EBilanzMappingView[]> = computed(() => {
-        const mappings: EBilanzAccountMappingModel[] = this.mappings.hasValue() ? this.mappings.value() ?? [] : [];
-        return mappings
-            .map(mapping => {
-                const account: BookkeepingAccountModel | undefined = this.accountsById().get(mapping.accountId);
-                const label: string = account == undefined ? mapping.accountId : this.getAccountLabel(account);
-                return {
-                    mapping,
-                    account: label,
-                    creditPosition: mapping.creditPosition ?? '',
-                    editLabel: this.labels.editOf(label),
-                    removeLabel: this.labels.removeOf(label)
-                };
-            })
-            .sort((a, b) => a.account.localeCompare(b.account));
-    });
-
-    /**
-     * The open accounts to map.
-     */
-    protected readonly accountOptions: Signal<InputOption<string>[]> = computed(() => this.accounts()
-        .filter(account => account.closedAt == undefined)
-        .map(account => ({ label: this.getAccountLabel(account), value: account.id })));
-
-    /**
-     * The account to map.
-     */
-    protected readonly accountId: WritableSignal<string | undefined> = signal(undefined);
-
-    /**
-     * The element name of the position it reports as.
-     */
-    protected readonly position: WritableSignal<string> = signal('');
-
-    /**
-     * The element name of the position of a credit balance, empty for the position.
-     */
-    protected readonly creditPosition: WritableSignal<string> = signal('');
-
-    /**
-     * Whether a mapping is being saved or removed.
-     */
-    protected readonly sending: WritableSignal<boolean> = signal(false);
-
-    /**
-     * What the view last said about a mapping, or an empty string.
-     */
-    protected readonly announcement: WritableSignal<string> = signal('');
-
-    /**
-     * Why the api refused a mapping, or undefined while it refused none.
-     */
-    protected readonly error: WritableSignal<string | undefined> = signal(undefined);
-
-    /**
-     * Fills the form with an account to map, and moves the focus to its position.
-     * @param accountId - The id of the account.
-     * @param mapping - Its mapping, to change it, or undefined for an account without one.
-     */
-    protected edit(accountId: string, mapping: EBilanzAccountMappingModel | undefined): void {
-        this.accountId.set(accountId);
-        this.position.set(mapping?.position ?? '');
-        this.creditPosition.set(mapping?.creditPosition ?? '');
-        afterNextRender(
-            () => this.form()?.nativeElement.querySelector<HTMLInputElement>('input[name="position"]')?.focus(),
-            { injector: this.injector }
-        );
-    }
-
-    /**
-     * Maps the account of the form, which it only submits with an account and a position.
-     */
-    protected async save(): Promise<void> {
-        const accountId: string | undefined = this.accountId();
-        if (accountId == undefined) {
-            return;
-        }
-        const creditPosition: string = this.creditPosition().trim();
-        await this.send(this.labels.mapped(this.resolveAccountLabel(accountId)), async () => {
-            await this.eBilanzService.updateAccountMapping(accountId, {
-                position: this.position().trim(),
-                // eslint-disable-next-line unicorn/no-null -- the api takes null for the position of a credit balance it doesn't have
-                creditPosition: creditPosition === '' ? null : creditPosition
-            });
-            this.accountId.set(undefined);
-            this.position.set('');
-            this.creditPosition.set('');
-        });
-    }
-
-    /**
-     * Removes the mapping of an account, which then reports by its statement position again.
+     * Resolves the heading of the dialog that edits a mapping.
      * @param mapping - The mapping.
+     * @returns The heading, with the account.
      */
-    protected async remove(mapping: EBilanzAccountMappingModel): Promise<void> {
-        await this.send(this.labels.removed(this.resolveAccountLabel(mapping.accountId)), async () => {
-            await this.eBilanzService.deleteAccountMapping(mapping.accountId);
+    protected readonly editTitle: (mapping: EBilanzAccountMapping) => string
+        = mapping => this.labels.editOf(this.service.getLabel(mapping));
+
+    /**
+     * Resolves the question before a mapping is deleted.
+     * @param mapping - The mapping.
+     * @returns The question, with the account.
+     */
+    protected readonly deleteTitle: (mapping: EBilanzAccountMapping) => string
+        = mapping => this.labels.deleteTitle(this.service.getLabel(mapping));
+
+    /**
+     * Maps an account a finding names in the dialog that maps one, and loads the mappings and the E-Bilanz again once
+     * it is mapped.
+     * @param accountId - The id of the account.
+     */
+    protected async map(accountId: string): Promise<void> {
+        const mapping: EBilanzAccountMapping | undefined = await this.dialogs.create(this.service, {
+            values: { accountId },
+            title: this.labels.mapAccountTitle,
+            injector: this.injector
         });
-    }
-
-    private async send(announcement: string, request: () => Promise<void>): Promise<void> {
-        this.sending.set(true);
-        this.announcement.set('');
-        this.error.set(undefined);
-        try {
-            await request();
-            this.mappings.reload();
-            this.announcement.set(announcement);
+        if (mapping != undefined) {
+            this.table().reload();
             this.changed.emit();
-            // the button that had the focus can be gone with its mapping, and the message says what happened.
-            afterNextRender(() => this.message()?.nativeElement.focus(), { injector: this.injector });
         }
-        catch (error) {
-            // a refusal of the api is the answer, like for an account the books don't have. Anything else is a mistake,
-            // which goes on to the error handler.
-            if (!(error instanceof HttpErrorResponse)) {
-                throw error;
-            }
-            this.error.set(ErrorResponseUtilities.findMessage(error) ?? this.commonLabels.requestFailed);
-        }
-        finally {
-            this.sending.set(false);
-        }
-    }
-
-    private resolveAccountLabel(accountId: string): string {
-        const account: BookkeepingAccountModel | undefined = this.accountsById().get(accountId);
-        return account == undefined ? accountId : this.getAccountLabel(account);
-    }
-
-    private getAccountLabel(account: BookkeepingAccountModel): string {
-        return `${account.number} ${account.name}`;
     }
 }

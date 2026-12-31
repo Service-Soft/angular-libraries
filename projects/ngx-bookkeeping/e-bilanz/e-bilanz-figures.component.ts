@@ -54,7 +54,7 @@ export class EBilanzFiguresComponent {
             const others: [string, number][] = Object.entries(figures[position] ?? {}).filter(([key]) => key !== column);
             const columns: [string, number][] = value == undefined ? others : [...others, [column, value]];
             const rows: [string, Record<string, number>][] = Object.entries(figures).filter(([key]) => key !== position);
-            // a row without figures is left out, so it only shows while a finding asks for it
+            // a row without figures is left out, so the api is sent no empty row
             return Object.fromEntries(columns.length ? [...rows, [position, Object.fromEntries(columns)]] : rows);
         });
     }

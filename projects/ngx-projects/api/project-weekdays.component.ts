@@ -1,4 +1,4 @@
-import { Component, inject, LOCALE_ID, model, ModelSignal } from '@angular/core';
+import { booleanAttribute, Component, inject, input, InputSignalWithTransform, LOCALE_ID, model, ModelSignal } from '@angular/core';
 import { InputBooleanComponent } from '@service-soft/ui/input-boolean';
 
 import { ProjectDayUtilities } from './project-day.utilities';
@@ -34,6 +34,11 @@ export class ProjectWeekdaysComponent {
      * The chosen weekdays, 0 for Sunday to 6 for Saturday.
      */
     readonly value: ModelSignal<number[]> = model.required<number[]>();
+
+    /**
+     * Whether the weekdays only show, like in a form the user may not change.
+     */
+    readonly disabled: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
 
     /**
      * The weekdays, from Monday.

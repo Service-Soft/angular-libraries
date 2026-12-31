@@ -11,5 +11,9 @@ export type EntityEditorActionView<T> = {
     /**
      * Whether it can be done with the entity.
      */
-    enabled: boolean
+    enabled: boolean,
+    /**
+     * Its text for the entity.
+     */
+    label: string
 };

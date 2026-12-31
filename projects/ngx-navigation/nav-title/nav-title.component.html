@@ -1,7 +1,16 @@
-<span [class]="classes">
+@let title = element();
+<span [class]="classes()">
     @if (link(); as link) {
-        <ngx-nav-anchor appearance="plain" [link]="link" [name]="element().title" [icon]="element().icon" />
+        <ngx-nav-anchor
+            appearance="plain"
+            [link]="link"
+            [name]="title.title"
+            [subtitle]="title.subtitle"
+            [icon]="title.icon"
+            [logo]="title.logo"
+            [hideText]="title.hideText"
+        />
     } @else {
-        <ngx-nav-label [name]="element().title" [icon]="element().icon" />
+        <ngx-nav-label [name]="title.title" [subtitle]="title.subtitle" [icon]="title.icon" [logo]="title.logo" [hideText]="title.hideText" />
     }
 </span>

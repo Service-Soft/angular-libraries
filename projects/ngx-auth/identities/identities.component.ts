@@ -1,8 +1,11 @@
 import { DOCUMENT } from '@angular/common';
-import { afterNextRender, Component, computed, inject, LOCALE_ID, Signal, signal, WritableSignal } from '@angular/core';
-import { AuthErrorUtilities, AuthService, LinkedIdentity, PasskeyUtilities } from '@service-soft/ngx-auth/auth';
+import { afterNextRender, Component, computed, ErrorHandler, inject, LOCALE_ID, Signal, signal, WritableSignal } from '@angular/core';
+import { faTrashCan } from '@fortawesome/free-solid-svg-icons/faTrashCan';
+import { AuthService, LinkedIdentity, PasskeyUtilities } from '@service-soft/ngx-auth/auth';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { ConfirmDialogComponent, ConfirmDialogData, DialogService } from '@service-soft/ui/dialog';
+import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
+import { ListComponent, ListItemComponent } from '@service-soft/ui/list';
 
 import { ConnectableProvider } from './connectable-provider.model';
 import { IdentitiesConfig, IdentitiesLabels } from './identities-config.model';
@@ -21,17 +24,24 @@ import { IdentityRow } from './identity-row.model';
 @Component({
     selector: 'ngx-identities',
     templateUrl: './identities.component.html',
-    imports: [ButtonComponent],
+    imports: [IconComponent, ButtonComponent, ListComponent, ListItemComponent],
     host: {
         class: 'block'
     }
 })
 export class IdentitiesComponent {
+    /**
+     * The icon of the buttons that remove an item.
+     */
+    protected readonly removeIcon: IconDefinition = faTrashCan;
+
     private readonly authService: AuthService = inject<AuthService>(AuthService);
 
     private readonly dialogService: DialogService = inject(DialogService);
 
     private readonly document: Document = inject(DOCUMENT);
+
+    private readonly errorHandler: ErrorHandler = inject(ErrorHandler);
 
     private readonly dateFormat: Intl.DateTimeFormat = new Intl.DateTimeFormat(inject(LOCALE_ID), { dateStyle: 'medium' });
 
@@ -50,11 +60,6 @@ export class IdentitiesComponent {
      * The texts.
      */
     protected readonly labels: IdentitiesLabels = this.config.labels;
-
-    /**
-     * What the api answered the last refused request with, empty while nothing was refused.
-     */
-    protected readonly errorParagraphs: WritableSignal<string[]> = signal([]);
 
     /**
      * What the last action did, which screen readers announce.
@@ -126,7 +131,7 @@ export class IdentitiesComponent {
     }
 
     /**
-     * Removes a way to log in once the user confirmed it.
+     * Removes a way to log in from the question that confirms it.
      * @param row - The identity.
      */
     protected async remove(row: IdentityRow): Promise<void> {
@@ -137,14 +142,17 @@ export class IdentitiesComponent {
             cancelButtonLabel: this.labels.cancel,
             confirmButtonColor: 'error'
         };
-        if (await this.dialogService.open<boolean>(ConfirmDialogComponent, data).closed !== true) {
-            return;
-        }
-        await this.run(async () => {
-            await this.authService.unlinkIdentity(row.id);
-            await this.loadIdentities();
-            this.status.set(this.labels.removed);
+        this.status.set('');
+        const removed: boolean = await this.dialogService.confirm(ConfirmDialogComponent, {
+            ...data,
+            run: async () => await this.authService.unlinkIdentity(row.id)
         });
+        if (removed) {
+            await this.run(async () => {
+                await this.loadIdentities();
+                this.status.set(this.labels.removed);
+            });
+        }
     }
 
     private resolveName(authenticator: string): string {
@@ -181,15 +189,14 @@ export class IdentitiesComponent {
             return;
         }
         this.sending = true;
-        this.errorParagraphs.set([]);
         this.status.set('');
         try {
             await work();
         }
         catch (error) {
-            // the user cancelled a passkey on purpose
+            // the user cancelled a passkey on purpose. Anything else is handed on rather than thrown: nothing awaits it.
             if (!PasskeyUtilities.isCancelled(error)) {
-                this.errorParagraphs.set(AuthErrorUtilities.findErrorParagraphs(error) ?? [this.labels.failed]);
+                this.errorHandler.handleError(error);
             }
         }
         finally {

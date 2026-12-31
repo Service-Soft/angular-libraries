@@ -1,21 +1,37 @@
 /**
- * The texts of the steps that send the E-Bilanz as a test, and for real or file it by hand, with their dialogs.
+ * The texts of the step that sends the E-Bilanz as a test and for real, or files it by hand, with its dialogs.
  */
 export type EBilanzFilingLabels = {
     /**
-     * The text of the step that sends it as a test.
+     * The text of the step that sends it as a test: what a test is, and that a change needs a new one.
      */
     testText: string,
-    /**
-     * That the test can be left out by whoever files the E-Bilanz by hand.
-     */
-    skipTestText: string,
     /**
      * The button that sends the E-Bilanz as a test.
      */
     testTransmission: string,
     /**
-     * The text of the step that sends it for real or files it by hand.
+     * The text of the step that sends it for real: what it sends, and that it is final.
+     */
+    transmissionText: string,
+    /**
+     * The name of the step of sending it as a test, after the certificate.
+     */
+    testStep: string,
+    /**
+     * The name of the last step of sending: sending it for real.
+     */
+    transmissionStep: string,
+    /**
+     * The status of the test once the details or the books changed since the latest test, which needs a new one.
+     */
+    testOutdated: string,
+    /**
+     * The status of the test once the latest test of the content was refused, with when.
+     */
+    testRefusedOn: (moment: string) => string,
+    /**
+     * The text of the step.
      */
     filingText: string,
     /**
@@ -47,21 +63,13 @@ export type EBilanzFilingLabels = {
      */
     manualFiling: string,
     /**
-     * Why sending is disabled while the app can't send it, what to do instead, and who enables it.
+     * The warning in place of sending while the api has no transmitter: what to do instead, and who enables sending.
      */
     noTransmitter: string,
-    /**
-     * What sending needs beside, said to a user who uploads the certificate while none is uploaded.
-     */
-    certificateMissing: string,
     /**
      * Why sending and recording is disabled once the E-Bilanz is filed.
      */
     filedReason: string,
-    /**
-     * Why sending for real is disabled while no test of the same content was accepted.
-     */
-    untestedReason: string,
     /**
      * What the view says once a test was accepted.
      */
@@ -151,6 +159,34 @@ export type EBilanzFilingLabels = {
      */
     manuallyFiled: string,
     /**
+     * The heading above recording the E-Bilanz as filed elsewhere, in the first step.
+     */
+    filedElsewhereHeading: string,
+    /**
+     * What recording it as filed elsewhere is for.
+     */
+    filedElsewhereText: string,
+    /**
+     * The button that records it as filed elsewhere.
+     */
+    filedElsewhere: string,
+    /**
+     * The question before it is recorded as filed elsewhere.
+     */
+    filedElsewhereTitle: string,
+    /**
+     * What recording it as filed elsewhere does.
+     */
+    filedElsewhereConsequence: string,
+    /**
+     * What the view says once the E-Bilanz was recorded as filed elsewhere.
+     */
+    filedElsewhereRecorded: string,
+    /**
+     * What the view says about a fiscal year no version of the taxonomy covers, whose E-Bilanz isn't prepared here.
+     */
+    withoutTaxonomy: string,
+    /**
      * The question before sending the E-Bilanz for real, with what the fiscal year is called.
      */
     transmissionTitle: (fiscalYear: string) => string,
@@ -190,6 +226,14 @@ export type EBilanzFilingLabels = {
      * The hint below that input.
      */
     protocolHint: string,
+    /**
+     * The input of the day it was filed, which counts as the day the E-Bilanz was filed.
+     */
+    filedOn: string,
+    /**
+     * The hint below that input.
+     */
+    filedOnHint: string,
     /**
      * The button that confirms the filing by hand.
      */

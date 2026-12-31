@@ -1,41 +1,44 @@
-<!-- the title links to the board of the task, which opens it in a dialog -->
-<ng-template #titleCell let-row>
-    <a ui-link class="wrap-break-word" [routerLink]="row.link">{{ row.title }}</a>
+<!-- the title links to the board of the task, which opens it in a dialog. A click anywhere on the row opens it as well,
+     so it looks like the other values; being a link keeps a new tab and the keyboard -->
+<ng-template #titleCell let-task>
+    <a
+        class="
+            rounded-button wrap-break-word
+            hover:underline
+            focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary
+        "
+        [routerLink]="getTaskLink(task)"
+    >{{ task.title }}</a>
 </ng-template>
-<ng-template #dueCell let-row>
+<ng-template #dueCell let-task let-column="column">
     <span class="inline-flex flex-wrap items-center gap-2">
-        @if (row.dueOn) {
-            <time [attr.datetime]="row.dueOn">{{ row.due }}</time>
+        @if (task.dueDay) {
+            <time [attr.datetime]="task.dueDay">{{ column.value(task) }}</time>
         }
-        @if (row.overdue) {
+        @if (task.overdue) {
             <ui-badge size="sm" variant="tinted" color="error">{{ labels.overdue }}</ui-badge>
-        }
-        @if (row.done) {
-            <ui-badge size="sm" variant="tinted" color="success">{{ labels.done }}</ui-badge>
         }
     </span>
 </ng-template>
+<ng-template #statusCell let-task let-column="column">
+    <ui-badge size="sm" variant="tinted" [color]="task.doneAt ? 'success' : 'neutral'">{{ column.value(task) }}</ui-badge>
+</ng-template>
 
 <div class="grid gap-6">
-    @if (!compact()) {
-        <ui-heading class="font-heading text-headline" [level]="headingLevel">{{ shownLabel() }}</ui-heading>
-        <div class="flex flex-wrap items-end gap-x-6 gap-y-2">
-            <ui-input-string class="min-w-64" name="search" type="search" [label]="labels.search" [required]="false" [(value)]="search" />
-            <ui-input-boolean name="showDone" [label]="labels.showDone" [(value)]="showDone" />
-        </div>
-    }
-    <ngx-projects-alerts [loadingFailed]="loadingFailed()" />
-    <ui-table
-        hideLabel
+    <!-- the title of the list is the label of the table, which the compact one leaves to the card it is in -->
+    <ngx-entity-table
+        #table
+        opens
+        [hideLabel]="compact()"
         [label]="shownLabel()"
+        [service]="service"
         [columns]="columns()"
-        [rows]="rows()"
-        [totalAmount]="totalAmount()"
-        [loading]="isLoading()"
-        [rowKey]="getRowKey"
-        [(page)]="page"
+        [paginated]="!compact()"
+        [fixedFilter]="fixedFilter()"
         [(pageSize)]="shownPageSize"
+        [(filters)]="filters"
+        (opened)="open($event)"
     >
-        <ui-empty-state size="compact" [variant]="search().trim() ? 'no-results' : 'empty'" [title]="emptyTitle()" />
-    </ui-table>
+        <ui-empty-state size="compact" [variant]="isSearching() ? 'no-results' : 'empty'" [title]="emptyTitle()" />
+    </ngx-entity-table>
 </div>

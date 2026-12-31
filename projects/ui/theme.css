@@ -116,6 +116,22 @@
     --color-surface-container: light-dark(#f0f4f7, #1a1a26);
     /* secondary text like hints, placeholders and captions, on surface, surface-container and the tints of a colored row */
     --color-on-surface-variant: light-dark(#606b74, #b0b0c2);
+    /*
+     * the background of surface-inverse, a dark area like a call to action, whose content is that of dark mode: the dark
+     * surface in light mode, and a step lighter than it in dark mode, so it is set apart from the page there as well.
+     * Its text is on-inverse, light in both.
+     */
+    --color-inverse: light-dark(#2a2a35, #34343f);
+    --color-on-inverse: light-dark(#f5f5f5, #f5f5f5);
+    /*
+     * the states of the inverse button, on surface-inverse, like the on-X states of a colored surface above:
+     * on-inverse-hover and -pressed replace on-inverse filled, whose text is inverse, and on-inverse-tint and
+     * -tint-pressed are behind on-inverse as text, like an outlined button
+     */
+    --color-on-inverse-hover: color-mix(in oklab, var(--color-on-inverse), var(--color-inverse) 8%);
+    --color-on-inverse-pressed: color-mix(in oklab, var(--color-on-inverse), var(--color-inverse) 13%);
+    --color-on-inverse-tint: color-mix(in oklab, var(--color-inverse), var(--color-on-inverse) 10%);
+    --color-on-inverse-tint-pressed: color-mix(in oklab, var(--color-inverse), var(--color-on-inverse) 15%);
 
     /* borders that identify a control, eg. of an input */
     --color-outline: light-dark(#808b96, #7d7d91);
@@ -135,6 +151,24 @@
      * the hue.
      */
     --color-rating: light-dark(#b87400, #f9ad26);
+
+    /*
+     * the series of a chart, which a palette of @service-soft/ui/chart names. chart-brand-1 and chart-brand-2 are the
+     * primary and the secondary color, stepped where they would look alike as marks, and chart-1 to chart-8 the
+     * categorical colors. The palettes take them in orders that keep neighbouring series apart for readers who can't tell
+     * red from green, which a palette of your own checks as well. Each is a graphic, so 3:1 on surface and
+     * surface-container in both modes.
+     */
+    --color-chart-brand-1: light-dark(#0e456f, #4174da);
+    --color-chart-brand-2: light-dark(#0099bc, #00aecb);
+    --color-chart-1: light-dark(#257de0, #338ced);
+    --color-chart-2: light-dark(#e6651f, #e76624);
+    --color-chart-3: light-dark(#00a07d, #00a888);
+    --color-chart-4: light-dark(#c57b00, #d28e05);
+    --color-chart-5: light-dark(#d66996, #e24d8b);
+    --color-chart-6: light-dark(#008a17, #0aac23);
+    --color-chart-7: light-dark(#6a4ce2, #9887ef);
+    --color-chart-8: light-dark(#ec4647, #eb6263);
 
     /* dims the page behind a modal dialog. No text is ever on it, so it has no contrast requirement. */
     --color-scrim: light-dark(rgb(19 28 35 / 0.4), rgb(0 0 0 / 0.6));
@@ -214,6 +248,14 @@
     --radius-link: 0.375rem;
     /* links drawn as pills, like the sub pages of a section in a secondary navigation */
     --radius-link-pill: 9999px;
+    /* the top corners of links drawn as folder tabs, like the sub pages of a section on the bottom edge of its hero */
+    --radius-link-folder: 0.5rem;
+    /* the shadow the current folder tab casts onto the section it rises out of, up and to the sides, with the shadow of
+       the section end (shadow of ui-section-end) */
+    --shadow-link-folder: 0 -2px 6px -1px light-dark(rgb(19 28 35 / 0.12), rgb(0 0 0 / 0.6));
+    /* the shadow the next section casts onto the bottom edge of a section with an end, inside of it, which the current
+       folder tab covers */
+    --shadow-section-end: inset 0 -6px 6px -6px light-dark(rgb(19 28 35 / 0.16), rgb(0 0 0 / 0.7));
     --radius-details: 0.5rem;
     --radius-dialog: 0.75rem;
     --radius-menu: 0.5rem;
@@ -242,10 +284,23 @@
     --radius-media-split: 0.75rem;
     /* badges, like a category, a tag or the recommended plan of a pricing card, pills by default */
     --radius-badge: 9999px;
-    /* the sections of a page, like the ones of a website: how wide their content gets, and the space above and below it */
+    /*
+     * the sections of a page, like the ones of a website: how wide their content gets, and the space above and below
+     * it, less on a phone, where it would take a lot of the screen. Compact, like a hero right below the navbar, it is
+     * about half of that
+     */
     --container-section: 72rem;
     /* not --spacing-section, which max-w-section would take before --container-section */
-    --spacing-section-padding: 4rem;
+    --spacing-section-padding: clamp(3rem, 10vw, 4rem);
+    --spacing-section-padding-compact: clamp(1.5rem, 5vw, 2rem);
+    /* above the end of a section, like its tabs, and between them and the content of the next section */
+    --spacing-section-end: clamp(1.5rem, 5vw, 2rem);
+    /*
+     * forms: the space between their fields, in both directions, and the larger one above the row of their buttons,
+     * which act on the whole form rather than being one more field of it. Also above the buttons of a dialog.
+     */
+    --spacing-form-field: 1rem;
+    --spacing-form-actions: 1.5rem;
     /* the height every logo of a logo cloud is drawn at, whatever the size of its image, so they look equally large */
     --spacing-logo-cloud: 3rem;
 
@@ -332,6 +387,24 @@
 }
 
 /*
+ * A dark area in both modes, like a call to action or a banner that stands out from the page. Its content is dark mode
+ * whichever mode the page is in, so texts, links, buttons and accents take their dark colors, and .light inside of it,
+ * like on a card of the page, the light ones again. A light button is color="inverse" of ui-button. Its own background
+ * follows the mode of the page, which is why only its children are dark: inverse, the dark surface on a light page and
+ * a step lighter than the page on a dark one. Its text is on-inverse, which is light in both modes, as its children
+ * inherit it as the color it is on the element.
+ */
+@utility surface-inverse {
+    background-color: var(--color-inverse);
+    color: var(--color-on-inverse);
+
+    /* not a .light child, like a card of the page, which keeps the light mode it fixes */
+    & > :not(.light) {
+        color-scheme: dark;
+    }
+}
+
+/*
  * The colors of the page again inside a colored surface, for what keeps them there, like a screenshot frame, a drawing
  * or a card on a primary hero: every token the surface swaps gets the value of the theme back, the one of the app when
  * it overrides it. A colored surface is always light, so they are the colors of the light mode. Outside of a colored
@@ -359,27 +432,54 @@
 }
 
 /*
+ * The padding of a dialog, in steps of the spacing like p-6, which it keeps in --dialog-padding for what sticks to its
+ * bottom while it scrolls: sticky-bottom reaches into it, so nothing scrolls by below. A scroll container keeps what
+ * sticks inside of its padding.
+ */
+@utility dialog-padding-* {
+    --dialog-padding: calc(var(--spacing) * --value(integer));
+    padding: var(--dialog-padding);
+}
+
+/*
+ * Sticks to the bottom of what scrolls, like the buttons of a long form. In a dialog to its edge, over its padding.
+ */
+@utility sticky-bottom {
+    position: sticky;
+    bottom: calc(var(--dialog-padding, 0px) * -1);
+}
+
+/*
+ * As many columns of one width as fit, each at least as wide as the steps of the spacing, like grid-cols-fill-36 for
+ * 9rem. A row that isn't full keeps its empty columns, so its items are as wide as those of the others, like tiles.
+ */
+@utility grid-cols-fill-* {
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--spacing) * --value(integer)), 1fr));
+}
+
+/*
  * light-dark() picks its value by the color-scheme of the element it is used on. The page follows the operating
  * system, .light and .dark fix the mode of an element and everything inside of it, eg. on <html> for a toggle.
- * A colored surface is always light, see surface-primary.
+ * A colored surface is always light, see surface-primary, and the content of surface-inverse always dark.
  */
 @layer base {
     :root {
         color-scheme: light dark;
     }
+}
 
-    .light {
-        color-scheme: light;
-    }
+/* utilities, so tailwind and the linters that ask it know them as classes, and they take variants, like md:dark */
+@utility light {
+    color-scheme: light;
+}
 
-    .dark {
-        color-scheme: dark;
-    }
+@utility dark {
+    color-scheme: dark;
 }
 
 /* the dark: variant follows the same rules, for anything that tokens can't express, a colored surface included */
 @custom-variant dark {
-    &:where(.dark, .dark *):where(:not(.surface-primary, .surface-primary *, .surface-secondary, .surface-secondary *)) {
+    &:where(.dark, .dark *, .surface-inverse > :not(.light), .surface-inverse > :not(.light) *):where(:not(.surface-primary, .surface-primary *, .surface-secondary, .surface-secondary *)) {
         @slot;
     }
 

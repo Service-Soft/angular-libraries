@@ -65,4 +65,16 @@ describe('LedgerComponent', () => {
             .toContain('Choose an account to see what was booked on it.');
         expect([...root.querySelectorAll('button')].find(button => button.textContent.trim() === 'Download as PDF')?.disabled).toBe(true);
     });
+
+    test('says when the books have no fiscal year yet, without filters', async () => {
+        const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
+        await BookkeepingTestingUtilities.settle(fixture, {
+            ...ANSWERS,
+            [`GET ${BOOKKEEPING_BASE_URL}/fiscal-years`]: { status: 200, body: [] }
+        });
+
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+        expect(BookkeepingTestingUtilities.getText(root)).toContain('The books have no fiscal year yet.');
+        expect(root.querySelector('ui-input-select, ui-input-date-range, button')).toBeNull();
+    });
 });

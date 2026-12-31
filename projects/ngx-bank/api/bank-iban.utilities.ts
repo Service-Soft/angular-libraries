@@ -12,6 +12,22 @@ export abstract class BankIbanUtilities {
     }
 
     /**
+     * Finds the IBANs of the accounts a CAMT.053 file has statements of, which the api imports each statement into.
+     * @param xml - The content of the file.
+     * @returns Each IBAN once, normalized, in the order of the statements; none for a file that is no CAMT.053.
+     */
+    static findInCamt(xml: string): string[] {
+        const document: Document = new DOMParser().parseFromString(xml, 'application/xml');
+        // by local name, as each version of CAMT.053 has a namespace of its own.
+        const ibans: string[] = [...document.getElementsByTagNameNS('*', 'Stmt')].flatMap(statement => {
+            const iban: string | undefined = [...statement.children]
+                .find(child => child.localName === 'Acct')?.getElementsByTagNameNS('*', 'IBAN')[0]?.textContent;
+            return iban ? [this.normalize(iban)] : [];
+        });
+        return [...new Set(ibans)];
+    }
+
+    /**
      * Writes an IBAN in groups of four, as it is printed.
      * @param iban - The IBAN, in any spacing.
      * @returns The IBAN, like 'DE89 3704 0044 0532 0130 00'.

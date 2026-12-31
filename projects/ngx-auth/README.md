@@ -38,10 +38,11 @@ npm install @service-soft/ngx-auth zibri-contract
 ng add @angular/localize
 ```
 
-[The pages](#the-pages) and [second factors](#second-factors) are built on [@service-soft/ui](https://www.npmjs.com/package/@service-soft/ui). The login and `@service-soft/ngx-auth/two-factor` draw the qr code of an authenticator app with [uqr](https://www.npmjs.com/package/uqr), and the inputs of `@service-soft/ngx-auth/service-accounts` and `@service-soft/ngx-auth/authorization-consent` need `@angular/aria`:
+[The pages](#the-pages) and [second factors](#second-factors) are built on [@service-soft/ui](https://www.npmjs.com/package/@service-soft/ui). The login and `@service-soft/ngx-auth/two-factor` draw the qr code of an authenticator app with [uqr](https://www.npmjs.com/package/uqr), and the inputs of `@service-soft/ngx-auth/service-accounts` and `@service-soft/ngx-auth/authorization-consent` need `@angular/aria`. The service accounts are a table of [@service-soft/ngx-entity](https://www.npmjs.com/package/@service-soft/ngx-entity):
 
 ```sh
 npm install @service-soft/ui uqr @angular/aria
+npm install @service-soft/ngx-entity
 ```
 
 # Setup
@@ -195,7 +196,7 @@ provideAuth(AppAuthService, {
 
 | Export | Does |
 |---|---|
-| `TwoFactorSettingsComponent` | The methods of the logged in user, for the page of their account: which ones are on, setting one up, new recovery codes, and turning one off after asking. zibri wants the second factor or a recent login to change them, which the `secondFactorPrompt` asks for. Its heading is a `h2` |
+| `TwoFactorSettingsComponent` | The methods of the logged in user, for the page of their account: which ones are on, setting one up, new recovery codes, and turning one off from the question that confirms it. zibri wants the second factor or a recent login to change them, which the `secondFactorPrompt` asks for. Its heading is a `h2` |
 | `TwoFactorEnrollmentComponent` | Enrolls one method, `<ngx-two-factor-enrollment method="otp" (enrolled)="...">`, for a page of your own |
 | `TwoFactorDialogPrompt` | Asks for a second factor in a dialog, see [a second factor for a request](#a-second-factor-for-a-request) |
 | `SecondFactorFormComponent` | The form of a code, in `@service-soft/ngx-auth/second-factor`, which the dialog and the login use |
@@ -230,16 +231,16 @@ The `LoginComponent` shows a button for each, sends the browser to the provider,
 | `errorUrl` | the route of the `ProviderErrorComponent` of `@service-soft/ngx-auth/provider-error`, which says what went wrong by the `error` zibri adds |
 | `registrationUrl` | your own registration page for a first login, which sends the `ticket` and `findPendingProviderLogin()?.codeVerifier` to your registration route |
 
-`IdentitiesComponent` of `@service-soft/ngx-auth/identities` lists the ways to log in of the logged in user besides their password: the providers they connected and their passkeys. It connects a provider, adds a passkey, and removes one after asking, configured with `provideIdentitiesConfig({ providers, passkeyAuthenticator })`. Its heading is a `h2`.
+`IdentitiesComponent` of `@service-soft/ngx-auth/identities` lists the ways to log in of the logged in user besides their password: the providers they connected and their passkeys. It connects a provider, adds a passkey, and removes one from the question that confirms it, configured with `provideIdentitiesConfig({ providers, passkeyAuthenticator })`. Its heading is a `h2`.
 
 The apis of a provider, like the calendar of the user, need scopes the user grants, among the `apiScopes` of the authenticator in zibri, which keeps the tokens for the identity. `apiScopes` of a provider of the login or of the identities asks for them on every login or connection. `apiAccess` of a provider of the identities asks for them later: `{ authenticator: 'google', name: 'Google', apiAccess: [{ label: 'Allow access to your calendar', scopes: [calendarScope] }] }` shows a button in the row of a connected Google that hasn't granted all of them, which connects it again with the scopes it has and those, keeping whether the user logs in with it. In code, `startProviderLogin`, `completeProviderLogin`, `startProviderLink`, `addPasskey`, `resolveIdentities` and `unlinkIdentity` of the `AuthService` do the same, and `resolveProviderLoginUrl` and `resolveProviderLinkUrl` answer the urls without sending the browser there.
 
 # Sessions and email
-For the page of the account, each with a `h2` heading:
+For the page of the account, each with a `h2` heading. What the api refuses in the sessions, the ways to log in and the settings of the second factor goes to the `ErrorHandler` of your app, like the dialog of [@service-soft/ngx-error-handling](https://www.npmjs.com/package/@service-soft/ngx-error-handling); a question stays open then.
 
 | Component | Does |
 |---|---|
-| `SessionsComponent` of `@service-soft/ngx-auth/sessions` | Where the user is logged in, the most recently used first: their browser, when and from where. Logs out one, like a device that went missing, or every one after asking, this browser too |
+| `SessionsComponent` of `@service-soft/ngx-auth/sessions` | Where the user is logged in, the most recently used first: their browser, when and from where. Logs out one, like a device that went missing, or every one from the question that confirms it, this browser too |
 | `EmailSettingsComponent` of `@service-soft/ngx-auth/email` | The email of the user, whether it is verified and a link to verify it, and changing it, which zibri mails a link for. zibri asks for the second factor or a recent login first |
 
 The links of these emails open `ConfirmEmailComponent` of `@service-soft/ngx-auth/confirm-email`, at the `confirmEmailUrl` of zibri's `EMAIL_VERIFICATION_OPTIONS`, which adds the token as the last segment: `{ path: 'verify-email/:token', component: ConfirmEmailComponent }`. With `previousAddressConfirms`, a change waits for the link to the previous email as well, which the page says. In code, `resolveLogins`, `endLogin`, `logoutEverywhere`, `requestEmailVerification`, `requestEmailChange` and `confirmEmail` of the `AuthService` do the same.
@@ -296,7 +297,7 @@ export const appConfig: ApplicationConfig = {
 <ngx-service-accounts [canManage]="mayManageServiceAccounts" />
 ```
 
-It lists every service account by name with its roles, its roles in the tenant the user acts in and its API keys: their permissions, whether they act in that tenant only or in every tenant of the account, when they expire, were last used and were created, never their secret. With `mcpToolsBaseUrl` it shows the MCP tools each account's roles open in the tenant, by their title and name, and whether they read or propose changes a person approves, or a rule of the app at once. With `canManage`, like with `service-accounts.manage`, it creates an account from its name and roles, offering the platform roles only when `roles` lists some and starting with the role a list offers alone, such as the one role of an AI assistant, changes its roles, and adds a key from its name, its permissions, the day it expires, whether it acts only in the tenant the user acts in, which is on by default, and whether it requires DPoP, which an MCP client leaves off. The secret of a new key shows once, with a button that copies it and a warning that it won't show again, until the user is done with it. Revoking a key and deleting an account, which revokes its keys, ask first. What the api refuses, like a role the user may not hand out, shows its message.
+A table of `@service-soft/ngx-entity`, whose label is the heading of the view with its description below it, lists every service account by name with its roles, its roles in the tenant the user acts in and how many API keys it has. Its dialog shows its API keys: their permissions, whether they act in that tenant only or in every tenant of the account, when they expire, were last used and were created, never their secret. With `mcpToolsBaseUrl` the dialog shows the MCP tools the account's roles open in the tenant, by their title and name, and whether they read or propose changes a person approves, or a rule of the app at once. With `canManage`, like with `service-accounts.manage`, it creates an account from its name and roles, offering the platform roles only when `roles` lists some and starting with the role a list offers alone, such as the one role of an AI assistant, changes its roles in its dialog, and adds a key there from its name, its permissions, the day it expires, whether it acts only in the tenant the user acts in, which is on by default, and whether it requires DPoP, which an MCP client leaves off. The secret of a new key shows once, with a button that copies it and a warning that it won't show again, until the user is done with it. Revoking a key and deleting an account, which revokes its keys, ask first. Keys are added and revoked right away, so the table loads again once the dialog closes, also with Cancel. What the api refuses, like a role the user may not hand out, goes to the `ErrorHandler` of the app, like the dialog of `@service-soft/ngx-error-handling`. `ServiceAccount` and `ServiceAccountEntityService` are exported for a table of your own.
 
 | Route | Sent for | Needs in zibri |
 |---|---|---|

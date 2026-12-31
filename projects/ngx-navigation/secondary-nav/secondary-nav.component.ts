@@ -1,29 +1,44 @@
 import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, InputSignal, Signal, viewChild } from '@angular/core';
 import { NavAnchorComponent } from '@service-soft/ngx-navigation/nav-element';
 import { NavigationUtilities, NavLink } from '@service-soft/ngx-navigation/navigation';
+import { LinkAppearance } from '@service-soft/ui/link';
 
 import { SecondaryNavAppearance } from './secondary-nav-appearance.type';
 import { SecondaryNavItem } from './secondary-nav-item.model';
 
 // a tab reaches 1px below its item, onto the line, so its bar covers it. Were the line the border of the row, which
 // scrolls sideways and so vertically as well, that pixel would reach past the inside of the row and scroll it by 1px.
-// Each item draws the line below itself instead, and the row only the rest of it after the last one.
+// Each item draws the line below itself instead, and the row only the rest of it after the last one. Folder tabs sit
+// on the bottom edge of the row, which is the one of their section, so they touch the section below it. The row has
+// space above and at the sides of them, outside of the row by as much, for the shadow of the current one, which the
+// scrolling row would cut off.
 const LIST_CLASSES: Record<SecondaryNavAppearance, string> = {
     pills: 'relative flex gap-2 overflow-x-auto p-1',
-    tabs: 'relative flex overflow-x-auto after:grow after:border-b after:border-outline-variant'
+    tabs: 'relative flex overflow-x-auto after:grow after:border-b after:border-outline-variant',
+    folder: 'relative -mx-2 -mt-2 flex gap-1 overflow-x-auto px-2 pt-2'
 };
 
 const ITEM_CLASSES: Record<SecondaryNavAppearance, string> = {
     pills: 'shrink-0',
-    tabs: 'shrink-0 border-b border-outline-variant'
+    tabs: 'shrink-0 border-b border-outline-variant',
+    folder: 'shrink-0'
+};
+
+const LINK_APPEARANCES: Record<SecondaryNavAppearance, LinkAppearance> = {
+    pills: 'pill',
+    tabs: 'tab',
+    folder: 'folder'
 };
 
 /**
  * A row of pills that link to the pages of a section, like the training, the teams and the news of a sport, below the
  * navbar or the heading of the section: `<ngx-secondary-nav label="Football" [links]="links" />`. The link of the
  * current page is filled and tells screen readers that it is the current one. With `appearance="tabs"` they are tabs
- * on a line instead, the current one marked by a bar below it.
+ * on a line instead, the current one marked by a bar below it. With `appearance="folder"` they are the tabs of a folder
+ * on the bottom edge of a section in surface-container, inside its ui-section-end, the current one in the color of the
+ * section below it, which shows that page.
  * Links that don't fit, like on a phone, scroll sideways in their row, and the current one is scrolled into view.
+ * A link keeps the scroll position of the page, where the router would scroll to the top, so the row stays in view.
  */
 @Component({
     selector: 'ngx-secondary-nav',
@@ -51,7 +66,7 @@ export class SecondaryNavComponent {
     readonly links: InputSignal<NavLink[]> = input.required<NavLink[]>();
 
     /**
-     * How the links look: pills, or tabs on a line.
+     * How the links look: pills, tabs on a line, or the tabs of a folder on the bottom edge of a section.
      */
     readonly appearance: InputSignal<SecondaryNavAppearance> = input<SecondaryNavAppearance>('pills');
 
@@ -64,6 +79,11 @@ export class SecondaryNavComponent {
      * The classes of each link of the row.
      */
     protected readonly itemClasses: Signal<string> = computed(() => ITEM_CLASSES[this.appearance()]);
+
+    /**
+     * How each link of the row looks.
+     */
+    protected readonly linkAppearance: Signal<LinkAppearance> = computed(() => LINK_APPEARANCES[this.appearance()]);
 
     /**
      * The links that show, with the attributes of their `<a>`.

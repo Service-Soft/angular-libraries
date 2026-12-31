@@ -109,32 +109,20 @@ describe('InputAutocompleteComponent', () => {
         await type(fixture, input, 'Ham');
         expect(fixture.componentInstance.city()).toBeUndefined();
     });
-
-    test('is invalid while the text is none of the options', async () => {
-        const [fixture, root] = await render();
-        const input: HTMLInputElement = getInput(root);
-        expect(input.checkValidity()).toBe(false);
-
-        await type(fixture, input, 'Paris');
-        input.dispatchEvent(new Event('blur'));
-        await fixture.whenStable();
-        expect(input.validity.customError).toBe(true);
-        expect(findDescription(root, input)).toBe('Choose one of the options.');
-    });
 });
 @Component({
-    selector: 'ui-free-text-host',
-    template: '<ui-input-autocomplete label="City" freeText [options]="cities" [(query)]="city" />',
+    selector: 'ui-text-host',
+    template: '<ui-input-autocomplete label="City" [options]="cities" [(query)]="city" />',
     imports: [InputAutocompleteComponent]
 })
-class FreeTextHostComponent {
+class TextHostComponent {
     readonly cities: InputOption<string>[] = ['Berlin', 'Bremen'].map(city => ({ label: city, value: city }));
     readonly city: WritableSignal<string> = signal('');
 }
 
-describe('InputAutocompleteComponent with freeText', () => {
+describe('InputAutocompleteComponent bound by its text', () => {
     test('takes any text, and suggests the options that contain it', async () => {
-        const fixture: ComponentFixture<FreeTextHostComponent> = TestBed.createComponent(FreeTextHostComponent);
+        const fixture: ComponentFixture<TextHostComponent> = TestBed.createComponent(TextHostComponent);
         await fixture.whenStable();
         const root: HTMLElement = fixture.nativeElement as HTMLElement;
         const input: HTMLInputElement = getInput(root);

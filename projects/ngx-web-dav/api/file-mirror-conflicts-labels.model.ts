@@ -17,10 +17,6 @@ export type FileMirrorConflictsLabels = {
      */
     loadingFailed: string,
     /**
-     * What the view says when a request was refused without a message of the server, like without a connection.
-     */
-    requestFailed: string,
-    /**
      * What the view says when no file is in conflict.
      */
     noConflicts: string,

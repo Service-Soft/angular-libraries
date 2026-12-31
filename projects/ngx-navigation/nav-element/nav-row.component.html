@@ -1,16 +1,22 @@
-<div [class]="groupClasses().start">
-    @for (item of groups().start; track $index) {
-        <div [class]="item.classes"><ngx-nav-element [element]="item.element" [components]="components()" /></div>
+@if (layout() === 'columns') {
+    @for (item of columnItems(); track $index) {
+        <div [class]="columnClasses"><ngx-nav-element [element]="item.element" [components]="components()" /></div>
     }
-</div>
-<div [class]="groupClasses().center">
-    @for (item of groups().center; track $index) {
-        <div [class]="item.classes"><ngx-nav-element [element]="item.element" [components]="components()" /></div>
-    }
-</div>
-<div [class]="groupClasses().end">
-    @for (item of groups().end; track $index) {
-        <div [class]="item.classes"><ngx-nav-element [element]="item.element" [components]="components()" /></div>
-    }
-    <ng-content />
-</div>
+} @else {
+    <div [class]="groupClasses().start">
+        @for (item of groups().start; track $index) {
+            <div [class]="item.classes"><ngx-nav-element [element]="item.element" [components]="components()" /></div>
+        }
+    </div>
+    <div [class]="groupClasses().center">
+        @for (item of groups().center; track $index) {
+            <div [class]="item.classes"><ngx-nav-element [element]="item.element" [components]="components()" /></div>
+        }
+    </div>
+    <div [class]="groupClasses().end">
+        @for (item of groups().end; track $index) {
+            <div [class]="item.classes"><ngx-nav-element [element]="item.element" [components]="components()" /></div>
+        }
+        <ng-content />
+    </div>
+}

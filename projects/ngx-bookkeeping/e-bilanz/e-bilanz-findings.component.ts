@@ -1,9 +1,10 @@
 import { Location } from '@angular/common';
 import { Component, computed, inject, input, InputSignal, output, OutputEmitterRef, Signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { E_BILANZ_CONFIG, EBilanzConfig, EBilanzReviewLabels } from '@service-soft/ngx-bookkeeping/api';
 import { CalloutComponent } from '@service-soft/ui/callout';
 import { LinkComponent, LinkUtilities } from '@service-soft/ui/link';
-import { EBilanzContentModel, EBilanzFindingModel } from 'zibri-contract';
+import { EBilanzContentModel, EBilanzFindingCode, EBilanzFindingModel } from 'zibri-contract';
 
 import { EBilanzFindingTarget } from './e-bilanz-finding-target.model';
 import { EBilanzFindingView } from './e-bilanz-finding-view.model';
@@ -19,8 +20,9 @@ import { EBilanzViewUtilities } from './e-bilanz-view.utilities';
 @Component({
     selector: 'ngx-e-bilanz-findings',
     templateUrl: './e-bilanz-findings.component.html',
-    imports: [CalloutComponent, LinkComponent],
-    host: { class: 'block' }
+    imports: [CalloutComponent, LinkComponent, RouterLink],
+    // the steps move the focus to the findings when they keep the review from going on
+    host: { class: 'block', tabindex: '-1' }
 })
 export class EBilanzFindingsComponent {
     private readonly config: EBilanzConfig = inject(E_BILANZ_CONFIG);
@@ -70,23 +72,32 @@ export class EBilanzFindingsComponent {
         return this.findings().map(finding => {
             const name: string = finding.position ?? '';
             const label: string | undefined = labels.get(name);
-            const target: EBilanzFindingTarget | undefined = this.findTarget(name, content);
+            const target: EBilanzFindingTarget | undefined = this.findTarget(name, content, finding.code);
             return {
                 subject: finding.position == undefined ? this.labels.wholeFinding : label ?? name,
                 detail: label == undefined ? '' : name,
                 message: finding.message,
                 target,
-                href: target == undefined ? '' : LinkUtilities.resolveFragmentHref(this.location, target.id)
+                href: target == undefined ? '' : LinkUtilities.resolveFragmentHref(this.location, target.id),
+                journalLink: finding.code === EBilanzFindingCode.BALANCE_SHEET_EMPTY ? this.config.journalLink : undefined
             };
         });
     });
 
     // the element that lets the user change what the finding asks for comes first: the figures of a row, then the row
-    // of a position or of the fixed assets, then the account to map.
-    private findTarget(name: string, content: EBilanzContentModel | undefined): EBilanzFindingTarget | undefined {
+    // of a position or of the fixed assets, then the account to map. A tax balance sheet value below 0 is changed by
+    // the records of the Überleitungsrechnung, so it shows the row with those values.
+    private findTarget(
+        name: string,
+        content: EBilanzContentModel | undefined,
+        code: EBilanzFindingCode | undefined
+    ): EBilanzFindingTarget | undefined {
         const prefix: string = this.idPrefix();
         if (content == undefined) {
             return this.findAccountTarget(prefix, name);
+        }
+        if (code === EBilanzFindingCode.FIXED_ASSET_TAX_VALUE && content.fixedAssets.some(row => row.position === name)) {
+            return { id: `${EBilanzViewUtilities.getTargetId(prefix, 'fixed-asset', name)}-tax`, place: 'fixedAssets', values: 'tax' };
         }
         if (EBilanzViewUtilities.findFigurePositions(content, this.findings()).has(name)) {
             return { id: EBilanzViewUtilities.getTargetId(prefix, 'figures', name), place: 'figures' };

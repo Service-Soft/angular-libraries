@@ -1,7 +1,7 @@
 import { NgOptimizedImage } from '@angular/common';
 import { Component, inject, input, InputSignal } from '@angular/core';
 import { BadgeComponent } from '@service-soft/ui/badge';
-import { CARD_CONFIG, CardColor, CardComponent, CardConfig, CardVariant } from '@service-soft/ui/card';
+import { CARD_CONFIG, CardColor, CardComponent, CardConfig, CardMediaComponent, CardVariant } from '@service-soft/ui/card';
 import { DatePeriodComponent, DatePeriodDate, DatePeriodEnd, DatePeriodFormat, DATE_PERIOD_CONFIG } from '@service-soft/ui/date-period';
 import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
 
@@ -23,7 +23,7 @@ import { ShowcaseCardLogo } from './showcase-card-logo.model';
 @Component({
     selector: 'ui-showcase-card',
     templateUrl: './showcase-card.component.html',
-    imports: [BadgeComponent, CardComponent, DatePeriodComponent, HeadingComponent, NgOptimizedImage],
+    imports: [BadgeComponent, CardComponent, CardMediaComponent, DatePeriodComponent, HeadingComponent, NgOptimizedImage],
     host: {
         class: 'block'
     }

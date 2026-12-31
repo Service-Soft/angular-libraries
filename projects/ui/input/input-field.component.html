@@ -7,8 +7,8 @@
     <ng-container [ngTemplateOutlet]="labelTemplate() ?? labelText" />
     @if (field().required()) {
         <!-- the native element is required, which screen readers announce already. The space is inside: Angular drops
-             the one between the label and the star, which come from different templates. The flex box of an inline
-             label drops it as well, its gap stands in for it there. -->
+             the one between the label and the star, which come from different templates. A plain space, which collapses
+             with the one a projected label ends with, like before the closing tag of ui-input-boolean. -->
         <span class="text-error" aria-hidden="true"> *</span>
     }
 </ng-template>
@@ -44,12 +44,13 @@
 @if (layout() === 'inline') {
     <!-- invisible keeps it out of the accessibility tree, the space is all it is for -->
     <span [class]="labelSpaceClasses()">&nbsp;</span>
-    <!-- the message is in the column of the label, whatever the width of the control -->
-    <div class="grid grid-cols-[auto_1fr] items-center gap-x-3">
-        <ng-container [ngTemplateOutlet]="control" />
+    <!-- the message is in the column of the label, whatever the width of the control. The control is at the first line of
+         the label. -->
+    <div class="grid grid-cols-[auto_1fr] items-start gap-x-3">
+        <div [class]="inlineLineClasses()"><ng-container [ngTemplateOutlet]="control" /></div>
         <div [class]="inlineLabelRowClasses">
             <label [class]="inlineLabelClasses()" [id]="field().labelId()" [for]="field().inputId()"><ng-container [ngTemplateOutlet]="label" /></label>
-            <ng-container [ngTemplateOutlet]="hintButton" />
+            <div [class]="inlineLineClasses()"><ng-container [ngTemplateOutlet]="hintButton" /></div>
         </div>
         <div [class]="inlineMessageClasses()"><ng-container [ngTemplateOutlet]="message" /></div>
     </div>

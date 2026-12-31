@@ -5,6 +5,7 @@ import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { IconComponent } from '@service-soft/ui/icon';
 import { InputStringComponent } from '@service-soft/ui/input-string';
+import { ListComponent, ListItemComponent } from '@service-soft/ui/list';
 import { PaginationComponent } from '@service-soft/ui/pagination';
 import { Log, LogLevel, PaginationResult } from 'zibri-contract';
 
@@ -45,6 +46,8 @@ type LogsQuery = Record<string, string | number | readonly (string | number)[]>;
         IconComponent,
         InputStringComponent,
         LevelsFilterComponent,
+        ListComponent,
+        ListItemComponent,
         LogEntryComponent,
         PaginationComponent
     ],

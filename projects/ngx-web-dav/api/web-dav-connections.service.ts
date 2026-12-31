@@ -67,17 +67,27 @@ export class WebDavConnectionsService {
         this.revisionSignal.update(revision => revision + 1);
     }
 
+    /**
+     * Resolves the url of the WebDAV connection routes, the baseUrl of provideWebDavConfig.
+     * @returns The url.
+     * @throws {Error} When provideWebDavConfig has no baseUrl.
+     */
+    resolveConnectionsUrl(): string {
+        const base: string | undefined = this.config.baseUrl;
+        if (base == undefined) {
+            throw new Error('The WebDavConnectionsService needs the url of the WebDAV connection routes of your api. '
+                + 'Add provideWebDavConfig({ baseUrl }) to the providers of your app.');
+        }
+        return base;
+    }
+
     private counted(connection: TenantWebDavConnectionModel): TenantWebDavConnectionModel {
         this.revisionSignal.update(revision => revision + 1);
         return connection;
     }
 
     private resolveUrl(connectionId?: string): string {
-        const base: string | undefined = this.config.baseUrl;
-        if (base == undefined) {
-            throw new Error('The WebDavConnectionsService needs the url of the WebDAV connection routes of your api. '
-                + 'Add provideWebDavConfig({ baseUrl }) to the providers of your app.');
-        }
+        const base: string = this.resolveConnectionsUrl();
         return connectionId == undefined ? base : `${base}/${encodeURIComponent(connectionId)}`;
     }
 }

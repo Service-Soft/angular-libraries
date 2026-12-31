@@ -1,0 +1,26 @@
+@if (question(); as asked) {
+    <ui-input-select
+        hintDisplay="text"
+        [required]="isKindRequired()"
+        [name]="name()"
+        [label]="asked.question"
+        [hint]="kind()?.description"
+        [options]="kindOptions()"
+        [readonly]="readonly()"
+        [customValidation]="problemValidation()"
+        [value]="kind()?.name"
+        [(showValidationError)]="showError"
+        (valueChange)="chooseKind($event)"
+    />
+    @if (vatOptions().length > 1) {
+        <ui-input-select
+            required
+            [name]="name() + '.vat'"
+            [label]="vatLabel"
+            [options]="vatOptions()"
+            [readonly]="readonly()"
+            [value]="vatIndex()"
+            (valueChange)="chooseVat($event)"
+        />
+    }
+}

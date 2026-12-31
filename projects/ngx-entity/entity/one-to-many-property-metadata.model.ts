@@ -1,58 +1,19 @@
-import { Injector, Type } from '@angular/core';
 
-import { BasePropertyMetadata, BasePropertyMetadataInput } from './base-property-metadata.model';
+import { Injector, Type } from '@angular/core';
+import { OneToManyPropertyShape } from '@service-soft/entity-form-definitions/internal';
+
+import { BasePropertyMetadataInput } from './base-property-metadata.model';
 import { EntityAction } from './entity-action.model';
 import { EntityClass } from './entity-class.type';
-import { RelationColumn, ResolvedRelationColumn } from './relation-column.model';
+import { EntityMetadataMode } from './entity-metadata-mode.model';
+import { RelationColumn } from './relation-column.model';
 import { RelationCondition, RelationCreateCondition } from './relation-condition.type';
 
 /**
  * What a relation to many other entities that point back to this one says about itself, with every value set, like the
  * tasks of a project.
  */
-export type OneToManyPropertyMetadata<T> = BasePropertyMetadata<T, never> & {
-    /**
-     * The kind of the relation.
-     */
-    type: 'oneToMany',
-    /**
-     * The class of the other entities.
-     */
-    target: () => EntityClass<object>,
-    /**
-     * The manyToOne property of the other entities that points back, like 'project', whose joinColumn they are filtered
-     * and created with.
-     */
-    inverseSide: string,
-    /**
-     * The class of the EntityService of the other entities.
-     */
-    service: () => Type<unknown>,
-    /**
-     * The columns of the table of the other entities, by the keys of their properties, or with a label and a text of
-     * their own.
-     */
-    columns: ResolvedRelationColumn[],
-    /**
-     * Whether the table creates other entities, or a function of the injector of the field.
-     */
-    canCreate: RelationCreateCondition,
-    /**
-     * Whether the table lets the user change the other entities, for all of them or a function of each and the injector
-     * of the field, else it opens them read-only.
-     */
-    canUpdate: RelationCondition<object>,
-    /**
-     * Whether the table deletes other entities, after asking, for all of them or a function of each and the injector of
-     * the field.
-     */
-    canDelete: RelationCondition<object>,
-    /**
-     * The items of the menu of actions at the heading of the dialog that edits another entity, made with the injector
-     * of the field.
-     */
-    actions: (injector: Injector) => EntityAction<object>[]
-};
+export type OneToManyPropertyMetadata<T> = OneToManyPropertyShape<T, EntityMetadataMode>;
 
 /**
  * What a relation to many other entities says about itself: its label, the other entities, and every other value that

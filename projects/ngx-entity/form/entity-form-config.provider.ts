@@ -18,6 +18,7 @@ function getDefaultEntityFormConfig(): EntityFormConfig {
         editTitle: $localize`:@@ngx-entity.form.editTitle:Edit`,
         viewTitle: $localize`:@@ngx-entity.form.viewTitle:Details`,
         saveLabel: $localize`:@@ngx-entity.form.saveLabel:Save`,
+        savingLabel: $localize`:@@ngx-entity.form.savingLabel:Saving…`,
         cancelLabel: $localize`:@@ngx-entity.form.cancelLabel:Cancel`,
         closeLabel: $localize`:@@ngx-entity.form.closeLabel:Close`,
         backLabel: $localize`:@@ngx-entity.form.backLabel:Back`,
@@ -29,12 +30,21 @@ function getDefaultEntityFormConfig(): EntityFormConfig {
             ? $localize`:@@ngx-entity.form.changesLabel.one:1 change`
             : $localize`:@@ngx-entity.form.changesLabel.other:${count}:count: changes`,
         changesTitle: $localize`:@@ngx-entity.form.changesTitle:Changed fields`,
+        conflictLabel: text => text === ''
+            ? $localize`:@@ngx-entity.form.conflictLabel.empty:Someone else removed this meanwhile.`
+            : $localize`:@@ngx-entity.form.conflictLabel.value:Someone else changed this meanwhile to: ${text}:text:`,
+        useTheirsLabel: $localize`:@@ngx-entity.form.useTheirsLabel:Use theirs`,
         confirmCreate: false,
         confirmSave: false,
+        confirmDiscardActionForm: false,
         confirmCreateTitle: $localize`:@@ngx-entity.form.confirmCreateTitle:Create this entry?`,
         confirmSaveTitle: $localize`:@@ngx-entity.form.confirmSaveTitle:Save your changes?`,
         confirmParagraphs: [],
-        confirmCancelLabel: $localize`:@@ngx-entity.form.confirmCancelLabel:Back to editing`
+        confirmCancelLabel: $localize`:@@ngx-entity.form.confirmCancelLabel:Back to editing`,
+        notifyChanges: false,
+        createdMessage: $localize`:@@ngx-entity.form.createdMessage:Created.`,
+        savedMessage: $localize`:@@ngx-entity.form.savedMessage:Saved.`,
+        deletedMessage: $localize`:@@ngx-entity.form.deletedMessage:Deleted.`
     };
 }
 

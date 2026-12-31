@@ -12,5 +12,9 @@ export type DetailsConfig = {
     /**
      * Its accent.
      */
-    color: DetailsColor
+    color: DetailsColor,
+    /**
+     * Whether the part that opens is a panel over the page below it.
+     */
+    overlay: boolean
 };

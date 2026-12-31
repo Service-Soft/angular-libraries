@@ -1,40 +1,30 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component,
     computed,
+    effect,
     inject,
     input,
     InputSignal,
     linkedSignal,
     model,
     ModelSignal,
-    output,
-    OutputEmitterRef,
     Signal,
-    signal,
     untracked,
     WritableSignal } from '@angular/core';
-import { BOOKKEEPING_CONFIG,
-    BookkeepingAmountUtilities,
-    BookkeepingCommonLabels,
+import { BookkeepingAmountUtilities,
     E_BILANZ_CONFIG,
     EBilanzConfig,
     EBilanzCorrectionStatus,
-    EBilanzPreparationLabels,
-    EBilanzService } from '@service-soft/ngx-bookkeeping/api';
-import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
-import { ButtonComponent } from '@service-soft/ui/button';
-import { CalloutComponent } from '@service-soft/ui/callout';
+    EBilanzPreparationLabels } from '@service-soft/ngx-bookkeeping/api';
 import { HeadingLevel } from '@service-soft/ui/heading';
 import { InputOption } from '@service-soft/ui/input';
 import { InputCardOption, InputCardsComponent } from '@service-soft/ui/input-cards';
 import { InputSelectComponent } from '@service-soft/ui/input-select';
 import { EBilanzAccountingStandard,
+    EBilanzAccountingStandardProposalModel,
     EBilanzContentModel,
     EBilanzFilingModel,
-    EBilanzFindingModel,
     EBilanzFixedAssetInputModel,
     EBilanzPreparationInputModel,
-    EBilanzPreviewModel,
     EBilanzRevisionStatus,
     EBilanzStateModel } from 'zibri-contract';
 
@@ -44,24 +34,21 @@ import { EBilanzFigures } from './e-bilanz-figures.type';
 import { EBilanzViewUtilities } from './e-bilanz-view.utilities';
 
 /**
- * The step that prepares the E-Bilanz of a fiscal year, in two parts the user takes: the preview with the balance
- * sheet the user chooses, of which there is no default, and the figures of the statement of changes in fixed assets
- * the findings ask for, and then the preparation of exactly what was previewed, once it needs nothing more. The
- * preview emits on `preview`, so the E-Bilanz shows its content and its findings, and the preparation on `prepared`.
- * Once the E-Bilanz is filed, a preparation corrects it, and the user chooses what it corrects as well, which has no
- * default either. Its controls belong to the form of the step, so it has no form of its own. Only used by the
- * E-Bilanz.
+ * The details of the E-Bilanz of a fiscal year: the balance sheet it states, the figures of the statement of changes
+ * in fixed assets the books don't hold, and once it is filed what a correction corrects. They stay editable until it is
+ * filed, and start from what the latest preparation took. Without one, the balance sheet is the one the api proposes,
+ * with `proposalNote` saying where that comes from, and what a correction corrects has no default, as only the user
+ * knows. What a preview and a preparation send emits on `preparationInput`, undefined until the details are complete.
+ * Its controls belong to the form of the step, so it has no form of its own. Only used by the E-Bilanz.
  */
 @Component({
     selector: 'ngx-e-bilanz-preparation',
     templateUrl: './e-bilanz-preparation.component.html',
-    imports: [ButtonComponent, CalloutComponent, EBilanzFiguresComponent, InputCardsComponent, InputSelectComponent],
+    imports: [EBilanzFiguresComponent, InputCardsComponent, InputSelectComponent],
     host: { class: 'grid gap-3' }
 })
 export class EBilanzPreparationComponent {
     private readonly config: EBilanzConfig = inject(E_BILANZ_CONFIG);
-
-    private readonly eBilanzService: EBilanzService = inject(EBilanzService);
 
     /**
      * The E-Bilanz of the fiscal year.
@@ -69,14 +56,15 @@ export class EBilanzPreparationComponent {
     readonly state: InputSignal<EBilanzStateModel> = input.required<EBilanzStateModel>();
 
     /**
-     * The last preview, undefined before the first, which the E-Bilanz shows in place of its latest preparation.
+     * The content the figures are entered for: of the preview, or of the latest preparation.
      */
-    readonly preview: ModelSignal<EBilanzPreviewModel | undefined> = model<EBilanzPreviewModel>();
+    readonly content: InputSignal<EBilanzContentModel | undefined> = input.required<EBilanzContentModel | undefined>();
 
     /**
-     * Whether the user may prepare the E-Bilanz. A preview needs no more than reading it.
+     * Where the balance sheet proposed comes from, like the fiscal year it was filed for, or undefined while the api
+     * proposes none.
      */
-    readonly canPrepare: InputSignal<boolean> = input.required<boolean>();
+    readonly proposalNote: InputSignal<string | undefined> = input.required<string | undefined>();
 
     /**
      * How amounts are written, whose decimals the figures have.
@@ -94,52 +82,74 @@ export class EBilanzPreparationComponent {
     readonly idPrefix: InputSignal<string> = input.required<string>();
 
     /**
-     * Emits the record of the preparation.
+     * What a preview and a preparation send now, undefined until the user chose the balance sheet, and for a filed
+     * E-Bilanz what the correction corrects, which the api requires then and refuses before.
      */
-    readonly prepared: OutputEmitterRef<EBilanzFilingModel> = output<EBilanzFilingModel>();
+    readonly preparationInput: ModelSignal<EBilanzPreparationInputModel | undefined> = model<EBilanzPreparationInputModel>();
 
     /**
-     * The texts of the step.
+     * The texts of the details.
      */
     protected readonly labels: EBilanzPreparationLabels = this.config.labels.preparation;
-
-    /**
-     * The texts several views show.
-     */
-    protected readonly commonLabels: BookkeepingCommonLabels = inject(BOOKKEEPING_CONFIG).labels.common;
-
-    /**
-     * The id of why the E-Bilanz can't be previewed, which describes the button.
-     */
-    protected readonly previewReasonId: Signal<string> = computed(() => `${this.idPrefix()}-preview-reason`);
-
-    /**
-     * The id of why the E-Bilanz can't be prepared, which describes the button.
-     */
-    protected readonly prepareReasonId: Signal<string> = computed(() => `${this.idPrefix()}-prepare-reason`);
-
-    /**
-     * The balance sheets to choose from.
-     */
-    protected readonly accountingStandardOptions: InputOption<EBilanzAccountingStandard>[] = EBilanzViewUtilities.getAccountingStandards()
-        .map(standard => ({ label: this.config.labels.common.accountingStandards[standard], value: standard }));
 
     private readonly fiscalYearId: Signal<string> = computed(() => this.state().fiscalYearId);
 
     // what the inputs start from: what the latest preparation of the fiscal year took
     private readonly preparationKey: Signal<string> = computed(() => `${this.fiscalYearId()} ${this.state().preparationId ?? ''}`);
 
+    private readonly proposal: Signal<EBilanzAccountingStandardProposalModel | undefined> = computed(() => {
+        return this.state().accountingStandardProposal;
+    });
+
+    // only the balance sheets the books fit, so a wrong one can't be chosen
+    private readonly accountingStandardChoices: Signal<EBilanzAccountingStandard[]> = computed(() => {
+        return EBilanzViewUtilities.resolveAccountingStandardChoices(this.findProposedAccountingStandard());
+    });
+
     /**
-     * Which balance sheet the E-Bilanz states. There is no default, as both are legitimate: the user chooses, again for
-     * every fiscal year. Once it is prepared, it is the one the user chose for the preparation.
+     * The balance sheets to choose from: the commercial one with its reconciliation alone where the api proposes it,
+     * else the Einheitsbilanz and a tax balance sheet of its own.
      */
-    // the select belongs to the form of the step, whose button that goes on would ask for a balance sheet again after
-    // the E-Bilanz was prepared with one. Read untracked: the state loads again after every change, like a mapping,
-    // which would drop what the user chose.
+    protected readonly accountingStandardOptions: Signal<InputOption<EBilanzAccountingStandard>[]> = computed(() => {
+        return this.accountingStandardChoices()
+            .map(standard => ({ label: this.config.labels.common.accountingStandards[standard], value: standard }));
+    });
+
+    /**
+     * Which balance sheet the E-Bilanz states: the one the user chose for the latest preparation while the books still
+     * fit it, else the one the api proposes.
+     */
+    // read untracked: the state loads again after every change, like a mapping, which would drop what the user chose.
+    // The choices are part of the source: once the books fit other balance sheets, like the commercial one alone after
+    // a pension provision is valued by § 6a EStG, the choice of the user isn't among them, and the proposal takes its
+    // place.
     protected readonly accountingStandard: WritableSignal<EBilanzAccountingStandard | undefined> = linkedSignal<
         string,
         EBilanzAccountingStandard | undefined
-    >({ source: this.preparationKey, computation: () => untracked(() => this.findPreparedAccountingStandard()) });
+    >({
+        source: computed(() => `${this.preparationKey()} ${this.accountingStandardChoices().join(' ')}`),
+        computation: () => untracked(() => {
+            const prepared: EBilanzAccountingStandard | undefined = this.findPreparedAccountingStandard();
+            return prepared != undefined && this.accountingStandardChoices().includes(prepared)
+                ? prepared
+                : this.findProposedAccountingStandard();
+        })
+    });
+
+    /**
+     * The hint of the balance sheet: why the commercial one is the only one where it is, else the hint with where the
+     * balance sheet comes from while it is the one proposed.
+     */
+    protected readonly accountingStandardHint: Signal<string> = computed(() => {
+        if (this.findProposedAccountingStandard() === EBilanzAccountingStandard.COMMERCIAL) {
+            return this.labels.accountingStandardCommercialHint;
+        }
+        const note: string | undefined = this.proposalNote();
+        const proposed: boolean = EBilanzViewUtilities.findPreparation(this.state()) == undefined
+            && this.accountingStandard() != undefined
+            && this.accountingStandard() === this.findProposedAccountingStandard();
+        return proposed && note != undefined ? `${note} ${this.labels.accountingStandardHint}` : this.labels.accountingStandardHint;
+    });
 
     /**
      * Whether the E-Bilanz is filed, so a preparation corrects it and says how.
@@ -180,25 +190,21 @@ export class EBilanzPreparationComponent {
      */
     protected readonly figureStep: Signal<number> = computed(() => 10 ** -BookkeepingAmountUtilities.resolveFractionDigits(this.format()));
 
-    private readonly content: Signal<EBilanzContentModel | undefined> = computed(() => {
-        return this.preview()?.content ?? this.state().content ?? undefined;
-    });
-
-    private readonly findings: Signal<EBilanzFindingModel[]> = computed(() => this.preview()?.findings ?? this.state().findings);
-
     /**
-     * The rows whose figures the user enters: those a finding asks figures of, and those with figures entered. Each
-     * shows the columns the books don't state, and those entered.
+     * The rows whose figures the user enters: each of a position with accounts, the only ones the api takes figures of,
+     * with the columns the books don't state, and those entered.
      */
     protected readonly figureRows: Signal<EBilanzFigureRowView[]> = computed(() => {
         const content: EBilanzContentModel | undefined = this.content();
         if (content == undefined) {
             return [];
         }
-        const named: Set<string> = EBilanzViewUtilities.findFigurePositions(content, this.findings());
+        const withAccounts: Set<string> = new Set(
+            content.positions.filter(position => position.accounts.length).map(position => position.name)
+        );
         const figures: EBilanzFigures = this.figures();
         return content.fixedAssets
-            .filter(row => named.has(row.position) || figures[row.position] != undefined)
+            .filter(row => withAccounts.has(row.position))
             .map(row => ({
                 position: row.position,
                 id: EBilanzViewUtilities.getTargetId(this.idPrefix(), 'figures', row.position),
@@ -214,14 +220,10 @@ export class EBilanzPreparationComponent {
             }));
     });
 
-    /**
-     * What a preview and a preparation send now, undefined until the user chose the balance sheet, and for a filed
-     * E-Bilanz what the correction corrects, which the api requires then and refuses before.
-     */
-    private readonly preparationInput: Signal<EBilanzPreparationInputModel | undefined> = computed(() => {
+    private readonly resolvedInput: Signal<EBilanzPreparationInputModel | undefined> = computed(() => {
         const accountingStandard: EBilanzAccountingStandard | undefined = this.accountingStandard();
         const revisionStatus: EBilanzCorrectionStatus | undefined = this.revisionStatus();
-        if (accountingStandard == undefined || (this.filed() && revisionStatus == undefined)) {
+        if (accountingStandard == undefined) {
             return undefined;
         }
         const fractionDigits: number = BookkeepingAmountUtilities.resolveFractionDigits(this.format());
@@ -235,119 +237,36 @@ export class EBilanzPreparationComponent {
                 )
             }))
         }));
-        return this.filed() ? { accountingStandard, fixedAssets, revisionStatus } : { accountingStandard, fixedAssets };
-    });
-
-    // what was previewed, which is exactly what a preparation sends. It starts over with another fiscal year.
-    private readonly previewedInput: WritableSignal<string | undefined> = linkedSignal<string, string | undefined>({
-        source: this.fiscalYearId,
-        computation: () => undefined
-    });
-
-    /**
-     * Whether a preview or a preparation is being sent.
-     */
-    protected readonly sending: WritableSignal<boolean> = signal(false);
-
-    /**
-     * Why the E-Bilanz can't be previewed now, or undefined when it can: without a balance sheet, and for a correction
-     * without what it corrects, which its content states.
-     */
-    protected readonly previewReason: Signal<string | undefined> = computed(() => {
-        if (this.accountingStandard() == undefined) {
-            return this.labels.accountingStandardMissing;
+        const preparation: EBilanzPreparationInputModel = { accountingStandard, fixedAssets };
+        if (!this.filed()) {
+            return preparation;
         }
-        return this.filed() && this.revisionStatus() == undefined ? this.labels.revisionStatusMissing : undefined;
-    });
-
-    /**
-     * Whether the button that previews waits: while something is sent, or the E-Bilanz can't be previewed.
-     */
-    protected readonly previewDisabled: Signal<boolean> = computed(() => this.sending() || this.previewReason() != undefined);
-
-    /**
-     * Why the E-Bilanz can't be prepared now, or undefined when it can: without a preview of what the step holds, or
-     * while that preview needs something.
-     */
-    protected readonly prepareReason: Signal<string | undefined> = computed(() => {
-        const preview: EBilanzPreviewModel | undefined = this.preview();
-        const previewedInput: string | undefined = this.previewedInput();
-        if (preview == undefined || previewedInput == undefined || previewedInput !== JSON.stringify(this.preparationInput())) {
-            return this.labels.previewMissing;
+        if (revisionStatus != undefined) {
+            return { ...preparation, revisionStatus };
         }
-        return preview.findings.length ? this.labels.previewHasFindings : undefined;
+        // filed as the details and the books state it, there is nothing to correct, so it isn't asked what a correction
+        // corrects
+        return EBilanzViewUtilities.isPreparedAs(this.state(), preparation) ? preparation : undefined;
     });
 
-    /**
-     * Whether the button that prepares waits: while something is sent, or the E-Bilanz can't be prepared.
-     */
-    protected readonly prepareDisabled: Signal<boolean> = computed(() => this.sending() || this.prepareReason() != undefined);
-
-    /**
-     * What the view last said about a preview, or an empty string. It starts over with another fiscal year.
-     */
-    protected readonly announcement: WritableSignal<string> = linkedSignal({ source: this.fiscalYearId, computation: () => '' });
-
-    /**
-     * Why the api refused a preview or the preparation, or undefined while it refused none.
-     */
-    protected readonly error: WritableSignal<string | undefined> = linkedSignal<string, string | undefined>({
-        source: this.fiscalYearId,
-        computation: () => undefined
-    });
-
-    /**
-     * Previews the E-Bilanz with what the step holds, which the button only does with a balance sheet.
-     */
-    protected async resolvePreview(): Promise<void> {
-        const preparationInput: EBilanzPreparationInputModel | undefined = this.preparationInput();
-        if (preparationInput == undefined) {
-            return;
-        }
-        await this.send(async () => {
-            const preview: EBilanzPreviewModel = await this.eBilanzService.resolvePreview(this.fiscalYearId(), preparationInput);
-            this.preview.set(preview);
-            this.previewedInput.set(JSON.stringify(preparationInput));
-            this.announcement.set(this.labels.previewed);
+    constructor() {
+        // the E-Bilanz previews and prepares what the details hold, which it reads from here
+        effect(() => {
+            const preparationInput: EBilanzPreparationInputModel | undefined = this.resolvedInput();
+            untracked(() => this.preparationInput.set(preparationInput));
         });
-    }
-
-    /**
-     * Prepares exactly what was previewed, which the button only does once that needs nothing more.
-     */
-    protected async prepare(): Promise<void> {
-        const preparationInput: EBilanzPreparationInputModel | undefined = this.preparationInput();
-        if (preparationInput == undefined || this.prepareReason() != undefined) {
-            return;
-        }
-        await this.send(async () => {
-            const filing: EBilanzFilingModel = await this.eBilanzService.prepare(this.fiscalYearId(), preparationInput);
-            this.prepared.emit(filing);
-        });
-    }
-
-    private async send(request: () => Promise<void>): Promise<void> {
-        this.sending.set(true);
-        this.announcement.set('');
-        this.error.set(undefined);
-        try {
-            await request();
-        }
-        catch (error) {
-            // a refusal of the api is the answer, like for an E-Bilanz that still needs something. Anything else is a
-            // mistake, which goes on to the error handler.
-            if (!(error instanceof HttpErrorResponse)) {
-                throw error;
-            }
-            this.error.set(ErrorResponseUtilities.findMessage(error) ?? this.commonLabels.requestFailed);
-        }
-        finally {
-            this.sending.set(false);
-        }
     }
 
     private findPreparedAccountingStandard(): EBilanzAccountingStandard | undefined {
         const accountingStandard: string | undefined = EBilanzViewUtilities.findPreparation(this.state())?.input?.accountingStandard;
+        return accountingStandard != undefined && EBilanzViewUtilities.isAccountingStandard(accountingStandard)
+            ? accountingStandard
+            : undefined;
+    }
+
+    // an api before zibri 3.5 proposes none
+    private findProposedAccountingStandard(): EBilanzAccountingStandard | undefined {
+        const accountingStandard: string | undefined = this.proposal()?.accountingStandard;
         return accountingStandard != undefined && EBilanzViewUtilities.isAccountingStandard(accountingStandard)
             ? accountingStandard
             : undefined;

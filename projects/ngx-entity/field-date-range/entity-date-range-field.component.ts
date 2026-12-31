@@ -1,4 +1,4 @@
-import { Component, computed, inject, Signal } from '@angular/core';
+import { Component, computed, inject, runInInjectionContext, Signal } from '@angular/core';
 import { DateBound, DateFilter, DateRange, DateRangePropertyMetadata, PropertyMetadata } from '@service-soft/ngx-entity/entity';
 import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
 import { INPUT_CONFIG, InputConfig, InputValidation } from '@service-soft/ui/input';
@@ -64,7 +64,8 @@ export class EntityDateRangeFieldComponent<T extends object> extends BaseEntityF
     protected readonly dayFilter: Signal<((day: Date) => boolean) | undefined> = computed(() => {
         const filter: DateFilter<T> | undefined = this.metadata().filter;
         const entity: Partial<T> = this.entity();
-        return filter == undefined ? undefined : day => filter(day, entity);
+        const parent: object | undefined = this.parent();
+        return filter == undefined ? undefined : day => runInInjectionContext(this.injector, () => filter(day, entity, parent));
     });
 
     /**
@@ -139,6 +140,6 @@ export class EntityDateRangeFieldComponent<T extends object> extends BaseEntityF
     }
 
     private resolveBound(bound: DateBound<T> | undefined): Date | undefined {
-        return typeof bound === 'function' ? bound(this.entity()) : bound;
+        return typeof bound === 'function' ? runInInjectionContext(this.injector, () => bound(this.entity(), this.parent())) : bound;
     }
 }

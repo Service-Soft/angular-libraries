@@ -10,6 +10,9 @@ const ROOT: string = path.resolve(import.meta.dirname, '..');
  */
 export function setup(): void {
     ng('run', 'ui:build-storybook');
+    // it uses no other library, and has a version of its own
+    ng('build', 'entity-form-definitions');
+    linkPackage('@service-soft/entity-form-definitions', 'dist/entity-form-definitions');
     ng('build', 'ui');
     // libraries built on ui import it from node_modules, like their consumers do.
     linkPackage('@service-soft/ui', 'dist/ui');

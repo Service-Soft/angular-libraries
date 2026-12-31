@@ -1,3 +1,6 @@
+export * from './assignee-calendars-choice.type';
+export * from './assignee-calendars-option.model';
+export * from './assignee-calendars.utilities';
 export * from './project-board-labels.model';
 export * from './project-board.route';
 export * from './project-board.service';
@@ -24,3 +27,4 @@ export * from './projects-tree-labels.model';
 export * from './projects-view.directive';
 export * from './projects.service';
 export * from './recurring-tasks-labels.model';
+export * from './single-project.guard';

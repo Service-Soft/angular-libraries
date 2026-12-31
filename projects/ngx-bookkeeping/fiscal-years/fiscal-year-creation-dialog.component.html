@@ -1,0 +1,53 @@
+<div class="flex flex-col gap-4">
+    <h2 class="font-heading text-title">{{ labels.add }}</h2>
+    <div class="grid min-h-24 gap-4" [uiLoading]="initialProposal.isLoading()" [loadingLabel]="commonLabels.loading">
+        @if (proposalError(); as message) {
+            <p class="text-body text-error whitespace-pre-line" role="alert">{{ message }}</p>
+        } @else if (proposal(); as proposal) {
+            @for (notice of proposal.notices; track $index) {
+                <ui-callout tone="info"><p class="text-body whitespace-pre-line wrap-break-word">{{ notice }}</p></ui-callout>
+            }
+            <!-- each step asks the api again for what applies to what the user entered, see beforeNext -->
+            <ui-stepper [label]="labels.creationSteps" [headingLevel]="3" [finishLabel]="labels.add" [beforeNext]="beforeNext" [(step)]="step">
+                <ui-step [label]="labels.periodStep">
+                    <div class="grid gap-4">
+                        @if (!proposal.isFirst) {
+                            <p class="text-body">{{ nextStart() }}</p>
+                        }
+                        <ngx-entity-form [entity]="periodClass" [(value)]="period" />
+                    </div>
+                </ui-step>
+                <ui-step [label]="labels.companyStep">
+                    <div class="grid gap-4">
+                        <ngx-fiscal-year-conformances
+                            [derivedLabels]="derivedConformanceLabels()"
+                            [options]="conformanceOptions()"
+                            [(chosen)]="additionalConformances"
+                        />
+                        <!-- what the conformances applying ask for, in the forms of the api, like the employees of a
+                             corporation and, for the first fiscal year, what it was before, and the note, prefilled by the
+                             api, as in the dialog that changes a fiscal year -->
+                        <ngx-entity-form [entity]="detailsClass()" [(value)]="details" />
+                    </div>
+                </ui-step>
+                <ui-step [label]="labels.postingRules">
+                    <div class="grid gap-3">
+                        <p class="text-body text-on-surface-variant">{{ labels.postingRulesProposedText }}</p>
+                        <!-- always there, so that screen readers announce the alert once it has a text -->
+                        <p class="text-body text-error empty:hidden" role="alert">{{ bankAccountsFailed() ? commonLabels.loadingFailed : '' }}</p>
+                        <ngx-entity-form [entity]="postingRulesClass()" [(value)]="postingRules" />
+                    </div>
+                </ui-step>
+            </ui-stepper>
+        }
+        @if (unmet(); as message) {
+            <div role="alert">
+                <!-- the paragraphs of the message, one per line -->
+                <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+            </div>
+        }
+    </div>
+    <div class="flex flex-wrap justify-end gap-2">
+        <button ui-button type="button" variant="text" (click)="dialogRef.close()">{{ commonLabels.cancel }}</button>
+    </div>
+</div>

@@ -1,0 +1,26 @@
+<!-- always there, so that screen readers announce the alert once it has a text -->
+<p class="mb-4 text-body text-error empty:hidden" role="alert">{{ alert() }}</p>
+@if (hasVatMethod()) {
+    <ui-heading size="title" [level]="headingLevel()">{{ labels.list }}</ui-heading>
+    <p class="mt-4 text-body">{{ labels.text }}</p>
+    <ngx-entity-table
+        class="mt-4"
+        edit="dialog"
+        create="dialog"
+        hideLabel
+        [label]="labels.list"
+        [service]="service"
+        [columns]="columns"
+        [pageSize]="pageSize"
+        [editActions]="actions"
+        [canCreate]="canManage()"
+        [canUpdate]="canManage()"
+        [canDelete]="canManage()"
+        [createTitle]="labels.add"
+        [editTitle]="editTitle"
+        [deleteTitle]="deleteTitle"
+        [deleteParagraphs]="[labels.deleteText]"
+    >
+        <ui-empty-state [title]="labels.noObjects" />
+    </ngx-entity-table>
+}

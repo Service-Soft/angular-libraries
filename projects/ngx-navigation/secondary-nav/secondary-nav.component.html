@@ -3,12 +3,14 @@
          menu: that would have to measure the row to know when, which the server can't, so the page would jump once it
          loads. Every pill stays one click away and is reached by Tab, which scrolls it into view. The padding keeps the
          focus ring of a pill inside, where the scrolling would cut it off. Tabs sit on the line of the row, side by side,
-         and have their focus ring inside. -->
+         and have their focus ring inside. A link keeps the scroll position, as it shows another page of the section
+         in place: scrolled to the top, the row the user just clicked in would be out of view. -->
     <ul #list [class]="listClasses()">
         @for (item of items(); track $index) {
             <li [class]="itemClasses()">
                 <ngx-nav-anchor
-                    [appearance]="appearance() === 'tabs' ? 'tab' : 'pill'"
+                    scroll="manual"
+                    [appearance]="linkAppearance()"
                     [link]="item.view"
                     [name]="item.link.name"
                     [icon]="item.link.icon"

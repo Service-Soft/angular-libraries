@@ -17,7 +17,7 @@ export type BackupConfig = {
      */
     canManage: boolean,
     /**
-     * The level of the headings of the views. Their sections are headed one level below.
+     * The level of the headings of the views.
      */
     headingLevel: HeadingLevel,
     /**

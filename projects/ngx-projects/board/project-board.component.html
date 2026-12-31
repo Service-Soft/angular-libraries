@@ -4,8 +4,15 @@
     @if (boardService.deleted()) {
         <ui-empty-state variant="error" [title]="labels.deleted" [headingLevel]="headingLevel" />
     } @else if (board(); as board) {
-        <ngx-project-board-header [project]="board.project" />
-        <ngx-projects-alerts [error]="error()" />
+        @if (editable()) {
+            <!-- an editable board belongs to no archived project, so the header is its heading alone -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <ngx-project-board-header [project]="board.project" />
+                <button ui-button type="button" (click)="openAddColumn()">{{ labels.addColumn }}</button>
+            </div>
+        } @else {
+            <ngx-project-board-header [project]="board.project" />
+        }
         @if (columns().length) {
             <ui-board
                 [label]="boardLabel()"
@@ -21,16 +28,6 @@
             />
         } @else {
             <p class="text-body text-on-surface-variant">{{ labels.noColumns }}</p>
-        }
-        @if (editable()) {
-            <section class="grid gap-3">
-                <ui-heading class="font-heading text-title" [level]="sectionLevel">{{ labels.addColumn }}</ui-heading>
-                <ui-form class="grid max-w-xl gap-2" (submit)="addColumn()">
-                    <ui-input-string name="columnName" [label]="labels.columnName" [maxLength]="limits.NAME_MAX_LENGTH" [(value)]="newColumnName" />
-                    <ui-input-boolean name="columnIsDone" [label]="labels.columnIsDone" [(value)]="newColumnIsDone" />
-                    <button ui-button type="submit" class="justify-self-start">{{ labels.addColumn }}</button>
-                </ui-form>
-            </section>
         }
     }
     <!-- always rendered, screen readers only announce changes of live regions that already exist -->
@@ -83,19 +80,8 @@
                 (keydown.escape)="closeTaskOnEscape($event)"
                 (deleted)="taskDialog.close()"
             >
-                <button ui-button type="button" variant="outlined" (click)="closeTask()">{{ taskLabels.close }}</button>
+                <button ui-button type="button" iconOnly variant="outlined" [attr.aria-label]="taskLabels.close" (click)="closeTask()"><ui-icon [icon]="closeIcon" /></button>
             </ngx-project-task>
         }
     }
-</ui-dialog>
-
-<ui-dialog #renameDialog>
-    <h2 class="font-heading text-title">{{ labels.renameColumn }}</h2>
-    <ui-form class="mt-4 grid gap-4" (submit)="rename()">
-        <ui-input-string name="renameColumn" autofocus [label]="labels.columnName" [maxLength]="limits.NAME_MAX_LENGTH" [(value)]="renameValue" />
-        <div class="flex flex-wrap justify-end gap-2">
-            <button ui-button type="button" variant="outlined" (click)="closeRename()">{{ commonLabels.cancel }}</button>
-            <button ui-button type="submit">{{ commonLabels.save }}</button>
-        </div>
-    </ui-form>
 </ui-dialog>

@@ -29,5 +29,9 @@ export type BankStatementsLabels = {
     /**
      * What screen readers call the table of the transactions of a statement.
      */
-    transactions: (statement: string) => string
+    transactions: (statement: string) => string,
+    /**
+     * The button that closes the dialog of a statement.
+     */
+    close: string
 };

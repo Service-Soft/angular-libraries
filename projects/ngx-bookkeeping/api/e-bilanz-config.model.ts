@@ -1,3 +1,4 @@
+import { BookkeepingLink } from './bookkeeping-link.type';
 import { EBilanzLabels } from './e-bilanz-labels.model';
 import { EBilanzPaths } from './e-bilanz-paths.model';
 
@@ -30,6 +31,26 @@ export type EBilanzConfig = {
      * view shows their tabs by while its `canManage` isn't set. False by default.
      */
     canManage: boolean,
+    /**
+     * Whether the api records the E-Bilanz of a fiscal year as filed elsewhere, `POST fiscal-years/:id/filed-elsewhere`
+     * with `filedElsewhereRoute` of the `EBilanzController` of zibri, like for the fiscal years filed with another
+     * program before the books were kept here. The first step offers it to a user who may send while the E-Bilanz has no
+     * records. False by default.
+     */
+    apiRecordsFiledElsewhere: boolean,
+    /**
+     * The route of the journal of your app, like `['/bookkeeping/journal']`, which a finding fixed there links to: a
+     * balance sheet that states nothing, as the books lack their opening balances (zibri 3.5). Undefined by default,
+     * without a link.
+     */
+    journalLink: BookkeepingLink | undefined,
+    /**
+     * The route of the register of the fixed assets of your app, like `['/bookkeeping/fixed-assets']`, which the
+     * statement of changes in fixed assets links to, saying that an asset the books hold nothing of in the year is
+     * stated only from it (zibri 3.5). Undefined by default, without the link and the text, as for an api without the
+     * register.
+     */
+    fixedAssetsLink: BookkeepingLink | undefined,
     /**
      * The texts of the view.
      */

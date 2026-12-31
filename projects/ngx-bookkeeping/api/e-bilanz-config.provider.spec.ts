@@ -14,7 +14,27 @@ describe('provideEBilanzConfig', () => {
         const books: BookkeepingConfig = TestBed.inject(BOOKKEEPING_CONFIG);
 
         expect(Object.keys(books).filter(key => key.toLowerCase().includes('bilanz'))).toEqual([]);
-        expect(Object.keys(books.labels)).toEqual(['common', 'journal', 'entryForm', 'ledger', 'trialBalance', 'statements', 'fiscalYears', 'expenses']);
+        expect(Object.keys(books.labels)).toEqual([
+            'common',
+            'journal',
+            'entryForm',
+            'ledger',
+            'trialBalance',
+            'statements',
+            'fiscalYears',
+            'annualStatement',
+            'obligations',
+            'expenses',
+            'fixedAssets',
+            'hgbDisclosure',
+            'fillIn',
+            'assessment',
+            'warnings',
+            'overview',
+            'vat',
+            'vatInvoiceCorrection',
+            'inputTaxObjects'
+        ]);
         expect(TestBed.inject(E_BILANZ_CONFIG).baseUrl).toBeUndefined();
     });
 
@@ -33,7 +53,7 @@ describe('provideEBilanzConfig', () => {
         expect([config.paths.preview, config.paths.preparation]).toEqual(['vorschau', 'preparation']);
         expect([config.labels.filing.testTransmission, config.labels.filing.transmission]).toEqual(['Probe senden', 'Send to the tax administration']);
         expect([config.labels.records.records, config.labels.records.noRecords]).toEqual(['Belege', 'Nothing was prepared or filed yet.']);
-        expect(config.labels.common.prepareStep).toBe('Prepare');
+        expect(config.labels.common.detailsStep).toBe('Details');
         // the parent keeps its own
         expect(TestBed.inject(E_BILANZ_CONFIG).labels.records.records).toBe('Records');
     });

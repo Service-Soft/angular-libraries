@@ -12,6 +12,7 @@
         [columns]="columns()"
         [fixedFilter]="filter()"
         [createValues]="createValues()"
+        (changed)="serverChanges?.markChanged()"
     />
 } @else {
     <!-- like the label of the table that takes its place -->

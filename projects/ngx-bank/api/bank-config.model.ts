@@ -1,10 +1,9 @@
 import { ConfirmDialogData } from '@service-soft/ui/dialog';
 import { HeadingLevel } from '@service-soft/ui/heading';
+import { BankTransactionMatchStatus } from 'zibri-contract';
 
 import { BankLabels } from './bank-labels.model';
 import { BankPaths } from './bank-paths.model';
-import { TransactionApprovalFilter } from './transaction-approval-filter.type';
-import { TransactionStatusFilter } from './transaction-status-filter.type';
 
 /**
  * Where the bank accounts are, and the values their views use.
@@ -46,15 +45,10 @@ export type BankConfig = {
      */
     headingLevel: HeadingLevel,
     /**
-     * Which transactions show by their status by default: every one, or those of a status. The `status` of
+     * The match statuses whose transactions show by default, every one for none. The `status` of
      * `ngx-bank-transactions` changes it for one view.
      */
-    transactionStatusFilter: TransactionStatusFilter,
-    /**
-     * Which transactions show by whether a match of them awaits an approval by default: every one, those whose match
-     * awaits one, or those without. The `approval` of `ngx-bank-transactions` changes it for one view.
-     */
-    transactionApprovalFilter: TransactionApprovalFilter,
+    transactionStatusFilter: BankTransactionMatchStatus[],
     /**
      * Whether the transactions show only the first page by default, without the filters to choose, the pages and
      * opening a transaction. The `compact` of `ngx-bank-transactions` changes it for one view.

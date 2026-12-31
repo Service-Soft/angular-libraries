@@ -28,6 +28,11 @@ export class TransactionMatchComponent {
     readonly reversing: OutputEmitterRef<void> = output<void>();
 
     /**
+     * Emits when the user wants the document of the target of the match, like the pdf of an invoice.
+     */
+    readonly downloading: OutputEmitterRef<void> = output<void>();
+
+    /**
      * The texts of the transactions.
      */
     protected readonly labels: BankTransactionsLabels = this.config.labels.transactions;

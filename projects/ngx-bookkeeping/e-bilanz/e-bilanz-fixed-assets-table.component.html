@@ -1,6 +1,6 @@
-<div class="overflow-x-auto rounded-table border border-outline-variant" [uiScrollRegion]="labels.fixedAssets">
+<div class="overflow-x-auto rounded-table border border-outline-variant" [uiScrollRegion]="caption()">
     <table class="w-full border-collapse text-body-sm">
-        <caption class="sr-only">{{ labels.fixedAssets }}</caption>
+        <caption class="sr-only">{{ caption() }}</caption>
         <thead class="bg-table-header">
             <tr>
                 <th class="min-w-56 px-3 py-2 text-start align-bottom text-label" scope="col">{{ labels.position }}</th>
@@ -11,20 +11,30 @@
         </thead>
         <tbody class="divide-y divide-outline-variant">
             @for (row of rows(); track row.position) {
-                <!-- a finding links to the row, which takes the focus then and is outlined while it is the target -->
+                <!-- a finding links to the row, which takes the focus then and is outlined while it is the target. One that
+                     needs a change is red, outlined and named so, not by its color alone -->
                 <tr
                     class="target:outline-2 target:-outline-offset-2 target:outline-primary"
                     tabindex="-1"
+                    [class.text-error]="row.needsChange"
+                    [class.outline-1]="row.needsChange"
+                    [class.-outline-offset-1]="row.needsChange"
+                    [class.outline-error]="row.needsChange"
                     [id]="row.id"
                 >
                     <th scope="row" [class]="row.labelClasses">
                         {{ row.label }}
+                        @if (row.needsChange) {
+                            <span class="sr-only">{{ labels.needsChange }}</span>
+                        }
                         <span class="block text-body-sm font-normal text-on-surface-variant wrap-anywhere">{{ row.position }}</span>
                     </th>
                     @for (value of row.values; track value.column) {
                         <td class="px-3 py-2 text-end tabular-nums">
                             @if (value.nil) {
-                                <span class="text-label text-on-surface-variant">{{ value.amount }}</span>
+                                <!-- no error, so it reads as nothing to state; screen readers read NIL -->
+                                <span class="text-label" aria-hidden="true" [class.text-on-surface-variant]="!row.needsChange">{{ value.amount }}</span>
+                                <span class="sr-only">{{ labels.nil }}</span>
                             } @else {
                                 {{ value.amount }}
                             }

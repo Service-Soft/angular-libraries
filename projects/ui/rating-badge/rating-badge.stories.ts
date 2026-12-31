@@ -48,3 +48,55 @@ export const OnColor: Story = {
         `
     })
 };
+
+// the number of reviews next to the rating.
+export const WithCount: Story = {
+    render: () => ({
+        template: '<a ui-rating-badge href="https://example.com/reviews" target="_blank" [value]="4.4" [count]="128"></a>'
+    })
+};
+
+// compact, the pill and the card: the number of reviews below the stars, without the value, narrow enough for two next
+// to each other on a phone.
+export const Compact: Story = {
+    render: () => ({
+        props: { logo: { src: OTHER_LOGO, alt: 'Example Reviews' } },
+        template: `
+            <div class="flex flex-col items-start gap-4">
+                <div class="flex flex-wrap items-center gap-2">
+                    <a ui-rating-badge href="https://example.com/reviews" target="_blank" compact [value]="4.4" [count]="40"></a>
+                    <a ui-rating-badge href="https://example.com/reviews" target="_blank" compact [value]="5" [count]="1" [logo]="logo"></a>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a ui-rating-badge href="https://example.com/reviews" target="_blank" variant="card" compact [value]="4.4" [count]="40"></a>
+                    <a ui-rating-badge href="https://example.com/reviews" target="_blank" variant="card" compact [value]="5" [count]="1" [logo]="logo"></a>
+                </div>
+            </div>
+        `
+    })
+};
+
+// the value large next to the stars, for a rating that is worth showing off, like at the top of a page.
+export const Card: Story = {
+    render: () => ({
+        template: `
+            <div class="flex flex-wrap items-center gap-4">
+                <a ui-rating-badge href="https://example.com/reviews" target="_blank" variant="card" [value]="4.9" [count]="40"></a>
+                <a ui-rating-badge href="https://example.com/reviews" target="_blank" variant="card" [value]="5" [count]="1"></a>
+            </div>
+        `
+    })
+};
+// compact cards on a phone, two next to each other, and cards with the value large from md on. Resize the canvas to
+// switch between them.
+export const CompactOnAPhone: Story = {
+    render: () => ({
+        props: { compact: { default: true, md: false } },
+        template: `
+            <div class="flex flex-wrap items-center gap-2 md:gap-4">
+                <a ui-rating-badge href="https://example.com/reviews" target="_blank" variant="card" [compact]="compact" [value]="4.9" [count]="40"></a>
+                <a ui-rating-badge href="https://example.com/reviews" target="_blank" variant="card" [compact]="compact" [value]="5" [count]="1"></a>
+            </div>
+        `
+    })
+};

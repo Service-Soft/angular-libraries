@@ -16,13 +16,14 @@ import { SeoService } from './seo.service';
  * the application config:
  * `provideSeoConfig({ origin: 'https://example.com' })`, with `locales` for a site Angular i18n builds in several
  * languages.
- * @param config - The origin of the site, a default image and the languages if you like.
+ * @param config - The origin of the site, its name, a default image and the languages if you like.
  * @returns The providers for the SEO.
  */
 export function provideSeoConfig(config: SeoConfigChanges): EnvironmentProviders {
     // no merging with a parent injector: the tags are the ones of the document, which only the root injector writes.
     const seoConfig: SeoConfig = {
         origin: config.origin.replace(/\/+$/, ''),
+        siteName: config.siteName,
         defaultImage: config.defaultImage,
         locales: config.locales ?? []
     };

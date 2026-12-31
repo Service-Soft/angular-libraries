@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest';
 import { GOOGLE_MAPS_PROVIDER } from './google-maps-provider';
 import { provideMapConfig } from './map-config.provider';
 import { MapLocation } from './map-location.model';
+import { MapRouteComponent } from './map-route.component';
 import { MapComponent } from './map.component';
 import { OPEN_STREET_MAP_PROVIDER } from './open-street-map-provider';
 
@@ -19,6 +20,15 @@ class MapHostComponent {
     readonly location: MapLocation = PRACTICE;
 
     readonly consented: WritableSignal<boolean> = signal(false);
+}
+
+@Component({
+    selector: 'ui-map-route-host',
+    template: '<ui-map [location]="location" [routeLink]="false" /><p>Directions</p><ui-map-route [location]="location" />',
+    imports: [MapComponent, MapRouteComponent]
+})
+class MapRouteHostComponent {
+    readonly location: MapLocation = PRACTICE;
 }
 
 async function render(): Promise<[ComponentFixture<MapHostComponent>, HTMLElement]> {
@@ -55,6 +65,17 @@ describe('MapComponent', () => {
             'https://www.openstreetmap.org/export/embed.html?bbox=6.95755,50.93613,6.96305,50.93887&layer=mapnik&marker=50.9375,6.9603'
         );
         expect(root.querySelector('a[ui-button]')?.getAttribute('href')).toBe('https://www.openstreetmap.org/directions?route=%3B50.9375%2C6.9603');
+    });
+
+    test('leaves the route out with routeLink off, for a ui-map-route elsewhere', async () => {
+        const fixture: ComponentFixture<MapRouteHostComponent> = TestBed.createComponent(MapRouteHostComponent);
+        await fixture.whenStable();
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+
+        expect(root.querySelector('ui-map a[ui-button]')).toBeNull();
+        const route: HTMLAnchorElement | null = root.querySelector('p + ui-map-route a[target="_blank"][ui-button]');
+        expect(route?.getAttribute('href')).toBe('https://www.google.com/maps/dir/?api=1&destination=Main%20Street%201%2C%2050999%20Cologne');
+        expect(route?.textContent).toContain('Plan route');
     });
 });
 

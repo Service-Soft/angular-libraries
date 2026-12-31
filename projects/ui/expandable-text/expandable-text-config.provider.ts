@@ -10,6 +10,7 @@ import { ExpandableTextConfig } from './expandable-text-config.model';
 function getDefaultExpandableTextConfig(): ExpandableTextConfig {
     return {
         lines: 3,
+        toggle: 'text',
         moreLabel: $localize`:@@ui.expandable-text.moreLabel:Read more`,
         lessLabel: $localize`:@@ui.expandable-text.lessLabel:Show less`
     };

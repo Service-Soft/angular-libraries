@@ -62,6 +62,8 @@ describe('PersonCardComponent', () => {
         expect(photo?.getAttribute('src')).toBe('/team/ada.jpg');
         expect(photo?.getAttribute('alt')).toBe('');
         expect(photo?.getAttribute('loading')).toBe('lazy');
+        // a lazy image measures itself where the browser can, and takes the sizes of the app elsewhere
+        expect(photo?.getAttribute('sizes')).toBe('auto, (min-width: 64rem) 15rem, 100vw');
         expect(card?.querySelector('ui-avatar')).toBeNull();
 
         photo?.dispatchEvent(new Event('error'));
@@ -83,5 +85,10 @@ describe('PersonCardComponent', () => {
 
         expect(card?.querySelector('h2')?.textContent.trim()).toBe('Ada Lovelace');
         expect(card?.querySelector('.aspect-4\\/5')?.classList).toContain('w-20');
+
+        // the photo is as wide as its box, whatever the sizes of a portrait are
+        fixture.componentInstance.photo.set('/team/ada.jpg');
+        await fixture.whenStable();
+        expect(card?.querySelector('img')?.getAttribute('sizes')).toBe('auto, 5rem');
     });
 });

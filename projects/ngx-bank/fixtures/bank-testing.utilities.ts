@@ -9,8 +9,8 @@ import { BankBackendUtilities } from './bank-backend.utilities';
  */
 export abstract class BankTestingUtilities {
     /**
-     * Answers the requests of a view until it sends none, and renders it. A view loads in rounds, like the matches of
-     * the transactions once these arrived.
+     * Answers the requests of a view until it sends none and is stable, and renders it. A view loads in rounds, like the
+     * matches of the transactions once these arrived, and a search is sent a moment after what it depends on changed.
      * @param fixture - The fixture of the view.
      * @param answers - What to answer, like BankBackendUtilities.getAnswers with changes.
      * @returns The requests it answered, to check what they sent.
@@ -29,8 +29,7 @@ export abstract class BankTestingUtilities {
             answered.push(...requests);
             await new Promise(resolve => setTimeout(resolve));
         }
-        while (requests.length);
-        await fixture.whenStable();
+        while (requests.length || !fixture.isStable());
         return answered;
     }
 
@@ -127,9 +126,10 @@ export abstract class BankTestingUtilities {
         TestBed.tick();
     }
 
+    // by its label alone, which a description may follow.
     private static findOption(label: string): HTMLElement {
         const option: HTMLElement | undefined = [...document.querySelectorAll<HTMLElement>('[role="option"]')]
-            .find(candidate => candidate.textContent.trim() === label);
+            .find(candidate => (candidate.querySelector('ui-input-option-text > span') ?? candidate).textContent.trim() === label);
         if (option == undefined) {
             throw new Error(`There is no option "${label}".`);
         }

@@ -53,9 +53,5 @@ export type FileMirrorShareLinkLabels = {
     /**
      * What screen readers hear once the link was revoked.
      */
-    revoked: string,
-    /**
-     * What the view says when a request was refused without a message of the server, like without a connection.
-     */
-    requestFailed: string
+    revoked: string
 };

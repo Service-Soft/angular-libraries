@@ -11,6 +11,7 @@ import { EBilanzAccountMappingChangeModel,
     EBilanzStateModel,
     FileReference } from 'zibri-contract';
 
+import { BookkeepingDayUtilities } from './bookkeeping-day.utilities';
 import { BookkeepingFile } from './bookkeeping-file.model';
 import { BookkeepingFileUtilities } from './bookkeeping-file.utilities';
 import { EBilanzConfig } from './e-bilanz-config.model';
@@ -131,17 +132,32 @@ export class EBilanzService implements FiscalYearFilingResolver {
     }
 
     /**
-     * Records the latest preparation as filed by hand, sent as the part `protocol` of a multipart body. Rejects with the
-     * error of the request when the api refuses it, like once it is filed.
+     * Records the latest preparation as filed by hand on a day, sent as the parts `protocol` and `filedAt` of a multipart
+     * body. Rejects with the error of the request when the api refuses it, like once it is filed, or for a day not after
+     * the end of the fiscal year or after today.
      * @param fiscalYearId - The id of the fiscal year.
      * @param protocol - The transmission protocol of the program it was filed with.
-     * @returns The record of the filing.
+     * @param filedOn - The day it was filed, like the day ELSTER received it as the protocol says, at midnight UTC.
+     * @returns The record of the filing, whose `filedAt` is that day.
      */
-    async recordManualFiling(fiscalYearId: string, protocol: File): Promise<EBilanzFilingModel> {
+    async recordManualFiling(fiscalYearId: string, protocol: File, filedOn: Date): Promise<EBilanzFilingModel> {
         const body: FormData = new FormData();
         body.append('protocol', protocol, protocol.name);
+        body.append('filedAt', BookkeepingDayUtilities.getQueryValue(filedOn));
         const url: string = this.resolveFiscalYearUrl(fiscalYearId, this.config.paths.manualFiling);
         return await firstValueFrom(this.http.post<EBilanzFilingModel>(url, body));
+    }
+
+    /**
+     * Records the E-Bilanz of a closed fiscal year as filed elsewhere, like with another program before the books were
+     * kept here, which needs `apiRecordsFiledElsewhere`. Rejects with the error of the request when the api refuses it,
+     * like once the E-Bilanz has records.
+     * @param fiscalYearId - The id of the fiscal year.
+     * @returns The record.
+     */
+    async recordFiledElsewhere(fiscalYearId: string): Promise<EBilanzFilingModel> {
+        const url: string = this.resolveFiscalYearUrl(fiscalYearId, this.config.paths.filedElsewhere);
+        return await firstValueFrom(this.http.post<EBilanzFilingModel>(url, {}));
     }
 
     /**
@@ -165,14 +181,17 @@ export class EBilanzService implements FiscalYearFilingResolver {
     }
 
     /**
-     * Replaces the ELSTER certificate and its PIN, sent as the parts `certificate` and `pin` of a multipart body.
-     * @param certificate - The .pfx file of Mein ELSTER.
+     * Replaces the ELSTER certificate and its PIN, sent as the parts `certificate` and `pin` of a multipart body, or
+     * only the PIN of the one uploaded without a certificate. The api refuses a PIN that doesn't open the certificate.
+     * @param certificate - The .pfx file of Mein ELSTER, or undefined to keep the one uploaded.
      * @param pin - Its PIN, which the api stores encrypted and never answers.
      * @returns When it was uploaded.
      */
-    async updateCertificate(certificate: File, pin: string): Promise<EBilanzCertificateSettingsModel> {
+    async updateCertificate(certificate: File | undefined, pin: string): Promise<EBilanzCertificateSettingsModel> {
         const body: FormData = new FormData();
-        body.append('certificate', certificate, certificate.name);
+        if (certificate != undefined) {
+            body.append('certificate', certificate, certificate.name);
+        }
         body.append('pin', pin);
         return await firstValueFrom(this.http.put<EBilanzCertificateSettingsModel>(this.resolveUrl(this.config.paths.certificate), body));
     }
@@ -202,6 +221,14 @@ export class EBilanzService implements FiscalYearFilingResolver {
      */
     async deleteAccountMapping(accountId: string): Promise<void> {
         await firstValueFrom(this.http.delete(this.resolveUrl(this.config.paths.accountMappings, accountId)));
+    }
+
+    /**
+     * Resolves the url of the account mappings, like the baseUrl of an EntityService of them.
+     * @returns The url.
+     */
+    resolveAccountMappingsUrl(): string {
+        return this.resolveUrl(this.config.paths.accountMappings);
     }
 
     private async resolveFile(url: string, params: Record<string, string>, fallbackName: string): Promise<BookkeepingFile> {

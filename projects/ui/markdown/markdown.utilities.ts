@@ -1,13 +1,18 @@
-import { Marked, Tokens } from 'marked';
+import { Marked, Token, Tokens } from 'marked';
 
 // the characters that end an attribute or start an element in html.
 const HTML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' };
+
+// the tokens that start a block, whose text a space keeps apart from the one before.
+const BLOCK_TYPES: Set<string> = new Set(['blockquote', 'code', 'heading', 'list_item', 'paragraph', 'space']);
+
+// the tokens whose text is text the reader sees, rather than markup like a tag of html.
+const TEXT_TYPES: Set<string> = new Set(['code', 'codespan', 'escape', 'image', 'text']);
 
 /**
  * Turns markdown into html with marked, as ui-markdown shows it.
  */
 export abstract class MarkdownUtilities {
-    // created once the first markdown is rendered, not when the entry point is imported.
     private static marked: Marked | undefined;
 
     /**
@@ -20,6 +25,27 @@ export abstract class MarkdownUtilities {
      * @returns The html.
      */
     static render(markdown: string, breaks: boolean): string {
+        return this.getMarked().parse(markdown, { async: false, breaks });
+    }
+
+    /**
+     * Resolves the text of markdown without its formatting, like for a teaser that shows the start of a description in
+     * a line or two: the text of every block, apart by a space, a link as its text and an image as its alternative
+     * text. Html inside of the markdown is left out.
+     * @param markdown - The markdown, like the description of a project.
+     * @returns The text, on one line.
+     */
+    static resolvePlainText(markdown: string): string {
+        const parts: string[] = [];
+        const marked: Marked = this.getMarked();
+        marked.walkTokens(marked.lexer(markdown), token => {
+            parts.push(this.getText(token));
+        });
+        return parts.join('').replaceAll(/\s+/g, ' ').trim();
+    }
+
+    // created once the first markdown is needed, not when the entry point is imported.
+    private static getMarked(): Marked {
         this.marked ??= new Marked({
             gfm: true,
             renderer: {
@@ -37,7 +63,16 @@ export abstract class MarkdownUtilities {
                 }
             }
         });
-        return this.marked.parse(markdown, { async: false, breaks });
+        return this.marked;
+    }
+
+    // walkTokens visits a token before the tokens inside of it, which hold its text where it has any: a link, a
+    // paragraph, an image in newer versions of marked. A line break inside of a paragraph is a space as well.
+    private static getText(token: Token): string {
+        const separator: string = BLOCK_TYPES.has(token.type) || token.type === 'br' ? ' ' : '';
+        const hasChildren: boolean = 'tokens' in token && Array.isArray(token.tokens) && token.tokens.length > 0;
+        const text: unknown = 'text' in token ? token.text : undefined;
+        return hasChildren || !TEXT_TYPES.has(token.type) || typeof text !== 'string' ? separator : separator + text;
     }
 
     private static escape(text: string): string {

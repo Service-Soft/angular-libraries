@@ -5,7 +5,7 @@
         @for (entry of view(); track entry.column.key; let columnIndex = $index, columnCount = $count) {
             <section class="flex w-72 shrink-0 flex-col gap-3 rounded-card bg-surface-container p-3">
                 <div class="flex flex-wrap items-center gap-2" [attr.data-board-focus]="'header:' + entry.column.key">
-                    <ui-heading class="grow font-heading text-label-lg font-semibold wrap-break-word" [id]="entry.headingId" [level]="headingLevel()">
+                    <ui-heading class="grow wrap-break-word" size="label-lg" [id]="entry.headingId" [level]="headingLevel()">
                         {{ entry.column.label }}
                     </ui-heading>
                     <!-- renders nothing without a header -->

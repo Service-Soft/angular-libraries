@@ -6,14 +6,48 @@
         <ui-tab [value]="statementTab.value" [label]="statementTab.label">
             <div class="grid gap-4">
                 @for (statement of statementTab.statements; track statement.name) {
-                    <ngx-e-bilanz-statement-table [statement]="statement" />
+                    <ngx-e-bilanz-statement-table [statement]="statement" [revealed]="revealed()" />
                 }
             </div>
         </ui-tab>
     }
     <ui-tab value="fixedAssets" [label]="labels.fixedAssets">
-        @if (fixedAssets().length) {
-            <ngx-e-bilanz-fixed-assets-table [columns]="fixedAssetColumns()" [rows]="fixedAssets()" />
+        @if (fixedAssetsLink; as link) {
+            <!-- what the books hold nothing of is only in the register, a page of its own: the dialog of the E-Bilanz closes on it -->
+            <p class="mb-4 text-body-sm text-on-surface-variant">
+                {{ labels.fixedAssetsRegisterText }}
+                <a ui-link [routerLink]="link">{{ labels.toFixedAssets }}</a>
+            </p>
+        }
+        @if (fixedAssets().length && commercial()) {
+            <div class="grid gap-4">
+                <p class="text-body-sm text-on-surface-variant">{{ labels.fixedAssetValuesText }}</p>
+                <ui-tabs [selected]="fixedAssetValues()" (selectedChange)="selectFixedAssetValues($event)">
+                    <ui-tab value="commercial" [label]="labels.commercialValues">
+                        <ngx-e-bilanz-fixed-assets-table
+                            [caption]="labels.fixedAssets + ': ' + labels.commercialValues"
+                            [columns]="fixedAssetColumns()"
+                            [rows]="fixedAssets()"
+                        />
+                    </ui-tab>
+                    <ui-tab value="reconciliation" [label]="labels.reconciliationValues">
+                        <ngx-e-bilanz-fixed-assets-table
+                            [caption]="labels.fixedAssets + ': ' + labels.reconciliationValues"
+                            [columns]="fixedAssetColumns()"
+                            [rows]="fixedAssetReconciliation()"
+                        />
+                    </ui-tab>
+                    <ui-tab value="tax" [label]="labels.taxValues">
+                        <ngx-e-bilanz-fixed-assets-table
+                            [caption]="labels.fixedAssets + ': ' + labels.taxValues"
+                            [columns]="fixedAssetColumns()"
+                            [rows]="fixedAssetTaxValues()"
+                        />
+                    </ui-tab>
+                </ui-tabs>
+            </div>
+        } @else if (fixedAssets().length) {
+            <ngx-e-bilanz-fixed-assets-table [caption]="labels.fixedAssets" [columns]="fixedAssetColumns()" [rows]="fixedAssets()" />
         } @else {
             <p class="text-body text-on-surface-variant">{{ labels.noFixedAssets }}</p>
         }

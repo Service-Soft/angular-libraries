@@ -1,7 +1,15 @@
+import { provideHttpClient } from '@angular/common/http';
 import { Component, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { provideWebDavConfig } from '@service-soft/ngx-web-dav/api';
+import { DialogTestingUtilities } from 'testing/dialog';
+import { DomTestingUtilities } from 'testing/dom';
+import { ErrorHandlerTestingUtilities } from 'testing/error-handler';
 import { FormTestingUtilities } from 'testing/form';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { PopoverTestingUtilities } from 'testing/popover';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { WebDavConnectionKind } from 'zibri-contract';
 
 import { FakeWebDavConnectionsBackendOptions } from '../fixtures/fake-web-dav-connections-backend-options.model';
@@ -21,6 +29,8 @@ class HostComponent {
 
 let backend: FakeWebDavConnectionsBackend;
 
+const errors: unknown[] = [];
+
 /**
  * Renders the connections against a fake backend.
  * @param canManage - Whether the user manages the connections.
@@ -33,245 +43,293 @@ async function render(
     options: FakeWebDavConnectionsBackendOptions = { password: WEB_DAV_PASSWORD, usages: { [WEB_DAV_IDS.nextcloud]: NEXTCLOUD_USAGES } }
 ): Promise<[ComponentFixture<HostComponent>, HTMLElement]> {
     backend = new FakeWebDavConnectionsBackend(options);
-    TestBed.configureTestingModule({ providers: WebDavTestingUtilities.getProviders(backend) });
+    TestBed.configureTestingModule({
+        providers: [...WebDavTestingUtilities.getProviders(backend), ErrorHandlerTestingUtilities.provideErrorList(errors)]
+    });
     const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
     fixture.componentInstance.canManage.set(canManage);
     document.body.append(fixture.nativeElement as HTMLElement);
-    await WebDavTestingUtilities.render(fixture);
+    await settle(fixture);
     return [fixture, fixture.nativeElement as HTMLElement];
 }
 
-function findRows(root: HTMLElement): HTMLLIElement[] {
-    return [...root.querySelectorAll('li')];
-}
-
-function findRow(root: HTMLElement, name: string): HTMLLIElement {
-    const row: HTMLLIElement | undefined = findRows(root).find(candidate => WebDavTestingUtilities.getText(candidate.querySelector('ui-heading')) === name);
-    if (row == undefined) {
-        throw new Error(`There is no connection "${name}".`);
+// the fake backend answers at once, but the table, its dialogs and the options of the server load in steps
+async function settle(fixture: ComponentFixture<HostComponent>): Promise<void> {
+    for (let step: number = 0; step < 3; step++) {
+        await WebDavTestingUtilities.render(fixture);
     }
-    return row;
 }
 
-function getStatus(root: HTMLElement): string {
-    return WebDavTestingUtilities.getText(root.querySelector('p[role="status"]'));
+function getRows(root: HTMLElement): string[] {
+    return [...root.querySelectorAll('ui-table tbody tr')].map(row => WebDavTestingUtilities.getText(row));
+}
+
+// the dialog service renders the dialogs into the body.
+function findDialog(): HTMLDialogElement | undefined {
+    return [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1);
+}
+
+// waits for the dialog of a connection, once the servers to choose from loaded.
+async function waitForForm(fixture: ComponentFixture<HostComponent>): Promise<HTMLDialogElement> {
+    const dialog: HTMLDialogElement = await vi.waitFor(() => {
+        TestBed.tick();
+        const found: HTMLDialogElement | undefined = findDialog();
+        if ((found?.querySelector<HTMLSelectElement>('select[name="kind"]')?.options.length ?? 0) < 2) {
+            throw new Error('The form did not open.');
+        }
+        return found as HTMLDialogElement;
+    });
+    await settle(fixture);
+    return dialog;
+}
+
+async function openRow(fixture: ComponentFixture<HostComponent>, root: HTMLElement, name: string): Promise<HTMLDialogElement> {
+    DomTestingUtilities.findButton(root.querySelector('tbody') ?? root, name).click();
+    return await waitForForm(fixture);
+}
+
+async function type(fixture: ComponentFixture<HostComponent>, dialog: HTMLDialogElement, name: string, value: string): Promise<void> {
+    FormTestingUtilities.type(dialog, name, value);
+    await settle(fixture);
+}
+
+// the field of a password has no name, so a draft of the form never keeps it
+async function typePassword(fixture: ComponentFixture<HostComponent>, dialog: HTMLDialogElement, value: string): Promise<void> {
+    const input: HTMLInputElement | undefined = FormTestingUtilities.findLabelledInput(dialog, 'Password');
+    if (input == undefined) {
+        throw new Error('There is no password.');
+    }
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    await settle(fixture);
+}
+
+function getHint(dialog: HTMLDialogElement, name: string): string {
+    const input: HTMLInputElement | null = FormTestingUtilities.findInput(dialog, name);
+    return WebDavTestingUtilities.getText(document.getElementById(input?.getAttribute('aria-describedby')?.split(' ')[0] ?? ''));
+}
+
+async function save(fixture: ComponentFixture<HostComponent>, dialog: HTMLDialogElement): Promise<void> {
+    FormTestingUtilities.click(dialog, 'Save');
+    await settle(fixture);
+}
+
+async function waitForClosed(): Promise<void> {
+    await vi.waitFor(() => {
+        TestBed.tick();
+        expect(findDialog()).toBeUndefined();
+    });
 }
 
 describe('WebDavConnectionsComponent', () => {
+    let removeModalDialogs: () => void;
+
     beforeEach(() => {
+        errors.length = 0;
         document.body.replaceChildren();
+        removeModalDialogs = DialogTestingUtilities.addModalDialogs();
+    });
+
+    afterEach(() => {
+        removeModalDialogs();
     });
 
     test('lists the connections by name with their server, the url of their folder and their username, and nothing that changes them without canManage', async () => {
         const [, root] = await render(false);
 
-        expect(WebDavTestingUtilities.getText(root.querySelector('h2'))).toBe('WebDAV connections');
-        expect(findRows(root).map(row => WebDavTestingUtilities.getText(row))).toEqual([
-            'Nextcloud Server Nextcloud URL of the folder https://cloud.example.com/remote.php/dav/ Username agency',
-            'Office server Server WebDAV server URL of the folder https://office.example.com/dav/ Username ada'
+        expect(WebDavTestingUtilities.getText(root.querySelector('ui-table caption, ui-table-label-row'))).toContain('WebDAV connections');
+        expect(getRows(root)).toEqual([
+            'Name Nextcloud Server Nextcloud URL of the folder https://cloud.example.com/remote.php/dav/ Username agency',
+            'Name Office server Server WebDAV server URL of the folder https://office.example.com/dav/ Username ada'
         ]);
-        expect(root.querySelectorAll('h3')).toHaveLength(2);
-        expect(root.querySelectorAll('button')).toHaveLength(0);
+        expect(() => DomTestingUtilities.findButton(root, 'Add a connection')).toThrow();
+        expect(root.querySelector('button[aria-label^="Delete"]')).toBeNull();
     });
 
-    test('adds a connection once the api reached its folder, says so and gives the focus back', async () => {
+    test('adds a connection in a dialog once the api reached its folder, asking for its server, and says where the url of a Nextcloud is', async () => {
         const [fixture, root] = await render();
-        const addButton: HTMLButtonElement = WebDavTestingUtilities.findButton(root, 'Add a connection');
+        DomTestingUtilities.findButton(root, 'Add a connection').click();
+        const dialog: HTMLDialogElement = await waitForForm(fixture);
+        expect(FormTestingUtilities.getText(dialog, 'h2')).toBe('Add a connection');
+        const kind: HTMLSelectElement | null = dialog.querySelector('select[name="kind"]');
+        expect(kind?.required).toBe(true);
+        expect(kind?.value).toBe('');
+        expect(getHint(dialog, 'url')).toBe('Every path is relative to it, like https://cloud.example.com/remote.php/dav/');
 
-        addButton.click();
-        await WebDavTestingUtilities.render(fixture);
-        expect(addButton.getAttribute('aria-expanded')).toBe('true');
-        expect(document.activeElement?.getAttribute('name')).toBe('name');
-        FormTestingUtilities.type(root, 'name', ' Archive ');
-        WebDavTestingUtilities.choose(root, 'kind', 'WebDAV server');
-        FormTestingUtilities.type(root, 'url', 'https://archive.example.com/dav/');
-        FormTestingUtilities.type(root, 'username', 'ada');
-        FormTestingUtilities.type(root, 'password', WEB_DAV_PASSWORD);
-        await WebDavTestingUtilities.render(fixture);
-        WebDavTestingUtilities.findButton(root, 'Save').click();
-        await WebDavTestingUtilities.render(fixture);
+        await type(fixture, dialog, 'name', 'Archive');
+        await type(fixture, dialog, 'username', 'ada');
+        WebDavTestingUtilities.choose(dialog, 'kind', 'Nextcloud');
+        await settle(fixture);
+        expect(getHint(dialog, 'url')).toBe('Below /remote.php/dav/ of the Nextcloud, like https://cloud.example.com/remote.php/dav/files/ada/');
+        await type(fixture, dialog, 'url', 'https://archive.example.com/remote.php/dav/files/ada/');
+        await typePassword(fixture, dialog, WEB_DAV_PASSWORD);
+        await save(fixture, dialog);
 
-        expect(backend.requests.at(-1)?.body).toEqual({
+        expect(backend.requests.find(request => request.method === 'POST')?.body).toEqual({
             name: 'Archive',
-            kind: WebDavConnectionKind.WEB_DAV,
-            url: 'https://archive.example.com/dav/',
+            kind: WebDavConnectionKind.NEXTCLOUD,
+            url: 'https://archive.example.com/remote.php/dav/files/ada/',
             username: 'ada',
             password: WEB_DAV_PASSWORD
         });
-        expect(findRows(root).map(row => WebDavTestingUtilities.getText(row.querySelector('ui-heading')))).toEqual(['Archive', 'Nextcloud', 'Office server']);
-        expect(getStatus(root)).toBe('The connection Archive was added.');
-        expect(root.querySelector('form')).toBeNull();
-        expect(addButton.getAttribute('aria-expanded')).toBe('false');
-        expect(document.activeElement).toBe(addButton);
+        await waitForClosed();
+        await settle(fixture);
+        expect(getRows(root).map(row => row.split(' Server ')[0])).toEqual(['Name Archive', 'Name Nextcloud', 'Name Office server']);
     });
 
-    test('asks for the server of a connection, which nothing is chosen for, and says where the url of a Nextcloud is', async () => {
+    test('shows at its field why the api refused the test of a connection, and keeps the dialog as it was', async () => {
         const [fixture, root] = await render();
-        WebDavTestingUtilities.findButton(root, 'Add a connection').click();
-        await WebDavTestingUtilities.render(fixture);
-        const select: HTMLSelectElement | null = root.querySelector('select[name="kind"]');
+        DomTestingUtilities.findButton(root, 'Add a connection').click();
+        const dialog: HTMLDialogElement = await waitForForm(fixture);
 
-        expect(select?.required).toBe(true);
-        expect(select?.value).toBe('');
-        expect(WebDavTestingUtilities.getText(root.querySelector('ui-input-select'))).toContain('A Nextcloud also finds files somebody moved, and shares folders by link');
-        expect(WebDavTestingUtilities.getText(root.querySelector('ui-input-string[name="url"]'))).toContain('Every path is relative to it');
-        WebDavTestingUtilities.choose(root, 'kind', 'Nextcloud');
-        await WebDavTestingUtilities.render(fixture);
-        expect(WebDavTestingUtilities.getText(root.querySelector('ui-input-string[name="url"]'))).toContain('Below /remote.php/dav/ of the Nextcloud');
+        await type(fixture, dialog, 'name', 'Archive');
+        await type(fixture, dialog, 'username', 'ada');
+        WebDavTestingUtilities.choose(dialog, 'kind', 'WebDAV server');
+        await type(fixture, dialog, 'url', 'https://archive.example.com/dav/');
+        await typePassword(fixture, dialog, 'wrong');
+        await save(fixture, dialog);
+
+        const password: HTMLInputElement | undefined = FormTestingUtilities.findLabelledInput(dialog, 'Password');
+        expect(password?.validationMessage).toBe('The WebDAV server refused the username or the password.');
+        expect(password?.value).toBe('wrong');
+        expect(FormTestingUtilities.findInput(dialog, 'name')?.value).toBe('Archive');
+        expect(findDialog()).toBe(dialog);
+        expect(backend.getConnections()).toHaveLength(2);
+        expect(errors).toEqual([]);
     });
 
-    test('shows why the api refused the url of a Nextcloud in the form', async () => {
+    test('changes a connection in the dialog of its row, sends only what changed, and keeps its password while it stays empty', async () => {
         const [fixture, root] = await render();
-        WebDavTestingUtilities.findButton(root, 'Add a connection').click();
-        await WebDavTestingUtilities.render(fixture);
+        const dialog: HTMLDialogElement = await openRow(fixture, root, 'Office server');
+        expect(FormTestingUtilities.getText(dialog, 'h2')).toBe('Office server');
+        expect(FormTestingUtilities.findLabelledInput(dialog, 'Password')?.value).toBe('');
 
-        FormTestingUtilities.type(root, 'name', 'Cloud');
-        WebDavTestingUtilities.choose(root, 'kind', 'Nextcloud');
-        FormTestingUtilities.type(root, 'url', 'https://cloud.example.com/remote.php/webdav/');
-        FormTestingUtilities.type(root, 'username', 'ada');
-        FormTestingUtilities.type(root, 'password', WEB_DAV_PASSWORD);
-        await WebDavTestingUtilities.render(fixture);
-        WebDavTestingUtilities.findButton(root, 'Save').click();
-        await WebDavTestingUtilities.render(fixture);
+        await type(fixture, dialog, 'name', 'Shared drive');
+        await type(fixture, dialog, 'url', 'https://office.example.com/dav/shared/');
+        await save(fixture, dialog);
 
-        expect(WebDavTestingUtilities.getText(root.querySelector('form [role="alert"] p'))).toBe(
-            'The url of a Nextcloud connection needs to be below /remote.php/dav/ of the server, such as https://cloud.example.com/remote.php/dav/.'
-        );
+        expect(backend.requests.find(request => request.method === 'PATCH')?.body).toEqual({
+            name: 'Shared drive',
+            url: 'https://office.example.com/dav/shared/'
+        });
+        expect(backend.getPassword(WEB_DAV_IDS.officeServer)).toBe(WEB_DAV_PASSWORD);
+        await waitForClosed();
+        await settle(fixture);
+        expect(getRows(root).at(-1)).toContain('Shared drive');
+    });
+
+    test('sets a new password in the dialog of a connection, which the api tests', async () => {
+        const [fixture, root] = await render(true, {});
+        const dialog: HTMLDialogElement = await openRow(fixture, root, 'Nextcloud');
+
+        await typePassword(fixture, dialog, 'new-app-password');
+        await save(fixture, dialog);
+
+        expect(backend.requests.find(request => request.method === 'PATCH')?.body).toEqual({ password: 'new-app-password' });
+        expect(backend.getPassword(WEB_DAV_IDS.nextcloud)).toBe('new-app-password');
+        await waitForClosed();
+    });
+
+    test('deletes a connection from its dialog after asking by its name', async () => {
+        const [fixture, root] = await render();
+        // its row has the icon that deletes it as well
+        expect(root.querySelector('tbody button[aria-label="Delete Office server"]')).not.toBeNull();
+        FormTestingUtilities.click(await openRow(fixture, root, 'Office server'), 'Delete');
+        await vi.waitFor(() => {
+            TestBed.tick();
+            expect(FormTestingUtilities.getText(findDialog() ?? document, 'h2')).toBe('Delete the connection Office server?');
+        });
+        expect(findDialog()?.textContent).toContain('The connection and its password are deleted for good.');
+
+        FormTestingUtilities.click(findDialog() ?? document, 'Delete');
+        await settle(fixture);
+        await waitForClosed();
+        await settle(fixture);
+        expect(backend.getConnections().map(connection => connection.name)).toEqual(['Nextcloud']);
+        expect(getRows(root)).toHaveLength(1);
+    });
+
+    test('deletes the selected connections from the menu above the table after one question', async () => {
+        onTestFinished(PopoverTestingUtilities.addPopovers());
+        const [fixture, root] = await render();
+        const row: Element | undefined = [...root.querySelectorAll('tbody tr')].find(candidate => candidate.textContent.includes('Office server'));
+        row?.querySelector<HTMLInputElement>('input[type="checkbox"]')?.click();
+        await settle(fixture);
+
+        [...root.querySelectorAll<HTMLButtonElement>('ngx-entity-bulk-actions ui-menu-item button')]
+            .find(button => button.textContent.trim() === 'Delete')
+            ?.click();
+        await vi.waitFor(() => {
+            TestBed.tick();
+            expect(FormTestingUtilities.getText(findDialog() ?? document, 'h2')).toBe('Delete the selected entries?');
+        });
+        FormTestingUtilities.click(findDialog() ?? document, 'Delete');
+        await settle(fixture);
+        await waitForClosed();
+        await settle(fixture);
+        expect(backend.getConnections().map(connection => connection.name)).toEqual(['Nextcloud']);
+        expect(getRows(root)).toHaveLength(1);
+    });
+
+    test('hands every use the api names to the ErrorHandler when it refuses deleting a connection that is used', async () => {
+        const [fixture, root] = await render();
+        FormTestingUtilities.click(await openRow(fixture, root, 'Nextcloud'), 'Delete');
+        await vi.waitFor(() => {
+            TestBed.tick();
+            expect(FormTestingUtilities.getText(findDialog() ?? document, 'h2')).toBe('Delete the connection Nextcloud?');
+        });
+
+        FormTestingUtilities.click(findDialog() ?? document, 'Delete');
+        await settle(fixture);
+
+        await vi.waitFor(() => expect(errors).toHaveLength(1));
         expect(backend.getConnections()).toHaveLength(2);
     });
 
-    test('shows why the api refused the test of a connection in the form, which stays as it was', async () => {
-        const [fixture, root] = await render();
-        WebDavTestingUtilities.findButton(root, 'Add a connection').click();
-        await WebDavTestingUtilities.render(fixture);
+    test('lists and adds connections with the config of its route, where the app has none', async () => {
+        const baseUrl: string = '/api/section/web-dav-connections';
+        backend = new FakeWebDavConnectionsBackend({ baseUrl });
+        TestBed.configureTestingModule({
+            providers: [
+                provideHttpClient(),
+                backend.provide(),
+                provideRouter([
+                    {
+                        path: 'section',
+                        providers: [
+                            provideWebDavConfig({
+                                baseUrl,
+                                canManage: true,
+                                labels: { connections: { kinds: { [WebDavConnectionKind.WEB_DAV]: 'Office server', [WebDavConnectionKind.NEXTCLOUD]: 'Our cloud' } } }
+                            })
+                        ],
+                        component: WebDavConnectionsComponent
+                    }
+                ])
+            ]
+        });
+        const harness: RouterTestingHarness = await RouterTestingHarness.create();
+        document.body.append(harness.fixture.nativeElement as HTMLElement);
+        await harness.navigateByUrl('/section');
+        const root: HTMLElement = harness.fixture.nativeElement as HTMLElement;
+        await vi.waitFor(() => {
+            TestBed.tick();
+            expect(getRows(root)).toHaveLength(2);
+        });
 
-        FormTestingUtilities.type(root, 'name', 'Archive');
-        WebDavTestingUtilities.choose(root, 'kind', 'WebDAV server');
-        FormTestingUtilities.type(root, 'url', 'https://archive.example.com/dav/');
-        FormTestingUtilities.type(root, 'username', 'ada');
-        FormTestingUtilities.type(root, 'password', 'wrong');
-        await WebDavTestingUtilities.render(fixture);
-        WebDavTestingUtilities.findButton(root, 'Save').click();
-        await WebDavTestingUtilities.render(fixture);
-
-        expect(WebDavTestingUtilities.getText(root.querySelector('form [role="alert"] p'))).toBe('The WebDAV server refused the username or the password.');
-        expect(FormTestingUtilities.findInput(root, 'name')?.value).toBe('Archive');
-        expect(FormTestingUtilities.findInput(root, 'password')?.value).toBe('wrong');
-        expect(getStatus(root)).toBe('');
-        expect(backend.getConnections()).toHaveLength(2);
-    });
-
-    test('changes the name, url and username of a connection, and sends only what changed', async () => {
-        const [fixture, root] = await render();
-        const editButton: HTMLButtonElement = WebDavTestingUtilities.findButton(findRow(root, 'Office server'), 'Edit');
-
-        editButton.click();
-        await WebDavTestingUtilities.render(fixture);
-        expect(FormTestingUtilities.findInput(root, 'name')?.value).toBe('Office server');
-        expect(FormTestingUtilities.findInput(root, 'url')?.value).toBe('https://office.example.com/dav/');
-        expect(FormTestingUtilities.findInput(root, 'username')?.value).toBe('ada');
-        // the password is changed in a form of its own
-        expect(FormTestingUtilities.findInput(root, 'password')).toBeNull();
-        FormTestingUtilities.type(root, 'name', 'Archive');
-        await WebDavTestingUtilities.render(fixture);
-        WebDavTestingUtilities.findButton(root, 'Save').click();
-        await WebDavTestingUtilities.render(fixture);
-
-        expect(backend.requests.at(-1)?.method).toBe('PATCH');
-        expect(backend.requests.at(-1)?.body).toEqual({ name: 'Archive' });
-        expect(findRows(root).map(row => WebDavTestingUtilities.getText(row.querySelector('ui-heading')))).toEqual(['Archive', 'Nextcloud']);
-        expect(getStatus(root)).toBe('The connection Archive was saved.');
-        expect(document.activeElement).toBe(editButton);
-    });
-
-    test('changes the server of a connection, which the api tests again', async () => {
-        const [fixture, root] = await render();
-
-        WebDavTestingUtilities.findButton(findRow(root, 'Office server'), 'Edit').click();
-        await WebDavTestingUtilities.render(fixture);
-        expect(root.querySelector<HTMLSelectElement>('select[name="kind"]')?.selectedOptions[0]?.textContent.trim()).toBe('WebDAV server');
-        WebDavTestingUtilities.choose(root, 'kind', 'Nextcloud');
-        FormTestingUtilities.type(root, 'url', 'https://office.example.com/remote.php/dav/');
-        await WebDavTestingUtilities.render(fixture);
-        WebDavTestingUtilities.findButton(root, 'Save').click();
-        await WebDavTestingUtilities.render(fixture);
-
-        expect(backend.requests.at(-1)?.body).toEqual({ kind: WebDavConnectionKind.NEXTCLOUD, url: 'https://office.example.com/remote.php/dav/' });
-        expect(WebDavTestingUtilities.getText(findRow(root, 'Office server'))).toContain('Server Nextcloud');
-    });
-
-    test('sets a new password in a form of its own, which never shows the one it has', async () => {
-        const [fixture, root] = await render();
-
-        WebDavTestingUtilities.findButton(findRow(root, 'Nextcloud'), 'Change the password').click();
-        await WebDavTestingUtilities.render(fixture);
-        expect(root.querySelectorAll('form input:not([type="password"])')).toHaveLength(0);
-        expect(FormTestingUtilities.findInput(root, 'password')?.value).toBe('');
-        FormTestingUtilities.type(root, 'password', WEB_DAV_PASSWORD);
-        await WebDavTestingUtilities.render(fixture);
-        WebDavTestingUtilities.findButton(root, 'Save').click();
-        await WebDavTestingUtilities.render(fixture);
-
-        expect(backend.requests.at(-1)?.body).toEqual({ password: WEB_DAV_PASSWORD });
-        expect(getStatus(root)).toBe('The password of Nextcloud was changed.');
-        expect(root.querySelector('form')).toBeNull();
-    });
-
-    test('deletes a connection after asking', async () => {
-        const [fixture, root] = await render();
-
-        WebDavTestingUtilities.findButton(findRow(root, 'Office server'), 'Delete').click();
-        await WebDavTestingUtilities.render(fixture);
-        const dialog: HTMLDialogElement | null = document.querySelector('dialog[open]');
-        expect(WebDavTestingUtilities.getText(dialog)).toContain('Delete the connection Office server?');
-        expect(WebDavTestingUtilities.getText(dialog)).toContain('What was written through it stays on the server, like the events in its calendars.');
-        WebDavTestingUtilities.findButton(dialog ?? document, 'Delete').click();
-        await WebDavTestingUtilities.render(fixture);
-
-        expect(backend.requests.at(-1)?.method).toBe('DELETE');
-        expect(findRows(root).map(row => WebDavTestingUtilities.getText(row.querySelector('ui-heading')))).toEqual(['Nextcloud']);
-        expect(getStatus(root)).toBe('The connection Office server was deleted.');
-        expect(document.activeElement).toBe(WebDavTestingUtilities.findButton(root, 'Add a connection'));
-    });
-
-    test('deletes nothing when the question is cancelled', async () => {
-        const [fixture, root] = await render();
-
-        WebDavTestingUtilities.findButton(findRow(root, 'Office server'), 'Delete').click();
-        await WebDavTestingUtilities.render(fixture);
-        WebDavTestingUtilities.findButton(document.querySelector('dialog[open]') ?? document, 'Cancel').click();
-        await WebDavTestingUtilities.render(fixture);
-
-        expect(backend.requests.map(request => request.method)).toEqual(['GET']);
-        expect(findRows(root)).toHaveLength(2);
-    });
-
-    test('shows every use the api names when it refuses deleting a connection that is used', async () => {
-        const [fixture, root] = await render();
-
-        WebDavTestingUtilities.findButton(findRow(root, 'Nextcloud'), 'Delete').click();
-        await WebDavTestingUtilities.render(fixture);
-        WebDavTestingUtilities.findButton(document.querySelector('dialog[open]') ?? document, 'Delete').click();
-        await WebDavTestingUtilities.render(fixture);
-
-        expect([...root.querySelectorAll('[role="alert"] p')].map(paragraph => WebDavTestingUtilities.getText(paragraph))).toEqual([
-            'The WebDAV connection "Nextcloud" is in use, and can be deleted once nothing uses it.',
-            ...NEXTCLOUD_USAGES
-        ]);
-        expect(findRows(root)).toHaveLength(2);
+        DomTestingUtilities.findButton(root, 'Add a connection').click();
+        // the servers to choose from are the texts of the config of the route, in the form of the dialog
+        await vi.waitFor(() => {
+            TestBed.tick();
+            const options: string[] = [...findDialog()?.querySelectorAll('select[name="kind"] option') ?? []]
+                .map(option => option.textContent?.trim() ?? '');
+            expect(options).toEqual(expect.arrayContaining(['Office server', 'Our cloud']));
+        });
     });
 
     test('says when there are no connections', async () => {
         const [, root] = await render(true, { connections: [] });
 
-        expect(WebDavTestingUtilities.getText(root.querySelector('ngx-web-dav-connections'))).toContain('There are no connections yet.');
-        expect(root.querySelector('ul')).toBeNull();
-    });
-
-    test('says when the connections couldn\'t be loaded', async () => {
-        const [, root] = await render(true, { unavailable: true });
-
-        expect(WebDavTestingUtilities.getText(root.querySelector('[role="alert"]'))).toBe('The connections couldn\'t be loaded.');
-        expect(WebDavTestingUtilities.getText(root)).not.toContain('There are no connections yet.');
+        expect(WebDavTestingUtilities.getText(root.querySelector('ui-empty-state'))).toContain('There are no connections yet.');
     });
 });

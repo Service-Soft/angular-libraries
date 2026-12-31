@@ -1,0 +1,25 @@
+@if (isOpen()) {
+    <section class="grid gap-3">
+        <ui-heading size="title" [level]="headingLevel()">{{ labels.drafts }}</ui-heading>
+        @if (loadingFailed()) {
+            <p class="text-body text-error" role="alert">{{ labels.draftsLoadingFailed }}</p>
+        } @else if (views(); as views) {
+            @if (views.length === 0) {
+                <p class="text-body">{{ labels.noDrafts }}</p>
+            } @else {
+                <p class="text-body">{{ labels.draftsHint }}</p>
+                <ul class="grid gap-1">
+                    @for (draft of views; track draft.id) {
+                        <li class="text-body wrap-break-word">
+                            @if (draft.link; as link) {
+                                <a ui-link [routerLink]="link">{{ draft.label }}</a>
+                            } @else {
+                                {{ draft.label }}
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        }
+    </section>
+}

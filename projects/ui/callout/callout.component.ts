@@ -3,11 +3,23 @@ import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 
 import { CalloutConfig } from './callout-config.model';
 import { CALLOUT_CONFIG } from './callout-config.provider';
+import { CalloutSize } from './callout-size.type';
 import { CalloutTone } from './callout-tone.type';
 
 // the transparent border keeps the shape of the box in forced colors mode, which removes backgrounds, and its start is
-// the bar in the color of the tone.
-const BASE_CLASSES: string = 'flex gap-3 rounded-callout border border-s-4 border-transparent p-4 text-body text-on-surface';
+// the bar in the color of the tone. As high as the callout, which a grid or flex row stretches, like next to a card.
+const BASE_CLASSES: string = 'flex h-full rounded-callout border border-s-4 border-transparent text-on-surface';
+
+// small is closer to its content, in the smaller text, which the icon follows, as it is sized in em.
+const SIZE_CLASSES: Record<CalloutSize, string> = {
+    sm: 'gap-2 px-3 py-2 text-body-sm',
+    md: 'gap-3 p-4 text-body'
+};
+
+const HEADING_CLASSES: Record<CalloutSize, string> = {
+    sm: 'text-label',
+    md: 'text-label-lg'
+};
 
 // each tone on its tint, whose contrast to the text, to links in primary and to the icon in the text color of the tone
 // is checked. The bar is decorative, the icon and the text for screen readers say the tone, so it may be the lighter
@@ -58,6 +70,12 @@ export class CalloutComponent {
     readonly tone: InputSignal<CalloutTone> = input<CalloutTone>(this.config.tone);
 
     /**
+     * How much room it takes: medium in the content of a page, small next to little text, like in a footer. The
+     * default comes from provideCalloutConfig.
+     */
+    readonly size: InputSignal<CalloutSize> = input<CalloutSize>(this.config.size);
+
+    /**
      * The heading above the content, like 'Closed on holidays'.
      */
     readonly heading: InputSignal<string | undefined> = input<string>();
@@ -80,7 +98,14 @@ export class CalloutComponent {
     /**
      * The tailwind classes of the box.
      */
-    protected readonly classes: Signal<string> = computed(() => `${BASE_CLASSES} ${TONE_CLASSES[this.tone()]}`);
+    protected readonly classes: Signal<string> = computed(
+        () => `${BASE_CLASSES} ${SIZE_CLASSES[this.size()]} ${TONE_CLASSES[this.tone()]}`
+    );
+
+    /**
+     * The tailwind classes of the heading.
+     */
+    protected readonly headingClasses: Signal<string> = computed(() => HEADING_CLASSES[this.size()]);
 
     /**
      * The tailwind classes around the icon.

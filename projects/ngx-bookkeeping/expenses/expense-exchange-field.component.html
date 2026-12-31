@@ -1,0 +1,16 @@
+@if (isAsked()) {
+    <ui-input-number
+        required
+        step="any"
+        [name]="name()"
+        [label]="enteredLabel()"
+        [hint]="enteredHint()"
+        [min]="leastRate"
+        [customValidation]="problemValidation()"
+        [(value)]="value"
+        [(showValidationError)]="showError"
+    />
+}
+@if (items().length) {
+    <ui-data-list [items]="items()" />
+}

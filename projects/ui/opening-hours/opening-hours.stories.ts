@@ -3,6 +3,7 @@ import { AddressComponent } from '@service-soft/ui/address';
 import { applicationConfig, Meta, moduleMetadata, StoryObj } from '@storybook/angular';
 
 import { OpeningHoursDay } from './opening-hours-day.model';
+import { OpeningHoursTodayComponent } from './opening-hours-today.component';
 import { OpeningHoursComponent } from './opening-hours.component';
 
 const SPLIT_HOURS: OpeningHoursDay['ranges'] = [{ opens: '08:00', closes: '12:00' }, { opens: '14:00', closes: '18:00' }];
@@ -29,6 +30,7 @@ const meta: Meta<OpeningHoursComponent> = {
                 [status]="status"
                 [firstDayOfWeek]="firstDayOfWeek"
                 [dayFormat]="dayFormat"
+                [compact]="compact"
             />
         `
     }),
@@ -36,13 +38,15 @@ const meta: Meta<OpeningHoursComponent> = {
         group: { control: 'boolean' },
         status: { control: 'boolean' },
         firstDayOfWeek: { control: 'inline-radio', options: [0, 1] },
-        dayFormat: { control: 'inline-radio', options: ['long', 'short'] }
+        dayFormat: { control: 'inline-radio', options: ['long', 'short'] },
+        compact: { control: 'boolean' }
     },
     args: {
         group: false,
         status: true,
         firstDayOfWeek: 1,
-        dayFormat: 'long'
+        dayFormat: 'long',
+        compact: false
     }
 };
 export default meta;
@@ -68,6 +72,31 @@ export const German: Story = {
     })
 };
 
+// for a footer: the weekend, which is closed, is left out, and the split hours share a line.
+export const Compact: Story = {
+    render: () => ({
+        props: { week: WEEK },
+        template: '<ui-opening-hours class="max-w-xs" compact group dayFormat="short" [status]="false" [week]="week" />'
+    })
+};
+
+// compact with short days on a phone, where the whole week would take most of the screen, and the full week from md on.
+// Resize the canvas to switch between them.
+export const CompactOnAPhone: Story = {
+    render: () => ({
+        props: { week: WEEK },
+        template: `
+            <ui-opening-hours
+                class="max-w-md"
+                group
+                [compact]="{ default: true, md: false }"
+                [dayFormat]="{ default: 'short', md: 'long' }"
+                [week]="week"
+            />
+        `
+    })
+};
+
 // open every day, with the status in the time zone of the business, wherever the visitor is.
 export const EveryDayInBerlin: Story = {
     render: () => ({
@@ -75,6 +104,21 @@ export const EveryDayInBerlin: Story = {
             week: [0, 1, 2, 3, 4, 5, 6].map(weekday => ({ weekday, ranges: [{ opens: '06:00', closes: '22:00' }] }))
         },
         template: '<ui-opening-hours class="max-w-md" group timeZone="Europe/Berlin" [week]="week" />'
+    })
+};
+
+// today's hours in one line, like in a bar below the navbar, with whether it is open now, which follows the time of
+// the browser, in the time zone of the business. On a colored surface as well.
+export const Today: Story = {
+    decorators: [moduleMetadata({ imports: [OpeningHoursTodayComponent] })],
+    render: () => ({
+        props: { week: WEEK },
+        template: `
+            <div class="grid gap-4">
+                <p class="bg-surface-container px-4 py-2 text-body"><ui-opening-hours-today timeZone="Europe/Berlin" [week]="week" /></p>
+                <p class="surface-primary px-4 py-2 text-body"><ui-opening-hours-today timeZone="Europe/Berlin" [week]="week" /></p>
+            </div>
+        `
     })
 };
 

@@ -13,6 +13,12 @@ function getDefaultEntityTableConfig(): EntityTableConfig {
         noLabel: $localize`:@@ngx-entity.table.noLabel:No`,
         createLabel: $localize`:@@ngx-entity.table.createLabel:Create`,
         deleteLabel: $localize`:@@ngx-entity.table.deleteLabel:Delete`,
+        rowActionsLabel: $localize`:@@ngx-entity.table.rowActionsLabel:Actions`,
+        bulkActionsLabel: $localize`:@@ngx-entity.table.bulkActionsLabel:With selected`,
+        deleteSelectedLabel: $localize`:@@ngx-entity.table.deleteSelectedLabel:Delete`,
+        deleteSelectedTitle: $localize`:@@ngx-entity.table.deleteSelectedTitle:Delete the selected entries?`,
+        deleteSelectedParagraphs: [$localize`:@@ngx-entity.table.deleteSelectedParagraph:This can't be undone.`],
+        bulkCancelLabel: $localize`:@@ngx-entity.table.bulkCancelLabel:Cancel`,
         createFirstLabel: $localize`:@@ngx-entity.table.createFirstLabel:These can be added once this is saved.`,
         importLabel: $localize`:@@ngx-entity.table.importLabel:Import`,
         exportLabels: {

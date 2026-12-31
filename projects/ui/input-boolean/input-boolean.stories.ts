@@ -110,6 +110,15 @@ export const LabelWithLinks: Story = {
                 <ui-input-boolean required [showValidationError]="true">
                     I agree that my data is stored as described in the <a ui-link href="#privacy">privacy policy</a>.
                 </ui-input-boolean>
+                <!-- a label of several lines: the box is at its first line, the star after its last word -->
+                <ui-input-boolean required>
+                    I took note that the practice processes what I send, about my health as well, only to answer my
+                    request. More in the <a ui-link href="#privacy">privacy policy</a>.
+                </ui-input-boolean>
+                <ui-input-boolean appearance="switch" hint="Sent once a month, never shared">
+                    Send me the newsletter of the practice with news, opening hours over the holidays and tips for the care
+                    of my teeth.
+                </ui-input-boolean>
             </div>
         `
     })

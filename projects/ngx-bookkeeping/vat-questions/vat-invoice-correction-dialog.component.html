@@ -1,0 +1,58 @@
+<ui-form class="flex flex-col gap-form-actions" (submit)="save()">
+    <div class="grid gap-4">
+        <p class="text-body wrap-break-word">{{ message }}</p>
+        <p class="text-body">{{ labels.text }}</p>
+        <div class="grid min-h-24 gap-4" [uiLoading]="preview.isLoading()" [loadingLabel]="commonLabels.loading">
+            <!-- always there, so that screen readers announce the alert once it has a text -->
+            <div role="alert" class="empty:hidden">
+                @if (previewError(); as message) {
+                    <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+                }
+            </div>
+            @if (options().length > 1) {
+                @for (item of items(); track $index) {
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <ui-input-select
+                            required
+                            hintDisplay="text"
+                            [name]="'vat.' + $index"
+                            [label]="labels.vatOf(item.name)"
+                            [hint]="item.description"
+                            [options]="options()"
+                            [value]="item.vat"
+                            (valueChange)="chooseVat($index, $event)"
+                        />
+                        @if (item.reason !== undefined) {
+                            <ui-input-string
+                                required
+                                hintDisplay="text"
+                                [name]="'exemptionReason.' + $index"
+                                [label]="labels.reasonOf(item.name)"
+                                [hint]="labels.reasonHint"
+                                [value]="item.reason"
+                                (valueChange)="changeReason($index, $event)"
+                            />
+                        }
+                    </div>
+                }
+            } @else if (fixedItems().length) {
+                <ui-data-list [items]="fixedItems()" />
+            }
+            @if (formValue(); as value) {
+                <ngx-entity-form [entity]="correctionClass" [value]="value" (valueChange)="change($event)" />
+                <section class="grid gap-3" [attr.aria-label]="labels.preview">
+                    <h3 class="font-heading text-title">{{ labels.preview }}</h3>
+                    @if (isIncomplete()) {
+                        <p class="text-body text-on-surface-variant">{{ labels.previewMissing }}</p>
+                    } @else {
+                        <ui-data-list [items]="totals()" />
+                    }
+                </section>
+            }
+        </div>
+    </div>
+    <div class="flex flex-wrap justify-end gap-2">
+        <button ui-button type="button" variant="text" [disabled]="saving()" (click)="dialogRef.close()">{{ commonLabels.cancel }}</button>
+        <button ui-button type="submit" [disabled]="!formValue() || !canIssue()" [loading]="saving()">{{ labels.issue }}</button>
+    </div>
+</ui-form>

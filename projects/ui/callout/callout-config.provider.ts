@@ -16,6 +16,7 @@ import { CalloutConfig } from './callout-config.model';
 function getDefaultCalloutConfig(): CalloutConfig {
     return {
         tone: 'info',
+        size: 'md',
         icons: {
             neutral: faLightbulb,
             info: faCircleInfo,

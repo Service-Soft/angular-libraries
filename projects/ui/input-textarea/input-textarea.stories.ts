@@ -1,3 +1,4 @@
+import { InputTextBadge } from '@service-soft/ui/input';
 import { Meta, StoryObj } from '@storybook/angular';
 
 import { InputTextareaComponent } from './input-textarea.component';
@@ -90,6 +91,52 @@ export const Sizes: Story = {
             <div class="grid max-w-80 gap-4">
                 @for (size of ['sm', 'md', 'lg']; track size) {
                     <ui-input-textarea label="Note" [required]="false" [size]="size" [rows]="2" />
+                }
+            </div>
+        `
+    })
+};
+
+const NOTE: string = 'Called pseudonym-3f2a9c41d07e about the delivery to [redacted]. '
+    + 'They asked to ring twice, and to leave the parcel with pseudonym-8be01d5c3a90 next door if nobody opens. '
+    + 'Their phone is [redacted], their email [redacted].\nCall again on Monday.';
+
+/**
+ * Finds the badges of the parts of a text, each where it first occurs from the end of the one before.
+ * @param text - The text.
+ * @param parts - The parts.
+ * @returns The badges.
+ */
+// what a value someone may not read shows as.
+const REDACTED: string = '[redacted]';
+
+function findBadges(text: string, parts: string[]): InputTextBadge[] {
+    let from: number = 0;
+    return parts.map(part => {
+        const start: number = text.indexOf(part, from);
+        from = start + part.length;
+        return { start, length: part.length };
+    });
+}
+
+const NOTE_BADGES: InputTextBadge[] = findBadges(
+    NOTE,
+    ['pseudonym-3f2a9c41d07e', REDACTED, 'pseudonym-8be01d5c3a90', REDACTED, REDACTED]
+);
+
+// parts of the text shown as badges, like the pseudonyms and the redacted values of a note someone may not read the
+// personal data of. Deleting into one deletes all of it, and the cursor skips it. The note is longer than the textarea,
+// so the badges scroll with the text.
+export const Badges: Story = {
+    render: () => ({
+        props: { value: NOTE, badges: NOTE_BADGES },
+        template: `
+            <div class="grid max-w-80 gap-4">
+                <ui-input-textarea label="Note" [(value)]="value" [(badges)]="badges" />
+                <ui-input-textarea label="Read only" [value]="value" [badges]="badges" readonly />
+                <ui-input-textarea label="Disabled" [value]="value" [badges]="badges" [rows]="2" disabled />
+                @for (size of ['sm', 'lg']; track size) {
+                    <ui-input-textarea label="Note" [size]="size" [rows]="2" [value]="value" [badges]="badges" />
                 }
             </div>
         `

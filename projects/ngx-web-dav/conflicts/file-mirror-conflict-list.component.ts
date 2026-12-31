@@ -2,6 +2,7 @@ import { Component, inject, input, InputSignal, output, OutputEmitterRef } from 
 import { FileMirrorConflictsLabels, WEB_DAV_CONFIG } from '@service-soft/ngx-web-dav/api';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
+import { ListComponent, ListItemComponent } from '@service-soft/ui/list';
 
 import { FileMirrorConflictRow } from './file-mirror-conflict-row.model';
 
@@ -11,7 +12,7 @@ import { FileMirrorConflictRow } from './file-mirror-conflict-row.model';
 @Component({
     selector: 'ngx-web-dav-conflict-list',
     templateUrl: './file-mirror-conflict-list.component.html',
-    imports: [ButtonComponent, HeadingComponent],
+    imports: [ButtonComponent, HeadingComponent, ListComponent, ListItemComponent],
     host: { class: 'contents' }
 })
 export class FileMirrorConflictListComponent {
@@ -31,14 +32,14 @@ export class FileMirrorConflictListComponent {
     readonly canManage: InputSignal<boolean> = input.required<boolean>();
 
     /**
-     * Whether a conflict is being resolved, which disables the buttons.
-     */
-    readonly resolving: InputSignal<boolean> = input.required<boolean>();
-
-    /**
      * The level of the headings of the files.
      */
     readonly headingLevel: InputSignal<HeadingLevel> = input.required<HeadingLevel>();
+
+    /**
+     * What the list says while no file is in conflict, or undefined while that isn't known yet.
+     */
+    readonly emptyText: InputSignal<string | undefined> = input<string>();
 
     /**
      * Emits the file the user wants to overwrite with the last version mirrored.

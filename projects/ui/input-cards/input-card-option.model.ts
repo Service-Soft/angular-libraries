@@ -9,10 +9,6 @@ import { InputCardImage } from './input-card-image.model';
  */
 export type InputCardOption<T> = InputOption<T> & {
     /**
-     * More about the option, below its title, like what a car includes.
-     */
-    description?: string,
-    /**
      * A picture at the top of the card.
      */
     image?: InputCardImage,

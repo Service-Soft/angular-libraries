@@ -1,3 +1,5 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { describe, expect, test } from 'vitest';
@@ -25,6 +27,43 @@ describe('BumpVersionUtilities', () => {
         });
     });
 
+    test('bumps only the ranges of a library that requires one with a version of its own, and keeps its version', () => {
+        const manifest: string = JSON.stringify({
+            name: '@service-soft/ngx-entity',
+            version: '22.5.0',
+            dependencies: { '@service-soft/entity-form-definitions': '^1.0.0', tslib: '^2.3.0' }
+        }, undefined, 4);
+
+        expect(JSON.parse(BumpVersionUtilities.bumpRanges(manifest, '1.1.0', new Set(['@service-soft/entity-form-definitions'])))).toEqual({
+            name: '@service-soft/ngx-entity',
+            version: '22.5.0',
+            dependencies: { '@service-soft/entity-form-definitions': '^1.1.0', tslib: '^2.3.0' }
+        });
+    });
+
+    test('refuses a library that requires another version of one with a version of its own than it has, naming it', () => {
+        const directory: string = mkdtempSync(path.join(tmpdir(), 'bump-version-'));
+        const write: (library: string, manifest: object) => string = (library, manifest) => {
+            mkdirSync(path.join(directory, library));
+            writeFileSync(path.join(directory, library, 'package.json'), JSON.stringify(manifest));
+            return path.join(directory, library, 'package.json');
+        };
+        const independentPath: string = write('entity-form-definitions', { name: '@service-soft/entity-form-definitions', version: '1.1.0' });
+        const followingPath: string = write('ngx-entity', {
+            name: '@service-soft/ngx-entity',
+            dependencies: { '@service-soft/entity-form-definitions': '^1.1.0' }
+        });
+        const outdatedPath: string = write('ngx-other', {
+            name: '@service-soft/ngx-other',
+            peerDependencies: { '@service-soft/entity-form-definitions': '^1.0.0' }
+        });
+
+        expect(() => BumpVersionUtilities.validateRequiredRanges([independentPath, followingPath], independentPath)).not.toThrow();
+        expect(() => BumpVersionUtilities.validateRequiredRanges([independentPath, followingPath, outdatedPath], independentPath))
+            .toThrow('ngx-other (^1.0.0) needs to require @service-soft/entity-form-definitions ^1.1.0');
+        rmSync(directory, { recursive: true, force: true });
+    });
+
     test('writes the file in its own format, with a newline at the end only where there was one', () => {
         const manifest: string = JSON.stringify({ name: '@service-soft/ui', version: '0.0.1' }, undefined, 4);
 
@@ -45,6 +84,7 @@ describe('BumpVersionUtilities', () => {
             .sort((a, b) => a.localeCompare(b));
 
         expect(names).toEqual([
+            'entity-form-definitions',
             'ngx-approval-requests',
             'ngx-auth',
             'ngx-backup',

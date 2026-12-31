@@ -1,4 +1,3 @@
-@let microdata = this.microdata();
 <!-- keeps its line before the status is known in the browser, so the days don't move down once it is. The text says it,
      the dot only repeats it, so its color is no cue of its own. -->
 <p [class]="status() ? statusRowClasses.shown : statusRowClasses.hidden">
@@ -7,52 +6,61 @@
 </p>
 <!-- a table rather than a description list: each day is a row header with its hours in a cell, which every screen reader
      reads as a pair, and their table navigation moves from day to day and says how many there are. Screen readers read
-     description lists inconsistently, some don't say which day a time belongs to while moving through the times. -->
-<table class="w-full border-collapse text-body">
-    <caption class="sr-only">{{ labels.label }}</caption>
-    <tbody>
-        @for (row of rows(); track row.firstDay) {
-            @let today = $index === todayIndex();
-            <tr class="border-b border-outline-variant last:border-b-0">
-                <th scope="row" [class]="today ? dayClasses.today : dayClasses.other">
-                    <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <!-- the dash between two days is read as the word -->
-                        <span>
-                            {{ row.firstDay }}
-                            @if (row.lastDay) {
-                                <span aria-hidden="true"> – </span><span class="sr-only"> {{ labels.toLabel }} </span>{{ row.lastDay }}
-                            }
+     description lists inconsistently, some don't say which day a time belongs to while moving through the times.
+     One for each range of widths in which compact and the format of the days stay the same, only one of them shown,
+     which keeps the others from screen readers as well. -->
+@for (table of tables(); track $index) {
+    <table [class]="table.classes">
+        <caption class="sr-only">{{ labels.label }}</caption>
+        <tbody>
+            @for (row of table.rows; track row.firstDay) {
+                @let today = $index === table.todayIndex;
+                <tr [class]="table.mode.row">
+                    <th scope="row" [class]="today ? table.mode.day.today : table.mode.day.other">
+                        <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <!-- the dash between two days is read as the word -->
+                            <span>
+                                {{ row.firstDay }}
+                                @if (row.lastDay) {
+                                    <span aria-hidden="true"> – </span><span class="sr-only"> {{ labels.toLabel }} </span>{{ row.lastDay }}
+                                }
+                            </span>
+                            <!-- a text, so the bold day is not the only cue for screen readers. Compact, only for them.
+                                 Empty and hidden on the other days rather than a block, which keeps the template simple
+                                 enough to follow, like the row of the status. Empty, so the page has the text only once,
+                                 and none on the server, which doesn't know the day -->
+                            <span [class]="today ? table.mode.today : 'hidden'">{{ today ? labels.todayLabel : '' }}</span>
                         </span>
-                        @if (today) {
-                            <!-- a text, so the bold day is not the only cue -->
-                            <span [class]="todayClasses">{{ labels.todayLabel }}</span>
+                    </th>
+                    <td [class]="today ? table.mode.hours.today : table.mode.hours.other">
+                        @for (range of row.ranges; track $index) {
+                            <!-- one specification per range, for all days of the row: a day with split hours has two -->
+                            <span
+                                [class]="table.mode.range"
+                                [attr.itemprop]="table.microdata ? 'openingHoursSpecification' : null"
+                                [attr.itemscope]="table.microdata ? '' : null"
+                                [attr.itemtype]="table.microdata ? specificationType : null"
+                            >
+                                <!-- meta rather than link: angular only binds the href of a link to a trusted url -->
+                                @for (day of table.microdata ? row.schemaDays : []; track day) {
+                                    <meta itemprop="dayOfWeek" [attr.content]="day" />
+                                }
+                                <time [attr.itemprop]="table.microdata ? 'opens' : null" [attr.datetime]="range.opens">{{ range.opensText }}</time>
+                                <span aria-hidden="true"> – </span><span class="sr-only"> {{ labels.toLabel }} </span>
+                                <time [attr.itemprop]="table.microdata ? 'closes' : null" [attr.datetime]="range.closes">{{ range.closesText }}</time>
+                                <!-- compact, between ranges on one line: a dot for the eye, a comma for screen readers -->
+                                <span [class]="$last ? 'hidden' : table.mode.separator">
+                                    <span aria-hidden="true">·</span><span class="sr-only">, </span>
+                                </span>
+                            </span>
+                        } @empty {
+                            <span class="block">{{ labels.closedLabel }}</span>
                         }
-                    </span>
-                </th>
-                <td [class]="today ? hoursClasses.today : hoursClasses.other">
-                    @for (range of row.ranges; track $index) {
-                        <!-- one specification per range, for all days of the row: a day with split hours has two -->
-                        <span
-                            class="block"
-                            [attr.itemprop]="microdata ? 'openingHoursSpecification' : null"
-                            [attr.itemscope]="microdata ? '' : null"
-                            [attr.itemtype]="microdata ? specificationType : null"
-                        >
-                            <!-- meta rather than link: angular only binds the href of a link to a trusted url -->
-                            @for (day of microdata ? row.schemaDays : []; track day) {
-                                <meta itemprop="dayOfWeek" [attr.content]="day" />
-                            }
-                            <time [attr.itemprop]="microdata ? 'opens' : null" [attr.datetime]="range.opens">{{ range.opensText }}</time>
-                            <span aria-hidden="true"> – </span><span class="sr-only"> {{ labels.toLabel }} </span>
-                            <time [attr.itemprop]="microdata ? 'closes' : null" [attr.datetime]="range.closes">{{ range.closesText }}</time>
-                        </span>
-                    } @empty {
-                        <span class="block">{{ labels.closedLabel }}</span>
-                    }
-                    <!-- empty without a note, it takes no space -->
-                    <span class="block text-body-sm text-on-surface-variant empty:hidden">{{ row.note }}</span>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+                        <!-- empty without a note, it takes no space -->
+                        <span class="block text-body-sm text-on-surface-variant empty:hidden">{{ row.note }}</span>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

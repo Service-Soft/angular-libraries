@@ -32,9 +32,28 @@ export class EntityFieldComponent<T extends object> {
     readonly entity: ModelSignal<Partial<T>> = model.required<Partial<T>>();
 
     /**
+     * The values of the entity an array is in, for a field of one of its objects that show as rows, which the callbacks
+     * of the property get as their second argument. Undefined for any other field.
+     */
+    readonly parent: InputSignal<object | undefined> = input<object>();
+
+    /**
      * Whether the field needs a value.
      */
     readonly required: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
+
+    /**
+     * Whether the user may empty the field although it needs a value, like one of an optional object, which emptying all
+     * of its fields leaves out. Handed to a component of a field that has this input, like the ones extending
+     * BaseEntityFieldDirective.
+     */
+    readonly clearable: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
+
+    /**
+     * Whether a checkbox or a switch sits next to inputs with their label above them, so it lines up with their boxes.
+     * Handed to a component of a field that has this input, like the one of a boolean.
+     */
+    readonly alignWithInputs: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
 
     /**
      * Whether the field shows its value without letting the user change it.
@@ -80,11 +99,19 @@ export class EntityFieldComponent<T extends object> {
                 // field of its own that only takes the inputs has no entityChange, which a two-way binding requires
                 const replacesEntity: boolean = reflectComponentType(component)?.outputs
                     .some(output => output.templateName === 'entityChange') === true;
+                // the same for clearable, which a field of its own from before it existed doesn't have, and binding an
+                // input a component lacks throws
+                const takesClearable: boolean = this.takesInput(component, 'clearable');
+                const takesAlignment: boolean = this.takesInput(component, 'alignWithInputs');
+                const takesParent: boolean = this.takesInput(component, 'parent');
                 outlet.createComponent(component, {
                     bindings: [
                         inputBinding('property', this.property),
                         replacesEntity ? twoWayBinding('entity', this.entity) : inputBinding('entity', this.entity),
+                        ...takesParent ? [inputBinding('parent', this.parent)] : [],
                         inputBinding('required', this.required),
+                        ...takesClearable ? [inputBinding('clearable', this.clearable)] : [],
+                        ...takesAlignment ? [inputBinding('alignWithInputs', this.alignWithInputs)] : [],
                         inputBinding('readonly', this.readonly),
                         inputBinding('problem', this.problem),
                         twoWayBinding('value', this.value)
@@ -92,5 +119,10 @@ export class EntityFieldComponent<T extends object> {
                 });
             });
         });
+    }
+
+    // whether a component has an input, which a field of its own from before the input existed may lack.
+    private takesInput(component: Type<unknown>, name: string): boolean {
+        return reflectComponentType(component)?.inputs.some(componentInput => componentInput.templateName === name) === true;
     }
 }

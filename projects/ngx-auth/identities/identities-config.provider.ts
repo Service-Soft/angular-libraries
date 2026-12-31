@@ -23,8 +23,7 @@ function getDefaultIdentitiesConfig(): IdentitiesConfig {
             removeMessage: $localize`:@@ngx-auth.identities.removeMessage:You can't log in this way anymore. Keep another way to log in, like your password.`,
             cancel: $localize`:@@ngx-auth.identities.cancel:Cancel`,
             passkeyAdded: $localize`:@@ngx-auth.identities.passkeyAdded:Passkey added.`,
-            removed: $localize`:@@ngx-auth.identities.removed:Removed.`,
-            failed: $localize`:@@ngx-auth.identities.failed:Something went wrong. Please try again.`
+            removed: $localize`:@@ngx-auth.identities.removed:Removed.`
         },
         providers: [],
         passkeyAuthenticator: undefined

@@ -1,0 +1,51 @@
+<span class="text-label">{{ labels.receipts }}</span>
+<!-- the document of the source first, as it is what the entry was posted from; it is never removed here -->
+@if (entry().sourceDocument; as document) {
+    <button ui-button type="button" variant="text" size="sm" (click)="downloadingSourceDocument.emit(document)">{{ document.name }}</button>
+}
+@for (receipt of entry().receipts; track receipt.id) {
+    <span class="inline-flex flex-wrap items-center">
+        <button ui-button type="button" variant="text" size="sm" (click)="downloadingReceipt.emit(receipt)">{{ receipt.name }}</button>
+        @if (receipt.isDeliveryProof) {
+            <ui-badge color="success">{{ labels.deliveryProof }}</ui-badge>
+        }
+        @if (receipt.deliveryProofAction; as action) {
+            <button
+                ui-button
+                type="button"
+                variant="text"
+                size="sm"
+                [attr.aria-label]="receipt.deliveryProofLabel"
+                (click)="changingDeliveryProof.emit(receipt)"
+            >
+                {{ action }}
+            </button>
+        }
+        @if (receipt.canRemove) {
+            <button
+                ui-button
+                type="button"
+                iconOnly
+                variant="text"
+                size="sm"
+                [attr.aria-label]="receipt.removeLabel"
+                (click)="removingReceipt.emit(receipt)"
+            >
+                <ui-icon [icon]="removeIcon" />
+            </button>
+        }
+    </span>
+}
+@if (entry().canAddReceipts) {
+    <!-- the native picker, opened by the button, as an entry has no room for a whole file input -->
+    <input #receiptInput class="hidden" type="file" [accept]="receiptTypes" (change)="chooseReceipt(receiptInput, addingReceipt)" />
+    <button ui-button type="button" variant="outlined" size="sm" [attr.aria-label]="entry().addReceiptLabel" (click)="receiptInput.click()">
+        {{ labels.addReceipt }}
+    </button>
+}
+@if (entry().lacksDeliveryProof) {
+    <input #proofInput class="hidden" type="file" [accept]="receiptTypes" (change)="chooseReceipt(proofInput, addingDeliveryProof)" />
+    <button ui-button type="button" variant="outlined" size="sm" [attr.aria-label]="entry().addDeliveryProofLabel" (click)="proofInput.click()">
+        {{ labels.addDeliveryProof }}
+    </button>
+}

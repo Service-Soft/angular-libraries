@@ -11,6 +11,10 @@ export type TransactionRowView = {
      */
     bookingDate: string,
     /**
+     * The name of its account.
+     */
+    account: string,
+    /**
      * Who paid or was paid, or an empty string when the bank names nobody.
      */
     counterparty: string,
@@ -23,11 +27,7 @@ export type TransactionRowView = {
      */
     amount: string,
     /**
-     * What of it is open, formatted.
-     */
-    openAmount: string,
-    /**
-     * How much of it is matched, as the config calls it.
+     * How much of it is matched, or whether a match awaits an approval, as the config calls it.
      */
     status: string
 };

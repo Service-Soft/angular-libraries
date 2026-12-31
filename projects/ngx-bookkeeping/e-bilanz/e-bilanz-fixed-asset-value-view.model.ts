@@ -7,7 +7,7 @@ export type EBilanzFixedAssetValueView = {
      */
     column: string,
     /**
-     * The amount, formatted, or the text of NIL for one the books don't state.
+     * The amount, formatted, or a dash for one the books don't state.
      */
     amount: string,
     /**

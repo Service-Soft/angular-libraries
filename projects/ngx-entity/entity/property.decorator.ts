@@ -1,25 +1,52 @@
-import { Injector } from '@angular/core';
+import { inject, Injector } from '@angular/core';
 
-import { ArrayItemMetadata, ArrayItemMetadataInput, ArrayPropertyMetadataInput } from './array-property-metadata.model';
+import { ArrayItemMetadata, ArrayItemMetadataInput, ArrayPropertyMetadata, ArrayPropertyMetadataInput } from './array-property-metadata.model';
 import { BasePropertyMetadata, BasePropertyMetadataInput } from './base-property-metadata.model';
-import { BooleanPropertyMetadataInput } from './boolean-property-metadata.model';
+import { BooleanPropertyMetadata, BooleanPropertyMetadataInput } from './boolean-property-metadata.model';
 import { StringArrayItemMetadataInput } from './chips-array-item-metadata.model';
 import { CustomPropertyMetadataInput } from './custom-property-metadata.model';
-import { DatePropertyMetadataInput } from './date-property-metadata.model';
-import { DateRangePropertyMetadataInput } from './date-range-property-metadata.model';
+import { DatePropertyMetadata, DatePropertyMetadataInput } from './date-property-metadata.model';
+import { DateRangePropertyMetadata, DateRangePropertyMetadataInput } from './date-range-property-metadata.model';
 import { EntityAction } from './entity-action.model';
 import { EntityPropertyDecorator } from './entity-property-decorator.type';
 import { EntityUtilities } from './entity.utilities';
 import { FilePropertyMetadataInput } from './file-property-metadata.model';
 import { ManyToManyPropertyMetadataInput } from './many-to-many-property-metadata.model';
 import { NumberPropertyMetadata, NumberPropertyMetadataInput } from './number-property-metadata.model';
-import { ObjectPropertyMetadataInput } from './object-property-metadata.model';
+import { ObjectPropertyMetadata, ObjectPropertyMetadataInput } from './object-property-metadata.model';
+import { OneOfPropertyMetadataInput, OneOfShapeMetadata, OneOfShapeMetadataInput } from './one-of-property-metadata.model';
 import { OneToManyPropertyMetadataInput } from './one-to-many-property-metadata.model';
 import { PropertyMetadata } from './property-metadata.type';
 import { PropertyRegistryUtilities } from './property-registry.utilities';
+import { PropertyText } from './property-text.type';
 import { ResolvedRelationColumn } from './relation-column.model';
 import { StringPropertyMetadata, StringPropertyMetadataInput } from './string-property-metadata.model';
 import { ToOnePropertyMetadataInput } from './to-one-property-metadata.model';
+
+/**
+ * What a shape of a oneOf takes from its property, unless it sets it itself.
+ */
+type InheritedKey = 'description' | 'required' | 'display' | 'readonly' | 'locked' | 'omitForCreate' | 'omitForUpdate'
+    | 'defaultWidths' | 'position';
+
+/**
+ * What a shape of a oneOf starts with: the label it shows, and what it takes from its property.
+ */
+type ShapeBase<T> = Partial<Pick<BasePropertyMetadataInput<T, unknown>, InheritedKey>>
+    & Pick<BasePropertyMetadataInput<T, unknown>, 'displayName'>;
+
+// the keys of InheritedKey, which the decorator copies from the property.
+const INHERITED_KEYS: InheritedKey[] = [
+    'description',
+    'required',
+    'display',
+    'readonly',
+    'locked',
+    'omitForCreate',
+    'omitForUpdate',
+    'defaultWidths',
+    'position'
+];
 
 /**
  * The decorators that describe the properties of an entity class, named and configured like the ones of zibri, plus
@@ -38,9 +65,14 @@ export abstract class Property {
      * Describes a string property.
      * @param data - The label, and every other value that differs from its default.
      * @returns The decorator.
-     * @throws {Error} When it shows segmented or as cards without an enum, or as a dropdown without options.
+     * @throws {Error} When it shows segmented or as cards without an enum, as a dropdown without options, or searches its
+     * options and has others as well.
      */
     static string<T extends object>(data: StringPropertyMetadataInput<T>): EntityPropertyDecorator<T> {
+        return this.resolveDecorator<T>(this.resolveString(data));
+    }
+
+    private static resolveString<T>(data: StringPropertyMetadataInput<T>): StringPropertyMetadata<T> {
         const metadata: StringPropertyMetadata<T> = {
             ...this.resolveBase(data),
             type: 'string',
@@ -49,11 +81,15 @@ export abstract class Property {
             minLength: undefined,
             maxLength: undefined,
             regex: undefined,
+            validate: undefined,
             enum: undefined,
             enumLabels: {},
             options: undefined,
             loadOptions: undefined,
+            searchOptions: undefined,
+            loadOptionsDependsOn: undefined,
             restrictToOptions: false,
+            placeholder: undefined,
             password: false,
             confirmation: true,
             confirmationDisplayName: undefined,
@@ -63,19 +99,32 @@ export abstract class Property {
         };
         this.validateChoices(metadata);
         const hasChoices: boolean = metadata.enum != undefined || metadata.options != undefined || metadata.loadOptions != undefined;
-        if (metadata.displayStyle === 'dropdown' && !hasChoices) {
-            throw new Error(`The dropdown field "${metadata.displayName}" needs options, loadOptions or an enum.`);
+        if (metadata.searchOptions != undefined) {
+            // the options it searches are the only ones, which another source would hide.
+            if (hasChoices) {
+                const name: string = this.getErrorName(metadata);
+                throw new Error(`The field ${name} searches its options, so it has no options, loadOptions or enum.`);
+            }
+            return { ...metadata, restrictToOptions: true };
         }
-        return this.resolveDecorator<T>(metadata);
+        if (metadata.displayStyle === 'dropdown' && !hasChoices) {
+            throw new Error(`The dropdown field ${this.getErrorName(metadata)} needs options, loadOptions, searchOptions or an enum.`);
+        }
+        return metadata;
     }
 
     /**
      * Describes a number property. A slider without a default starts at its min.
      * @param data - The label, and every other value that differs from its default.
      * @returns The decorator.
-     * @throws {Error} When it is a slider without a min and a max, or shows segmented or as cards without an enum.
+     * @throws {Error} When it is a slider without a min and a max that are numbers, or shows segmented or as cards without
+     * an enum.
      */
     static number<T extends object>(data: NumberPropertyMetadataInput<T>): EntityPropertyDecorator<T> {
+        return this.resolveDecorator<T>(this.resolveNumber(data));
+    }
+
+    private static resolveNumber<T>(data: NumberPropertyMetadataInput<T>): NumberPropertyMetadata<T> {
         const metadata: NumberPropertyMetadata<T> = {
             ...this.resolveBase(data),
             type: 'number',
@@ -89,18 +138,23 @@ export abstract class Property {
             enumLabels: {},
             options: undefined,
             loadOptions: undefined,
+            loadOptionsDependsOn: undefined,
+            placeholder: undefined,
             ...data
         };
         this.validateChoices(metadata);
         if (metadata.displayStyle !== 'slider') {
-            return this.resolveDecorator<T>(metadata);
+            return metadata;
         }
-        // a slider has no end without them, and the browser would make one up.
-        if (metadata.min == undefined || metadata.max == undefined) {
-            throw new Error(`The slider "${metadata.displayName}" needs a min and a max.`);
+        // a slider has no end without them, and the browser would make one up. Its ends stay where they are.
+        if (typeof metadata.min !== 'number' || typeof metadata.max !== 'number') {
+            throw new Error(`The slider ${this.getErrorName(metadata)} needs a min and a max that are numbers.`);
+        }
+        if (typeof metadata.step === 'function') {
+            throw new Error(`The slider ${this.getErrorName(metadata)} needs a step that is a number.`);
         }
         // a slider always shows a value, so a new entity sends the one it shows rather than nothing.
-        return this.resolveDecorator<T>({ ...metadata, default: metadata.default ?? metadata.min });
+        return { ...metadata, default: metadata.default ?? metadata.min };
     }
 
     /**
@@ -109,7 +163,11 @@ export abstract class Property {
      * @returns The decorator.
      */
     static boolean<T extends object>(data: BooleanPropertyMetadataInput<T>): EntityPropertyDecorator<T> {
-        return this.resolveDecorator<T>({
+        return this.resolveDecorator<T>(this.resolveBoolean(data));
+    }
+
+    private static resolveBoolean<T>(data: BooleanPropertyMetadataInput<T>): BooleanPropertyMetadata<T> {
+        return {
             ...this.resolveBase(data),
             type: 'boolean',
             displayStyle: undefined,
@@ -119,7 +177,7 @@ export abstract class Property {
             // a checkbox the user never touched is unchecked, so a new entity sends false rather than nothing.
             default: false,
             ...data
-        });
+        };
     }
 
     /**
@@ -128,7 +186,11 @@ export abstract class Property {
      * @returns The decorator.
      */
     static date<T extends object>(data: DatePropertyMetadataInput<T>): EntityPropertyDecorator<T> {
-        return this.resolveDecorator<T>({
+        return this.resolveDecorator<T>(this.resolveDate(data));
+    }
+
+    private static resolveDate<T>(data: DatePropertyMetadataInput<T>): DatePropertyMetadata<T> {
+        return {
             ...this.resolveBase(data),
             type: 'date',
             displayStyle: 'date',
@@ -139,7 +201,7 @@ export abstract class Property {
             minTime: undefined,
             maxTime: undefined,
             ...data
-        });
+        };
     }
 
     /**
@@ -149,7 +211,11 @@ export abstract class Property {
      * @returns The decorator.
      */
     static dateRange<T extends object>(data: DateRangePropertyMetadataInput<T>): EntityPropertyDecorator<T> {
-        return this.resolveDecorator<T>({
+        return this.resolveDecorator<T>(this.resolveDateRange(data));
+    }
+
+    private static resolveDateRange<T>(data: DateRangePropertyMetadataInput<T>): DateRangePropertyMetadata<T> {
+        return {
             ...this.resolveBase(data),
             type: 'dateRange',
             displayStyle: 'date',
@@ -161,7 +227,7 @@ export abstract class Property {
             startLabel: undefined,
             endLabel: undefined,
             ...data
-        });
+        };
     }
 
     /**
@@ -201,22 +267,39 @@ export abstract class Property {
      * @returns The decorator.
      */
     static object<T extends object, O extends object>(data: ObjectPropertyMetadataInput<T, O>): EntityPropertyDecorator<T> {
+        return this.resolveDecorator<T>(this.resolveObject(data));
+    }
+
+    private static resolveObject<T, O extends object>(data: ObjectPropertyMetadataInput<T, O>): ObjectPropertyMetadata<T> {
         const base: BasePropertyMetadata<T, O> = this.resolveBase(data);
         if (data.displayStyle === 'dropdown') {
-            return this.resolveDecorator<T>({ ...base, omit: [], options: undefined, loadOptions: undefined, ...data, type: 'object' });
+            return {
+                ...base,
+                omit: [],
+                options: undefined,
+                loadOptions: undefined,
+                loadOptionsDependsOn: undefined,
+                ...data,
+                type: 'object'
+            };
         }
-        return this.resolveDecorator<T>({
+        return {
             ...base,
             defaultWidths: [12, 12, 12],
-            // the defaults would fill an object the user may leave empty.
-            default: data.required === false ? undefined : () => EntityUtilities.resolveDefaults(data.cls()),
+            // the defaults would fill an object the user may leave empty, or one the form that creates the entity leaves out,
+            // which would then be sent half filled. A default runs in the injection context of that form, whose injector the
+            // defaults of the object run in as well.
+            default: data.required === false || data.omitForCreate === true
+                ? undefined
+                : () => EntityUtilities.resolveDefaults(data.cls(), inject(Injector)),
             omit: [],
             ...data,
             type: 'object',
             displayStyle: 'inline',
             options: undefined,
-            loadOptions: undefined
-        });
+            loadOptions: undefined,
+            loadOptionsDependsOn: undefined
+        };
     }
 
     /**
@@ -229,17 +312,93 @@ export abstract class Property {
      * @returns The decorator.
      */
     static array<T extends object, O extends object = object>(data: ArrayPropertyMetadataInput<T, O>): EntityPropertyDecorator<T> {
-        return this.resolveDecorator<T>({
+        return this.resolveDecorator<T>(this.resolveArray(data));
+    }
+
+    private static resolveArray<T, O extends object>(data: ArrayPropertyMetadataInput<T, O>): ArrayPropertyMetadata<T> {
+        return {
             ...this.resolveBase(data),
             required: false,
             // a table of items needs the width of the form.
             defaultWidths: this.isChips(data.items) ? [6, 6, 12] : [12, 12, 12],
             default: () => [],
             allowDuplicates: false,
+            minItems: undefined,
+            maxItems: undefined,
+            summary: undefined,
             ...data,
             type: 'array',
-            items: this.resolveItems(data.items)
+            items: this.resolveItems(data.items, data.displayName)
+        };
+    }
+
+    /**
+     * Describes a property whose value is one of several named shapes, each what a property of its kind takes, like the
+     * settings of a transport, which are those of S3 or of SFTP. With `shape` the entity says which one the value is,
+     * like `shape: transport => transport.kind`, and the form shows the field of that shape. Without it the value is
+     * zibri's `{ shape, value }`, and the form shows a select of the shape before the field of the value. A shape takes
+     * the label, the description, required, readonly and the widths of the property, unless it sets them itself. When the
+     * shape changes, the value starts with the default of the new shape, or with the value it had while the form showed
+     * that shape before.
+     * @param data - The label, the shapes, and every other value that differs from its default.
+     * @returns The decorator.
+     */
+    static oneOf<T extends object>(data: OneOfPropertyMetadataInput<T>): EntityPropertyDecorator<T> {
+        const inherited: Partial<Pick<BasePropertyMetadataInput<T, unknown>, InheritedKey>> = {};
+        for (const key of INHERITED_KEYS) {
+            if (data[key] !== undefined) {
+                Reflect.set(inherited, key, data[key]);
+            }
+        }
+        // next to the select of the shape, the field is named by the shape it shows.
+        const shapes: Record<string, OneOfShapeMetadata<T>> = this.resolveShapes(data.shapes, name => ({
+            ...inherited,
+            displayName: (data.shape == undefined ? data.shapeLabels?.[name] : undefined) ?? data.displayName
+        }));
+        return this.resolveDecorator<T>({
+            ...this.resolveBase(data),
+            shape: undefined,
+            shapeDisplayName: undefined,
+            shapeLabels: {},
+            ...data,
+            type: 'oneOf',
+            shapes
         });
+    }
+
+    // each shape starts with what its base is by its name.
+    private static resolveShapes<T>(
+        shapes: Record<string, OneOfShapeMetadataInput<T>>,
+        base: (name: string) => ShapeBase<T>
+    ): Record<string, OneOfShapeMetadata<T>> {
+        return Object.fromEntries(Object.entries(shapes).map(([name, shape]) => [name, this.resolveShape(base(name), shape)]));
+    }
+
+    // a shape keeps the defaults of its kind for what its base doesn't set either, like the widths of an object.
+    private static resolveShape<T>(base: ShapeBase<T>, shape: OneOfShapeMetadataInput<T>): OneOfShapeMetadata<T> {
+        switch (shape.type) {
+            case 'string': {
+                return this.resolveString({ ...base, ...shape });
+            }
+            case 'number': {
+                return this.resolveNumber({ ...base, ...shape });
+            }
+            case 'boolean': {
+                return this.resolveBoolean({ ...base, ...shape });
+            }
+            case 'date': {
+                return this.resolveDate({ ...base, ...shape });
+            }
+            case 'dateRange': {
+                return this.resolveDateRange({ ...base, ...shape });
+            }
+            case 'object': {
+                return this.resolveObject({ ...base, ...shape });
+            }
+            case 'array': {
+                return this.resolveArray({ ...base, ...shape });
+            }
+        }
     }
 
     /**
@@ -281,7 +440,7 @@ export abstract class Property {
             ...data,
             // the field shows the other entities as objects, as the metadata of a property names no class of another
             // entity, and its table hands an action only the entities the service of the relation answered, which are R
-            actions: (data.actions ?? ((): EntityAction<R>[] => [])) as (injector: Injector) => EntityAction<object>[],
+            actions: (data.actions ?? ((): EntityAction<R>[] => [])) as () => EntityAction<object>[],
             // a column of its own text is handed only the entities the service of the relation answered, for that reason
             columns: data.columns as ResolvedRelationColumn[],
             type: 'oneToMany'
@@ -313,6 +472,7 @@ export abstract class Property {
             required: true,
             display: true,
             readonly: false,
+            locked: false,
             omitForCreate: false,
             omitForUpdate: false,
             defaultWidths: [6, 6, 12],
@@ -323,7 +483,7 @@ export abstract class Property {
         };
     }
 
-    private static resolveItems<T, O extends object>(items: ArrayItemMetadataInput<T, O>): ArrayItemMetadata<T> {
+    private static resolveItems<T, O extends object>(items: ArrayItemMetadataInput<T, O>, displayName: PropertyText): ArrayItemMetadata<T> {
         switch (items.type) {
             case 'string': {
                 this.validateStringItems(items);
@@ -333,7 +493,9 @@ export abstract class Property {
                     enumLabels: {},
                     options: undefined,
                     loadOptions: undefined,
+                    loadOptionsDependsOn: undefined,
                     restrictToOptions: false,
+                    searchable: false,
                     minLength: undefined,
                     maxLength: undefined,
                     regex: undefined,
@@ -341,14 +503,34 @@ export abstract class Property {
                 };
             }
             case 'number': {
-                return { enum: undefined, enumLabels: {}, format: 'number', min: undefined, max: undefined, ...items };
+                return { enum: undefined, enumLabels: {}, format: 'number', min: undefined, max: undefined, searchable: false, ...items };
             }
             case 'date':
             case 'dateRange': {
                 return { displayStyle: 'date', after: undefined, before: undefined, filter: undefined, ...items };
             }
             case 'object': {
-                return { columns: undefined, addLabel: undefined, addTitle: undefined, editTitle: undefined, ...items };
+                return {
+                    displayStyle: 'table',
+                    divided: false,
+                    columns: undefined,
+                    addLabel: undefined,
+                    addTitle: undefined,
+                    editTitle: undefined,
+                    ...items
+                };
+            }
+            // the field of the value is named by the shape it shows, like next to the select of a oneOf property.
+            case 'oneOf': {
+                return {
+                    shapeDisplayName: undefined,
+                    shapeLabels: {},
+                    addLabel: undefined,
+                    addTitle: undefined,
+                    editTitle: undefined,
+                    ...items,
+                    shapes: this.resolveShapes(items.shapes, name => ({ displayName: items.shapeLabels?.[name] ?? displayName }))
+                };
             }
         }
     }
@@ -358,7 +540,7 @@ export abstract class Property {
     }
 
     // fields of several lines are typed in, they have no list to choose from.
-    private static validateStringItems(items: StringArrayItemMetadataInput): void {
+    private static validateStringItems<T>(items: StringArrayItemMetadataInput<T>): void {
         if (items.displayStyle !== 'textarea') {
             return;
         }
@@ -377,8 +559,13 @@ export abstract class Property {
     // segments and cards show the members of an enum, without one they would have nothing to choose from.
     private static validateChoices<T>(metadata: StringPropertyMetadata<T> | NumberPropertyMetadata<T>): void {
         if ((metadata.displayStyle === 'segmented' || metadata.displayStyle === 'cards') && metadata.enum == undefined) {
-            throw new Error(`The ${metadata.displayStyle} field "${metadata.displayName}" needs an enum.`);
+            throw new Error(`The ${metadata.displayStyle} field ${this.getErrorName(metadata)} needs an enum.`);
         }
+    }
+
+    // a label resolved by a function needs the injection context of a form, which a decorator doesn't run in.
+    private static getErrorName<T>(metadata: BasePropertyMetadata<T, unknown>): string {
+        return typeof metadata.displayName === 'string' ? `"${metadata.displayName}"` : 'with a displayName function';
     }
 
     private static resolveDecorator<T extends object>(metadata: PropertyMetadata<T>): EntityPropertyDecorator<T> {

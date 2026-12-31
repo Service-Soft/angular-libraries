@@ -1,5 +1,10 @@
 # Changelog
 
+## 22.5.1
+
+### Fixes
+- The buttons that decrease and increase an extra are icon buttons, so they show their names as tooltips.
+
 ## 22.4.0
 
 ### Features

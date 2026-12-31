@@ -1,5 +1,42 @@
 # Changelog
 
+## 22.5.1
+
+### Breaking changes
+- What the api refuses in `ngx-sessions`, `ngx-identities` and `ngx-two-factor-settings`, and a refused decision of
+  `ngx-authorization-consent`, goes to the `ErrorHandler` of the app, like the dialog of
+  `@service-soft/ngx-error-handling`, instead of a message in the view. Ending a login or every login, removing a way
+  to log in and turning a second factor off are sent from their question, which stays open while the api refuses.
+  `failed` of the labels of the sessions and the identities is removed. A redirect the consent page refuses still
+  says so in the page.
+- The logins of the sessions and the ways to log in are a `ui-list` of `@service-soft/ui` 22.5.1: the name above what
+  is known of it.
+- `ngx-service-accounts` is a table of `@service-soft/ngx-entity` 22.5.1, which the app installs: each account opens
+  in a dialog with its roles, its API keys and its MCP tools, where keys are added and revoked. What the api refuses
+  goes to the `ErrorHandler`. Its announcements of a created, saved and deleted account are the snackbar of
+  `notifyChanges` of ngx-entity, off by default. The labels `loading`, `loadingFailed`, `failed`, `save`, `created`,
+  `changeRoles`, `rolesSaved`, `delete` and `deleted` are removed. Its heading, of `headingLevel`, and its description
+  are inside of the table, as its label.
+
+### Features
+- `ServiceAccount` and `ServiceAccountEntityService` of `@service-soft/ngx-auth/service-accounts`, for a table of
+  service accounts of the app's own.
+- The buttons of its forms, like the login or the change of a password, are `--spacing-form-actions` of
+  `@service-soft/ui` below their fields, 1.5rem, were 1rem. Requires `@service-soft/ui` 22.5.1.
+- The roles and permissions of service accounts and API keys, and the permissions of an authorization consent, are
+  chosen in a multi select, searchable for the permissions, instead of chips.
+- The labels `logoutTitle`, `logoutMessage` and `logoutCurrentMessage` of the sessions, and `declineTitle`,
+  `declineMessage` and `cancel` of the invitation page.
+
+### Fixes
+- The buttons that remove an identity, revoke an API key and delete a service account are icons, named like before.
+- `ngx-sessions` asks before it ends a single login, saying when it is the one of this browser, which logs it out,
+  instead of ending it at once.
+- The invitation page asks before it declines the invitation, which can't be accepted afterwards.
+- `authInterceptor` sends the requests of server-side rendering on instead of failing each with "NotYetImplemented":
+  it read the `baseURI` of the document for every request, which the document of the server doesn't have. It reads it
+  only for a DPoP proof, which only a request to the api in the browser gets.
+
 ## 22.5.0
 
 ### Breaking changes

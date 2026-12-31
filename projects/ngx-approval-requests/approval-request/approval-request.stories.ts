@@ -1,5 +1,7 @@
 import { HttpErrorResponse, HttpEvent, HttpInterceptorFn, HttpRequest, HttpResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideApprovalRequestsConfig } from '@service-soft/ngx-approval-requests/api';
+import { showDialogErrorHandler } from '@service-soft/ngx-error-handling/error-dialog';
+import { provideErrorHandler } from '@service-soft/ngx-error-handling/error-handler';
 import { applicationConfig, Meta, StoryObj } from '@storybook/angular';
 import { Observable, of, throwError } from 'rxjs';
 import { ApprovalActorKind, ApprovalDecisionModel, ApprovalDecisionType, ApprovalRequestDetailsModel, ApprovalRequestModel, ApprovalRequestStatus, ErrorResponseBody } from 'zibri-contract';
@@ -71,7 +73,11 @@ function provideBackend(details: ApprovalRequestDetailsModel, decide: DecisionAn
         ? of(new HttpResponse({ status: 200, body: details }))
         : decide(request);
     return applicationConfig({
-        providers: [provideHttpClient(withInterceptors([backend])), provideApprovalRequestsConfig({ baseUrl: '/api/approval-requests' })]
+        providers: [
+            provideHttpClient(withInterceptors([backend])),
+            provideApprovalRequestsConfig({ baseUrl: '/api/approval-requests' }),
+            provideErrorHandler(showDialogErrorHandler())
+        ]
     });
 }
 
@@ -97,7 +103,8 @@ export const Pending: Story = {
     decorators: [provideBackend(PENDING, answerDecided)]
 };
 
-// approving shows the message of the api, like for a row that changed since.
+// approving shows the message of the api in the error dialog, like for a row that changed since, and the question stays
+// open.
 export const Refused: Story = {
     decorators: [provideBackend(PENDING, () => throwError(() => new HttpErrorResponse({ status: 409, error: CONFLICT, url: REQUEST_URL })))]
 };

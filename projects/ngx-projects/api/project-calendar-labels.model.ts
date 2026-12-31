@@ -41,10 +41,6 @@ export type ProjectCalendarLabels = {
      */
     calendarSync: string,
     /**
-     * The connection of the tenant the calendar is reached through.
-     */
-    calendarConnection: string,
-    /**
      * The path of the calendar on the server of its connection.
      */
     calendarPath: string,

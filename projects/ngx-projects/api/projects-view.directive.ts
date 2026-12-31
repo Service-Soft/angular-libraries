@@ -1,8 +1,6 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Directive, inject, LOCALE_ID } from '@angular/core';
-import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
+import { Directive, ErrorHandler, inject, LOCALE_ID } from '@angular/core';
 import { ConfirmDialogComponent, DialogService } from '@service-soft/ui/dialog';
-import { HeadingLevel } from '@service-soft/ui/heading';
+import { HeadingLevel, HeadingUtilities } from '@service-soft/ui/heading';
 import { ProjectUserModel, SharedUserModel, TaskModel } from 'zibri-contract';
 
 import { ProjectDayUtilities } from './project-day.utilities';
@@ -11,12 +9,10 @@ import { ProjectsConfig } from './projects-config.model';
 import { PROJECTS_CONFIG } from './projects-config.provider';
 import { ProjectsService } from './projects.service';
 
-// the sections of a view are headed one level below it, and a heading of level 6 has no level below.
-const SECTION_LEVELS: Record<HeadingLevel, HeadingLevel> = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 6 };
-
 /**
  * What the views of the projects share: the config, the service, writing days and moments in the language of the app,
- * the names of users, the links to projects and tasks, and the questions before deleting. The tree, the board, the
+ * the names of users, the links to projects and tasks, the questions before deleting, and the ErrorHandler of the app,
+ * which the changes the api refuses go to. The tree, the board, the
  * task, the sharing, the recurring tasks and the calendar extend it.
  */
 @Directive()
@@ -49,7 +45,17 @@ export abstract class ProjectsViewDirective {
     /**
      * The level of the headings of the sections of the view.
      */
-    protected readonly sectionLevel: HeadingLevel = SECTION_LEVELS[this.config.headingLevel];
+    protected readonly sectionLevel: HeadingLevel = HeadingUtilities.resolveSubLevel(this.config.headingLevel);
+
+    /**
+     * The level of the headings inside of the sections of the view.
+     */
+    protected readonly subsectionLevel: HeadingLevel = HeadingUtilities.resolveSubLevel(this.sectionLevel);
+
+    /**
+     * The ErrorHandler of the app, which the changes the api refuses go to.
+     */
+    protected readonly errorHandler: ErrorHandler = inject(ErrorHandler);
 
     private readonly dialogService: DialogService = inject(DialogService);
 
@@ -109,33 +115,22 @@ export abstract class ProjectsViewDirective {
     }
 
     /**
-     * Asks before something is deleted or ended, with the cancel button first.
+     * Asks before something is deleted or ended, with the cancel button first, and does it from the question: it stays
+     * open while the request runs, and while the api refuses it, which goes to the ErrorHandler of the app.
      * @param title - The question.
      * @param paragraph - What it does.
      * @param confirmButtonLabel - The button that does it.
-     * @returns Whether the user confirmed it.
+     * @param run - The request that does it, if it takes one.
+     * @returns Whether the user confirmed it, and it was done.
      */
-    protected async confirm(title: string, paragraph: string, confirmButtonLabel: string): Promise<boolean> {
-        const confirmed: boolean | undefined = await this.dialogService.open<boolean>(ConfirmDialogComponent, {
+    protected async confirm(title: string, paragraph: string, confirmButtonLabel: string, run?: () => Promise<unknown>): Promise<boolean> {
+        return await this.dialogService.confirm(ConfirmDialogComponent, {
             title,
             paragraphs: [paragraph],
             confirmButtonLabel,
             cancelButtonLabel: this.commonLabels.cancel,
-            confirmButtonColor: 'error'
-        }).closed;
-        return confirmed === true;
-    }
-
-    /**
-     * Resolves what the view says about a request the api refused: its message, or that it couldn't be sent.
-     * @param error - What the request rejected with.
-     * @returns The message, its paragraphs one per line.
-     * @throws The error, when it is no answer of the api but a mistake for the error handler.
-     */
-    protected resolveErrorMessage(error: unknown): string {
-        if (!(error instanceof HttpErrorResponse)) {
-            throw error;
-        }
-        return ErrorResponseUtilities.findMessage(error) ?? this.commonLabels.requestFailed;
+            confirmButtonColor: 'error',
+            run
+        });
     }
 }

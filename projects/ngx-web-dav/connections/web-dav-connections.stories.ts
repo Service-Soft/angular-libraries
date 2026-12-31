@@ -44,7 +44,7 @@ export const LoadingFailed: Story = {
 };
 
 // the server refuses every password but `app-password`, so adding a connection or changing a password shows the
-// message of the api.
+// problem of the api at the password.
 export const AddRefused: Story = {
     args: { canManage: true },
     decorators: [WebDavStoryUtilities.provideBackend({ password: WEB_DAV_PASSWORD })]

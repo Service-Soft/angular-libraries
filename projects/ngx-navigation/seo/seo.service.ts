@@ -55,12 +55,20 @@ export class SeoService {
         const image: string | undefined = data.image ?? this.config.defaultImage;
         // the title of the route rather than of the document, which the router only sets after this navigation ended
         this.writeMeta('property', 'og:title', this.titleStrategy.buildTitle(snapshot));
+        // a page of a site, rather than an article or a profile, which have tags of their own
+        this.writeMeta('property', 'og:type', 'website');
+        this.writeMeta('property', 'og:site_name', this.config.siteName);
         this.writeMeta('name', 'description', data.description);
         this.writeMeta('property', 'og:description', data.description);
         this.writeMeta('name', 'robots', data.robots);
         this.writeMeta('property', 'og:url', canonicalUrl);
         this.writeMeta('property', 'og:image', image == undefined ? undefined : new URL(image, `${this.config.origin}/`).href);
-        this.writeCanonicalUrl(canonicalUrl);
+        // X shows the image large above the title only when told so, and takes everything else from the og tags
+        this.writeMeta('name', 'twitter:card', image == undefined ? 'summary' : 'summary_large_image');
+        // a canonical url says which url to index, so a page that isn't indexed has none: the page of unknown urls, which
+        // answers 404, and a page with noindex, which would say both
+        const indexed: boolean = route.routeConfig?.path !== '**' && !(data.robots?.toLowerCase().includes('noindex') ?? false);
+        this.writeCanonicalUrl(indexed ? canonicalUrl : undefined);
         this.writeAlternates(path);
         this.writeLocale();
         const structuredData: NavRouteData['structuredData'] = data.structuredData;
@@ -88,8 +96,15 @@ export class SeoService {
         this.meta.updateTag({ [attribute]: key, content });
     }
 
-    private writeCanonicalUrl(url: string): void {
+    private writeCanonicalUrl(url: string | undefined): void {
         let link: HTMLLinkElement | null = this.document.head.querySelector('link[rel="canonical"]');
+        if (url == undefined) {
+            if (link != undefined) {
+                // removeChild rather than remove, which the document of the server doesn't have
+                this.document.head.removeChild(link);
+            }
+            return;
+        }
         if (link == undefined) {
             link = this.document.createElement('link');
             link.setAttribute('rel', 'canonical');
@@ -120,7 +135,7 @@ export class SeoService {
         }
     }
 
-    // og takes the language with an underscore, like en_US, and lists the other languages one tag each
+    // og lists the other languages one tag each
     private writeLocale(): void {
         for (const tag of this.meta.getTags('property="og:locale:alternate"')) {
             this.meta.removeTagElement(tag);
@@ -129,10 +144,17 @@ export class SeoService {
             this.meta.removeTag('property="og:locale"');
             return;
         }
-        this.meta.updateTag({ property: 'og:locale', content: this.locale.code.replace('-', '_') });
+        this.meta.updateTag({ property: 'og:locale', content: this.resolveOgLocale(this.locale.code) });
         for (const locale of this.config.locales.filter(l => l !== this.locale)) {
-            this.meta.addTag({ property: 'og:locale:alternate', content: locale.code.replace('-', '_') });
+            this.meta.addTag({ property: 'og:locale:alternate', content: this.resolveOgLocale(locale.code) });
         }
+    }
+
+    // og takes a language with its territory and an underscore, like en_US. A code without a territory, like 'de', gets
+    // the one its language is most likely spoken in, de_DE
+    private resolveOgLocale(code: string): string {
+        const locale: Intl.Locale = new Intl.Locale(code).maximize();
+        return locale.region == undefined ? code.replace('-', '_') : `${locale.language}_${locale.region}`;
     }
 
     // codes are compared without case, as 'en-gb' and 'en-GB' are the same language

@@ -1,35 +1,16 @@
-import { Type } from '@angular/core';
 
-import { BasePropertyMetadata, BasePropertyMetadataInput } from './base-property-metadata.model';
+import { Type } from '@angular/core';
+import { ManyToManyPropertyShape } from '@service-soft/entity-form-definitions/internal';
+
+import { BasePropertyMetadataInput } from './base-property-metadata.model';
 import { EntityClass } from './entity-class.type';
+import { EntityMetadataMode } from './entity-metadata-mode.model';
 
 /**
  * What a relation to many entities through a join table says about itself, with every value set, like the tags of an
  * article, each of which many articles have.
  */
-export type ManyToManyPropertyMetadata<T> = BasePropertyMetadata<T, object[]> & {
-    /**
-     * The kind of the relation.
-     */
-    type: 'manyToMany',
-    /**
-     * The class of the other entities.
-     */
-    target: () => EntityClass<object>,
-    /**
-     * The property of the other entities that points back, like zibri's inverseSide.
-     */
-    inverseSide: string,
-    /**
-     * The class of the EntityService of the other entities, which finds the ones to choose from.
-     */
-    service: () => Type<unknown>,
-    /**
-     * The property of the other entities that names them, like 'name'. The user searches by it, so the filter config of
-     * their service has to match it, like with iLike.
-     */
-    label: string
-};
+export type ManyToManyPropertyMetadata<T> = ManyToManyPropertyShape<T, EntityMetadataMode>;
 
 /**
  * What a relation to many entities through a join table says about itself: its label, the other entities, and every

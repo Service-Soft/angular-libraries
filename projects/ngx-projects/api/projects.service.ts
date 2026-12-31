@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injector, Service, Signal, signal, WritableSignal } from '@angular/core';
 import { WebsocketReplay, WebsocketService } from '@service-soft/ngx-websocket/websocket';
 import { firstValueFrom, Observable } from 'rxjs';
-import { NewProjectColumnModel, NewProjectModel, NewProjectShareModel, NewRecurringTaskModel, NewTaskLabelModel, NewTaskModel, PaginationResult, PROJECT_BOARD_WEBSOCKET_EVENT, ProjectBoardMessageModel, ProjectBoardModel, ProjectBoardSubscriptionModel, ProjectCalendarModel, ProjectChangeModel, ProjectColumnChangeModel, ProjectColumnModel, ProjectColumnMoveModel, ProjectModel, ProjectQueryModel, ProjectRole, ProjectShareModel, ProjectShareResultModel, ProjectUserModel, ProjectWithAccessModel, RecurringTaskChangeModel, RecurringTaskModel, TaskChangeModel, TaskCommentModel, TaskCommentPageModel, TaskLabelChangeModel, TaskLabelModel, TaskModel, TaskMoveModel, TaskQueryModel, WorkingCalendarChangeModel } from 'zibri-contract';
+import { NewProjectColumnModel, NewProjectModel, NewProjectShareModel, NewRecurringTaskModel, NewTaskLabelModel, NewTaskModel, PaginationResult, PROJECT_BOARD_WEBSOCKET_EVENT, ProjectBoardMessageModel, ProjectBoardModel, ProjectBoardSubscriptionModel, ProjectCalendarModel, ProjectChangeModel, ProjectColumnChangeModel, ProjectColumnModel, ProjectColumnMoveModel, ProjectModel, ProjectQueryModel, ProjectRole, ProjectShareModel, ProjectShareResultModel, ProjectUserModel, ProjectWithAccessModel, ProjectWithSummaryModel, RecurringTaskChangeModel, RecurringTaskModel, TaskChangeModel, TaskCommentModel, TaskCommentPageModel, TaskLabelChangeModel, TaskLabelModel, TaskModel, TaskMoveModel, TaskQueryModel, WorkingCalendarChangeModel } from 'zibri-contract';
 
 import { ProjectsConfig } from './projects-config.model';
 import { PROJECTS_CONFIG } from './projects-config.provider';
@@ -61,9 +61,9 @@ export class ProjectsService {
     /**
      * Loads a page of the projects the caller sees, by name.
      * @param query - The page, and the parent, the search and whether archived projects are listed.
-     * @returns The projects of the page, and how many there are on all pages together.
+     * @returns The projects of the page, each with what is open on it, and how many there are on all pages together.
      */
-    async resolveProjects(query: ProjectQueryModel): Promise<PaginationResult<ProjectModel>> {
+    async resolveProjects(query: ProjectQueryModel): Promise<PaginationResult<ProjectWithSummaryModel>> {
         const { page, limit, parentId, search, includeArchived } = query;
         const params: ProjectsParams = {
             page,
@@ -72,18 +72,22 @@ export class ProjectsService {
             ...search == undefined || search === '' ? {} : { search },
             ...includeArchived === true ? { includeArchived } : {}
         };
-        return await firstValueFrom(this.http.get<PaginationResult<ProjectModel>>(this.resolveUrl(), { params }));
+        return await firstValueFrom(this.http.get<PaginationResult<ProjectWithSummaryModel>>(this.resolveUrl(), { params }));
     }
 
     /**
      * Loads every project the caller sees, on every page, at any depth.
      * @param includeArchived - Whether archived projects are listed as well.
-     * @returns The projects, by name.
+     * @returns The projects, by name, each with what is open on it.
      */
-    async resolveAllProjects(includeArchived: boolean): Promise<ProjectModel[]> {
-        const projects: ProjectModel[] = [];
+    async resolveAllProjects(includeArchived: boolean): Promise<ProjectWithSummaryModel[]> {
+        const projects: ProjectWithSummaryModel[] = [];
         for (let page: number = 1; ; page++) {
-            const result: PaginationResult<ProjectModel> = await this.resolveProjects({ page, limit: MAX_LIMIT, includeArchived });
+            const result: PaginationResult<ProjectWithSummaryModel> = await this.resolveProjects({
+                page,
+                limit: MAX_LIMIT,
+                includeArchived
+            });
             projects.push(...result.items);
             if (!result.items.length || projects.length >= result.totalAmount) {
                 return projects;
@@ -513,6 +517,38 @@ export class ProjectsService {
     }
 
     // the paths are the config's as they are, every other segment is an id, which is encoded.
+    /**
+     * Resolves the url of the projects, like the baseUrl of an EntityService of them.
+     * @returns The url.
+     */
+    resolveProjectsUrl(): string {
+        return this.resolveUrl();
+    }
+
+    /**
+     * Resolves the url of the columns of every board, like the baseUrl of an EntityService of them.
+     * @returns The url.
+     */
+    resolveColumnsUrl(): string {
+        return this.resolveUrl(this.config.paths.columns);
+    }
+
+    /**
+     * Resolves the url of the tasks of every project, like the baseUrl of an EntityService of them.
+     * @returns The url.
+     */
+    resolveTasksUrl(): string {
+        return this.resolveUrl(this.config.paths.tasks);
+    }
+
+    /**
+     * Resolves the url of a recurring task without its id, like the baseUrl of an EntityService of them.
+     * @returns The url.
+     */
+    resolveRecurringTasksUrl(): string {
+        return this.resolveUrl(this.config.paths.recurringTasks);
+    }
+
     private resolveUrl(...segments: string[]): string {
         const base: string | undefined = this.config.baseUrl;
         if (base == undefined) {

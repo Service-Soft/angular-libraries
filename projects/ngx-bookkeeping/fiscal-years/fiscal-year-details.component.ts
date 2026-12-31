@@ -1,45 +1,34 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, input, InputSignal, linkedSignal, output, OutputEmitterRef, Signal, signal, WritableSignal } from '@angular/core';
-import { BOOKKEEPING_CONFIG, BookkeepingCommonLabels, BookkeepingConfig, BookkeepingFiscalYearsLabels, BookkeepingService } from '@service-soft/ngx-bookkeeping/api';
-import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
-import { ButtonComponent } from '@service-soft/ui/button';
-import { CalloutComponent } from '@service-soft/ui/callout';
+import { Component, computed, effect, ErrorHandler, inject, input, InputSignal, LOCALE_ID, resource, ResourceRef, Signal } from '@angular/core';
+import { BOOKKEEPING_CONFIG, BookkeepingAccountUtilities, BookkeepingConfig, BookkeepingFiscalYearsLabels, BookkeepingService, JournalEntryOptionUtilities } from '@service-soft/ngx-bookkeeping/api';
 import { DataListComponent, DataListItem } from '@service-soft/ui/data-list';
-import { FormComponent } from '@service-soft/ui/form';
 import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
 import { InputOption } from '@service-soft/ui/input';
-import { InputNumberComponent } from '@service-soft/ui/input-number';
-import { InputSelectComponent } from '@service-soft/ui/input-select';
-import { InputTextareaComponent } from '@service-soft/ui/input-textarea';
-import { FiscalYearChangeModel, FiscalYearModel } from 'zibri-contract';
+import { BookkeepingConformanceFormModel, FiscalYearModel } from 'zibri-contract';
 
-// the option of a company founded in the fiscal year, beside the size classes it can have had before.
-const FOUNDED: string = 'founded';
+import { ConformanceFormUtilities } from './conformance-form.utilities';
 
 /**
- * What a fiscal year holds for its statements beside the books: the average number of employees, the note below the
- * balance sheet and, for the first fiscal year of the books, what the company was before it. Changed while the fiscal
- * year is open, and shown as it was closed with afterwards. Only used by the fiscal years.
+ * What a fiscal year holds for its statements beside the books, read-only, like in the annual statement: the note below
+ * the balance sheet, and what the conformances applying ask for, named by their `forms`, like the average number of
+ * employees of a corporation, and nothing while it holds none of them. A value that is a journal entry shows what the
+ * entry is called, for which it loads the entries of the year once a form has one, and so does an account. The dialog that changes an open
+ * fiscal year changes them.
  */
 @Component({
     selector: 'ngx-fiscal-year-details',
     templateUrl: './fiscal-year-details.component.html',
-    imports: [
-        ButtonComponent,
-        CalloutComponent,
-        DataListComponent,
-        FormComponent,
-        HeadingComponent,
-        InputNumberComponent,
-        InputSelectComponent,
-        InputTextareaComponent
-    ],
-    host: { class: 'grid gap-3' }
+    imports: [DataListComponent, HeadingComponent],
+    // hidden while it shows nothing, so the gap around it doesn't stay
+    host: { class: 'grid gap-3 empty:hidden' }
 })
 export class FiscalYearDetailsComponent {
     private readonly config: BookkeepingConfig = inject(BOOKKEEPING_CONFIG);
 
     private readonly bookkeepingService: BookkeepingService = inject(BookkeepingService);
+
+    private readonly locale: string = inject(LOCALE_ID);
+
+    private readonly errorHandler: ErrorHandler = inject(ErrorHandler);
 
     /**
      * The fiscal year.
@@ -47,136 +36,68 @@ export class FiscalYearDetailsComponent {
     readonly fiscalYear: InputSignal<FiscalYearModel> = input.required<FiscalYearModel>();
 
     /**
-     * Whether it is the first fiscal year of the books, which says what the company was before it.
-     */
-    readonly isFirst: InputSignal<boolean> = input.required<boolean>();
-
-    /**
      * The level of its heading.
      */
     readonly headingLevel: InputSignal<HeadingLevel> = input.required<HeadingLevel>();
 
     /**
-     * Emits the fiscal year once its changes are saved.
+     * The forms of what the conformances applying ask for, `conformanceForms` of `resolveFiscalYearRequirements`, which
+     * name the values. Without, the values show by their keys.
      */
-    readonly saved: OutputEmitterRef<FiscalYearModel> = output<FiscalYearModel>();
+    readonly forms: InputSignal<BookkeepingConformanceFormModel[]> = input<BookkeepingConformanceFormModel[]>([]);
 
     /**
      * The texts of the fiscal years.
      */
     protected readonly labels: BookkeepingFiscalYearsLabels = this.config.labels.fiscalYears;
 
-    /**
-     * The texts several views show.
-     */
-    protected readonly commonLabels: BookkeepingCommonLabels = this.config.labels.common;
+    // what each entry a value names is called, by its id. An entry can be of another fiscal year, so each is loaded by itself.
+    private readonly entryLabels: ResourceRef<ReadonlyMap<string, string> | undefined> = resource({
+        params: () => {
+            const ids: string[] = ConformanceFormUtilities.resolveEntryIds(this.forms(), this.fiscalYear().conformanceValues);
+            return ids.length ? ids : undefined;
+        },
+        loader: async ({ params }) => {
+            const options: InputOption<string>[] = JournalEntryOptionUtilities.resolveOptions(
+                await Promise.all(params.map(async id => await this.bookkeepingService.resolveEntry(id))),
+                this.config,
+                this.locale
+            );
+            return new Map(options.map(option => [option.value, option.label]));
+        }
+    });
 
-    /**
-     * What the company can have been before the first fiscal year of the books.
-     */
-    protected readonly beforeOptions: InputOption<string>[] = [
-        { label: this.labels.founded, value: FOUNDED },
-        ...Object.entries(this.config.sizeClasses).map(([value, label]) => ({ label, value }))
-    ];
-
-    // what starts over with another fiscal year: the year changes when it is saved, its id doesn't.
-    private readonly fiscalYearId: Signal<string> = computed(() => this.fiscalYear().id);
-
-    /**
-     * Whether the fiscal year is open, and can be changed.
-     */
-    protected readonly isOpen: Signal<boolean> = computed(() => this.fiscalYear().closedAt == undefined);
-
-    /**
-     * The average number of employees, as the fiscal year holds it.
-     */
-    protected readonly averageEmployees: WritableSignal<number | undefined> = linkedSignal(() => {
-        return this.fiscalYear().averageEmployees ?? undefined;
+    // what each account is called, by its id, loaded only while a value is an account, also a closed one.
+    private readonly accountLabels: ResourceRef<ReadonlyMap<string, string> | undefined> = resource({
+        params: () => ConformanceFormUtilities.resolveShowsAccount(this.forms()) ? true : undefined,
+        loader: async () => new Map((await this.bookkeepingService.resolveAccounts())
+            .map(account => [account.id, BookkeepingAccountUtilities.getLabel(account)]))
     });
 
     /**
-     * The note below the balance sheet, as the fiscal year holds it.
-     */
-    protected readonly balanceSheetNote: WritableSignal<string> = linkedSignal(() => this.fiscalYear().balanceSheetNote ?? '');
-
-    /**
-     * What the company was before the first fiscal year of the books, as the fiscal year holds it.
-     */
-    protected readonly before: WritableSignal<string | undefined> = linkedSignal(() => this.getBefore(this.fiscalYear()));
-
-    /**
-     * Whether the changes are being sent.
-     */
-    protected readonly saving: WritableSignal<boolean> = signal(false);
-
-    /**
-     * What the view says once the changes are saved, or an empty string. It starts over with another fiscal year.
-     */
-    protected readonly savedLabel: WritableSignal<string> = linkedSignal({ source: this.fiscalYearId, computation: () => '' });
-
-    /**
-     * Why the api refused the changes, or undefined while it refused none. It starts over with another fiscal year.
-     */
-    protected readonly error: WritableSignal<string | undefined> = linkedSignal<string, string | undefined>({
-        source: this.fiscalYearId,
-        computation: () => undefined
-    });
-
-    /**
-     * What a closed fiscal year holds, as it was closed with.
+     * What the fiscal year holds, an entry or an account by its id while what it is called loads or couldn't be loaded, which goes to
+     * the ErrorHandler.
      */
     protected readonly items: Signal<DataListItem[]> = computed(() => {
         const fiscalYear: FiscalYearModel = this.fiscalYear();
-        const before: string | undefined = this.getBefore(fiscalYear);
+        const namedLabels: ReadonlyMap<string, string> = new Map([
+            ...this.entryLabels.hasValue() ? this.entryLabels.value() : [],
+            ...this.accountLabels.hasValue() ? this.accountLabels.value() : []
+        ]);
         return [
-            { label: this.labels.averageEmployees, value: fiscalYear.averageEmployees ?? undefined },
-            { label: this.labels.balanceSheetNote, value: fiscalYear.balanceSheetNote ?? undefined },
-            { label: this.labels.before, value: this.beforeOptions.find(option => option.value === before)?.label ?? before }
-        ].filter(item => item.value != undefined);
+            ...ConformanceFormUtilities.resolveValueItems(this.forms(), fiscalYear.conformanceValues, namedLabels),
+            ...fiscalYear.balanceSheetNote == undefined ? [] : [{ label: this.labels.balanceSheetNote, value: fiscalYear.balanceSheetNote }]
+        ];
     });
 
-    /**
-     * Saves the changes.
-     */
-    protected async save(): Promise<void> {
-        this.saving.set(true);
-        this.savedLabel.set('');
-        this.error.set(undefined);
-        try {
-            const saved: FiscalYearModel = await this.bookkeepingService.updateFiscalYear(this.fiscalYear().id, this.resolveChange());
-            this.savedLabel.set(this.labels.saved);
-            this.saved.emit(saved);
+    constructor() {
+        for (const labels of [this.entryLabels, this.accountLabels]) {
+            effect(() => {
+                const error: Error | undefined = labels.error();
+                if (error != undefined) {
+                    this.errorHandler.handleError(error);
+                }
+            });
         }
-        catch (error) {
-            // a refusal of the api is the answer to the changes, anything else a mistake for the error handler.
-            if (!(error instanceof HttpErrorResponse)) {
-                throw error;
-            }
-            this.error.set(ErrorResponseUtilities.findMessage(error) ?? this.commonLabels.requestFailed);
-        }
-        finally {
-            this.saving.set(false);
-        }
-    }
-
-    /* eslint-disable unicorn/no-null -- the api takes null for a value the fiscal year no longer has */
-    private resolveChange(): FiscalYearChangeModel {
-        const note: string = this.balanceSheetNote().trim();
-        const change: FiscalYearChangeModel = { averageEmployees: this.averageEmployees() ?? null, balanceSheetNote: note || null };
-        if (!this.isFirst()) {
-            return change;
-        }
-        const before: string | undefined = this.before();
-        if (before == undefined) {
-            return { ...change, founded: null, previousSizeClass: null };
-        }
-        return before === FOUNDED
-            ? { ...change, founded: true, previousSizeClass: null }
-            : { ...change, founded: false, previousSizeClass: before };
-    }
-    /* eslint-enable unicorn/no-null */
-
-    private getBefore(fiscalYear: FiscalYearModel): string | undefined {
-        return fiscalYear.founded === true ? FOUNDED : fiscalYear.previousSizeClass ?? undefined;
     }
 }

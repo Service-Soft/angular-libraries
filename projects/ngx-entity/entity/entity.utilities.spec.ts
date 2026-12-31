@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable, InjectionToken, Injector } from '@angular/core';
 import { describe, expect, test } from 'vitest';
 
 import { EntityProperty } from './entity-property.model';
@@ -6,6 +6,10 @@ import { EntityTextLabels } from './entity-text-labels.model';
 import { EntityTextUtilities } from './entity-text.utilities';
 import { EntityUtilities } from './entity.utilities';
 import { Property } from './property.decorator';
+import { ValidateCustom } from './validate-custom.decorator';
+
+// what the functions of the properties run in, like the injector of a form.
+const INJECTOR: Injector = Injector.create({ providers: [] });
 
 enum TaskStatus {
     OPEN = 'open',
@@ -58,6 +62,7 @@ describe('Property and EntityUtilities', () => {
             required: true,
             display: true,
             readonly: false,
+            locked: false,
             omitForCreate: false,
             omitForUpdate: false,
             defaultWidths: [6, 6, 12],
@@ -108,9 +113,27 @@ describe('Property and EntityUtilities', () => {
         const archived: EntityProperty<Task> | undefined = EntityUtilities.findProperty(Task, 'archived');
         const done: Task = { id: '1', title: 'Write', status: TaskStatus.DONE, priority: 1, createdAt: new Date() };
 
-        expect(EntityUtilities.resolveCondition(archived?.metadata.required ?? true, done)).toBe(false);
-        expect(EntityUtilities.resolveCondition(archived?.metadata.readonly ?? false, done)).toBe(true);
-        expect(EntityUtilities.resolveCondition(archived?.metadata.readonly ?? false, { ...done, status: TaskStatus.OPEN })).toBe(false);
+        expect(EntityUtilities.resolveCondition(archived?.metadata.required ?? true, done, INJECTOR)).toBe(false);
+        expect(EntityUtilities.resolveCondition(archived?.metadata.readonly ?? false, done, INJECTOR)).toBe(true);
+        expect(EntityUtilities.resolveCondition(archived?.metadata.readonly ?? false, { ...done, status: TaskStatus.OPEN }, INJECTOR))
+            .toBe(false);
+    });
+
+    test('resolve a condition in the injection context of the injector, like one that asks the settings of the app', () => {
+        const STRICT: InjectionToken<boolean> = new InjectionToken('STRICT');
+        class Order {
+            @Property.string({ displayName: 'Reference', required: () => inject(STRICT) })
+            reference?: string;
+        }
+        const reference: EntityProperty<Order> | undefined = EntityUtilities.findProperty(Order, 'reference');
+        const resolveRequired: (strict: boolean) => boolean = strict => EntityUtilities.resolveCondition(
+            reference?.metadata.required ?? false,
+            {},
+            Injector.create({ providers: [{ provide: STRICT, useValue: strict }] })
+        );
+
+        expect(resolveRequired(true)).toBe(true);
+        expect(resolveRequired(false)).toBe(false);
     });
 
     test('leave a boolean free to stay unchecked unless it says it must be checked', () => {
@@ -127,8 +150,8 @@ describe('Property and EntityUtilities', () => {
     });
 
     test('resolve a new entity with the defaults, creating a value from a function each time', () => {
-        const first: Partial<Task> = EntityUtilities.resolveDefaults(Task);
-        const second: Partial<Task> = EntityUtilities.resolveDefaults(Task);
+        const first: Partial<Task> = EntityUtilities.resolveDefaults(Task, INJECTOR);
+        const second: Partial<Task> = EntityUtilities.resolveDefaults(Task, INJECTOR);
 
         expect(first).toEqual({ status: TaskStatus.OPEN, priority: 3, archived: false, createdAt: new Date(2026, 0, 1) });
         expect(first.createdAt).not.toBe(second.createdAt);
@@ -140,6 +163,26 @@ describe('Property and EntityUtilities', () => {
 
         expect(EntityUtilities.resolveChanges(Task, original, current)).toEqual({ title: 'Write the docs', archived: true });
         expect(EntityUtilities.resolveChanges(Task, original, { ...original })).toEqual({});
+    });
+
+    test('resolve a value emptied again as unchanged, and one the user cleared as null, which json keeps', () => {
+        class Address {
+            @Property.string({ displayName: 'City' })
+            city!: string;
+        }
+        class Contact {
+            @Property.string({ displayName: 'Phone', required: false })
+            phone?: string | null;
+
+            @Property.object({ displayName: 'Address', cls: () => Address, required: false })
+            address?: Address | null;
+        }
+
+        // the server has null for a missing value, where a field the user emptied holds nothing
+        // eslint-disable-next-line unicorn/no-null -- what the server answers
+        expect(EntityUtilities.resolveChanges(Contact, { phone: null, address: null }, {})).toEqual({});
+        // eslint-disable-next-line unicorn/no-null -- what removes the values on the server
+        expect(EntityUtilities.resolveChanges(Contact, { phone: '0151', address: { city: 'Berlin' } }, {})).toEqual({ phone: null, address: null });
     });
 
     test('get and change a value by its path, copying the objects on the way', () => {
@@ -174,19 +217,43 @@ describe('Property and EntityUtilities', () => {
         const period: Period = { startsAt: new Date() };
         Reflect.set(period, 'startsAt', '2026-01-01T00:00:00.000Z');
 
-        expect(EntityUtilities.resolveDefaults(Contract)).toEqual({ period: { startsAt: new Date(2026, 0, 1) } });
+        class Extension {
+            @Property.object({ displayName: 'Period', cls: () => Period, omitForCreate: true })
+            period!: Period;
+        }
+
+        expect(EntityUtilities.resolveDefaults(Contract, INJECTOR)).toEqual({ period: { startsAt: new Date(2026, 0, 1) } });
+        // the form that creates one leaves it out, so nothing of it is sent
+        expect(EntityUtilities.resolveDefaults(Extension, INJECTOR)).toEqual({});
         expect(EntityUtilities.resolveFromJson(Contract, { period })).toEqual({ period: { startsAt: new Date('2026-01-01T00:00:00.000Z') } });
     });
 
-    test('refuse a slider without a min and a max', () => {
-        expect(() => Property.number({ displayName: 'Rating', displayStyle: 'slider', min: 1 })).toThrow('The slider "Rating" needs a min and a max.');
+    test('refuse a slider without a min, a max and a step that are numbers, as its ends and steps stay where they are', () => {
+        expect(() => Property.number({ displayName: 'Rating', displayStyle: 'slider', min: 1 }))
+            .toThrow('The slider "Rating" needs a min and a max that are numbers.');
+        expect(() => Property.number({ displayName: 'Rating', displayStyle: 'slider', min: 1, max: () => 5 }))
+            .toThrow('The slider "Rating" needs a min and a max that are numbers.');
+        expect(() => Property.number({ displayName: 'Rating', displayStyle: 'slider', min: 1, max: 5, step: () => 1 }))
+            .toThrow('The slider "Rating" needs a step that is a number.');
+    });
+
+    test('refuse a string that searches its options and has others as well, and restrict one that searches to its options', () => {
+        expect(() => Property.string({ displayName: 'Invoice', options: ['a'], searchOptions: async () => await Promise.resolve([]) }))
+            .toThrow('The field "Invoice" searches its options, so it has no options, loadOptions or enum.');
+
+        class Payment {
+            @Property.string({ displayName: 'Invoice', searchOptions: async () => await Promise.resolve([]) })
+            invoiceId!: string;
+        }
+
+        expect(EntityUtilities.resolveProperties(Payment)[0].metadata).toMatchObject({ restrictToOptions: true });
     });
 
     test('refuse segments and cards without an enum, which would have nothing to choose from', () => {
         expect(() => Property.string({ displayName: 'Topic', displayStyle: 'segmented' })).toThrow('The segmented field "Topic" needs an enum.');
         expect(() => Property.number({ displayName: 'Plan', displayStyle: 'cards' })).toThrow('The cards field "Plan" needs an enum.');
         expect(() => Property.string({ displayName: 'Connection', displayStyle: 'dropdown' }))
-            .toThrow('The dropdown field "Connection" needs options, loadOptions or an enum.');
+            .toThrow('The dropdown field "Connection" needs options, loadOptions, searchOptions or an enum.');
     });
 
     test('name the members of an enum by their labels, the others by the value or the name of a number member', () => {
@@ -212,7 +279,7 @@ describe('Property and EntityUtilities', () => {
         const ticket: Ticket = { status: TaskStatus.DONE, priorities: [TaskPriority.LOW, TaskPriority.HIGH] };
 
         expect(EntityUtilities.resolveProperties(Ticket).map(({ key, metadata }) => {
-            return EntityTextUtilities.resolveText(metadata, Reflect.get(ticket, key), ticket, labels, 'en-US');
+            return EntityTextUtilities.resolveText(metadata, Reflect.get(ticket, key), ticket, labels, 'en-US', INJECTOR);
         })).toEqual(['Done', 'Low, HIGH']);
     });
 
@@ -243,8 +310,8 @@ describe('Property and EntityUtilities', () => {
         const [months] = EntityUtilities.resolveProperties(Plan);
         const labels: EntityTextLabels = { yesLabel: 'Yes', noLabel: 'No' };
 
-        expect(EntityTextUtilities.resolveText(months.metadata, 12, { trial: false }, labels, 'en-US')).toBe('Yearly');
-        expect(EntityTextUtilities.resolveText(months.metadata, 1200, { trial: true }, labels, 'en-US')).toBe('1,200');
+        expect(EntityTextUtilities.resolveText(months.metadata, 12, { trial: false }, labels, 'en-US', INJECTOR)).toBe('Yearly');
+        expect(EntityTextUtilities.resolveText(months.metadata, 1200, { trial: true }, labels, 'en-US', INJECTOR)).toBe('1,200');
     });
 
     test('show a string by the label of its option, a plain option and one no option has by itself', () => {
@@ -255,8 +322,143 @@ describe('Property and EntityUtilities', () => {
         const [connectionId] = EntityUtilities.resolveProperties(Mirror);
         const labels: EntityTextLabels = { yesLabel: 'Yes', noLabel: 'No' };
 
-        expect(['c1', 'c2', 'c3'].map(value => EntityTextUtilities.resolveText(connectionId.metadata, value, {}, labels, 'en-US')))
+        expect(['c1', 'c2', 'c3'].map(value => EntityTextUtilities.resolveText(connectionId.metadata, value, {}, labels, 'en-US', INJECTOR)))
             .toEqual(['Nextcloud', 'c2', 'c3']);
+    });
+
+    test('show a value of options that load by their labels, loaded where the injector says', async () => {
+        const CONNECTIONS: InjectionToken<{ label: string, value: string }[]> = new InjectionToken('CONNECTIONS');
+        class Mirror {
+            @Property.string({ displayName: 'Connection', displayStyle: 'dropdown', loadOptions: async () => await Promise.resolve(inject(CONNECTIONS)) })
+            connectionId!: string;
+
+            @Property.array({ displayName: 'Mirrors', items: { type: 'string', loadOptions: async () => await Promise.resolve(inject(CONNECTIONS)) } })
+            mirrorIds!: string[];
+
+            @Property.string({ displayName: 'Folder' })
+            folder!: string;
+        }
+        const [connectionId, mirrorIds, folder] = EntityUtilities.resolveProperties(Mirror);
+        const labels: EntityTextLabels = { yesLabel: 'Yes', noLabel: 'No' };
+        const injector: Injector = Injector.create({ providers: [{ provide: CONNECTIONS, useValue: [{ label: 'Nextcloud', value: 'c1' }] }] });
+
+        expect(await EntityTextUtilities.resolveLoadedText(connectionId.metadata, 'c1', {}, labels, 'en-US', injector)).toBe('Nextcloud');
+        expect(await EntityTextUtilities.resolveLoadedText(connectionId.metadata, 'c9', {}, labels, 'en-US', injector)).toBe('c9');
+        expect(await EntityTextUtilities.resolveLoadedText(mirrorIds.metadata, ['c1', 'c9'], {}, labels, 'en-US', injector)).toBe('Nextcloud, c9');
+        expect(await EntityTextUtilities.resolveLoadedText(folder.metadata, 'files', {}, labels, 'en-US', injector)).toBe('files');
+    });
+
+    test('resolve a oneOf as the shape it is: picked by the entity, or named by zibri\'s { shape, value }', () => {
+        class Delivery {
+            @Property.string({ displayName: 'Kind', default: 'day' })
+            kind!: string;
+
+            @Property.oneOf<Delivery>({
+                displayName: 'When',
+                required: false,
+                shape: delivery => delivery.kind,
+                shapes: { day: { type: 'date', default: () => new Date(2026, 0, 1) }, stay: { type: 'dateRange', required: true } }
+            })
+            when?: Date | { start: Date, end: Date };
+
+            @Property.oneOf({
+                displayName: 'Deadline',
+                shapeLabels: { date: 'On a day' },
+                shapes: { date: { type: 'date' }, note: { type: 'string', displayName: 'Note' } }
+            })
+            deadline!: { shape: 'date', value: Date } | { shape: 'note', value: string };
+        }
+        const [, when, deadline] = EntityUtilities.resolveProperties(Delivery);
+        const labels: EntityTextLabels = { yesLabel: 'Yes', noLabel: 'No' };
+        if (when.metadata.type !== 'oneOf' || deadline.metadata.type !== 'oneOf') {
+            throw new TypeError('Not a oneOf.');
+        }
+
+        // a shape takes what its property sets, unless it sets it itself, and is named by its label next to the select
+        expect([when.metadata.shapes['day'].required, when.metadata.shapes['stay'].required]).toEqual([false, true]);
+        expect([deadline.metadata.shapes['date'].displayName, deadline.metadata.shapes['note'].displayName]).toEqual(['On a day', 'Note']);
+        // the default of the shape the defaults pick
+        expect(EntityUtilities.resolveDefaults(Delivery, INJECTOR)).toEqual({ kind: 'day', when: new Date(2026, 0, 1) });
+        expect(EntityUtilities.resolveFromJson(Delivery, JSON.parse(
+            '{ "kind": "stay", "when": { "start": "2026-01-01T00:00:00.000Z", "end": "2026-01-03T00:00:00.000Z" },'
+            + ' "deadline": { "shape": "date", "value": "2026-01-05T00:00:00.000Z" } }'
+        ) as Delivery)).toEqual({
+            kind: 'stay',
+            when: { start: new Date('2026-01-01T00:00:00.000Z'), end: new Date('2026-01-03T00:00:00.000Z') },
+            deadline: { shape: 'date', value: new Date('2026-01-05T00:00:00.000Z') }
+        });
+        expect(EntityTextUtilities.resolveText(deadline.metadata, { shape: 'note', value: 'Before Easter' }, {}, labels, 'en-US', INJECTOR))
+            .toBe('Before Easter');
+        // a value of no shape shows nothing
+        expect(EntityTextUtilities.resolveText(when.metadata, new Date(), { kind: 'week' }, labels, 'en-US', INJECTOR)).toBe('');
+    });
+
+    test('resolve the items of an array of oneOf items as the shapes zibri\'s { shape, value } names', () => {
+        class Route {
+            @Property.array({
+                displayName: 'Stops',
+                items: { type: 'oneOf', shapeLabels: { day: 'Day' }, shapes: { day: { type: 'date' }, count: { type: 'number' } } }
+            })
+            stops!: ({ shape: 'day', value: Date } | { shape: 'count', value: number })[];
+        }
+        const [stops] = EntityUtilities.resolveProperties(Route);
+        if (stops.metadata.type !== 'array' || stops.metadata.items.type !== 'oneOf') {
+            throw new TypeError('Not an array of oneOf items.');
+        }
+        const labels: EntityTextLabels = { yesLabel: 'Yes', noLabel: 'No' };
+
+        // a shape is named by its label, else by the array
+        expect([stops.metadata.items.shapes['day'].displayName, stops.metadata.items.shapes['count'].displayName]).toEqual(['Day', 'Stops']);
+        expect(EntityUtilities.resolveFromJson(Route, JSON.parse(
+            '{ "stops": [{ "shape": "day", "value": "2026-01-05T00:00:00.000Z" }, { "shape": "count", "value": 1200 }] }'
+        ) as Route)).toEqual({ stops: [{ shape: 'day', value: new Date('2026-01-05T00:00:00.000Z') }, { shape: 'count', value: 1200 }] });
+        // an item of no shape shows nothing
+        expect(EntityTextUtilities.resolveText(stops.metadata, [{ shape: 'count', value: 1200 }, { shape: 'week', value: 2 }], {}, labels, 'en-US', INJECTOR))
+            .toBe('1,200');
+    });
+
+    test('validate an entity by the rules of its class and of the classes it extends', () => {
+        @ValidateCustom((entry: Entry) => entry.debit === entry.credit ? [] : [{ code: 'unbalanced', message: 'Debits and credits differ.' }])
+        class Entry {
+            @Property.number({ displayName: 'Debit' })
+            debit!: number;
+
+            @Property.number({ displayName: 'Credit' })
+            credit!: number;
+        }
+
+        @ValidateCustom((entry: TaxedEntry) => entry.tax <= entry.debit ? [] : [{ property: 'tax', code: 'tooHigh', message: 'More tax than debit.' }])
+        class TaxedEntry extends Entry {
+            @Property.number({ displayName: 'Tax' })
+            tax!: number;
+        }
+
+        expect(EntityUtilities.validateEntity(Entry, { debit: 10, credit: 10 }, INJECTOR)).toEqual([]);
+        expect(EntityUtilities.validateEntity(TaxedEntry, { debit: 10, credit: 9, tax: 11 }, INJECTOR)).toEqual([
+            { code: 'unbalanced', message: 'Debits and credits differ.' },
+            { property: 'tax', code: 'tooHigh', message: 'More tax than debit.' }
+        ]);
+    });
+
+    test('resolve a class for oneOf items, whose select picks the shape of the value', () => {
+        class Route {
+            @Property.array({
+                displayName: 'Stops',
+                items: { type: 'oneOf', shapeDisplayName: 'Stop by', shapes: { count: { type: 'number', default: 3 }, note: { type: 'string' } } }
+            })
+            stops!: ({ shape: 'count', value: number } | { shape: 'note', value: string })[];
+        }
+        const [stops] = EntityUtilities.resolveProperties(Route);
+        if (stops.metadata.type !== 'array' || stops.metadata.items.type !== 'oneOf') {
+            throw new TypeError('Not an array of oneOf items.');
+        }
+        const [shape, value] = EntityUtilities.resolveProperties(EntityUtilities.resolveOneOfItemClass(stops.metadata.items, 'Kind', 'Value'));
+
+        expect(shape.metadata.type === 'string' && [shape.metadata.displayName, shape.metadata.enum]).toEqual(['Stop by', { count: 'count', note: 'note' }]);
+        expect(value.metadata.type === 'oneOf' && EntityUtilities.resolveOneOfShape(value.metadata, 3, { shape: 'count' })?.name).toBe('count');
+        // each call makes a class of its own
+        expect(EntityUtilities.resolveOneOfItemClass(stops.metadata.items, 'Kind', 'Value'))
+            .not.toBe(EntityUtilities.resolveOneOfItemClass(stops.metadata.items, 'Kind', 'Value'));
     });
 });
 

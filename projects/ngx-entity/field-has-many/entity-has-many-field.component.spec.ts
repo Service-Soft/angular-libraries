@@ -2,6 +2,7 @@
 import { HttpInterceptorFn, HttpRequest, HttpResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { Component, inject, Injectable, input, InputSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { EntityDialogService } from '@service-soft/ngx-entity/dialog';
 import { EntityEditorComponent } from '@service-soft/ngx-entity/editor';
 import { EntityClass, Property } from '@service-soft/ngx-entity/entity';
 import { provideEntityFields } from '@service-soft/ngx-entity/field';
@@ -9,7 +10,8 @@ import { EntityService } from '@service-soft/ngx-entity/service';
 import { of } from 'rxjs';
 import { DialogTestingUtilities } from 'testing/dialog';
 import { FormTestingUtilities } from 'testing/form';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { ResizeObserverTestingUtilities } from 'testing/resize-observer';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { PaginationResult } from 'zibri-contract';
 
 import { EntityHasManyFieldComponent } from './entity-has-many-field.component';
@@ -47,14 +49,14 @@ class Customer {
         // the state as a word of its own rather than the checkbox of the boolean
         columns: ['number', { key: 'issued', label: 'State', value: invoice => invoice.issued ? 'Issued' : 'Draft' }],
         // a user who may not write invoices only reads them
-        canCreate: injector => injector.get(PermissionService).mayWrite,
-        canUpdate: (invoice, injector) => invoice.issued !== true && injector.get(PermissionService).mayWrite,
-        canDelete: (invoice, injector) => invoice.issued !== true && injector.get(PermissionService).mayWrite,
-        actions: injector => [
-            { label: 'Send', run: invoice => injector.get(SendingService).send(invoice), enabled: invoice => invoice.issued === true },
+        canCreate: () => inject(PermissionService).mayWrite,
+        canUpdate: invoice => invoice.issued !== true && inject(PermissionService).mayWrite,
+        canDelete: invoice => invoice.issued !== true && inject(PermissionService).mayWrite,
+        actions: () => [
+            { label: 'Send', run: invoice => inject(SendingService).send(invoice), enabled: invoice => invoice.issued === true },
             // issuing changes the invoice, which the dialog then shows as issued, and cancelling adds a credit note
-            { label: 'Issue', run: invoice => injector.get(SendingService).issue(invoice), enabled: invoice => invoice.issued !== true, after: 'reload' },
-            { label: 'Cancel invoice', run: invoice => injector.get(SendingService).cancel(invoice), enabled: invoice => invoice.issued === true, after: 'close' }
+            { label: 'Issue', run: invoice => inject(SendingService).issue(invoice), enabled: invoice => invoice.issued !== true, after: 'reload' },
+            { label: 'Cancel invoice', run: invoice => inject(SendingService).cancel(invoice), enabled: invoice => invoice.issued === true, after: 'close' }
         ]
     })
     invoices?: Invoice[];
@@ -87,6 +89,9 @@ const INVOICES: Invoice[] = [
 
 // the invoices of the backend, which the actions change, as each test starts them.
 let invoices: Invoice[] = structuredClone(INVOICES);
+
+// the requests the backend got, as each test starts them: the method and the url.
+let requests: string[] = [];
 
 /**
  * Whether the user may write invoices, like the permissions of an app a condition of a relation asks.
@@ -130,7 +135,10 @@ function answer(request: HttpRequest<unknown>): PaginationResult<Invoice> | Invo
     return { items, totalAmount: items.length };
 }
 
-const backend: HttpInterceptorFn = request => of(new HttpResponse({ status: 200, body: answer(request) }));
+const backend: HttpInterceptorFn = request => {
+    requests.push(`${request.method} ${request.url}`);
+    return of(new HttpResponse({ status: 200, body: answer(request) }));
+};
 
 @Component({
     selector: 'ngx-host',
@@ -201,6 +209,7 @@ describe('EntityHasManyFieldComponent', () => {
         }
         TestBed.inject(SendingService).sent.length = 0;
         invoices = structuredClone(INVOICES);
+        requests = [];
     });
 
     test('shows a column with a label and a text of its own', async () => {
@@ -213,17 +222,21 @@ describe('EntityHasManyFieldComponent', () => {
         expect(draft).toContain('Draft');
     });
 
-    test('deletes only the other entities canDelete allows, and opens those canUpdate refuses read-only', async () => {
+    test('deletes only the other entities canDelete allows, in their rows and their dialogs, and opens those canUpdate refuses read-only', async () => {
         const root: HTMLElement = await render();
 
         expect(findButtonTexts(root)).toContain('Create');
-        expect(root.querySelector('button[aria-label="Delete 2026-0001"]')).toBeNull();
-        expect(root.querySelector('button[aria-label="Delete TEMP-0002"]')).not.toBeNull();
+        expect([...root.querySelectorAll('tbody button[aria-label^="Delete"]')].map(button => button.getAttribute('aria-label')))
+            .toEqual(['Delete TEMP-0002']);
         const issued: HTMLDialogElement = await open(root, '2026-0001');
         expect(FormTestingUtilities.findLabelledInput(issued, 'Number')?.readOnly).toBe(true);
+        expect(findButtonTexts(issued)).not.toContain('Delete');
+        FormTestingUtilities.click(issued, 'Close');
+        const draft: HTMLDialogElement = await open(root, 'TEMP-0002');
+        expect(findButtonTexts(draft)).toContain('Delete');
     });
 
-    test('creates, changes and deletes nothing the conditions refuse with the injector of the field, like a user who may only read', async () => {
+    test('creates, changes and deletes nothing the conditions refuse in the injection context of the field, like a user who may only read', async () => {
         const root: HTMLElement = await render(false, false);
 
         expect(findButtonTexts(root)).not.toContain('Create');
@@ -232,7 +245,7 @@ describe('EntityHasManyFieldComponent', () => {
         expect(FormTestingUtilities.findLabelledInput(draft, 'Number')?.readOnly).toBe(true);
     });
 
-    test('shows the actions the property makes with the injector of the field, which run with the other entity', async () => {
+    test('shows the actions the property makes in the injection context of the field, which run with the other entity', async () => {
         const root: HTMLElement = await render();
 
         const issued: HTMLDialogElement = await open(root, '2026-0001');
@@ -265,6 +278,40 @@ describe('EntityHasManyFieldComponent', () => {
             expect(issued.open).toBe(false);
             expect(root.querySelector('tbody')?.textContent).toContain('2026-0003');
         });
+    });
+
+    test('lets the dialog of its entity close with it loaded again once it deleted another entity, also on cancel', async () => {
+        TestBed.configureTestingModule({
+            providers: [
+                provideHttpClient(withInterceptors([backend])),
+                provideEntityFields({ hasMany: async () => await Promise.resolve(EntityHasManyFieldComponent) })
+            ]
+        });
+        // the table in the dialog scrolls in a region that observes its size, like in a browser
+        onTestFinished(ResizeObserverTestingUtilities.addResizeObservers());
+        // like a table of customers, which loads its page again when the dialog answers with the customer
+        const closed: Promise<Customer | undefined> = TestBed.inject(EntityDialogService).edit(TestBed.inject(CustomerService), CUSTOMER);
+        const dialog: HTMLDialogElement = await vi.waitFor(() => {
+            TestBed.tick();
+            const found: HTMLDialogElement = findDialog();
+            expect(found.querySelector('tbody')?.textContent).toContain('TEMP-0002');
+            return found;
+        });
+
+        dialog.querySelector<HTMLButtonElement>('button[aria-label="Delete TEMP-0002"]')?.click();
+        await vi.waitFor(() => {
+            TestBed.tick();
+            FormTestingUtilities.click(findDialog(), 'Delete');
+        });
+        await vi.waitFor(() => expect(requests).toContain('DELETE /api/invoices/invoice-2'));
+        await vi.waitFor(() => {
+            TestBed.tick();
+            expect(findDialog()).toBe(dialog);
+        });
+        FormTestingUtilities.click(dialog, 'Cancel');
+
+        expect(await closed).toEqual(CUSTOMER);
+        expect(requests).toContain('GET /api/customers/customer-1');
     });
 
     test('has no actions and deletes nothing in a read-only form', async () => {

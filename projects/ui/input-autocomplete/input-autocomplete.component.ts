@@ -1,20 +1,19 @@
 import { Combobox, ComboboxPopup, ComboboxWidget } from '@angular/aria/combobox';
 import { Listbox, Option } from '@angular/aria/listbox';
-import { afterRenderEffect, booleanAttribute, Component, computed, effect, input, InputSignal, InputSignalWithTransform, model, ModelSignal, Signal, untracked, viewChild } from '@angular/core';
-import { BaseInputDirective, INPUT_OPTION_CLASSES, INPUT_POPUP_CLASSES, InputFieldComponent, InputOption, InputPopupDirective, InputValidityError } from '@service-soft/ui/input';
-
+import { afterRenderEffect, Component, computed, effect, input, InputSignal, model, ModelSignal, Signal, untracked, viewChild } from '@angular/core';
+import { BaseInputDirective, INPUT_OPTION_CLASSES, INPUT_POPUP_CLASSES, InputFieldComponent, InputOption, InputOptionTextComponent, InputPopupDirective, InputValidityError } from '@service-soft/ui/input';
 /**
- * An input to choose one of many options by typing, like a city or a customer, with its label, hint and validation
- * error. The options that contain the text show in a list below it, which the arrow keys move through and Enter
- * chooses, and only an option can be the value.
- * Bind its value two-way with [(value)], which is undefined while no option is chosen, and the text with [(query)], to
- * load the options that fit it from a backend.
+ * An input of a text of its own that suggests options, like the cities typed before, with its label, hint and
+ * validation error. The options that contain the text show in a list below it, which the arrow keys move through and
+ * Enter chooses, but any text is fine. Bind the text two-way with [(query)], also to load the options that fit it from
+ * a backend, and [(value)] for the option whose label it is, undefined while it is none. To choose only one of the
+ * options, use a searchable ui-input-select instead.
  * Unset inputs fall back to the values provided with provideInputConfig.
  */
 @Component({
     selector: 'ui-input-autocomplete',
     templateUrl: './input-autocomplete.component.html',
-    imports: [InputFieldComponent, InputPopupDirective, Combobox, ComboboxPopup, ComboboxWidget, Listbox, Option],
+    imports: [Combobox, ComboboxPopup, ComboboxWidget, InputFieldComponent, InputOptionTextComponent, InputPopupDirective, Listbox, Option],
     host: {
         class: 'flex flex-col'
     }
@@ -34,12 +33,6 @@ export class InputAutocompleteComponent<T> extends BaseInputDirective<T | undefi
      * The text of the input: what the user typed, or the label of the chosen option.
      */
     readonly query: ModelSignal<string> = model('');
-
-    /**
-     * Whether any text is fine and the options only suggest some, like the cities typed before. Bind the text with
-     * [(query)] as the value then: value is only set while the text is an option.
-     */
-    readonly freeText: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
 
     // whether the list is open is the combobox's own state: a binding of it only reaches the combobox when the bound
     // value changes, and the combobox opens itself on every keystroke.
@@ -124,17 +117,6 @@ export class InputAutocompleteComponent<T> extends BaseInputDirective<T | undefi
                 }
             }
         });
-    }
-
-    /**
-     * Resolves whether the text is an option, unless any text is fine, then the custom validation.
-     * @returns The message, or undefined when the text is empty or the label of the chosen option.
-     */
-    protected override resolveCustomError(): string | undefined {
-        const query: string = this.query();
-        return !this.freeText() && query !== '' && query !== this.findLabel(this.value())
-            ? this.config.errorMessages.optionNotChosen
-            : super.resolveCustomError();
     }
 
     /**

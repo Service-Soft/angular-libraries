@@ -73,7 +73,7 @@
                 <div ngOption [class]="optionClasses" [value]="option.value" [label]="option.label" [disabled]="option.disabled ?? false">
                     <!-- aria-selected says it to screen readers, the mark and the weight to everyone else -->
                     <span class="invisible group-aria-selected:visible" aria-hidden="true"><ui-icon [icon]="checkIcon" /></span>
-                    {{ option.label }}
+                    <ui-input-option-text [option]="option" />
                 </div>
             }
         </div>

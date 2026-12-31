@@ -50,8 +50,9 @@ export abstract class NavigationUtilities {
     }
 
     /**
-     * Gets the attributes of the `<a>` of a link. Development builds throw for activeRoutes with a parameter, like
-     * 'boards/:id', which never match.
+     * Gets the attributes of the `<a>` of a link. A link to a route with pages below it, its `children` or
+     * `loadChildren`, is the current page on them as well, any other only on its own. Development builds throw for
+     * activeRoutes with a parameter, like 'boards/:id', which never match.
      * @param target - Where the link goes.
      * @returns A routerLink for a route of the app, an href for another site.
      */
@@ -65,11 +66,15 @@ export abstract class NavigationUtilities {
         if (target.activeRoutes != undefined && (typeof ngDevMode === 'undefined' || ngDevMode)) {
             NavigationUtilities.validateActiveRoutes(target.activeRoutes);
         }
+        // a route given by its path alone says nothing about pages below it, like the start page '', which every url
+        // would be below
+        const hasPagesBelow: boolean = typeof target.route !== 'string'
+            && (target.route.children != undefined || target.route.loadChildren != undefined);
         return {
             routerLink: NavigationUtilities.getUrl(target.route),
             fragment: target.fragment,
             activeOptions: {
-                paths: 'exact',
+                paths: hasPagesBelow ? 'subset' : 'exact',
                 queryParams: 'ignored',
                 matrixParams: 'ignored',
                 fragment: target.fragment == undefined ? 'ignored' : 'exact'

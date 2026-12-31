@@ -14,7 +14,7 @@
         }
     </div>
     @if (refused()) {
-        <ui-form class="mt-6 grid gap-4" (submit)="requestLoginLink()">
+        <ui-form class="mt-6 flex flex-col gap-form-actions" (submit)="requestLoginLink()">
             <ui-input-string #emailInput name="email" type="email" autocomplete="username" required [label]="labels.email" [(value)]="email" />
             <div><button ui-button type="submit">{{ labels.requestLoginLink }}</button></div>
         </ui-form>

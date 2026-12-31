@@ -11,6 +11,11 @@ export type SeoConfig = {
      */
     origin: string,
     /**
+     * The name of the site, like 'Sports club', which a shared link shows next to the title of the page. None when
+     * undefined.
+     */
+    siteName: string | undefined,
+    /**
      * The image a shared link shows for a page without an `image` in its data, absolute or relative to the origin.
      * None when undefined.
      */

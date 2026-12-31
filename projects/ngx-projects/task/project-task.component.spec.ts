@@ -1,6 +1,7 @@
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { Component, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { DomTestingUtilities } from 'testing/dom';
 import { FakeAnswer, HttpTestingUtilities } from 'testing/http';
 import { FakeWebsocket } from 'testing/websocket';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -77,15 +78,16 @@ describe('ProjectTaskComponent', () => {
         // editable right away, with nothing to save until a field changes
         expect(root.querySelector<HTMLInputElement>('input[name="title"]')?.value).toBe('Write the texts of the services pages');
         expect(root.querySelector<HTMLInputElement>('input[name="dueOn"]')?.value).toBe('03/01/2027');
-        expect(ProjectsTestingUtilities.findButton(root, 'Save').disabled).toBe(true);
-        expect(ProjectsTestingUtilities.findButtons(root, 'Edit')).toHaveLength(0);
+        expect(DomTestingUtilities.findButton(root, 'Save').disabled).toBe(true);
+        expect(DomTestingUtilities.findButtons(root, 'Edit')).toHaveLength(0);
         expect([...findSection(root, 'Sub-tasks')?.querySelectorAll('a') ?? []].map(link => link.getAttribute('href')))
             .toEqual([`/projects/${IDS.website}/tasks/${IDS.imprint}`]);
         // the times are those of the time zone of the browser, an editor deletes every comment
         const comments: string[] = findComments(root);
         expect(comments).toHaveLength(2);
-        expect(comments[0]).toMatch(/^Grace Miller on 11\/24\/2026, \d\d:\d\d [AP]M Can the home page show our opening hours as well\? Delete$/);
-        expect(comments[1]).toMatch(/^Jane Doe on 11\/24\/2026, \d\d:\d\d [AP]M \(edited\) Yes, below the summary\. I add them with the texts\. Delete$/);
+        expect(comments[0]).toMatch(/^Grace Miller on 11\/24\/2026, \d\d:\d\d [AP]M Can the home page show our opening hours as well\?$/);
+        expect(comments[1]).toMatch(/^Jane Doe on 11\/24\/2026, \d\d:\d\d [AP]M \(edited\) Yes, below the summary\. I add them with the texts\.$/);
+        expect(findSection(root, 'Comments')?.querySelectorAll('button[aria-label="Delete"]')).toHaveLength(2);
         expect(findSection(root, 'Comments')?.querySelector('strong')?.textContent).toBe('opening hours');
         // who made each change, by the users of the project, the newest first
         const history: string = ProjectsTestingUtilities.getText(root.querySelectorAll('[role="tabpanel"]')[2]);
@@ -105,21 +107,21 @@ describe('ProjectTaskComponent', () => {
         expect(description?.querySelector('a')?.getAttribute('rel')).toBe('noopener noreferrer');
         expect(findComments(root)).toHaveLength(2);
         expect(root.querySelectorAll('form')).toHaveLength(0);
-        expect(ProjectsTestingUtilities.findButtons(root, 'Edit')).toHaveLength(0);
-        expect(ProjectsTestingUtilities.findButtons(root, 'Delete')).toHaveLength(0);
-        expect(ProjectsTestingUtilities.findButtons(root, 'Delete the task')).toHaveLength(0);
+        expect(DomTestingUtilities.findButtons(root, 'Edit')).toHaveLength(0);
+        expect(DomTestingUtilities.findButtons(root, 'Delete')).toHaveLength(0);
+        expect(DomTestingUtilities.findButtons(root, 'Delete the task')).toHaveLength(0);
     });
 
     test('lets a commenter comment, and change and delete only the comments of their own', async () => {
         const [fixture, root] = await render('commenter', IDS.grace);
 
         expect(root.querySelectorAll('form')).toHaveLength(1);
-        expect(ProjectsTestingUtilities.findButtons(root, 'Edit')).toHaveLength(1);
-        expect(ProjectsTestingUtilities.findButtons(root, 'Delete')).toHaveLength(1);
-        expect(ProjectsTestingUtilities.findButtons(root, 'Delete the task')).toHaveLength(0);
+        expect(DomTestingUtilities.findButtons(root, 'Edit')).toHaveLength(1);
+        expect(DomTestingUtilities.findButtons(root, 'Delete')).toHaveLength(1);
+        expect(DomTestingUtilities.findButtons(root, 'Delete the task')).toHaveLength(0);
 
         await ProjectsTestingUtilities.type(fixture, root.querySelector('textarea[name="comment"]'), ' Thanks! ');
-        ProjectsTestingUtilities.findButton(root, 'Comment').click();
+        DomTestingUtilities.findButton(root, 'Comment').click();
         await ProjectsTestingUtilities.render(fixture);
         const request: TestRequest = TestBed.inject(HttpTestingController)
             .expectOne({ method: 'POST', url: `${PROJECTS_BASE_URL}/tasks/${IDS.texts}/comments` });
@@ -152,21 +154,13 @@ describe('ProjectTaskComponent', () => {
 
         await ProjectsTestingUtilities.type(fixture, root.querySelector('input[name="title"]'), 'Write the texts');
         await ProjectsTestingUtilities.type(fixture, root.querySelector('textarea[name="description"]'), '');
-        ProjectsTestingUtilities.findButton(root, 'Save').click();
+        DomTestingUtilities.findButton(root, 'Save').click();
         await ProjectsTestingUtilities.render(fixture);
 
         const request: TestRequest = TestBed.inject(HttpTestingController).expectOne({ method: 'PATCH', url: `${PROJECTS_BASE_URL}/tasks/${IDS.texts}` });
-        /* eslint-disable unicorn/no-null -- the api clears what is null, which the request is checked for */
-        expect(request.request.body).toEqual({
-            title: 'Write the texts',
-            description: null,
-            // the day the api answered as its midnight UTC, sent back as the day it is
-            dueOn: '2027-03-01',
-            assigneeIds: [IDS.jane],
-            labelIds: [IDS.content],
-            parentTaskId: null
-        });
-        /* eslint-enable unicorn/no-null */
+        // only what the user changed, so what somebody else changed meanwhile stays
+        // eslint-disable-next-line unicorn/no-null -- the api clears what is null, which the request is checked for
+        expect(request.request.body).toEqual({ title: 'Write the texts', description: null });
         request.flush({ ...TEXTS, title: 'Write the texts', description: undefined });
         await ProjectsTestingUtilities.settle(fixture, {
             [`GET ${PROJECTS_BASE_URL}/tasks/${IDS.texts}`]: { status: 200, body: { ...TEXTS_DETAILS, title: 'Write the texts', description: undefined } }
@@ -174,14 +168,36 @@ describe('ProjectTaskComponent', () => {
 
         expect(ProjectsTestingUtilities.getText(root.querySelector('h2'))).toBe('Write the texts');
         expect(root.querySelector<HTMLTextAreaElement>('textarea[name="description"]')?.value).toBe('');
-        expect(ProjectsTestingUtilities.findButton(root, 'Save').disabled).toBe(true);
+        expect(DomTestingUtilities.findButton(root, 'Save').disabled).toBe(true);
+    });
+
+    test('turns the calendars of the assignees on for a task, only in an app whose api writes into them', async () => {
+        const [, withoutThem] = await render('editor');
+        expect(withoutThem.querySelector('[data-entity-form-key="assigneeCalendars"]')).toBeNull();
+        document.body.replaceChildren();
+        TestBed.resetTestingModule();
+        websocket = ProjectsBackendUtilities.createWebsocket();
+        TestBed.configureTestingModule({ providers: ProjectsTestingUtilities.getProviders(websocket, { assigneeCalendars: true }) });
+        const [fixture, root] = await render('editor');
+
+        const offered: string[] = await ProjectsTestingUtilities.select(fixture, root, 'Into the calendars of the assignees', 'On');
+        DomTestingUtilities.findButton(root, 'Save').click();
+        await ProjectsTestingUtilities.render(fixture);
+
+        expect(offered).toEqual(['As the calendar of the project says', 'On', 'Off']);
+        const request: TestRequest = TestBed.inject(HttpTestingController).expectOne({ method: 'PATCH', url: `${PROJECTS_BASE_URL}/tasks/${IDS.texts}` });
+        expect(request.request.body).toEqual({ assigneeCalendars: true });
+        request.flush({ ...TEXTS, assigneeCalendars: true });
+        await ProjectsTestingUtilities.settle(fixture, {
+            [`GET ${PROJECTS_BASE_URL}/tasks/${IDS.texts}`]: { status: 200, body: { ...TEXTS_DETAILS, assigneeCalendars: true } }
+        });
     });
 
     test('takes the values the api saved, which may differ from those sent, and has no changes left', async () => {
         const [fixture, root] = await render('editor');
 
         await ProjectsTestingUtilities.type(fixture, root.querySelector('input[name="title"]'), '  Write the texts  ');
-        ProjectsTestingUtilities.findButton(root, 'Save').click();
+        DomTestingUtilities.findButton(root, 'Save').click();
         await ProjectsTestingUtilities.render(fixture);
         const request: TestRequest = TestBed.inject(HttpTestingController).expectOne({ method: 'PATCH', url: `${PROJECTS_BASE_URL}/tasks/${IDS.texts}` });
         expect(request.request.body).toMatchObject({ title: 'Write the texts' });
@@ -191,7 +207,7 @@ describe('ProjectTaskComponent', () => {
         });
 
         expect(root.querySelector<HTMLInputElement>('input[name="title"]')?.value).toBe('Write the texts');
-        expect(ProjectsTestingUtilities.findButton(root, 'Save').disabled).toBe(true);
+        expect(DomTestingUtilities.findButton(root, 'Save').disabled).toBe(true);
     });
 
     test('keeps the fields an editor changed when somebody else changes the task, and takes the others', async () => {
@@ -209,14 +225,37 @@ describe('ProjectTaskComponent', () => {
 
         expect(root.querySelector<HTMLInputElement>('input[name="title"]')?.value).toBe('My title');
         expect(root.querySelector<HTMLTextAreaElement>('textarea[name="description"]')?.value).toBe('Their description');
-        expect(ProjectsTestingUtilities.findButton(root, 'Save').disabled).toBe(false);
+        expect(DomTestingUtilities.findButton(root, 'Save').disabled).toBe(false);
+    });
+
+    test('says what somebody else saved in a field the editor changed as well, and takes it on request', async () => {
+        const [fixture, root] = await render('editor');
+
+        await ProjectsTestingUtilities.type(fixture, root.querySelector('input[name="title"]'), 'My title');
+        websocket.push(PROJECT_BOARD_WEBSOCKET_EVENT, {
+            type: 'task-updated',
+            projectId: IDS.website,
+            task: { ...TEXTS, title: 'Their title' }
+        });
+        await ProjectsTestingUtilities.settle(fixture, {
+            [`GET ${PROJECTS_BASE_URL}/tasks/${IDS.texts}`]: { status: 200, body: { ...TEXTS_DETAILS, title: 'Their title' } }
+        });
+
+        expect(root.querySelector<HTMLInputElement>('input[name="title"]')?.value).toBe('My title');
+        expect(ProjectsTestingUtilities.getText(root.querySelector('[data-entity-form-key="title"] p'))).toBe('Someone else changed this meanwhile to: Their title');
+
+        DomTestingUtilities.findButton(root, 'Use theirs').click();
+        await ProjectsTestingUtilities.render(fixture);
+
+        expect(root.querySelector<HTMLInputElement>('input[name="title"]')?.value).toBe('Their title');
+        expect(DomTestingUtilities.findButton(root, 'Save').disabled).toBe(true);
     });
 
     test('sends the day the input shows as the day the task is due on', async () => {
         const [fixture, root] = await render('editor');
 
         await ProjectsTestingUtilities.type(fixture, root.querySelector('input[name="dueOn"]'), '03/15/2027');
-        ProjectsTestingUtilities.findButton(root, 'Save').click();
+        DomTestingUtilities.findButton(root, 'Save').click();
         await ProjectsTestingUtilities.render(fixture);
 
         const request: TestRequest = TestBed.inject(HttpTestingController).expectOne({ method: 'PATCH', url: `${PROJECTS_BASE_URL}/tasks/${IDS.texts}` });
@@ -226,11 +265,11 @@ describe('ProjectTaskComponent', () => {
     test('deletes the task after asking, and says so', async () => {
         const [fixture, root] = await render('editor');
 
-        ProjectsTestingUtilities.findButton(root, 'Delete the task').click();
+        DomTestingUtilities.findButton(root, 'Delete the task').click();
         await ProjectsTestingUtilities.render(fixture);
         const dialog: HTMLDialogElement | null = document.querySelector('dialog[open]');
         expect(ProjectsTestingUtilities.getText(dialog)).toContain('Delete this task?');
-        ProjectsTestingUtilities.findButton(dialog ?? document, 'Delete').click();
+        DomTestingUtilities.findButton(dialog ?? document, 'Delete').click();
         await ProjectsTestingUtilities.render(fixture);
 
         HttpTestingUtilities.flushNoContent(

@@ -68,8 +68,8 @@ describe('provideBookkeepingConfig', () => {
 
         expect([config.baseUrl, config.canReopen, config.pageSize]).toEqual(['/api/bookkeeping', true, 50]);
         expect([config.paths.entries, config.paths.accounts, config.paths.closing]).toEqual(['buchungen', 'konten', 'closing']);
-        expect([config.labels.fiscalYears.reopen, config.labels.fiscalYears.close, config.labels.fiscalYears.open])
-            .toEqual(['Wieder öffnen', 'Abschließen', 'Open']);
+        expect([config.labels.fiscalYears.reopen, config.labels.fiscalYears.close, config.labels.annualStatement.finish])
+            .toEqual(['Wieder öffnen', 'Abschließen', 'Finish']);
         expect([config.postProposalConfirmDialogData.title, config.postProposalConfirmDialogData.confirmButtonLabel])
             .toEqual(['Buchen?', 'Buchen']);
         // the parent keeps its own

@@ -1,0 +1,17 @@
+<ui-form class="flex flex-col gap-form-actions" (submit)="submit()">
+    <div class="flex flex-col gap-4">
+        <h2 class="font-heading text-title wrap-break-word">{{ data.title }}</h2>
+        @for (paragraph of data.paragraphs; track $index) {
+            <p class="text-body">{{ paragraph }}</p>
+        }
+        @for (callout of data.callouts; track $index) {
+            <ui-callout [tone]="callout.tone ?? calloutTone" [heading]="callout.heading">{{ callout.text }}</ui-callout>
+        }
+        <ngx-entity-form mode="create" [entity]="data.entity" [problems]="problems()" [(value)]="value" />
+    </div>
+    <!-- cancel comes first, like in every dialog of ui -->
+    <div class="flex flex-wrap justify-end gap-2">
+        <button ui-button type="button" variant="text" [disabled]="running()" (click)="cancel()">{{ data.cancelLabel }}</button>
+        <button ui-button type="submit" [color]="submitColor" [loading]="running()">{{ data.submitLabel }}</button>
+    </div>
+</ui-form>

@@ -1,0 +1,8 @@
+<div class="grid gap-4">
+    <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <h2 class="font-heading text-headline">{{ data.title }}</h2>
+        <button ui-button type="button" iconOnly variant="text" [attr.aria-label]="labels.close" (click)="dialogRef.close()"><ui-icon [icon]="closeIcon" /></button>
+    </div>
+    <!-- below the heading of the dialog, which is the second level -->
+    <ngx-bank-transaction-details [transaction]="data.transaction" [headingLevel]="3" />
+</div>

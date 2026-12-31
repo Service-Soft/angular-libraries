@@ -1,14 +1,9 @@
-import { Component, signal, WritableSignal } from '@angular/core';
+import { Component, inject, Injector, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EntityClass, EntityUtilities, Property } from '@service-soft/ngx-entity/entity';
 import { EntityFormComponent } from '@service-soft/ngx-entity/form';
 import { FormTestingUtilities } from 'testing/form';
 import { describe, expect, test } from 'vitest';
-
-enum Weekday {
-    MONDAY = 'Monday',
-    FRIDAY = 'Friday'
-}
 
 class Article {
     @Property.array({ displayName: 'Tags', items: { type: 'string', options: ['angular', 'signals'], minLength: 3 } })
@@ -16,9 +11,6 @@ class Article {
 
     @Property.array({ displayName: 'Scores', items: { type: 'number', format: 'integer', min: 1, max: 10 } })
     scores!: number[];
-
-    @Property.array({ displayName: 'Days', items: { type: 'string', enum: Weekday } })
-    days!: Weekday[];
 }
 
 @Component({
@@ -28,7 +20,7 @@ class Article {
 })
 class HostComponent {
     readonly entity: EntityClass<Article> = Article;
-    readonly value: WritableSignal<Partial<Article>> = signal(EntityUtilities.resolveDefaults(Article));
+    readonly value: WritableSignal<Partial<Article>> = signal(EntityUtilities.resolveDefaults(Article, inject(Injector)));
 }
 
 async function render(): Promise<[ComponentFixture<HostComponent>, HTMLElement]> {
@@ -61,11 +53,11 @@ function findError(input: HTMLInputElement): string | undefined {
 describe('EntityChipsFieldComponent', () => {
     test('takes typed strings and numbers that meet the rules of the items, and starts with an empty array', async () => {
         const [fixture, root] = await render();
-        expect(fixture.componentInstance.value()).toEqual({ tags: [], scores: [], days: [] });
+        expect(fixture.componentInstance.value()).toEqual({ tags: [], scores: [] });
 
         await typeAndEnter(fixture, getInput(root, 'Tags'), 'testing');
         await typeAndEnter(fixture, getInput(root, 'Scores'), '7');
-        expect(fixture.componentInstance.value()).toEqual({ tags: ['testing'], scores: [7], days: [] });
+        expect(fixture.componentInstance.value()).toEqual({ tags: ['testing'], scores: [7] });
     });
 
     test('keeps a typed text that breaks a rule, with its error', async () => {
@@ -98,15 +90,5 @@ describe('EntityChipsFieldComponent', () => {
         await fixture.whenStable();
         expect(fixture.componentInstance.value().scores).toEqual([7]);
         expect(findError(scores)).toBe('This is in the list already.');
-    });
-
-    test('only chooses the members of an enum', async () => {
-        const [fixture, root] = await render();
-        const days: HTMLInputElement = getInput(root, 'Days');
-
-        await typeAndEnter(fixture, days, 'Sunday');
-        expect(fixture.componentInstance.value().days).toEqual([]);
-        // a typed text that is no member has no error, it just isn't an option
-        expect(days.checkValidity()).toBe(true);
     });
 });

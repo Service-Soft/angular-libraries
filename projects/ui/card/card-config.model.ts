@@ -12,5 +12,9 @@ export type CardConfig = {
     /**
      * Its color.
      */
-    color: CardColor
+    color: CardColor,
+    /**
+     * Whether a filled card has a border as well.
+     */
+    bordered: boolean
 };

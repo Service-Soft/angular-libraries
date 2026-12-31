@@ -1,6 +1,8 @@
 import { Type } from '@angular/core';
+import { CustomPropertyShape } from '@service-soft/entity-form-definitions/internal';
 
-import { BasePropertyMetadata, BasePropertyMetadataInput } from './base-property-metadata.model';
+import { BasePropertyMetadataInput } from './base-property-metadata.model';
+import { EntityMetadataMode } from './entity-metadata-mode.model';
 
 /**
  * Loads the component of a field, like `async () => (await import('./color-field.component')).ColorFieldComponent`.
@@ -10,25 +12,7 @@ export type CustomFieldLoader = () => Promise<Type<unknown>>;
 /**
  * What a property with a field of its own says about itself, with every value set.
  */
-export type CustomPropertyMetadata<T> = BasePropertyMetadata<T, unknown> & {
-    /**
-     * The kind of the property.
-     */
-    type: 'custom',
-    /**
-     * Loads the component of its field, which takes the inputs of BaseEntityFieldDirective, best by extending it.
-     */
-    component: CustomFieldLoader,
-    /**
-     * Whatever else the component needs, which it reads from the metadata of its property.
-     */
-    data: unknown,
-    /**
-     * Whether two values are the same, which decides whether the user changed the value, for Save and what update
-     * sends. Undefined compares them like EntityUtilities.isEqual.
-     */
-    isEqual: ((a: unknown, b: unknown) => boolean) | undefined
-};
+export type CustomPropertyMetadata<T> = CustomPropertyShape<T, EntityMetadataMode>;
 
 /**
  * What a property with a field of its own says about itself: its label, the component of its field, and every other

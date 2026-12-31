@@ -82,6 +82,18 @@ export abstract class OpeningHoursUtilities {
     }
 
     /**
+     * Resolves the times of one day of the week, written in a language.
+     * @param week - The opening hours of the days.
+     * @param weekday - The day, like 1 for Monday.
+     * @param locale - The language the times are written in, like 'de'.
+     * @returns The times it is open that day, empty when it is closed.
+     */
+    static resolveDayRanges(week: OpeningHoursDay[], weekday: InputWeekday, locale: string): OpeningHoursShownRange[] {
+        const times: Intl.DateTimeFormat = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
+        return (this.findDay(week, weekday)?.ranges ?? []).map(range => this.toShownRange(range, times));
+    }
+
+    /**
      * Whether a business is open at a moment of the week. A range that closes at or before it opens ends on the next
      * day, so it is open after midnight of the day after as well.
      * @param week - The opening hours of the days.

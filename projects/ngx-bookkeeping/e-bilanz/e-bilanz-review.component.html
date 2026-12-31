@@ -4,7 +4,7 @@
         [content]="content()"
         [accountNumbers]="accountNumbers()"
         [idPrefix]="idPrefix()"
-        (chosen)="chosen.emit($event)"
+        (chosen)="reveal($event)"
     />
 }
 @if (content(); as content) {
@@ -14,6 +14,8 @@
             [note]="note()"
             [format]="format"
             [idPrefix]="idPrefix()"
+            [findings]="findings()"
+            [revealed]="revealed()"
             [(tab)]="tab"
         />
     }

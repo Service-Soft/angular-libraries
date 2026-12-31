@@ -1,4 +1,4 @@
-import { Component, computed, inject, Signal } from '@angular/core';
+import { Component, computed, inject, runInInjectionContext, Signal } from '@angular/core';
 import { EntityUtilities, PropertyMetadata, StringOption, StringPropertyMetadata } from '@service-soft/ngx-entity/entity';
 import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
 import { INPUT_CONFIG, InputConfig, InputOption, InputUtilities, InputValidation } from '@service-soft/ui/input';
@@ -6,7 +6,8 @@ import { InputAutocompleteComponent } from '@service-soft/ui/input-autocomplete'
 
 /**
  * The field of a string with the display style 'autocomplete': one line that suggests the options that contain the
- * text. Any text is the value, with the rules of the string, unless the property restricts it to the options.
+ * text. Any text is the value, with the rules of the string. One restricted to its options is a searchable select
+ * instead.
  */
 @Component({
     selector: 'ngx-entity-autocomplete-field',
@@ -31,15 +32,18 @@ export class EntityAutocompleteFieldComponent<T extends object> extends BaseEnti
     /**
      * The options a loader of the property loaded.
      */
+    // only suggestions: what the user typed stays when they change.
     private readonly loadedOptions: Signal<(string | StringOption)[] | undefined>
-        = this.resolveLoadedOptions(() => this.metadata().loadOptions);
+        = this.resolveLoadedOptions(() => this.metadata().loadOptions, () => this.metadata().loadOptionsDependsOn);
 
     /**
      * The options: the loaded ones, else the ones of the property, which may depend on the entity.
      */
     protected readonly options: Signal<InputOption<string>[]> = computed(() => {
         const options: StringPropertyMetadata<T>['options'] = this.metadata().options;
-        const given: (string | StringOption)[] = typeof options === 'function' ? options(this.entity()) : options ?? [];
+        const given: (string | StringOption)[] = typeof options === 'function'
+            ? runInInjectionContext(this.injector, () => options(this.entity(), this.parent()))
+            : options ?? [];
         return EntityUtilities.resolveStringOptions(this.loadedOptions() ?? given);
     });
 
@@ -48,11 +52,11 @@ export class EntityAutocompleteFieldComponent<T extends object> extends BaseEnti
      * length or pattern, so they are checked here.
      */
     protected readonly validation: InputValidation<string | undefined> = () => {
-        const { minLength, maxLength, regex } = this.metadata();
+        const { minLength, maxLength, regex, validate } = this.metadata();
         const text: string = this.value() ?? '';
         return InputUtilities.resolveLengthError(text, minLength, maxLength, this.config)
             ?? InputUtilities.resolvePatternError(text, regex instanceof RegExp ? regex.source : regex, this.config)
-            ?? this.problemValidation()?.();
+            ?? this.resolveTextError(text, validate);
     };
 
     /**

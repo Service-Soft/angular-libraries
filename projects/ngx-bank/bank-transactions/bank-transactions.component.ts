@@ -1,17 +1,27 @@
-import { afterNextRender, booleanAttribute, Component, computed, ElementRef, inject, Injector, input, InputSignal, InputSignalWithTransform, linkedSignal, model, ModelSignal, resource, ResourceRef, Signal, signal, viewChild, WritableSignal } from '@angular/core';
+import { booleanAttribute, Component, computed, inject, Injector, input, InputSignal, InputSignalWithTransform, linkedSignal, model, ModelSignal, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
 import { ApprovalRequestService } from '@service-soft/ngx-approval-requests/api';
-import { BankAmountUtilities, BankDayUtilities, BankTransactionsLabels, BankViewDirective, TransactionApprovalFilter, TransactionStatusFilter } from '@service-soft/ngx-bank/api';
+import { BankDayUtilities, BankStatementUploadLabels, BankTransactionsLabels, BankViewDirective } from '@service-soft/ngx-bank/api';
+import { ButtonComponent } from '@service-soft/ui/button';
+import { DialogService } from '@service-soft/ui/dialog';
 import { EmptyStateComponent } from '@service-soft/ui/empty-state';
-import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
 import { InputOption } from '@service-soft/ui/input';
-import { InputDateRange, InputDateRangeComponent } from '@service-soft/ui/input-date-range';
-import { InputSelectComponent } from '@service-soft/ui/input-select';
-import { TableColumn, TableComponent } from '@service-soft/ui/table';
-import { ApprovalRequestDetailsModel, BankAccountModel, BankTransactionDetailsModel, BankTransactionModel, BankTransactionQueryModel, BankTransactionStatus, PaginationResult } from 'zibri-contract';
+import { InputDateRange } from '@service-soft/ui/input-date-range';
+import { TableActionsComponent, TableColumn, TableComponent, TableFilters } from '@service-soft/ui/table';
+import { ApprovalRequestDetailsModel, BankAccountModel, BankTransactionDetailsModel, BankTransactionMatchStatus, BankTransactionModel, BankTransactionQueryModel, PaginationResult } from 'zibri-contract';
 
-import { TransactionDetailsComponent } from './transaction-details.component';
+import { TransactionDialogData } from './transaction-dialog-data.model';
+import { TransactionDialogComponent } from './transaction-dialog.component';
 import { TransactionMatchStatus } from './transaction-match-status.type';
 import { TransactionRowView } from './transaction-row-view.model';
+
+/**
+ * Every match status, in the order the filter of the status offers them.
+ */
+const MATCH_STATUSES: BankTransactionMatchStatus[] = [
+    BankTransactionMatchStatus.OPEN,
+    BankTransactionMatchStatus.AWAITING_APPROVAL,
+    BankTransactionMatchStatus.MATCHED
+];
 
 /**
  * What the transactions load: the page and the filters of the api, and the changes and decisions of the app, after
@@ -30,34 +40,31 @@ type TransactionsParams = BankTransactionQueryModel & {
 
 /**
  * The transactions of the bank accounts of the api of provideBankConfig: `<ngx-bank-transactions />`. A table lists
- * the transactions of an account, or of every account, booked in a period, the current month at first or the one of
- * `[(period)]`, the latest first, a page at a time, each with what of it its matches leave open, and filters them by
- * whether something of them is open, as the api answers them. A transaction opened from the table shows what the bank
- * says of it and its matches, each reversed after a confirmation, and the matching of
+ * the transactions booked in a period, the current month at first or the one of `[(period)]`, the latest first, a page
+ * at a time, each with how far its matching is, as the api answers them. The filters are in the headers of the
+ * columns: the period in the one of the booking date, the match statuses of `[(status)]` in the one of the status, and,
+ * while more than one account is in use, the account in a column of its own. A transaction opened from the table shows, in a dialog,
+ * what the bank says of it and its matches, each reversed after a confirmation, and the matching of
  * `@service-soft/ngx-bank/bank-matching` below.
  */
 @Component({
     selector: 'ngx-bank-transactions',
     templateUrl: './bank-transactions.component.html',
     imports: [
+        ButtonComponent,
         EmptyStateComponent,
-        HeadingComponent,
-        InputDateRangeComponent,
-        InputSelectComponent,
-        TableComponent,
-        TransactionDetailsComponent
+        TableActionsComponent,
+        TableComponent
     ],
     host: { class: 'block' }
 })
 export class BankTransactionsComponent extends BankViewDirective {
     private readonly approvalRequestService: ApprovalRequestService = inject(ApprovalRequestService);
 
-    private readonly injector: Injector = inject(Injector);
+    private readonly dialogService: DialogService = inject(DialogService);
 
-    private readonly transactionHeading: Signal<ElementRef<HTMLElement> | undefined> = viewChild(
-        'transactionHeading',
-        { read: ElementRef }
-    );
+    // the dialogs inject from it, so they read with the services of where the view is, its route included.
+    private readonly injector: Injector = inject(Injector);
 
     /**
      * The days whose transactions show, the current month by default, in the time zone of the browser, as the date
@@ -67,21 +74,12 @@ export class BankTransactionsComponent extends BankViewDirective {
     readonly period: ModelSignal<InputDateRange | 'all' | undefined> = model<InputDateRange | 'all' | undefined>(this.getCurrentMonth());
 
     /**
-     * Which transactions show by their status, like from the query of a link, `?status=OPEN`. The
-     * transactionStatusFilter of provideBankConfig by default, every one.
+     * The match statuses whose transactions show, every one for none. One or several, like from the query of a link:
+     * `?status=OPEN` for those a person still has to match, `?status=OPEN&status=AWAITING_APPROVAL` for every one
+     * with something left to match. The transactionStatusFilter of provideBankConfig by default, every one.
      */
-    readonly status: ModelSignal<TransactionStatusFilter | undefined> = model<TransactionStatusFilter | undefined>(
-        this.config.transactionStatusFilter
-    );
-
-    /**
-     * Which transactions show by whether a match of them awaits an approval, like from the query of a link,
-     * `?approval=none` for those a person still has to match together with `?status=OPEN`. The
-     * transactionApprovalFilter of provideBankConfig by default, every one.
-     */
-    readonly approval: ModelSignal<TransactionApprovalFilter | undefined> = model<TransactionApprovalFilter | undefined>(
-        this.config.transactionApprovalFilter
-    );
+    readonly status: ModelSignal<BankTransactionMatchStatus[] | BankTransactionMatchStatus | undefined>
+        = model<BankTransactionMatchStatus[] | BankTransactionMatchStatus | undefined>(this.config.transactionStatusFilter);
 
     /**
      * Whether only the first page shows, by the filters of the inputs, without the filters to choose, the pages and
@@ -89,6 +87,13 @@ export class BankTransactionsComponent extends BankViewDirective {
      * provideBankConfig by default, false.
      */
     readonly compact: InputSignalWithTransform<boolean, unknown> = input(this.config.compactTransactions, { transform: booleanAttribute });
+
+    /**
+     * Whether the user may import a statement, which a button above the filters then opens in a dialog, false by
+     * default. Bind it to the permission of the api, which checks it again, like from a resolver of the route with
+     * `withComponentInputBinding()`.
+     */
+    readonly canImport: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
 
     /**
      * How many transactions a page has. The default comes from provideBankConfig.
@@ -110,14 +115,9 @@ export class BankTransactionsComponent extends BankViewDirective {
     protected readonly labels: BankTransactionsLabels = this.config.labels.transactions;
 
     /**
-     * The level of the heading of an opened transaction.
+     * The texts of the import of a statement.
      */
-    protected readonly headingLevel: HeadingLevel = this.config.headingLevel;
-
-    /**
-     * The level of the headings of its sections.
-     */
-    protected readonly sectionLevel: HeadingLevel = this.getSectionLevel(this.config.headingLevel);
+    protected readonly uploadLabels: BankStatementUploadLabels = this.config.labels.upload;
 
     private readonly accounts: ResourceRef<BankAccountModel[] | undefined> = resource({
         params: () => this.bankService.revision(),
@@ -127,55 +127,65 @@ export class BankTransactionsComponent extends BankViewDirective {
     private readonly accountList: Signal<BankAccountModel[]> = computed(() => this.accounts.hasValue() ? this.accounts.value() ?? [] : []);
 
     /**
-     * Whether the tenant has no bank account yet.
+     * Whether the tenant has a bank account, undefined until the accounts loaded.
      */
-    protected readonly hasNoAccounts: Signal<boolean> = computed(() => this.accounts.hasValue() && !this.accountList().length);
+    protected readonly hasAccounts: Signal<boolean | undefined> = this.resolveHasAccounts(this.accounts);
 
     /**
-     * The accounts to filter by, every account first.
+     * Whether more than one account is in use, which the choice of the account only shows for.
      */
-    protected readonly accountOptions: Signal<InputOption<string>[]> = computed(() => [
-        { label: this.commonLabels.allAccounts, value: '' },
-        ...this.accountList().map(account => ({ label: `${account.name} (${this.formatIban(account.iban)})`, value: account.id }))
-    ]);
+    protected readonly showsAccounts: Signal<boolean> = computed(() => this.resolveSeveralInUse(this.accountList()));
 
     /**
-     * The id of the account whose transactions show, an empty string for every account.
+     * The accounts to filter by, each by its name and IBAN.
      */
-    protected readonly accountId: WritableSignal<string | undefined> = signal('');
+    private readonly accountOptions: Signal<InputOption<string>[]> = computed(() => this.accountList().map(account => ({
+        label: `${account.name} (${this.formatIban(account.iban)})`,
+        value: account.id
+    })));
 
     /**
-     * The statuses to filter by.
+     * The names of the accounts by their id.
      */
-    protected readonly statusOptions: InputOption<TransactionStatusFilter>[] = [
-        { label: this.labels.allStatuses, value: 'all' },
-        { label: this.labels.open, value: BankTransactionStatus.OPEN },
-        { label: this.labels.matched, value: BankTransactionStatus.MATCHED }
-    ];
-
-    /**
-     * The approvals to filter by.
-     */
-    protected readonly approvalOptions: InputOption<TransactionApprovalFilter>[] = [
-        { label: this.labels.allApprovals, value: 'all' },
-        { label: this.labels.awaitingApproval, value: 'pending' },
-        { label: this.labels.notAwaitingApproval, value: 'none' }
-    ];
-
-    /**
-     * The status filter shown: the one of the config for none, as a router binding its query sets an input its link
-     * has no value of to undefined, and every transaction for a value that is no option, like from a link.
-     */
-    protected readonly shownStatus: Signal<TransactionStatusFilter> = computed(() => {
-        return this.resolveFilter(this.statusOptions, this.status() ?? this.config.transactionStatusFilter);
+    private readonly accountNames: Signal<Map<string, string>> = computed(() => {
+        return new Map(this.accountList().map(account => [account.id, account.name]));
     });
 
     /**
-     * The approval filter shown: the one of the config for none, as a router binding its query sets an input its link
-     * has no value of to undefined, and every transaction for a value that is no option, like from a link.
+     * The id of the account whose transactions show, undefined for every account.
      */
-    protected readonly shownApproval: Signal<TransactionApprovalFilter> = computed(() => {
-        return this.resolveFilter(this.approvalOptions, this.approval() ?? this.config.transactionApprovalFilter);
+    protected readonly accountId: WritableSignal<string | undefined> = signal(undefined);
+
+    /**
+     * The match statuses to filter by.
+     */
+    private readonly statusOptions: InputOption<BankTransactionMatchStatus>[] = [
+        { label: this.labels.open, value: BankTransactionMatchStatus.OPEN },
+        { label: this.labels.awaitingApproval, value: BankTransactionMatchStatus.AWAITING_APPROVAL },
+        { label: this.labels.matched, value: BankTransactionMatchStatus.MATCHED }
+    ];
+
+    /**
+     * The match statuses shown: those of the config for none, as a router binding its query sets an input its link has
+     * no value of to undefined, without a value that is no match status, like from a link, in the order of the filter.
+     */
+    protected readonly shownStatus: Signal<BankTransactionMatchStatus[]> = computed(() => {
+        const status: BankTransactionMatchStatus[] | BankTransactionMatchStatus = this.status() ?? this.config.transactionStatusFilter;
+        return this.findStatuses(Array.isArray(status) ? status : [status]);
+    });
+
+    /**
+     * The filters of the table, from the period, the match statuses and the account.
+     */
+    protected readonly filters: Signal<TableFilters> = computed(() => {
+        const { start, end } = this.shownPeriod();
+        const status: BankTransactionMatchStatus[] = this.shownStatus();
+        const accountId: string | undefined = this.accountId();
+        return {
+            ...start == undefined && end == undefined ? {} : { bookingDate: { from: start, to: end } },
+            ...accountId == undefined ? {} : { account: accountId },
+            ...status.length === 0 ? {} : { status }
+        };
     });
 
     /**
@@ -187,24 +197,22 @@ export class BankTransactionsComponent extends BankViewDirective {
      * The page of the table. It starts over when a filter changes.
      */
     protected readonly page: WritableSignal<number> = linkedSignal({
-        source: () => [this.accountId(), this.shownPeriod(), this.shownStatus(), this.shownApproval(), this.shownPageSize()],
+        source: () => [this.accountId(), this.shownPeriod(), this.shownStatus(), this.shownPageSize()],
         computation: () => 1
     });
 
     private readonly transactions: ResourceRef<PaginationResult<BankTransactionDetailsModel> | undefined> = resource({
         params: (): TransactionsParams => {
             const { start, end } = this.shownPeriod();
-            const accountId: string | undefined = this.accountId();
-            const status: TransactionStatusFilter = this.shownStatus();
-            const approval: TransactionApprovalFilter = this.shownApproval();
+            const status: BankTransactionMatchStatus[] = this.shownStatus();
             return {
                 page: this.page(),
                 limit: this.shownPageSize(),
-                accountId: accountId === '' ? undefined : accountId,
+                accountId: this.accountId(),
                 from: start == undefined ? undefined : BankDayUtilities.resolveDay(start),
                 until: end == undefined ? undefined : BankDayUtilities.resolveDay(end),
-                status: status === 'all' ? undefined : status,
-                awaitingApproval: approval === 'all' ? undefined : approval === 'pending',
+                // every one is in one of them, so all of them filter nothing
+                matchStatus: status.length === 0 || status.length === MATCH_STATUSES.length ? undefined : status,
                 revision: this.bankService.revision(),
                 decision: this.approvalRequestService.lastDecision()
             };
@@ -242,22 +250,31 @@ export class BankTransactionsComponent extends BankViewDirective {
     protected readonly rows: Signal<TransactionRowView[]> = computed(() => this.transactionList().map(details => this.toRow(details)));
 
     /**
-     * The columns of the table.
+     * The columns of the table, the account only while more than one is in use, and without their filters in compact.
      */
-    protected readonly columns: TableColumn<TransactionRowView>[] = [
-        { key: 'bookingDate', label: this.commonLabels.bookingDate, value: row => row.bookingDate },
-        { key: 'counterparty', label: this.commonLabels.counterparty, value: row => row.counterparty },
-        { key: 'remittanceInformation', label: this.commonLabels.remittanceInformation, value: row => row.remittanceInformation },
-        { key: 'amount', label: this.commonLabels.amount, value: row => row.amount, align: 'end' },
-        { key: 'openAmount', label: this.commonLabels.openAmount, value: row => row.openAmount, align: 'end' },
-        { key: 'status', label: this.labels.status, value: row => row.status }
-    ];
-
-    /**
-     * The transaction opened from the table, undefined while none is. It stays while the table loads again or shows
-     * another page, so its matching keeps what it announced, like after a match was approved.
-     */
-    protected readonly opened: WritableSignal<BankTransactionModel | undefined> = signal(undefined);
+    protected readonly columns: Signal<TableColumn<TransactionRowView>[]> = computed(() => {
+        const account: TableColumn<TransactionRowView> = {
+            key: 'account',
+            label: this.commonLabels.account,
+            value: row => row.account,
+            filter: { type: 'select', options: this.accountOptions() }
+        };
+        const columns: TableColumn<TransactionRowView>[] = [
+            { key: 'bookingDate', label: this.commonLabels.bookingDate, value: row => row.bookingDate, filter: { type: 'dateRange' } },
+            // with one account in use, the account tells nothing apart: those of a closed one are older
+            ...this.showsAccounts() ? [account] : [],
+            { key: 'counterparty', label: this.commonLabels.counterparty, value: row => row.counterparty },
+            { key: 'remittanceInformation', label: this.commonLabels.remittanceInformation, value: row => row.remittanceInformation },
+            { key: 'amount', label: this.commonLabels.amount, value: row => row.amount, align: 'end' },
+            {
+                key: 'status',
+                label: this.labels.status,
+                value: row => row.status,
+                filter: { type: 'multiSelect', options: this.statusOptions }
+            }
+        ];
+        return this.compact() ? columns.map(column => ({ ...column, filter: undefined })) : columns;
+    });
 
     /**
      * Gets the key of a row of the table.
@@ -267,25 +284,53 @@ export class BankTransactionsComponent extends BankViewDirective {
     protected readonly getRowKey: (row: TransactionRowView) => string = row => row.id;
 
     /**
-     * Opens a transaction of the table, whose heading then takes the focus.
+     * Opens a transaction of the table in a dialog, wide enough for its matching. It stays open while the table loads
+     * again, so its matching keeps what it announced, like after a match was approved.
      * @param row - The row of the transaction.
      */
     protected open(row: TransactionRowView): void {
-        this.opened.set(this.transactionList().find(details => details.transaction.id === row.id)?.transaction);
-        afterNextRender(() => this.transactionHeading()?.nativeElement.focus(), { injector: this.injector });
+        const transaction: BankTransactionModel | undefined = this.transactionList()
+            .find(details => details.transaction.id === row.id)?.transaction;
+        if (transaction == undefined) {
+            return;
+        }
+        const data: TransactionDialogData = { transaction, title: this.labels.transactionTitle(this.formatDay(transaction.bookingDate)) };
+        this.dialogService.open(TransactionDialogComponent, data, { size: 'lg', injector: this.injector });
     }
 
     /**
-     * Gets the heading of a transaction.
-     * @param transaction - The transaction.
-     * @returns Its heading, by the day it was booked on.
+     * Takes the filters the user changed in the headers of the columns: the period, every day for none, the account
+     * and the match statuses.
+     * @param filters - The filters of the table.
      */
-    protected getTitle(transaction: BankTransactionModel): string {
-        return this.labels.transactionTitle(this.formatDay(transaction.bookingDate));
+    protected changeFilters(filters: TableFilters): void {
+        const from: Date | undefined = this.findDate(filters['bookingDate'], 'from');
+        const to: Date | undefined = this.findDate(filters['bookingDate'], 'to');
+        this.period.set(from == undefined && to == undefined ? 'all' : { start: from, end: to });
+        const account: unknown = filters['account'];
+        this.accountId.set(typeof account === 'string' ? account : undefined);
+        const status: unknown = filters['status'];
+        this.status.set(Array.isArray(status) ? this.findStatuses(status) : []);
     }
 
-    private resolveFilter<T extends string>(options: InputOption<T>[], value: T | undefined): T | 'all' {
-        return options.find(option => option.value === value)?.value ?? 'all';
+    /**
+     * Opens the import of a statement in a dialog, into the account filtered by. Its code loads only then.
+     */
+    protected async openImport(): Promise<void> {
+        const { StatementUploadDialogComponent } = await import('@service-soft/ngx-bank/statement-upload');
+        this.dialogService.open(StatementUploadDialogComponent, this.accountId(), { size: 'lg', injector: this.injector });
+    }
+
+    private findStatuses(values: unknown[]): BankTransactionMatchStatus[] {
+        return MATCH_STATUSES.filter(status => values.includes(status));
+    }
+
+    private findDate(range: unknown, bound: 'from' | 'to'): Date | undefined {
+        if (typeof range !== 'object' || range == undefined) {
+            return undefined;
+        }
+        const value: unknown = Object.entries(range).find(([key]) => key === bound)?.[1];
+        return value instanceof Date ? value : undefined;
     }
 
     private resolveStatus(details: BankTransactionDetailsModel): TransactionMatchStatus {
@@ -293,18 +338,21 @@ export class BankTransactionsComponent extends BankViewDirective {
         if (open === 0) {
             return 'matched';
         }
+        if (details.awaitingApproval) {
+            return 'awaitingApproval';
+        }
         return open === Math.abs(Number(details.transaction.amount)) ? 'open' : 'partlyMatched';
     }
 
     private toRow(details: BankTransactionDetailsModel): TransactionRowView {
-        const { transaction, openAmount } = details;
+        const { transaction } = details;
         return {
             id: transaction.id,
             bookingDate: this.formatDay(transaction.bookingDate),
+            account: this.accountNames().get(transaction.accountId) ?? '',
             counterparty: transaction.counterpartyName ?? '',
             remittanceInformation: transaction.remittanceInformation ?? '',
             amount: this.formatAmount(transaction.amount, transaction.currency),
-            openAmount: this.formatAmount(BankAmountUtilities.getSigned(openAmount, transaction.amount), transaction.currency),
             status: this.labels[this.resolveStatus(details)]
         };
     }

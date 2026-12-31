@@ -24,13 +24,11 @@
     <p class="mt-4 text-body text-error" role="alert">{{ labels.loadingFailed }}</p>
 }
 <!-- framed and striped like an outlined table, so one entry is told apart from the next at a glance -->
-<ul class="mt-4 divide-y divide-outline-variant overflow-hidden rounded-table border border-outline-variant">
+<ui-list class="mt-4" striped [emptyText]="labels.noLogs">
     @for (log of shown(); track log.id) {
-        <li class="px-4 py-3 even:bg-primary-faint">
+        <ui-list-item>
             <ngx-log-entry [log]="log" [stackLabel]="labels.stack" />
-        </li>
-    } @empty {
-        <li class="px-4 py-3 text-body text-on-surface-variant">{{ labels.noLogs }}</li>
+        </ui-list-item>
     }
-</ul>
+</ui-list>
 <ui-pagination [label]="labels.pages" [totalAmount]="totalAmount()" [pageSize]="pageSize" [(page)]="page" />

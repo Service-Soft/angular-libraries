@@ -1,6 +1,6 @@
 @switch (step()) {
     @case ('phoneNumber') {
-        <ui-form class="grid gap-4" (submit)="start()">
+        <ui-form class="flex flex-col gap-form-actions" (submit)="start()">
             <ui-input-string
                 name="phone-number"
                 type="tel"
@@ -14,7 +14,7 @@
     }
     @case ('confirming') {
         <ngx-two-factor-enrollment-details [registration]="registration()" />
-        <ui-form class="mt-4 grid gap-4" (submit)="confirm()">
+        <ui-form class="mt-4 flex flex-col gap-form-actions" (submit)="confirm()">
             <ui-input-string
                 name="code"
                 autocomplete="one-time-code"

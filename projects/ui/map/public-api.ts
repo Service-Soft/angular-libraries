@@ -5,5 +5,6 @@ export * from './map-coordinates.model';
 export * from './map-location.model';
 export * from './map-location.utilities';
 export * from './map-provider.model';
+export * from './map-route.component';
 export * from './map.component';
 export * from './open-street-map-provider';

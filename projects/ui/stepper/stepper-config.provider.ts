@@ -10,7 +10,7 @@ import { StepperConfig } from './stepper-config.model';
 function getDefaultStepperConfig(): StepperConfig {
     return {
         orientation: 'horizontal',
-        linear: true,
+        linear: false,
         color: 'primary',
         headingLevel: 2,
         label: $localize`:@@ui.stepper.label:Steps`,

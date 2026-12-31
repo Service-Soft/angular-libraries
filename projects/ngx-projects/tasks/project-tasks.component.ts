@@ -1,55 +1,35 @@
-import { booleanAttribute, Component, computed, input, InputSignal, InputSignalWithTransform, linkedSignal, resource, ResourceRef, Signal, signal, TemplateRef, viewChild, WritableSignal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { ProjectDayUtilities, ProjectsAlertsComponent, ProjectsViewDirective, ProjectTasksLabels } from '@service-soft/ngx-projects/api';
+import { booleanAttribute, Component, computed, effect, inject, input, InputSignal, InputSignalWithTransform, linkedSignal, resource, ResourceRef, Signal, TemplateRef, untracked, viewChild, WritableSignal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { EntityTableColumnInput, EntityTableComponent } from '@service-soft/ngx-entity/table';
+import { ProjectsViewDirective, ProjectTasksLabels } from '@service-soft/ngx-projects/api';
 import { ProjectTreeUtilities } from '@service-soft/ngx-projects/projects';
 import { BadgeComponent } from '@service-soft/ui/badge';
 import { EmptyStateComponent } from '@service-soft/ui/empty-state';
-import { HeadingComponent } from '@service-soft/ui/heading';
-import { InputBooleanComponent } from '@service-soft/ui/input-boolean';
-import { InputStringComponent } from '@service-soft/ui/input-string';
-import { LinkComponent } from '@service-soft/ui/link';
-import { TableCellContext, TableColumn, TableComponent } from '@service-soft/ui/table';
-import { PaginationResult, ProjectModel, TaskModel, TaskQueryModel } from 'zibri-contract';
+import { TableCellContext, TableFilters } from '@service-soft/ui/table';
+import { FilterValue, ProjectModel } from 'zibri-contract';
 
-import { TaskRowView } from './task-row-view.model';
-
-const EMPTY_PAGE: PaginationResult<TaskModel> = { items: [], totalAmount: 0 };
-
-/**
- * What the tasks are loaded with: the query, and the revision of the projects, which loads them again on a change.
- */
-type TasksParams = TaskQueryModel & {
-    /**
-     * The revision of the projects.
-     */
-    revision: number
-};
+import { ProjectTask } from './project-task.entity';
+import { ProjectTaskFilter, ProjectTaskService } from './project-task.service';
 
 /**
  * A template of a cell of the table.
  */
-type TaskCell = TemplateRef<TableCellContext<TaskRowView>>;
+type TaskCell = TemplateRef<TableCellContext<ProjectTask>>;
 
 /**
  * The tasks of every project the user sees, the soonest due first, a page at a time, like the ones assigned to them:
- * `<ngx-project-tasks [assigneeId]="userId" />`. Each links to its board, which opens it in a dialog, and shows its
- * project and when it is due. It lists the open tasks, searches them by title and description, and lists the done ones
- * on request. `compact` shows the first page alone, without heading, filters and pages, like on a dashboard.
+ * `<ngx-project-tasks [assigneeId]="userId" />`. A click on a task opens it on its board, in a dialog, and each shows its
+ * project, when it is due and whether it is done. It is an ngx-entity-table of the ProjectTaskService, which lists the
+ * open tasks first: the filter of the status lists the done ones as well, and the filter of the title searches the
+ * titles and descriptions. `compact` shows the first page of the open tasks alone, without heading, filters and pages,
+ * like on a dashboard. A failure to load them goes to the ErrorHandler of the app.
  */
 @Component({
     selector: 'ngx-project-tasks',
     templateUrl: './project-tasks.component.html',
-    imports: [
-        BadgeComponent,
-        EmptyStateComponent,
-        HeadingComponent,
-        InputBooleanComponent,
-        InputStringComponent,
-        LinkComponent,
-        ProjectsAlertsComponent,
-        RouterLink,
-        TableComponent
-    ],
+    imports: [BadgeComponent, EmptyStateComponent, EntityTableComponent, RouterLink],
+    // the services of the entities here rather than in the root, so they read with the ProjectsService of where it is used.
+    providers: [ProjectTaskService],
     host: { class: 'block' }
 })
 export class ProjectTasksComponent extends ProjectsViewDirective {
@@ -59,7 +39,7 @@ export class ProjectTasksComponent extends ProjectsViewDirective {
     readonly assigneeId: InputSignal<string | undefined> = input<string>();
 
     /**
-     * Whether only the first page shows, without heading, filters and pages, like on a dashboard.
+     * Whether only the first page of the open tasks shows, without heading, filters and pages, like on a dashboard.
      */
     readonly compact: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
 
@@ -82,9 +62,21 @@ export class ProjectTasksComponent extends ProjectsViewDirective {
      */
     protected readonly labels: ProjectTasksLabels = this.config.labels.tasks;
 
+    /**
+     * The tasks, for the table.
+     */
+    protected readonly service: ProjectTaskService = inject(ProjectTaskService);
+
+    private readonly router: Router = inject(Router);
+
+    private readonly table: Signal<EntityTableComponent<ProjectTask, ProjectTaskFilter>>
+        = viewChild.required<EntityTableComponent<ProjectTask, ProjectTaskFilter>>('table');
+
     private readonly titleCell: Signal<TaskCell> = viewChild.required<TaskCell>('titleCell');
 
     private readonly dueCell: Signal<TaskCell> = viewChild.required<TaskCell>('dueCell');
+
+    private readonly statusCell: Signal<TaskCell> = viewChild.required<TaskCell>('statusCell');
 
     /**
      * The heading of the list.
@@ -97,35 +89,17 @@ export class ProjectTasksComponent extends ProjectsViewDirective {
     protected readonly shownPageSize: WritableSignal<number> = linkedSignal(() => this.pageSize());
 
     /**
-     * What the tasks are searched for.
+     * The filters of the columns, the open tasks at first. Compact has none, the fixed filter lists the open tasks.
      */
-    protected readonly search: WritableSignal<string> = signal('');
+    protected readonly filters: WritableSignal<TableFilters> = linkedSignal<TableFilters>(() => this.compact() ? {} : { doneAt: false });
 
     /**
-     * Whether the tasks that are done show as well.
+     * What the table always filters by: the assignee, and in compact only the open tasks.
      */
-    protected readonly showDone: WritableSignal<boolean> = signal(false);
-
-    /**
-     * The page of the table. It starts over when a filter changes.
-     */
-    protected readonly page: WritableSignal<number> = linkedSignal({
-        source: () => [this.assigneeId(), this.search(), this.showDone(), this.shownPageSize()],
-        computation: () => 1
-    });
-
-    private readonly tasks: ResourceRef<PaginationResult<TaskModel>> = resource({
-        params: (): TasksParams => ({
-            page: this.page(),
-            limit: this.shownPageSize(),
-            assigneeId: this.assigneeId(),
-            search: this.search().trim(),
-            done: this.showDone() ? undefined : false,
-            revision: this.projectsService.revision()
-        }),
-        loader: async ({ params }) => await this.projectsService.resolveTasks(params),
-        defaultValue: EMPTY_PAGE
-    });
+    protected readonly fixedFilter: Signal<FilterValue<ProjectTask, ProjectTaskFilter>> = computed(() => ({
+        assigneeId: this.assigneeId(),
+        ...this.compact() ? { done: false } : {}
+    }));
 
     // the names of the projects of the tasks
     private readonly projects: ResourceRef<ProjectModel[]> = resource({
@@ -134,74 +108,67 @@ export class ProjectTasksComponent extends ProjectsViewDirective {
         defaultValue: []
     });
 
-    // reading the value of a resource that failed throws.
-    private readonly result: Signal<PaginationResult<TaskModel>> = computed(() => this.tasks.hasValue() ? this.tasks.value() : EMPTY_PAGE);
-
     /**
-     * Whether the tasks are loading.
+     * Whether the title is filtered by, so the list says that no task matches.
      */
-    protected readonly isLoading: Signal<boolean> = computed(() => this.tasks.isLoading());
-
-    /**
-     * Whether the tasks couldn't be loaded.
-     */
-    protected readonly loadingFailed: Signal<boolean> = computed(() => this.tasks.error() != undefined);
-
-    /**
-     * How many tasks match the filters on all pages together, or 0 in compact, which shows no pages.
-     */
-    protected readonly totalAmount: Signal<number> = computed(() => this.compact() ? 0 : this.result().totalAmount);
+    protected readonly isSearching: Signal<boolean> = computed(() => {
+        const title: unknown = this.filters()['title'];
+        return typeof title === 'string' && title.trim() !== '';
+    });
 
     /**
      * What the list says without tasks.
      */
     protected readonly emptyTitle: Signal<string> = computed(() => {
-        if (this.search().trim() !== '') {
+        if (this.isSearching()) {
             return this.labels.noMatches;
         }
-        return this.showDone() ? this.labels.noTasks : this.labels.noOpenTasks;
+        return this.compact() || this.filters()['doneAt'] === false ? this.labels.noOpenTasks : this.labels.noTasks;
     });
 
     /**
-     * The tasks of the page.
+     * The columns of the table: the title, a link to the task, the path of its project, its due day, with whether it is
+     * overdue, and whether it is done, which filters by `done`.
      */
-    protected readonly rows: Signal<TaskRowView[]> = computed(() => {
+    protected readonly columns: Signal<EntityTableColumnInput<ProjectTask>[]> = computed(() => {
         const projects: ProjectModel[] = this.projects.hasValue() ? this.projects.value() : [];
-        // the day of whoever looks at the list: a task due yesterday is overdue wherever they are
-        const today: string = ProjectDayUtilities.getToday();
-        return this.result().items.map(task => this.toRow(task, projects, today));
+        return [
+            { key: 'title', cell: this.titleCell() },
+            { key: 'projectId', value: task => this.resolveProjectPath(task, projects) },
+            { key: 'dueOn', value: task => task.dueDay == undefined ? '' : this.formatDay(task.dueDay), cell: this.dueCell() },
+            {
+                key: 'doneAt',
+                value: task => task.doneAt == undefined ? this.labels.open : this.labels.done,
+                cell: this.statusCell(),
+                filter: {
+                    key: 'done',
+                    options: () => Promise.resolve([{ label: this.labels.open, value: false }, { label: this.labels.done, value: true }])
+                }
+            }
+        ];
     });
 
-    /**
-     * The columns of the table, whose title, a link to the task, and due date, with whether it is overdue or done, show
-     * by templates of the view.
-     */
-    protected readonly columns: Signal<TableColumn<TaskRowView>[]> = computed(() => [
-        { key: 'title', label: this.labels.title, value: row => row.title, cell: this.titleCell() },
-        { key: 'project', label: this.labels.project, value: row => row.project },
-        { key: 'due', label: this.labels.due, value: row => row.due, cell: this.dueCell() }
-    ]);
+    constructor() {
+        super();
+        // a change of the projects, like a task moved on a board, loads the page again
+        const revision: number = this.projectsService.revision();
+        effect(() => {
+            if (this.projectsService.revision() !== revision) {
+                untracked(() => this.table().reload());
+            }
+        });
+    }
 
     /**
-     * Gets the key of a row of the table.
-     * @param row - The row.
-     * @returns The id of its task.
+     * Opens a task on its board, in a dialog.
+     * @param task - The task the user clicked.
      */
-    protected readonly getRowKey: (row: TaskRowView) => string = row => row.id;
+    protected open(task: ProjectTask): void {
+        void this.router.navigate(this.getTaskLink(task));
+    }
 
-    private toRow(task: TaskModel, projects: ProjectModel[], today: string): TaskRowView {
+    private resolveProjectPath(task: ProjectTask, projects: ProjectModel[]): string {
         const project: ProjectModel | undefined = projects.find(candidate => candidate.id === task.projectId);
-        const dueOn: string | undefined = task.dueOn == undefined ? undefined : ProjectDayUtilities.getDayOf(task.dueOn);
-        const done: boolean = task.doneAt != undefined;
-        return {
-            id: task.id,
-            title: task.title,
-            link: this.getTaskLink(task),
-            project: project == undefined ? '' : ProjectTreeUtilities.getPath(project, projects),
-            dueOn,
-            due: dueOn == undefined ? '' : this.formatDay(dueOn),
-            overdue: !done && dueOn != undefined && dueOn < today,
-            done
-        };
+        return project == undefined ? '' : ProjectTreeUtilities.getPath(project, projects);
     }
 }

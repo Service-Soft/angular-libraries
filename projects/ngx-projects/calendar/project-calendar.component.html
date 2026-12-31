@@ -1,60 +1,12 @@
 <div class="grid min-h-24 gap-4" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
-    <ui-heading class="font-heading text-headline" [level]="headingLevel">{{ heading() }}</ui-heading>
-    <ngx-projects-alerts [loadingFailed]="loadingFailed()" [error]="error()" />
+    <ui-heading size="headline" [level]="headingLevel">{{ heading() }}</ui-heading>
+    <ngx-projects-alerts [loadingFailed]="loadingFailed()" />
     @if (canManage()) {
-        @if (effective()) {
-            <ui-form class="grid max-w-3xl gap-6" (submit)="save()">
-                <ngx-project-calendar-fieldset
-                    name="inheritWeekdays"
-                    [legend]="labels.workingWeekdays"
-                    [hint]="inheritedWeekdays()"
-                    [(inherit)]="inheritWeekdays"
-                >
-                    <ng-template>
-                        <ngx-project-weekdays [(value)]="weekdays" />
-                    </ng-template>
-                </ngx-project-calendar-fieldset>
-                <ngx-project-calendar-fieldset
-                    name="inheritHolidays"
-                    [legend]="labels.holidayCalendar"
-                    [hint]="inheritedHolidays()"
-                    [(inherit)]="inheritHolidays"
-                >
-                    <ng-template>
-                        <ui-input-string class="max-w-sm" name="holidayCalendarId" [label]="labels.holidayCalendar" [hint]="labels.holidayCalendarHint" [(value)]="holidayCalendarId" />
-                    </ng-template>
-                </ngx-project-calendar-fieldset>
-                <ngx-project-calendar-fieldset name="inheritRule" [legend]="labels.nonWorkingDay" [hint]="inheritedRule()" [(inherit)]="inheritRule">
-                    <ng-template>
-                        <ui-input-select class="max-w-sm" name="nonWorkingDay" [label]="labels.nonWorkingDay" [options]="ruleOptions" [(value)]="rule" />
-                    </ng-template>
-                </ngx-project-calendar-fieldset>
-                @if (showsCalendarSync()) {
-                    <ngx-project-calendar-fieldset
-                        name="inheritCalendarSync"
-                        [legend]="labels.calendarSync"
-                        [hint]="inheritedCalendarSync()"
-                        [(inherit)]="inheritCalendarSync"
-                    >
-                        <ng-template>
-                            <ui-input-select class="max-w-sm" name="calendarConnection" [label]="labels.calendarConnection" [options]="connectionOptions()" [(value)]="connectionId" />
-                            @if (connectionId()) {
-                                <ui-input-string
-                                    class="max-w-sm"
-                                    name="calendarPath"
-                                    required
-                                    [label]="labels.calendarPath"
-                                    [hint]="labels.calendarPathHint"
-                                    [(value)]="calendarPath" />
-                            }
-                        </ng-template>
-                    </ngx-project-calendar-fieldset>
-                }
-                @if (showsNoConnections()) {
-                    <p class="text-body-sm text-on-surface-variant">{{ labels.noConnections }}</p>
-                }
-                <button ui-button type="submit" class="justify-self-start">{{ commonLabels.save }}</button>
-            </ui-form>
+        @if (form(); as form) {
+            <ngx-entity-editor class="max-w-3xl" [service]="calendarService" [entity]="form" [showHeading]="false" [showCancel]="false" (saved)="saved($event)" />
+        }
+        @if (showsNoConnections()) {
+            <p class="text-body-sm text-on-surface-variant">{{ labels.noConnections }}</p>
         }
     } @else {
         <ngx-project-calendar-values [values]="values()" />

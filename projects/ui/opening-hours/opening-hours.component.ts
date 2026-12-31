@@ -1,4 +1,5 @@
 import { afterNextRender, booleanAttribute, Component, computed, DestroyRef, inject, input, InputSignal, InputSignalWithTransform, LOCALE_ID, signal, Signal, WritableSignal } from '@angular/core';
+import { BreakpointUtilities, ResponsiveValue } from '@service-soft/ui/breakpoint';
 import { InputWeekday } from '@service-soft/ui/input';
 
 import { OpeningHoursConfig } from './opening-hours-config.model';
@@ -13,16 +14,97 @@ import { OpeningHoursUtilities } from './opening-hours.utilities';
 // the status and the day that is today change while the page is open, at the latest on the next minute.
 const MINUTE: number = 60_000;
 
-// today is bold and has a label that says so. No background: inside a colored surface, a tint of the page's primary
-// behind it would lose the contrast of the on- color that the text takes there.
-const DAY_CLASSES: Record<'today' | 'other', string> = {
-    today: 'py-2 pe-4 text-start align-top font-semibold',
-    other: 'py-2 pe-4 text-start align-top font-normal'
+/**
+ * The classes of the parts of a day, which differ between the regular and the compact hours.
+ */
+type OpeningHoursClasses = {
+    /**
+     * The row of a day.
+     */
+    row: string,
+    /**
+     * The cell of the day, today and the others.
+     */
+    day: Record<'today' | 'other', string>,
+    /**
+     * The cell of the hours, today and the others.
+     */
+    hours: Record<'today' | 'other', string>,
+    /**
+     * A range of times.
+     */
+    range: string,
+    /**
+     * What separates a range from the next one.
+     */
+    separator: string,
+    /**
+     * The label next to the day that is today.
+     */
+    today: string
 };
 
-const HOURS_CLASSES: Record<'today' | 'other', string> = {
-    today: 'py-2 align-top font-semibold',
-    other: 'py-2 align-top'
+// today is bold and has a label that says so. No background: inside a colored surface, a tint of the page's primary
+// behind it would lose the contrast of the on- color that the text takes there. Regular days have a line between them
+// and each range of times a line of its own. Compact ones are closer together, without lines, and their ranges share a
+// line, separated by a dot, and wrap only between them. Their days take only the width of the longest one, which
+// leaves the rest of the line to the times. The label of today is a pill, whose transparent border keeps its shape in
+// forced colors mode, or, compact, only for screen readers, while the bold day shows it.
+// The pill is 19px high, 3px below the top of the line of the day rather than centred on it: its capitals are 9px, so
+// only an odd height leaves the same whole pixels above and below them, and centred in the even line of the day, it
+// would start on a half pixel, which browsers round differently, moving the text a pixel up or down inside the pill.
+// Measured in Chromium and Firefox at 1x to 3x: the text is centred in the pill, and within half a pixel of the middle
+// of the capitals of the day. The line height of 15px is the one of the text itself, so the padding is whole pixels.
+const MODE_CLASSES: Record<'regular' | 'compact', OpeningHoursClasses> = {
+    regular: {
+        row: 'border-b border-outline-variant last:border-b-0',
+        day: { today: 'py-2 pe-4 text-start align-top font-semibold', other: 'py-2 pe-4 text-start align-top font-normal' },
+        hours: { today: 'py-2 align-top font-semibold', other: 'py-2 align-top' },
+        range: 'block',
+        separator: 'hidden',
+        today: `
+            mt-[3px] self-start rounded-full border border-transparent bg-primary px-2 py-px text-label-sm leading-[15px] text-on-primary
+        `
+    },
+    compact: {
+        row: 'border-0',
+        day: {
+            today: 'w-0 py-1 pe-4 text-start align-top font-semibold whitespace-nowrap',
+            other: 'w-0 py-1 pe-4 text-start align-top font-normal whitespace-nowrap'
+        },
+        hours: { today: 'py-1 align-top font-semibold', other: 'py-1 align-top' },
+        range: 'inline-block',
+        separator: 'mx-1.5',
+        today: 'sr-only'
+    }
+};
+
+const TABLE_CLASSES: string = 'w-full border-collapse text-body';
+
+/**
+ * The table of the days in a range of widths of the screen.
+ */
+type OpeningHoursTable = {
+    /**
+     * The tailwind classes of the table, which hide it outside of its range.
+     */
+    classes: string,
+    /**
+     * The tailwind classes of its parts, regular or compact.
+     */
+    mode: OpeningHoursClasses,
+    /**
+     * Its rows, in the order of the week.
+     */
+    rows: OpeningHoursRow[],
+    /**
+     * The index of the row of today, or -1 before it is known in the browser.
+     */
+    todayIndex: number,
+    /**
+     * Whether it marks the hours up with schema.org microdata.
+     */
+    microdata: boolean
 };
 
 // the transparent border keeps the dot in forced colors mode, which removes backgrounds. Before the status is known in
@@ -32,9 +114,6 @@ const STATUS_CLASSES: Record<OpeningHoursState, string> = {
     closed: 'size-2.5 shrink-0 rounded-full border border-transparent bg-outline',
     unknown: 'hidden'
 };
-
-// the label next to the day that is today. The transparent border keeps its shape in forced colors mode.
-const TODAY_CLASSES: string = 'rounded-full border border-transparent bg-primary px-2 text-label-sm text-on-primary';
 
 // a class rather than a block of the template, which keeps the template simple enough to follow. Before the status is
 // known, the row is empty anyway.
@@ -49,7 +128,7 @@ const STATUS_ROW_CLASSES: Record<'shown' | 'hidden', string> = {
  * language of the app (LOCALE_ID). Days after each other with the same hours can share a row, like 'Monday – Thursday'.
  * In the browser, it marks today and says whether it is open now, in the time zone of the business. A page rendered on
  * the server leaves both out, so a page built ahead of time never shows a day that has passed. The hours are marked up
- * with schema.org microdata.
+ * with schema.org microdata. Compact, for a footer, they leave out closed days and put the times of a day on one line.
  * Unset inputs fall back to the values provided with provideOpeningHoursConfig.
  */
 @Component({
@@ -97,29 +176,27 @@ export class OpeningHoursComponent {
     readonly timeZone: InputSignal<string | undefined> = input<string | undefined>(this.config.timeZone);
 
     /**
-     * Whether the names of the days are written in full, like 'Monday', or short, like 'Mon'.
+     * Whether the names of the days are written in full, like 'Monday', or short, like 'Mon'. Also by the width of the
+     * screen, like `{ default: 'short', md: 'long' }`.
      */
-    readonly dayFormat: InputSignal<OpeningHoursDayFormat> = input<OpeningHoursDayFormat>(this.config.dayFormat);
+    readonly dayFormat: InputSignal<ResponsiveValue<OpeningHoursDayFormat>> = input<ResponsiveValue<OpeningHoursDayFormat>>(
+        this.config.dayFormat
+    );
+
+    /**
+     * Whether closed days without a note are left out, the times of a day share a line and the days have no lines
+     * between them, like in a footer. Also by the width of the screen, like `{ default: true, md: false }` for compact
+     * hours on a phone only.
+     */
+    readonly compact: InputSignalWithTransform<ResponsiveValue<boolean>, ResponsiveValue<boolean> | string | null | undefined> = input(
+        this.config.compact,
+        { transform: BreakpointUtilities.resolveBooleanAttribute }
+    );
 
     /**
      * The texts.
      */
     protected readonly labels: OpeningHoursConfig = this.config;
-
-    /**
-     * The tailwind classes of the cell of the day.
-     */
-    protected readonly dayClasses: Record<'today' | 'other', string> = DAY_CLASSES;
-
-    /**
-     * The tailwind classes of the cell of the hours.
-     */
-    protected readonly hoursClasses: Record<'today' | 'other', string> = HOURS_CLASSES;
-
-    /**
-     * The tailwind classes of the label of today.
-     */
-    protected readonly todayClasses: string = TODAY_CLASSES;
 
     /**
      * The tailwind classes of the row of the status, hidden without one.
@@ -131,17 +208,6 @@ export class OpeningHoursComponent {
      */
     protected readonly specificationType: string = 'https://schema.org/OpeningHoursSpecification';
 
-    /**
-     * The rows of the days, in the order of the week.
-     */
-    protected readonly rows: Signal<OpeningHoursRow[]> = computed(() => OpeningHoursUtilities.resolveRows(
-        this.week(),
-        this.firstDayOfWeek(),
-        this.group(),
-        this.locale,
-        this.dayFormat()
-    ));
-
     // undefined on the server and while hydrating: a page built ahead of time would show the day it was built on as today.
     private readonly now: WritableSignal<Date | undefined> = signal(undefined);
 
@@ -151,11 +217,24 @@ export class OpeningHoursComponent {
     });
 
     /**
-     * The index of the row of today, or -1 before it is known in the browser.
+     * The table of the days for each range of widths of the screen in which compact and the format of the days stay
+     * the same, only one of them shown. One for every width, unless they differ by breakpoint.
      */
-    protected readonly todayIndex: Signal<number> = computed(() => {
+    protected readonly tables: Signal<OpeningHoursTable[]> = computed(() => {
         const moment: OpeningHoursMoment | undefined = this.moment();
-        return moment == undefined ? -1 : this.rows().findIndex(row => row.weekdays.includes(moment.weekday));
+        return BreakpointUtilities.resolveSegments(this.compact(), this.dayFormat()).map((segment, index) => {
+            const compact: boolean = BreakpointUtilities.resolveValue(this.compact(), segment.from);
+            const rows: OpeningHoursRow[] = this.resolveRows(compact, BreakpointUtilities.resolveValue(this.dayFormat(), segment.from));
+            return {
+                classes: `${TABLE_CLASSES} ${segment.classes}`,
+                mode: MODE_CLASSES[compact ? 'compact' : 'regular'],
+                rows,
+                todayIndex: moment == undefined ? -1 : rows.findIndex(row => row.weekdays.includes(moment.weekday)),
+                // every table has the same hours, compact only leaves out closed days, which have none. Only the first
+                // marks them up, so search engines don't find each of them more than once
+                microdata: this.microdata() && index === 0
+            };
+        });
     });
 
     /**
@@ -194,5 +273,17 @@ export class OpeningHoursComponent {
             const interval: ReturnType<typeof setInterval> = setInterval(() => this.now.set(new Date()), MINUTE);
             destroyRef.onDestroy(() => clearInterval(interval));
         });
+    }
+
+    // the rows of the days, in the order of the week. Compact, without the closed days that have no note.
+    private resolveRows(compact: boolean, dayFormat: OpeningHoursDayFormat): OpeningHoursRow[] {
+        const rows: OpeningHoursRow[] = OpeningHoursUtilities.resolveRows(
+            this.week(),
+            this.firstDayOfWeek(),
+            this.group(),
+            this.locale,
+            dayFormat
+        );
+        return compact ? rows.filter(row => row.ranges.length > 0 || (row.note ?? '') !== '') : rows;
     }
 }

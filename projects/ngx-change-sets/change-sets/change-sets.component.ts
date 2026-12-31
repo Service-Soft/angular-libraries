@@ -181,7 +181,7 @@ export class ChangeSetsComponent {
     }
 
     /**
-     * Undoes a single change set, after the user confirmed it.
+     * Undoes a single change set, from the question that confirms it.
      * @param changeSet - The change set to undo.
      */
     protected async reset(changeSet: ChangeSet): Promise<void> {
@@ -191,8 +191,8 @@ export class ChangeSetsComponent {
     }
 
     /**
-     * Undoes every change set after a change set, which leaves the entity as that one made it, after the user confirmed
-     * it.
+     * Undoes every change set after a change set, which leaves the entity as that one made it, from the question that
+     * confirms it.
      * @param changeSet - The change set to go back to.
      */
     protected async rollback(changeSet: ChangeSet): Promise<void> {
@@ -201,12 +201,19 @@ export class ChangeSetsComponent {
         });
     }
 
+    // the question stays open while the api undoes it, and while it refuses, which goes to the ErrorHandler.
     private async undo(question: ConfirmDialogData, request: () => Promise<ChangeSetEntity>): Promise<void> {
-        const confirmed: boolean | undefined = await this.dialogService.open<boolean>(ConfirmDialogComponent, question).closed;
-        if (confirmed !== true) {
+        let undone: ChangeSetEntity | undefined;
+        const confirmed: boolean = await this.dialogService.confirm(ConfirmDialogComponent, {
+            ...question,
+            run: async () => {
+                undone = await request();
+            }
+        });
+        if (!confirmed || undone == undefined) {
             return;
         }
-        this.entity.set(await request());
+        this.entity.set(undone);
         // the change set and the menu that undid it may be gone, which would leave focus nowhere.
         afterNextRender(() => this.sections()[0]?.focus(), { injector: this.injector });
     }

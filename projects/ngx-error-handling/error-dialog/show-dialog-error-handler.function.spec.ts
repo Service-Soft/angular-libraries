@@ -80,6 +80,27 @@ describe('showDialogErrorHandler', () => {
         expect(logged).not.toHaveBeenCalled();
     });
 
+    test('shows the message of a refused download, which answers it as a file', async () => {
+        const errorHandler: ErrorHandler = setup();
+        const http: HttpClient = TestBed.inject(HttpClient);
+
+        const failed: Promise<void> = (async () => {
+            try {
+                await firstValueFrom(http.get('/api/receipts/1/file', { responseType: 'blob' }));
+            }
+            catch (error) {
+                errorHandler.handleError(error);
+            }
+        })();
+        const body: string = JSON.stringify({ status: 404, name: 'NotFoundError', message: 'No such receipt.', paragraphs: ['No such receipt.'] });
+        TestBed.inject(HttpTestingController)
+            .expectOne('/api/receipts/1/file')
+            .flush(new Blob([body], { type: 'application/json' }), { status: 404, statusText: 'Not Found' });
+        await failed;
+
+        await vi.waitFor(async () => expect(await findDialog()).toEqual(['That didn\'t work', 'No such receipt.']));
+    });
+
     test('says when a request found no connection, and that something went wrong for any other error', async () => {
         const errorHandler: ErrorHandler = setup();
 

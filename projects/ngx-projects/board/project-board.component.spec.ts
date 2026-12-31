@@ -3,7 +3,9 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { PROJECT_BOARD_ROUTE } from '@service-soft/ngx-projects/api';
+import { PROJECT_BOARD_ROUTE, provideProjectsConfig } from '@service-soft/ngx-projects/api';
+import { DomTestingUtilities } from 'testing/dom';
+import { ErrorHandlerTestingUtilities } from 'testing/error-handler';
 import { FakeAnswer } from 'testing/http';
 import { FakeWebsocket } from 'testing/websocket';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -24,6 +26,8 @@ class HostComponent {
 }
 
 let websocket: FakeWebsocket;
+// the errors the ErrorHandler of the app got.
+let errors: unknown[];
 
 async function render(answers: Record<string, FakeAnswer> = ProjectsBackendUtilities.getAnswers()): Promise<[ComponentFixture<HostComponent>, HTMLElement, TestRequest[]]> {
     const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
@@ -42,9 +46,21 @@ function findCards(root: HTMLElement): string[][] {
     });
 }
 
-// the forms that show, without the one of the dialog that renames a column, which only its menu opens
+// the forms that show on the board, not in a dialog over it.
 function findForms(root: HTMLElement): HTMLFormElement[] {
     return [...root.querySelectorAll('form')].filter(form => form.closest('ui-dialog') == undefined);
+}
+
+// waits for the form of ngx-entity the board opens over it, which loads its code first.
+async function openForm(fixture: ComponentFixture<HostComponent>): Promise<HTMLDialogElement> {
+    return await vi.waitFor(async () => {
+        await ProjectsTestingUtilities.render(fixture);
+        const dialog: HTMLDialogElement | undefined = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1);
+        if (dialog?.querySelector('input[name="name"]') == undefined) {
+            throw new Error('The form did not open.');
+        }
+        return dialog;
+    });
 }
 
 function pushChange(data: object): void {
@@ -56,11 +72,18 @@ describe('ProjectBoardComponent', () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2026-11-26T12:00:00.000Z'));
         websocket = ProjectsBackendUtilities.createWebsocket();
-        TestBed.configureTestingModule({ providers: ProjectsTestingUtilities.getProviders(websocket) });
+        errors = [];
+        TestBed.configureTestingModule({
+            providers: [...ProjectsTestingUtilities.getProviders(websocket), ErrorHandlerTestingUtilities.provideErrorList(errors)]
+        });
     });
 
     afterEach(() => {
         vi.useRealTimers();
+        // the dialogs of ngx-entity are attached to the document
+        for (const dialog of document.querySelectorAll('ui-dialog')) {
+            dialog.remove();
+        }
     });
 
     test('subscribes to the board before it loads it, and shows its columns with the tasks as cards', async () => {
@@ -89,7 +112,7 @@ describe('ProjectBoardComponent', () => {
 
     test('moves a task by keyboard in one request, and shows it moved before the api answered', async () => {
         const [fixture, root] = await render();
-        const handle: HTMLButtonElement = ProjectsTestingUtilities.findButton(root, 'Move Replace the team photos');
+        const handle: HTMLButtonElement = DomTestingUtilities.findButton(root, 'Move Replace the team photos');
         handle.focus();
 
         handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true, cancelable: true }));
@@ -103,14 +126,14 @@ describe('ProjectBoardComponent', () => {
         await ProjectsTestingUtilities.settle(fixture, {});
 
         expect(findCards(root)[1]).toEqual(['Check the privacy policy', 'Replace the team photos']);
-        expect(document.activeElement).toBe(ProjectsTestingUtilities.findButton(root, 'Move Replace the team photos'));
+        expect(document.activeElement).toBe(DomTestingUtilities.findButton(root, 'Move Replace the team photos'));
         expect(root.querySelector('ui-board [role="status"]')?.textContent.trim()).toBe('Replace the team photos moved to Doing, position 2 of 2.');
     });
 
-    test('says when the api refuses a move, and shows the board as the api has it', async () => {
+    test('hands a move the api refuses to the error handler, and shows the board as the api has it', async () => {
         const [fixture, root] = await render();
 
-        ProjectsTestingUtilities.findButton(root, 'Move Check the privacy policy')
+        DomTestingUtilities.findButton(root, 'Move Check the privacy policy')
             .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, bubbles: true, cancelable: true }));
         await ProjectsTestingUtilities.render(fixture);
         const message: string = 'The project is archived.';
@@ -119,8 +142,8 @@ describe('ProjectBoardComponent', () => {
             .flush(body, { status: 409, statusText: 'Conflict' });
         await ProjectsTestingUtilities.settle(fixture, ProjectsBackendUtilities.getAnswers());
 
-        expect(ProjectsTestingUtilities.getText(root.querySelector('[role="alert"]')))
-            .toBe(`Error The task couldn't be moved. The board shows it where it is. ${message}`);
+        expect(errors).toEqual([expect.objectContaining({ status: 409, error: body })]);
+        expect(root.querySelector('ngx-project-board > div > p[role="status"]')?.textContent.trim()).toBe('The task couldn\'t be moved. The board shows it where it is.');
         expect(findCards(root)[1]).toEqual(['Check the privacy policy']);
     });
 
@@ -162,6 +185,38 @@ describe('ProjectBoardComponent', () => {
         expect(findCards(root)).toEqual([[], ['Check the privacy policy'], []]);
     });
 
+    test('loads the board and adds a column with the config of its route, over the one of the app', async () => {
+        const sectionUrl: string = '/api/section/projects';
+        // the answers of the fixtures, at the url of the route
+        const answers: Record<string, FakeAnswer> = Object.fromEntries(Object.entries(ProjectsBackendUtilities.getAnswers())
+            .map(([key, answer]) => [key.replace(PROJECTS_BASE_URL, sectionUrl), answer]));
+        TestBed.configureTestingModule({
+            providers: [provideRouter([{ path: 'section', providers: [provideProjectsConfig({ baseUrl: sectionUrl })], component: HostComponent }])]
+        });
+        const harness: RouterTestingHarness = await RouterTestingHarness.create();
+        document.body.append(harness.fixture.nativeElement as HTMLElement);
+        await harness.navigateByUrl('/section');
+        const requests: TestRequest[] = await ProjectsTestingUtilities.settle(harness.fixture, answers);
+        const root: HTMLElement = harness.fixture.nativeElement as HTMLElement;
+        expect(requests.map(request => request.request.url)).toContain(`${sectionUrl}/${IDS.website}/board`);
+        expect(findColumns(root)).toHaveLength(3);
+
+        // the form of the dialog saves with the ProjectColumnService of the board
+        DomTestingUtilities.findButton(root, 'Add a column').click();
+        const dialog: HTMLDialogElement = await vi.waitFor(async () => {
+            await ProjectsTestingUtilities.render(harness.fixture);
+            const found: HTMLDialogElement | undefined = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1);
+            if (found?.querySelector('input[name="name"]') == undefined) {
+                throw new Error('The form did not open.');
+            }
+            return found;
+        });
+        await ProjectsTestingUtilities.type(harness.fixture, dialog.querySelector('input[name="name"]'), 'Review');
+        DomTestingUtilities.findButton(dialog, 'Add a column').click();
+        const controller: HttpTestingController = TestBed.inject(HttpTestingController);
+        await vi.waitFor(() => controller.expectOne({ method: 'POST', url: `${sectionUrl}/${IDS.website}/columns` }));
+    });
+
     test('adds a task at the end of a column and a column at the end of the board', async () => {
         const [fixture, root] = await render();
         const controller: HttpTestingController = TestBed.inject(HttpTestingController);
@@ -177,20 +232,48 @@ describe('ProjectBoardComponent', () => {
         expect(findCards(root)[2]).toEqual(['Set up the hosting', 'Go live']);
         expect(root.querySelector('ngx-project-board > div > p[role="status"]')?.textContent.trim()).toBe('Go live was added.');
 
-        await ProjectsTestingUtilities.type(fixture, root.querySelector('input[name="columnName"]'), 'Review');
-        ProjectsTestingUtilities.findButton(root, 'Add a column').click();
-        await ProjectsTestingUtilities.render(fixture);
-        const column: TestRequest = controller.expectOne({ method: 'POST', url: `${PROJECTS_BASE_URL}/${IDS.website}/columns` });
+        DomTestingUtilities.findButton(root, 'Add a column').click();
+        const dialog: HTMLDialogElement = await openForm(fixture);
+        expect(ProjectsTestingUtilities.getText(dialog.querySelector('h2'))).toBe('Add a column');
+        expect(dialog.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(false);
+        await ProjectsTestingUtilities.type(fixture, dialog.querySelector('input[name="name"]'), 'Review');
+        DomTestingUtilities.findButton(dialog, 'Add a column').click();
+        const column: TestRequest = await vi.waitFor(() => controller.expectOne({ method: 'POST', url: `${PROJECTS_BASE_URL}/${IDS.website}/columns` }));
         expect(column.request.body).toEqual({ name: 'Review', isDone: false });
         column.flush({ id: 'c3000000-0000-4000-8000-000000000004', tenantId: WEBSITE.tenantId, projectId: IDS.website, name: 'Review', position: 4, isDone: false });
-        await ProjectsTestingUtilities.settle(fixture, {});
+        await vi.waitFor(async () => {
+            await ProjectsTestingUtilities.settle(fixture, {});
+            expect(dialog.open).toBe(false);
+        });
         expect(findColumns(root)).toEqual(['To do', 'Doing', 'Done', 'Review']);
+        expect(root.querySelector('ngx-project-board > div > p[role="status"]')?.textContent.trim()).toBe('The column Review was added.');
+    });
+
+    test('renames a column in a dialog its menu opens, which only asks for the name', async () => {
+        const [fixture, root] = await render();
+        const controller: HttpTestingController = TestBed.inject(HttpTestingController);
+
+        DomTestingUtilities.findButton(root, 'Rename the column').click();
+        const dialog: HTMLDialogElement = await openForm(fixture);
+        expect(ProjectsTestingUtilities.getText(dialog.querySelector('h2'))).toBe('Rename the column');
+        expect(dialog.querySelector<HTMLInputElement>('input[name="name"]')?.value).toBe('To do');
+        expect(dialog.querySelector('input[type="checkbox"]')).toBeNull();
+        await ProjectsTestingUtilities.type(fixture, dialog.querySelector('input[name="name"]'), 'Backlog');
+        DomTestingUtilities.findButton(dialog, 'Save').click();
+
+        const request: TestRequest = await vi.waitFor(() => controller.expectOne({ method: 'PATCH', url: `${PROJECTS_BASE_URL}/columns/${IDS.todo}` }));
+        expect(request.request.body).toEqual({ name: 'Backlog' });
+        request.flush({ ...BOARD.columns[0], name: 'Backlog' });
+        await vi.waitFor(async () => {
+            await ProjectsTestingUtilities.settle(fixture, {});
+            expect(findColumns(root)).toEqual(['Backlog', 'Doing', 'Done']);
+        });
     });
 
     test('moves a column forward with its menu, after the column after it', async () => {
         const [fixture, root] = await render();
 
-        ProjectsTestingUtilities.findButton(root, 'Move forward').click();
+        DomTestingUtilities.findButton(root, 'Move forward').click();
         await ProjectsTestingUtilities.render(fixture);
 
         const request: TestRequest = TestBed.inject(HttpTestingController).expectOne({ method: 'POST', url: `${PROJECTS_BASE_URL}/columns/${IDS.todo}/move` });
@@ -226,6 +309,7 @@ describe('ProjectBoardComponent', () => {
         expect(ProjectsTestingUtilities.getText(root)).toContain('The project is archived, so nothing of it can be changed.');
         expect(root.querySelectorAll('button[aria-label^="Move"]')).toHaveLength(0);
         expect(findForms(root)).toHaveLength(0);
+        expect(DomTestingUtilities.findButtons(root, 'Add a column')).toHaveLength(0);
     });
 
     test('says when the project was deleted while its board was open', async () => {
@@ -277,7 +361,7 @@ describe('ProjectBoardComponent', () => {
             // the board and the task share the subscription to the board
             expect(websocket.sent.map(sent => sent.event)).toEqual(['projects:subscribe']);
 
-            ProjectsTestingUtilities.findButton(dialog ?? document, 'Close').click();
+            DomTestingUtilities.findButton(dialog ?? document, 'Close').click();
             await ProjectsTestingUtilities.settle(harness.fixture, ProjectsBackendUtilities.getAnswers());
 
             expect(TestBed.inject(Router).url).toBe(boardUrl);
@@ -291,15 +375,15 @@ describe('ProjectBoardComponent', () => {
             const dialog: HTMLDialogElement | undefined = findOpenDialog('Write the texts of the services pages');
             await ProjectsTestingUtilities.type(harness.fixture, dialog?.querySelector('input[name="title"]'), 'My title');
 
-            ProjectsTestingUtilities.findButton(dialog ?? document, 'Close').click();
+            DomTestingUtilities.findButton(dialog ?? document, 'Close').click();
             await ProjectsTestingUtilities.render(harness.fixture);
-            ProjectsTestingUtilities.findButton(findOpenDialog('Discard your changes?') ?? document, 'Cancel').click();
+            DomTestingUtilities.findButton(findOpenDialog('Discard your changes?') ?? document, 'Cancel').click();
             await ProjectsTestingUtilities.settle(harness.fixture, {});
             expect(TestBed.inject(Router).url).toBe(taskUrl);
 
-            ProjectsTestingUtilities.findButton(dialog ?? document, 'Close').click();
+            DomTestingUtilities.findButton(dialog ?? document, 'Close').click();
             await ProjectsTestingUtilities.render(harness.fixture);
-            ProjectsTestingUtilities.findButton(findOpenDialog('Discard your changes?') ?? document, 'Discard').click();
+            DomTestingUtilities.findButton(findOpenDialog('Discard your changes?') ?? document, 'Discard').click();
             await ProjectsTestingUtilities.settle(harness.fixture, ProjectsBackendUtilities.getAnswers());
             expect(TestBed.inject(Router).url).toBe(boardUrl);
             // the button asked already, the route doesn't ask again
@@ -332,14 +416,14 @@ describe('ProjectBoardComponent', () => {
 
             dialog?.querySelector<HTMLAnchorElement>(`a[href="${imprintUrl}"]`)?.click();
             await ProjectsTestingUtilities.render(harness.fixture);
-            ProjectsTestingUtilities.findButton(findOpenDialog('Discard your changes?') ?? document, 'Cancel').click();
+            DomTestingUtilities.findButton(findOpenDialog('Discard your changes?') ?? document, 'Cancel').click();
             await ProjectsTestingUtilities.settle(harness.fixture, ProjectsBackendUtilities.getAnswers());
             expect(TestBed.inject(Router).url).toBe(taskUrl);
             expect(title()).toBe('My title');
 
             dialog?.querySelector<HTMLAnchorElement>(`a[href="${imprintUrl}"]`)?.click();
             await ProjectsTestingUtilities.render(harness.fixture);
-            ProjectsTestingUtilities.findButton(findOpenDialog('Discard your changes?') ?? document, 'Discard').click();
+            DomTestingUtilities.findButton(findOpenDialog('Discard your changes?') ?? document, 'Discard').click();
             await ProjectsTestingUtilities.settle(harness.fixture, ProjectsBackendUtilities.getAnswers());
             expect(TestBed.inject(Router).url).toBe(imprintUrl);
             expect(title()).toBe('Update the imprint');

@@ -15,9 +15,6 @@
 </ui-consent-gate>
 <!-- only a link, which sends nothing to the provider before the user follows it, so it needs no consent. It keeps its
      height in a map of a fixed height, where the gate takes the rest. -->
-<div class="shrink-0">
-    <a ui-button variant="outlined" target="_blank" [href]="routeUrl()">
-        <ui-icon [icon]="routeIcon" />{{ routeLabel }}
-        <span class="sr-only">({{ newTabLabel }})</span>
-    </a>
-</div>
+@if (routeLink()) {
+    <ui-map-route class="shrink-0" [location]="location()" [provider]="provider()" />
+}

@@ -59,7 +59,8 @@ export abstract class EntityRouteUtilities {
             canUpdate: options.canUpdate ?? true,
             canDelete: options.canDelete ?? false,
             actions: options.actions ?? [],
-            editTitle: options.editTitle
+            editTitle: options.editTitle,
+            scope: options.scope
         };
     }
 

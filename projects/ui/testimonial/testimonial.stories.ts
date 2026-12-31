@@ -119,3 +119,14 @@ export const QuoteNarrow: Story = {
         `
     })
 };
+
+// a review quoted from another site, whose subtitle links to it there.
+export const Cited: Story = {
+    render: () => ({
+        template: `
+            <ui-testimonial class="max-w-md" name="Ada L." subtitle="Google review" cite="https://example.com/reviews/1" [rating]="5">
+                <p>They took the time to explain everything, and I felt at ease right away.</p>
+            </ui-testimonial>
+        `
+    })
+};

@@ -12,6 +12,11 @@ export type BankPaths = {
      */
     statements: string,
     /**
+     * Below a statement, `<statements>/<id>/<path>`: the file it was imported from, which its dialog downloads. 'file' by
+     * default.
+     */
+    statementFile: string,
+    /**
      * The transactions, each with what of it is open. 'transactions' by default.
      */
     transactions: string,
@@ -46,5 +51,23 @@ export type BankPaths = {
      * Below the bookkeepingUrl: the accounts of the books, searched for the ones to match with, and each below it by
      * its id. 'accounts' by default.
      */
-    bookkeepingAccounts: string
+    bookkeepingAccounts: string,
+    /**
+     * Below the bookkeepingUrl: what to ask about the VAT of a payment that is matched with an account of the books.
+     * 'vat-payment-question' by default.
+     */
+    vatPaymentQuestion: string,
+    /**
+     * Below an invoice, `<invoices>/<id>/<path>`: its pdf, which a match with it downloads. 'pdf' by default.
+     */
+    invoicePdf: string,
+    /**
+     * Below the bookkeepingUrl: the receipts of the expenses, each file at `<path>/<id>/<receiptFile>`, which a match
+     * with an expense downloads. 'expense-receipts' by default.
+     */
+    expenseReceipts: string,
+    /**
+     * Below a receipt of an expense: its file. 'file' by default.
+     */
+    receiptFile: string
 };

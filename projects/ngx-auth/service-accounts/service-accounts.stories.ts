@@ -3,6 +3,7 @@ import { Service } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { authInterceptor, AuthService, provideAuth } from '@service-soft/ngx-auth/auth';
 import { applicationConfig, Meta, StoryObj } from '@storybook/angular';
+import { DomTestingUtilities } from 'testing/dom';
 import { FakeAnswer, HttpTestingUtilities } from 'testing/http';
 import { McpToolSummaryModel, ServiceAccountApiKeyModel, ServiceAccountModel } from 'zibri-contract';
 
@@ -158,10 +159,19 @@ function provideBackend(initial: ServiceAccountModel[]): ReturnType<typeof HttpT
                     createdAt: new Date().toISOString(),
                     requireDpop: Reflect.get(new Object(request.body), 'requireDpop') === true
                 };
+                serviceAccounts = serviceAccounts.map(serviceAccount => serviceAccount.id === id
+                    ? { ...serviceAccount, apiKeys: [...serviceAccount.apiKeys, apiKey] }
+                    : serviceAccount);
                 return { status: 200, body: { apiKey, key: 'zibri_3q2-7wEAAAB6tSeyxNfLtB9kWqQ2cVd0mYpZrA' } };
             }
             case 'DELETE 3': {
-                return child === 'api-keys' && childId != undefined ? { status: 204 } : undefined;
+                if (child !== 'api-keys' || childId == undefined) {
+                    return undefined;
+                }
+                serviceAccounts = serviceAccounts.map(serviceAccount => serviceAccount.id === id
+                    ? { ...serviceAccount, apiKeys: serviceAccount.apiKeys.filter(apiKey => apiKey.id !== childId) }
+                    : serviceAccount);
+                return { status: 204 };
             }
             case 'DELETE 1': {
                 serviceAccounts = serviceAccounts.filter(serviceAccount => serviceAccount.id !== id);
@@ -184,18 +194,6 @@ function provideStory(serviceAccounts: ServiceAccountModel[], config: ServiceAcc
             provideServiceAccountsConfig({ ...CONFIG, ...config })
         ]
     });
-}
-
-// waits for what the view renders once it is clicked, or once the api answered.
-async function waitForElement<T extends Element>(root: HTMLElement, selector: string): Promise<T> {
-    for (let attempt: number = 0; attempt < 100; attempt++) {
-        const found: T | null = root.querySelector<T>(selector);
-        if (found != undefined) {
-            return found;
-        }
-        await new Promise(resolve => setTimeout(resolve, 20));
-    }
-    throw new Error(`Nothing matches ${selector}.`);
 }
 
 const meta: Meta<ServiceAccountsComponent> = {
@@ -234,34 +232,39 @@ export const Empty: Story = {
     decorators: [provideStory([], { mcpToolsBaseUrl: TOOLS_PATH })]
 };
 
-// an app offering roles in the tenant only, like the one role of its AI assistant: the form creating an account shows
-// that field alone, over the whole row.
+// an app offering roles in the tenant only, like the one role of its AI assistant: the dialog creating an account
+// shows that field alone. The dialogs render into the body, beside the canvas.
 export const OnlyTenantRoles: Story = {
     args: { canManage: true },
     decorators: [provideStory(SERVICE_ACCOUNTS, { roles: [] })],
     play: async ({ canvasElement }) => {
-        (await waitForElement<HTMLButtonElement>(canvasElement, 'button[aria-expanded]')).click();
-        await waitForElement(canvasElement, 'input[name="tenantRoles"]');
+        (await DomTestingUtilities.waitForElement<HTMLButtonElement>(canvasElement, 'button', 'Create a service account')).click();
+        await DomTestingUtilities.waitForElement(document, 'dialog[open] select[name="tenantRoles"]');
     }
 };
 
-// a key just added to the assistant, whose secret shows once.
+// a key just added to the assistant in its dialog, whose secret shows once.
 export const NewApiKey: Story = {
     args: { canManage: true },
     decorators: [provideStory(SERVICE_ACCOUNTS, { mcpToolsBaseUrl: TOOLS_PATH })],
     play: async ({ canvasElement }) => {
-        (await waitForElement<HTMLButtonElement>(canvasElement, '[data-add-api-key="assistant-id"]')).click();
-        const name: HTMLInputElement = await waitForElement(canvasElement, 'input[name="apiKeyName"]');
+        (await DomTestingUtilities.waitForElement<HTMLButtonElement>(canvasElement, 'tbody button', 'assistant')).click();
+        (await DomTestingUtilities.waitForElement<HTMLButtonElement>(document, 'dialog[open] button', 'Add an API key')).click();
+        // the form of the key, a dialog over the one of the account
+        const form: HTMLDialogElement = await DomTestingUtilities.waitForElement(document, 'dialog[open]:has(select[name="permissions"])');
+        const name: HTMLInputElement = await DomTestingUtilities.waitForElement(form, 'input[name="name"]');
         name.value = 'Assistant of the support';
         name.dispatchEvent(new Event('input'));
-        const permissions: HTMLInputElement = await waitForElement(canvasElement, 'input[name="permissions"]');
-        permissions.value = 'Read tasks';
-        permissions.dispatchEvent(new InputEvent('input', { inputType: 'insertText' }));
-        (await waitForElement<HTMLElement>(canvasElement, '[role="option"]')).click();
-        // the form submits once the chip of the permission rendered, as the field needs one
-        await waitForElement(canvasElement, 'ui-input-chips[name="permissions"] li');
-        await new Promise(resolve => setTimeout(resolve, 50));
-        (await waitForElement<HTMLButtonElement>(canvasElement, 'ui-form button[type="submit"]')).click();
-        await waitForElement(canvasElement, '[data-action="copy"]');
+        // the field is named at its native select
+        const combobox: string = 'ui-input-multi-select:has(select[name="permissions"]) [role="combobox"]';
+        (await DomTestingUtilities.waitForElement<HTMLElement>(form, combobox)).click();
+        (await DomTestingUtilities.waitForElement<HTMLElement>(form, '[role="option"]', 'Read tasks')).click();
+        // chosen as a property of the native option, not an attribute
+        const select: HTMLSelectElement = await DomTestingUtilities.waitForElement(form, 'select[name="permissions"]');
+        for (let attempt: number = 0; attempt < 50 && select.selectedOptions.length === 0; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 20));
+        }
+        (await DomTestingUtilities.waitForElement<HTMLButtonElement>(form, 'button[type="submit"]')).click();
+        await DomTestingUtilities.waitForElement(document, 'dialog[open] [data-action="copy"]');
     }
 };

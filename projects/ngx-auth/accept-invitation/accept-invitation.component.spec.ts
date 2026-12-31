@@ -5,8 +5,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { AuthData, authInterceptor, AuthService, provideAuth } from '@service-soft/ngx-auth/auth';
+import { DialogTestingUtilities } from 'testing/dialog';
 import { FormTestingUtilities } from 'testing/form';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AcceptInvitationInput, CurrentUserProfile, InvitationTokenValidity, JwtAuthData, SecondFactorRequiredErrorBody } from 'zibri-contract';
 
 import { AcceptInvitationComponent } from './accept-invitation.component';
@@ -95,8 +96,22 @@ async function expectRequest(backend: HttpTestingController, path: string): Prom
     return await vi.waitFor(() => backend.expectOne({ method: 'POST', url: `${API}/${path}` }));
 }
 
+async function findQuestion(): Promise<HTMLDialogElement> {
+    return await vi.waitFor(() => document.querySelector<HTMLDialogElement>('dialog[open]') ?? Promise.reject(new Error('no question yet')));
+}
+
 describe('AcceptInvitationComponent', () => {
+    let removeModalDialogs: () => void;
+
+    beforeEach(() => {
+        removeModalDialogs = DialogTestingUtilities.addModalDialogs();
+    });
+
     afterEach(() => {
+        removeModalDialogs();
+        for (const element of document.querySelectorAll('ui-dialog')) {
+            element.remove();
+        }
         localStorage.clear();
         TestBed.inject(HttpTestingController).verify();
     });
@@ -189,7 +204,17 @@ describe('AcceptInvitationComponent', () => {
         const login: HTMLAnchorElement | null = root.querySelector('a');
         expect(decodeURIComponent(login?.getAttribute('href') ?? '')).toBe('/login?returnUrl=/accept-invitation/invitation-1');
 
+        // declining can't be undone, so it asks first, and keeps the invitation when the user cancels
         FormTestingUtilities.click(root, 'Decline');
+        let question: HTMLDialogElement = await findQuestion();
+        expect(FormTestingUtilities.getText(question, 'h2')).toBe('Decline the invitation?');
+        FormTestingUtilities.click(question, 'Cancel');
+        await vi.waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
+        backend.expectNone({ method: 'POST', url: `${API}/decline-invitation` });
+
+        FormTestingUtilities.click(root, 'Decline');
+        question = await findQuestion();
+        FormTestingUtilities.click(question, 'Decline');
         const decline: TestRequest = await expectRequest(backend, 'decline-invitation');
         expect(decline.request.body).toEqual({ token: 'invitation-1' });
         decline.flush('', { status: 204, statusText: 'No Content' });

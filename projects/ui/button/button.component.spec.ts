@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MenuComponent, MenuItemComponent, MenuTriggerDirective } from '@service-soft/ui/menu';
 import { ErrorHandlerTestingUtilities } from 'testing/error-handler';
 import { describe, expect, test } from 'vitest';
 
@@ -21,6 +22,16 @@ class DefaultButtonHostComponent {}
 class ConfiguredButtonHostComponent {}
 
 @Component({
+    selector: 'ui-inverse-button-host',
+    template: `
+        <button ui-button type="button" color="inverse">Call us</button>
+        <button ui-button type="button" color="inverse" variant="outlined">Directions</button>
+    `,
+    imports: [ButtonComponent]
+})
+class InverseButtonHostComponent {}
+
+@Component({
     selector: 'ui-nested-config-host',
     template: '<button ui-button type="button">Cancel</button>',
     imports: [ButtonComponent],
@@ -37,6 +48,17 @@ class NestedConfigHostComponent {}
     imports: [ButtonComponent]
 })
 class ElevatedHostComponent {}
+
+@Component({
+    selector: 'ui-menu-trigger-host',
+    template: `
+        <button ui-button type="button" [uiMenuTrigger]="menu">Reset</button>
+        <button ui-button type="button" iconOnly aria-label="Actions" [uiMenuTrigger]="menu"><svg aria-hidden="true"></svg></button>
+        <ui-menu #menu><ui-menu-item>This change</ui-menu-item></ui-menu>
+    `,
+    imports: [ButtonComponent, MenuComponent, MenuItemComponent, MenuTriggerDirective]
+})
+class MenuTriggerHostComponent {}
 
 const ICON: string = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 5h2v14h-2zM5 11h14v2H5z" /></svg>';
 
@@ -77,6 +99,22 @@ class DisabledHostComponent {}
 })
 class ToggleHostComponent {}
 
+@Component({
+    selector: 'ui-loading-host',
+    template: `
+        <form (submit)="submits = submits + 1; $event.preventDefault()">
+            <button ui-button type="submit" [loading]="loading">Save</button>
+            <button ui-button type="button" iconOnly aria-label="Add" [loading]="loading">${ICON}</button>
+        </form>
+    `,
+    imports: [ButtonComponent]
+})
+class LoadingHostComponent {
+    loading: boolean = true;
+
+    submits: number = 0;
+}
+
 async function render<T>(component: new () => T): Promise<HTMLElement> {
     const fixture: ComponentFixture<T> = TestBed.createComponent(component);
     await fixture.whenStable();
@@ -97,6 +135,15 @@ describe('ButtonComponent', () => {
         const classes: string[] = getClasses(await render(ConfiguredButtonHostComponent), 'button');
         expect(classes).toEqual(expect.arrayContaining(['border-error', 'text-error', 'min-h-12']));
         expect(classes).not.toContain('bg-primary');
+    });
+
+    test('an inverse button is light with dark text, filled, and light text, outlined', async () => {
+        const root: HTMLElement = await render(InverseButtonHostComponent);
+        const filled: string[] = getClasses(root, 'button:first-child');
+        const outlined: string[] = getClasses(root, 'button:last-child');
+
+        expect(filled).toEqual(expect.arrayContaining(['bg-on-inverse', 'text-inverse', 'hover:bg-on-inverse-hover', 'focus-visible:outline-on-inverse']));
+        expect(outlined).toEqual(expect.arrayContaining(['border-on-inverse', 'text-on-inverse', 'hover:bg-on-inverse-tint']));
     });
 
     test('provideButtonConfig changes the defaults of the app', async () => {
@@ -172,5 +219,49 @@ describe('ButtonComponent', () => {
         const click: MouseEvent = new MouseEvent('click', { cancelable: true });
         link?.dispatchEvent(click);
         expect(click.defaultPrevented).toBe(true);
+    });
+
+    test('shows a chevron after the text of a button that opens a menu, which an icon-only one says by its icon', async () => {
+        const fixture: ComponentFixture<MenuTriggerHostComponent> = TestBed.createComponent(MenuTriggerHostComponent);
+        await fixture.whenStable();
+        const [reset, actions] = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')];
+
+        expect(reset.textContent.trim()).toBe('Reset');
+        expect(reset.querySelectorAll('ui-icon svg')).toHaveLength(1);
+        expect(reset.getAttribute('aria-haspopup')).toBe('menu');
+        expect(actions.querySelector('ui-icon')).toBeNull();
+    });
+});
+describe('A loading ButtonComponent', () => {
+    test('shows a spinner before its label, keeps its focus and ignores clicks until it is done', async () => {
+        const fixture: ComponentFixture<LoadingHostComponent> = TestBed.createComponent(LoadingHostComponent);
+        await fixture.whenStable();
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+        const [save, add] = root.querySelectorAll('button');
+
+        expect(save.querySelector('[role="progressbar"]')).not.toBeNull();
+        expect(save.textContent.trim()).toBe('Save');
+        expect(save.disabled).toBe(false);
+        expect(save.getAttribute('aria-disabled')).toBe('true');
+        expect(save.getAttribute('aria-busy')).toBe('true');
+        // dimmed like a disabled button is only one that isn't busy
+        expect(save.classList).toContain('aria-disabled:not-aria-busy:opacity-50');
+        // the spinner takes the place of the icon, so the button stays square
+        expect(add.querySelector('[role="progressbar"]')).not.toBeNull();
+        expect(add.querySelector('path')).toBeNull();
+
+        save.focus();
+        save.click();
+        expect(document.activeElement).toBe(save);
+        expect(fixture.componentInstance.submits).toBe(0);
+
+        fixture.componentInstance.loading = false;
+        fixture.changeDetectorRef.markForCheck();
+        await fixture.whenStable();
+        expect(save.querySelector('[role="progressbar"]')).toBeNull();
+        expect(save.hasAttribute('aria-busy')).toBe(false);
+        expect(add.querySelector('path')).not.toBeNull();
+        save.click();
+        expect(fixture.componentInstance.submits).toBe(1);
     });
 });

@@ -1,9 +1,8 @@
 import { Component, computed, linkedSignal, model, ModelSignal, resource, ResourceRef, Signal, WritableSignal } from '@angular/core';
-import { BookkeepingAmountUtilities, BookkeepingDayUtilities, BookkeepingLedgerLabels, BookkeepingViewDirective } from '@service-soft/ngx-bookkeeping/api';
+import { BookkeepingAccountUtilities, BookkeepingAmountUtilities, BookkeepingDayUtilities, BookkeepingLedgerLabels, BookkeepingViewDirective } from '@service-soft/ngx-bookkeeping/api';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { EmptyStateComponent } from '@service-soft/ui/empty-state';
 import { InputOption } from '@service-soft/ui/input';
-import { InputAutocompleteComponent } from '@service-soft/ui/input-autocomplete';
 import { InputDateRange, InputDateRangeComponent } from '@service-soft/ui/input-date-range';
 import { InputSelectComponent } from '@service-soft/ui/input-select';
 import { LoadingDirective } from '@service-soft/ui/loading';
@@ -44,7 +43,6 @@ type LedgerParams = {
     imports: [
         ButtonComponent,
         EmptyStateComponent,
-        InputAutocompleteComponent,
         InputDateRangeComponent,
         InputSelectComponent,
         LedgerTableComponent,
@@ -67,7 +65,7 @@ export class LedgerComponent extends BookkeepingViewDirective {
      */
     protected readonly accountOptions: Signal<InputOption<string>[]> = computed(() => {
         const accounts: BookkeepingAccountModel[] = this.accounts.hasValue() ? this.accounts.value() ?? [] : [];
-        return accounts.map(account => ({ label: `${account.number} ${account.name}`, value: account.id }));
+        return accounts.map(account => ({ label: BookkeepingAccountUtilities.getLabel(account), value: account.id }));
     });
 
     /**
@@ -80,7 +78,7 @@ export class LedgerComponent extends BookkeepingViewDirective {
      * The part of the fiscal year the ledger shows, empty for all of it. It starts over with another fiscal year.
      */
     protected readonly period: WritableSignal<InputDateRange> = linkedSignal({
-        source: this.fiscalYearId,
+        source: this.selectedFiscalYearId,
         computation: (): InputDateRange => ({ start: undefined, end: undefined })
     });
 
@@ -131,7 +129,7 @@ export class LedgerComponent extends BookkeepingViewDirective {
             return undefined;
         }
         return {
-            label: this.labels.table(`${ledger.account.number} ${ledger.account.name}`),
+            label: this.labels.table(BookkeepingAccountUtilities.getLabel(ledger.account)),
             openingBalance: this.toBalanceView(ledger.openingBalance, format),
             lines: ledger.lines.map(line => this.toLineView(line, format)),
             debit: this.formatAmount(ledger.debit, format),

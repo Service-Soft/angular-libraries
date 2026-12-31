@@ -3,7 +3,7 @@ import { ButtonComponent } from '@service-soft/ui/button';
 import { IS_IN_DRAWER } from '@service-soft/ui/drawer';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { LinkComponent } from '@service-soft/ui/link';
-import { MenuComponent, MenuTriggerDirective } from '@service-soft/ui/menu';
+import { MenuComponent, MenuItemComponent, MenuTriggerDirective } from '@service-soft/ui/menu';
 
 import { ThemeMenuItemsComponent } from './theme-menu-items.component';
 import { ThemeMode } from './theme-mode.type';
@@ -20,15 +20,23 @@ const MODES: ThemeMode[] = ['system', 'light', 'dark'];
 /**
  * Lets the user choose the color mode of the page: the one of the operating system, light or dark,
  * like in the navbar: `<ui-theme-switcher />`. A button with the icon of the current mode opens a menu of the three.
- * Inside of a ui-menu, like a menu of the navbar, the modes are items of that menu. Inside of a ui-drawer, the button is
- * a row of it, which names the current mode beside its icon.
+ * Inside of a ui-menu, like a menu of the navbar, it is an item of that menu which opens the modes as a submenu. Inside of
+ * a ui-drawer, the button is a row of it. In both it names the current mode beside its icon.
  * The choice is kept by the ThemeService. Add ThemeModeUtilities.INIT_SCRIPT to your index.html, so pages show in it
  * from the start. Unset inputs fall back to the values provided with provideThemeSwitcherConfig.
  */
 @Component({
     selector: 'ui-theme-switcher',
     templateUrl: './theme-switcher.component.html',
-    imports: [ButtonComponent, IconComponent, LinkComponent, MenuComponent, MenuTriggerDirective, ThemeMenuItemsComponent],
+    imports: [
+        ButtonComponent,
+        IconComponent,
+        LinkComponent,
+        MenuComponent,
+        MenuItemComponent,
+        MenuTriggerDirective,
+        ThemeMenuItemsComponent
+    ],
     host: {
         class: 'contents'
     }
@@ -38,7 +46,7 @@ export class ThemeSwitcherComponent {
     private readonly themeService: ThemeService = inject(ThemeService);
 
     /**
-     * Whether it is inside of a ui-menu, whose items its modes then are.
+     * Whether it is inside of a ui-menu, where it is an item that opens the modes as a submenu.
      */
     protected readonly isInMenu: boolean = inject(MenuComponent, { optional: true }) != undefined;
 

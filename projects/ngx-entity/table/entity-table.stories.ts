@@ -1,14 +1,16 @@
 import { HttpInterceptorFn, HttpRequest, HttpResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { afterNextRender, Component, computed, inject, Injectable, input, InputSignal, Signal } from '@angular/core';
 import { provideRouter, Router, RouterOutlet, Routes, withHashLocation } from '@angular/router';
-import { EntityClass, Property } from '@service-soft/ngx-entity/entity';
+import { EntityClass, formAction, Property } from '@service-soft/ngx-entity/entity';
 import { EntityRouteOptions, EntityRouteUtilities } from '@service-soft/ngx-entity/routes';
-import { EntityService } from '@service-soft/ngx-entity/service';
+import { EntityAction, EntityService } from '@service-soft/ngx-entity/service';
 import { TableRowColor } from '@service-soft/ui/table';
 import { applicationConfig, Meta, StoryObj } from '@storybook/angular';
 import { from } from 'rxjs';
 import { PaginationResult } from 'zibri-contract';
 
+import { EntityBulkAction } from './entity-bulk-action.model';
+import { EntityRowActionsComponent } from './entity-row-actions.component';
 import { EntityTableColumnInput } from './entity-table-column.model';
 import { EntityTableEdit } from './entity-table-edit.type';
 import { EntityTableComponent } from './entity-table.component';
@@ -175,6 +177,67 @@ class ColoredTaskTableComponent {
     readonly rowColor: (task: Task) => TableRowColor | undefined = task => ROW_COLORS[task.status];
 }
 
+// the values postponing a task asks for.
+class Postponement {
+    @Property.date({ displayName: 'Until' })
+    until!: Date;
+
+    @Property.string({ displayName: 'Reason', minLength: 3 })
+    reason!: string;
+}
+
+// actions right in the rows, in the template of the actions of a row: Finish asks first and only for tasks that aren't
+// done, Postpone asks for a date first.
+@Component({
+    selector: 'ngx-task-table-with-row-actions',
+    template: `
+        <ngx-entity-table label="Tasks" [service]="service" [columns]="columns" [actions]="actions" />
+        <ng-template #actions let-task><ngx-entity-row-actions [actions]="rowActions" [row]="task" /></ng-template>
+    `,
+    imports: [EntityTableComponent, EntityRowActionsComponent]
+})
+class TaskTableWithRowActionsComponent {
+    readonly service: TaskService = inject(TaskService);
+    readonly columns: EntityTableColumnInput<Task>[] = ['title', 'status', 'dueAt'];
+    readonly rowActions: EntityAction<Task>[] = [
+        {
+            label: 'Finish',
+            run: () => undefined,
+            enabled: task => task.status !== TaskStatus.DONE,
+            confirm: { title: 'Finish the task?' },
+            after: 'reload'
+        },
+        formAction({ label: 'Postpone', form: { entity: () => Postponement }, run: () => undefined, after: 'reload' })
+    ];
+}
+
+// a menu above the table of what can be done with the selected tasks: Finish only applies to the ones that aren't done,
+// Delete to the ones canDelete allows, after one question.
+@Component({
+    selector: 'ngx-task-table-with-bulk-actions',
+    template: `
+        <ngx-entity-table label="Tasks" [service]="service" [columns]="columns" [bulkActions]="bulkActions" deleteSelected
+            [canDelete]="canDelete" />
+    `,
+    imports: [EntityTableComponent]
+})
+class TaskTableWithBulkActionsComponent {
+    readonly service: TaskService = inject(TaskService);
+    readonly columns: EntityTableColumnInput<Task>[] = ['title', 'status', 'dueAt'];
+    readonly bulkActions: EntityBulkAction<Task>[] = [
+        {
+            label: 'Finish',
+            appliesTo: task => task.status !== TaskStatus.DONE,
+            run: async tasks => {
+                for (const task of tasks) {
+                    await this.service.update(task, { status: TaskStatus.DONE });
+                }
+            }
+        }
+    ];
+    readonly canDelete: (task: Partial<Task>) => boolean = task => task.status !== TaskStatus.RUNNING;
+}
+
 // the route of the table, which creates and edits on the pages next to it.
 @Component({ selector: 'ngx-task-table-page', template: '<ngx-task-table edit="page" />', imports: [TaskTableComponent] })
 class TaskTablePageComponent {}
@@ -255,6 +318,18 @@ export const EditPage: Story = {
 export const ReadOnlyPage: Story = {
     decorators: [provideBackend(TASKS), providePageRouter({ canUpdate: false })],
     render: () => renderPages('/tasks/task-1')
+};
+
+// buttons in every row, named with the title of their task for screen readers; Finish is disabled for a task that is done.
+export const RowActions: Story = {
+    decorators: [provideBackend(TASKS)],
+    render: () => ({ template: '<ngx-task-table-with-row-actions />', moduleMetadata: { imports: [TaskTableWithRowActionsComponent] } })
+};
+
+// what can be done with the selected tasks, behind a button that waits for a selection.
+export const BulkActions: Story = {
+    decorators: [provideBackend(TASKS)],
+    render: () => ({ template: '<ngx-task-table-with-bulk-actions />', moduleMetadata: { imports: [TaskTableWithBulkActionsComponent] } })
 };
 
 // rows tinted by their status, which their cells name as well.

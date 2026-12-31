@@ -34,6 +34,15 @@ describe('BadgeComponent', () => {
         expect(getClasses(neutral)).toEqual(expect.arrayContaining(['bg-surface-container', 'text-on-surface', 'border-outline-variant']));
     });
 
+    test('is outlined in its color on the surface', async () => {
+        TestBed.configureTestingModule({ providers: [provideBadgeConfig({ variant: 'outlined' })] });
+        // the second one is filled by its own input
+        const [primary, , neutral] = await render();
+
+        expect(getClasses(primary)).toEqual(expect.arrayContaining(['border-primary', 'bg-surface', 'text-primary']));
+        expect(getClasses(neutral)).toEqual(expect.arrayContaining(['border-outline', 'bg-surface', 'text-on-surface']));
+    });
+
     test('takes its defaults from the config', async () => {
         TestBed.configureTestingModule({ providers: [provideBadgeConfig({ color: 'success', variant: 'filled' })] });
         const [badge] = await render();

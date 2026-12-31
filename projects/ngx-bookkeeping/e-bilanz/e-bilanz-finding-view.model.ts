@@ -1,3 +1,5 @@
+import { BookkeepingLink } from '@service-soft/ngx-bookkeeping/api';
+
 import { EBilanzFindingTarget } from './e-bilanz-finding-target.model';
 
 /**
@@ -23,5 +25,9 @@ export type EBilanzFindingView = {
     /**
      * The href of that element on the page, or an empty string for none.
      */
-    href: string
+    href: string,
+    /**
+     * The route of the journal, where what it needs is fixed, like the opening balances, or undefined for none.
+     */
+    journalLink: BookkeepingLink | undefined
 };

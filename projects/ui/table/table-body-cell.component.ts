@@ -4,9 +4,12 @@ import { booleanAttribute, Component, computed, input, InputSignal, InputSignalW
 import { TABLE_CELL_CLASSES, TABLE_PHONE_LABEL_CLASSES } from './table-classes';
 import { TableColumn } from './table-column.model';
 
-// the first value of a row that opens it is a button, which keyboards reach. It looks like the link it acts as.
+// the first value of a row that opens it is a button, which keyboards reach. A pointer opens the whole row, which shows
+// it on hover, so the button looks like the other values and doesn't stand out as the only target. It keeps the color of
+// the row, whose contrast is checked.
 const OPEN_BUTTON_CLASSES: string = `
-    cursor-pointer rounded-button text-start text-primary underline
+    cursor-pointer rounded-button text-start
+    hover:underline
     focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary
 `;
 

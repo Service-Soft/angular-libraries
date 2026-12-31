@@ -6,17 +6,18 @@
             [variant]="variant"
             [color]="buttonColor()"
             [routerLink]="routerLink"
+            [scroll]="scroll()"
             [fragment]="link().fragment"
             [attr.target]="link().target"
             [attr.rel]="link().rel"
             [ngxNavActive]="link()"
             (activeChange)="activeChange.emit($event)"
         >
-            <ngx-nav-label [name]="name()" [icon]="icon()" />
+            <ngx-nav-label [name]="name()" [icon]="icon()" [subtitle]="subtitle()" [logo]="logo()" [hideText]="hideText()" />
         </a>
     } @else {
         <a ui-button [variant]="variant" [color]="buttonColor()" [href]="link().href" [attr.target]="link().target" [attr.rel]="link().rel">
-            <ngx-nav-label [name]="name()" [icon]="icon()" />
+            <ngx-nav-label [name]="name()" [icon]="icon()" [subtitle]="subtitle()" [logo]="logo()" [hideText]="hideText()" />
         </a>
     }
 } @else if (link().routerLink; as routerLink) {
@@ -25,13 +26,14 @@
         [appearance]="appearance()"
         [block]="block()"
         [routerLink]="routerLink"
+        [scroll]="scroll()"
         [fragment]="link().fragment"
         [attr.target]="link().target"
         [attr.rel]="link().rel"
         [ngxNavActive]="link()"
         (activeChange)="activeChange.emit($event)"
     >
-        <ngx-nav-label [name]="name()" [icon]="icon()" />
+        <ngx-nav-label [name]="name()" [icon]="icon()" [subtitle]="subtitle()" [logo]="logo()" [hideText]="hideText()" />
     </a>
 } @else {
     <a
@@ -42,6 +44,6 @@
         [attr.target]="link().target"
         [attr.rel]="link().rel"
     >
-        <ngx-nav-label [name]="name()" [icon]="icon()" />
+        <ngx-nav-label [name]="name()" [icon]="icon()" [subtitle]="subtitle()" [logo]="logo()" [hideText]="hideText()" />
     </a>
 }

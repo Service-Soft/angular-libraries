@@ -5,6 +5,7 @@
  */
 export type { EntityAction, EntityActionAfter, EntityActionConfirm } from '@service-soft/ngx-entity/entity';
 export * from './entity-form-data.utilities';
+export * from './entity-list.utilities';
 export * from './entity-offline-writes.model';
 export * from './entity-offline-writes.provider';
 export * from './entity-page-query.model';

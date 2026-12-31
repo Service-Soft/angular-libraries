@@ -12,7 +12,6 @@
     }
 </div>
 <ui-stepper
-    [linear]="false"
     [headingLevel]="headingLevel()"
     [label]="labels.common.steps"
     [finishLabel]="labels.common.showRecords"
@@ -20,69 +19,80 @@
     [(step)]="step"
     (finished)="finished.emit()"
 >
-    <ui-step [label]="labels.common.prepareStep">
+    <ui-step [label]="labels.common.detailsStep">
         <div class="grid gap-4">
             @if (format(); as format) {
                 <ngx-e-bilanz-preparation
                     [state]="state()"
-                    [canPrepare]="canPrepare()"
+                    [content]="content()"
+                    [proposalNote]="proposalNote()"
                     [format]="format"
                     [headingLevel]="contentLevel()"
                     [idPrefix]="idPrefix()"
-                    [(preview)]="preview"
-                    (prepared)="prepared.emit()"
+                    [(preparationInput)]="preparationInput"
                 />
             }
-            @if (findings().length) {
-                <ngx-e-bilanz-findings
+            <!-- a fiscal year filed before the books were kept here, which nothing prepares here, like without a version
+                 of the taxonomy -->
+            <ngx-e-bilanz-filed-elsewhere
+                [state]="state()"
+                [canTransmit]="canTransmit()"
+                [headingLevel]="contentLevel()"
+                (outcome)="answered.emit($event)"
+            />
+        </div>
+    </ui-step>
+    <ui-step [label]="labels.common.reviewStep">
+        <div class="grid gap-4">
+            @if (preparationInput() === undefined) {
+                <p class="text-body text-on-surface-variant">{{ labels.common.detailsMissing }}</p>
+            } @else {
+                <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+                <p class="text-body text-on-surface-variant empty:hidden" role="status">{{ previewPending() ? labels.review.previewPending : '' }}</p>
+                @if (previewError(); as message) {
+                    <div role="alert">
+                        <!-- the paragraphs of the message, one per line -->
+                        <ui-callout tone="error"><p class="text-body whitespace-pre-line wrap-break-word">{{ message }}</p></ui-callout>
+                    </div>
+                }
+                <ngx-e-bilanz-review
                     [findings]="findings()"
                     [content]="content()"
+                    [note]="note()"
+                    [format]="format()"
                     [accountNumbers]="accountNumbers()"
                     [idPrefix]="idPrefix()"
+                    [(tab)]="contentTab"
                     (chosen)="chosen.emit($event)"
                 />
             }
         </div>
     </ui-step>
-    <ui-step [label]="labels.common.reviewStep">
-        <ngx-e-bilanz-review
-            [findings]="findings()"
-            [content]="content()"
-            [note]="note()"
-            [format]="format()"
-            [accountNumbers]="accountNumbers()"
-            [idPrefix]="idPrefix()"
-            [(tab)]="contentTab"
-            (chosen)="chosen.emit($event)"
-        />
-    </ui-step>
-    <ui-step [label]="labels.common.testStep">
-        @if (canTransmit()) {
-            <ngx-e-bilanz-test
-                [state]="state()"
-                [certificateMissing]="certificateMissing()"
-                [idPrefix]="idPrefix()"
-                (outcome)="answered.emit($event)"
-            />
-        } @else {
-            <p class="text-body text-on-surface-variant">{{ labels.common.noPermission }}</p>
-        }
-    </ui-step>
-    <ui-step [label]="labels.common.fileStep">
-        @if (mayNotFile()) {
-            <p class="text-body text-on-surface-variant">{{ labels.common.noPermission }}</p>
-        } @else {
-            <ngx-e-bilanz-filing
-                [state]="state()"
-                [fiscalYearLabel]="fiscalYearLabel()"
-                [period]="period()"
-                [canPrepare]="canPrepare()"
-                [canTransmit]="canTransmit()"
-                [certificateMissing]="certificateMissing()"
-                [headingLevel]="contentLevel()"
-                [idPrefix]="idPrefix()"
-                (outcome)="answered.emit($event)"
-            />
-        }
+    <!-- no form: it has no fields of its own, and the certificate it shows has a form of its own -->
+    <ui-step [label]="labels.common.fileStep" [form]="false">
+        <div class="grid gap-4">
+            @if (mayNotFile()) {
+                <p class="text-body text-on-surface-variant">{{ labels.common.noPermission }}</p>
+            } @else {
+                <ngx-e-bilanz-filing
+                    [state]="state()"
+                    [preparationInput]="preparationInput()"
+                    [findings]="findings()"
+                    [previewPending]="previewPending()"
+                    [fiscalYearLabel]="fiscalYearLabel()"
+                    [period]="period()"
+                    [canPrepare]="canPrepare()"
+                    [canTransmit]="canTransmit()"
+                    [headingLevel]="contentLevel()"
+                    [idPrefix]="idPrefix()"
+                    [certificate]="certificate()"
+                    (prepared)="prepared.emit()"
+                    (outcome)="answered.emit($event)"
+                >
+                    <!-- the ELSTER certificate the view shows where it is sent from -->
+                    <ng-content />
+                </ngx-e-bilanz-filing>
+            }
+        </div>
     </ui-step>
 </ui-stepper>

@@ -5,7 +5,7 @@
      like a link with the appearance of a menu item, so actions and links in one menu look the same. -->
 <button
     type="button"
-    [class]="classes"
+    [class]="classes()"
     [disabled]="disabled()"
     [attr.aria-pressed]="pressed()"
     [attr.popovertarget]="submenu()?.id"

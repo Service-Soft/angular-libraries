@@ -1,6 +1,8 @@
 import { booleanAttribute, Component, computed, inject, input, InputSignal, InputSignalWithTransform, linkedSignal, signal, Signal, TemplateRef, viewChild, WritableSignal } from '@angular/core';
+import { faTrashCan } from '@fortawesome/free-solid-svg-icons/faTrashCan';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { EmptyStateActionsComponent, EmptyStateComponent } from '@service-soft/ui/empty-state';
+import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { InputOption } from '@service-soft/ui/input';
 import { Meta, StoryObj } from '@storybook/angular';
 
@@ -36,11 +38,17 @@ const CUSTOMERS: Customer[] = Array.from({ length: 23 }, (_, index) => ({
     status: index % 3 === 0 ? 'Paused' : 'Active'
 }));
 
+// whether a number is within the bounds of a range filter, like a backend checks it.
+function isInRange(value: number, filter: unknown): boolean {
+    const from: unknown = typeof filter === 'object' && filter != undefined ? Reflect.get(filter, 'from') : undefined;
+    const to: unknown = typeof filter === 'object' && filter != undefined ? Reflect.get(filter, 'to') : undefined;
+    return (typeof from !== 'number' || value >= from) && (typeof to !== 'number' || value <= to);
+}
 // pages, orders and filters the customers like a backend, which the table leaves to whoever gives it its rows.
 @Component({
     selector: 'ui-customer-table',
     templateUrl: './table.stories.html',
-    imports: [TableComponent, TableActionsComponent, ButtonComponent]
+    imports: [TableComponent, TableActionsComponent, ButtonComponent, IconComponent]
 })
 class CustomerTableComponent {
     readonly label: InputSignal<string> = input('Customers');
@@ -65,6 +73,7 @@ class CustomerTableComponent {
     readonly selected: WritableSignal<Customer[]> = signal([]);
     readonly said: WritableSignal<string> = signal('');
 
+    readonly deleteIcon: IconDefinition = faTrashCan;
     readonly statusClasses: Record<CustomerStatus, string> = {
         Active: 'font-semibold text-success-text',
         Paused: 'text-on-surface-variant'
@@ -83,8 +92,21 @@ class CustomerTableComponent {
             sortable: true,
             filter: this.withFilters() ? { type: 'text' } : undefined
         },
-        { key: 'city', label: 'City', value: customer => customer.city, sortable: true },
-        { key: 'orders', label: 'Orders', value: customer => String(customer.orders), sortable: true, align: 'end' },
+        {
+            key: 'city',
+            label: 'City',
+            value: customer => customer.city,
+            sortable: true,
+            filter: this.withFilters() ? { type: 'multiSelect', options: CITIES.map(city => ({ label: city, value: city })) } : undefined
+        },
+        {
+            key: 'orders',
+            label: 'Orders',
+            value: customer => String(customer.orders),
+            sortable: true,
+            align: 'end',
+            filter: this.withFilters() ? { type: 'numberRange' } : undefined
+        },
         {
             key: 'status',
             label: 'Status',
@@ -99,7 +121,9 @@ class CustomerTableComponent {
         const name: unknown = filters['name'];
         return (this.empty() ? [] : CUSTOMERS)
             .filter(customer => typeof name !== 'string' || customer.name.toLowerCase().includes(name.toLowerCase()))
-            .filter(customer => filters['status'] == undefined || customer.status === filters['status']);
+            .filter(customer => filters['status'] == undefined || customer.status === filters['status'])
+            .filter(customer => !Array.isArray(filters['city']) || filters['city'].includes(customer.city))
+            .filter(customer => isInRange(customer.orders, filters['orders']));
     });
 
     readonly rows: Signal<Customer[]> = computed(() => {
@@ -224,7 +248,8 @@ export const Plain: Story = {
 // the filtered columns have a dot on the button of their filter, and the notice below the table says what they are.
 export const Filtered: Story = {
     render: () => ({
-        template: '<ui-customer-table [initialFilters]="{ name: \'a\', status: \'Paused\' }" />',
+        props: { filters: { name: 'a', status: 'Paused', city: ['Berlin', 'Hamburg'], orders: { from: 5 } } },
+        template: '<ui-customer-table [initialFilters]="filters" />',
         moduleMetadata: { imports: [CustomerTableComponent] }
     })
 };

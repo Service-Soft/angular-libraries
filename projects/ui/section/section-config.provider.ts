@@ -5,7 +5,11 @@ import { SectionConfig } from './section-config.model';
 const DEFAULT_SECTION_CONFIG: SectionConfig = {
     level: 2,
     background: 'surface',
-    align: 'start'
+    align: 'start',
+    semanticHeading: 'heading',
+    compact: false,
+    endBorder: false,
+    endShadow: false
 };
 
 /**

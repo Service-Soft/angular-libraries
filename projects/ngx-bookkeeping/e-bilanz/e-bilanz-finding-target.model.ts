@@ -1,4 +1,5 @@
 import { EBilanzContentTab } from './e-bilanz-content-tab.type';
+import { EBilanzFixedAssetValues } from './e-bilanz-fixed-asset-values.type';
 
 /**
  * The element a finding links to, and where the E-Bilanz shows it: the figures of a row of the statement of changes in
@@ -12,5 +13,10 @@ export type EBilanzFindingTarget = {
     /**
      * Where it shows.
      */
-    place: EBilanzContentTab | 'figures' | 'account'
+    place: EBilanzContentTab | 'figures' | 'account',
+    /**
+     * Which values of the statement of changes in fixed assets of a commercial balance sheet show the row, those of the
+     * commercial balance sheet when not given.
+     */
+    values?: EBilanzFixedAssetValues
 };

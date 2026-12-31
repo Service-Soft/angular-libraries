@@ -1,4 +1,4 @@
-<ui-heading class="font-heading text-label" [level]="headingLevel()">{{ labels.unmappedAccounts }}</ui-heading>
+<ui-heading size="label" [level]="headingLevel()">{{ labels.unmappedAccounts }}</ui-heading>
 <ul class="grid gap-2">
     @for (account of accounts(); track account.accountId) {
         <!-- a finding links to the account, which takes the focus then and is outlined while it is the target -->
@@ -18,8 +18,7 @@
                     class="ms-auto"
                     type="button"
                     size="sm"
-                    [disabled]="sending()"
-                    [attr.aria-label]="account.mapLabel"
+                        [attr.aria-label]="account.mapLabel"
                     (click)="chosen.emit(account.accountId)"
                 >
                     {{ labels.map }}

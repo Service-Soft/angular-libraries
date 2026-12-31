@@ -110,10 +110,20 @@ export class SyncDialogComponent {
     }
 
     /**
-     * Discards one change.
+     * Discards one change once the user confirmed it, as it can't be undone.
      * @param request - The request of the change.
      */
-    protected discard(request: CachedRequest): void {
+    protected async discard(request: CachedRequest): Promise<void> {
+        const data: ConfirmDialogData = {
+            title: this.labels.discardTitle,
+            paragraphs: [this.labels.discardMessage],
+            confirmButtonLabel: this.labels.discard,
+            cancelButtonLabel: this.labels.cancel,
+            confirmButtonColor: 'error'
+        };
+        if (await this.dialogService.open<boolean>(ConfirmDialogComponent, data).closed !== true) {
+            return;
+        }
         this.offlineService.remove(request);
         if (!this.offlineService.cachedRequests().length) {
             this.dialogRef.close(true);

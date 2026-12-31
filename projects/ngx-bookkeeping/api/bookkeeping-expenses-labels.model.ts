@@ -3,25 +3,21 @@
  */
 export type BookkeepingExpensesLabels = {
     /**
-     * The label of the search.
-     */
-    search: string,
-    /**
-     * The hint of the search.
-     */
-    searchHint: string,
-    /**
      * The button that enters a new expense.
      */
     add: string,
     /**
+     * The label of the table of the expenses, which screen readers say on entering it.
+     */
+    list: string,
+    /**
+     * The header of the column of the state of an expense: a draft, recorded, corrected or a correction.
+     */
+    status: string,
+    /**
      * Shown while no expense matches.
      */
     noExpenses: string,
-    /**
-     * What screen readers call the pages of the expenses.
-     */
-    pages: string,
     /**
      * Who issued the document of an expense.
      */
@@ -59,14 +55,6 @@ export type BookkeepingExpensesLabels = {
      */
     receiptOf: (documentNumber: string) => string,
     /**
-     * The button that changes a draft.
-     */
-    edit: string,
-    /**
-     * What screen readers call the button that changes a draft, by its document number.
-     */
-    editOf: (documentNumber: string) => string,
-    /**
      * The button that records a draft.
      */
     record: string,
@@ -75,13 +63,33 @@ export type BookkeepingExpensesLabels = {
      */
     recordOf: (documentNumber: string) => string,
     /**
-     * The button that deletes a draft.
+     * The question before the selected drafts are recorded.
      */
-    delete: string,
+    recordSelectedTitle: string,
     /**
-     * What screen readers call the button that deletes a draft, by its document number.
+     * The text below it.
      */
-    deleteOf: (documentNumber: string) => string,
+    recordSelectedParagraph: string,
+    /**
+     * The item above the table that deletes the selected drafts.
+     */
+    deleteSelected: string,
+    /**
+     * The question before the selected drafts are deleted.
+     */
+    deleteSelectedTitle: string,
+    /**
+     * The text below it.
+     */
+    deleteSelectedParagraph: string,
+    /**
+     * Why a draft can't be recorded yet: no open fiscal year holds the day of its document.
+     */
+    notRecordable: string,
+    /**
+     * What the expenses say while the books have no fiscal year: they are saved as drafts, and recorded later.
+     */
+    draftsWithoutFiscalYears: string,
     /**
      * The button that corrects a recorded expense.
      */
@@ -91,47 +99,23 @@ export type BookkeepingExpensesLabels = {
      */
     correctOf: (documentNumber: string) => string,
     /**
-     * Said once a draft was entered, by its document number.
-     */
-    created: (documentNumber: string) => string,
-    /**
-     * Said once a draft was changed, by its document number.
-     */
-    updated: (documentNumber: string) => string,
-    /**
-     * Said once a draft was deleted, by its document number.
-     */
-    deleted: (documentNumber: string) => string,
-    /**
-     * Said once a draft was recorded, by its document number.
-     */
-    recordedExpense: (documentNumber: string) => string,
-    /**
-     * Said once an expense was corrected, by the document number of the correction.
-     */
-    corrected: (documentNumber: string) => string,
-    /**
-     * The title of the form of a new expense.
-     */
-    newTitle: string,
-    /**
      * The title of the form of a draft, by its document number.
      */
     editTitle: (documentNumber: string) => string,
     /**
-     * The title of the form of a correction, by the document number of the expense it corrects.
+     * The title of an expense the user only reads, like a recorded one, by its document number.
      */
-    correctTitle: (documentNumber: string) => string,
+    viewTitle: (documentNumber: string) => string,
     /**
      * What the form of a correction says it does.
      */
     correctText: string,
     /**
-     * The name of the supplier.
+     * The label of the name of the supplier, in the box of the supplier of the form.
      */
     supplierName: string,
     /**
-     * The address of the supplier.
+     * The label of the address of the supplier, in the box of the supplier of the form.
      */
     supplierAddress: string,
     /**
@@ -139,9 +123,17 @@ export type BookkeepingExpensesLabels = {
      */
     supplierAddressHint: string,
     /**
-     * The VAT identification number of the supplier.
+     * The label of the VAT identification number of the supplier, in the box of the supplier of the form.
      */
     vatId: string,
+    /**
+     * The label of the country the supplier is based in, in the box of the supplier of the form.
+     */
+    supplierCountry: string,
+    /**
+     * The hint of that country.
+     */
+    supplierCountryHint: string,
     /**
      * The hint of the document number.
      */
@@ -155,13 +147,97 @@ export type BookkeepingExpensesLabels = {
      */
     accountHint: string,
     /**
-     * The heading of the amounts per VAT rate.
+     * The currency of the document.
+     */
+    currency: string,
+    /**
+     * The hint of the currency.
+     */
+    currencyHint: string,
+    /**
+     * What an expense in another currency than the books is converted at.
+     */
+    exchangeRate: string,
+    /**
+     * A published rate, like '1 EUR = 1.1698 USD', with the day it is of.
+     */
+    exchangeRateOn: (rate: string, day: string) => string,
+    /**
+     * A rate the user entered, like '1 EUR = 1.1698 USD'.
+     */
+    exchangeRateByHand: (rate: string) => string,
+    /**
+     * The label of the rate the user enters for a currency no rate is published of.
+     */
+    exchangeRateEntered: (currency: string, booksCurrency: string) => string,
+    /**
+     * The hint of the rate the user enters.
+     */
+    exchangeRateEnteredHint: (currency: string) => string,
+    /**
+     * The rate the VAT of a month was converted at, by the month, like 'April 2026'.
+     */
+    exchangeRateOfVat: (month: string) => string,
+    /**
+     * The total with VAT in the currency of the books.
+     */
+    totalConverted: (booksCurrency: string) => string,
+    /**
+     * That total, which is only about right, as the VAT may be converted at another rate.
+     */
+    totalConvertedAbout: (total: string) => string,
+    /**
+     * The heading of the items, what the document bills.
+     */
+    items: string,
+    /**
+     * The hint of the items.
+     */
+    itemsHint: string,
+    /**
+     * What an item is.
+     */
+    itemDescription: string,
+    /**
+     * The hint of the account of an item.
+     */
+    itemAccountHint: string,
+    /**
+     * The button that adds an item.
+     */
+    addItem: string,
+    /**
+     * The amount with VAT.
+     */
+    gross: string,
+    /**
+     * The checkbox that lets the user choose an account for each item.
+     */
+    accountsDiffer: string,
+    /**
+     * The checkbox that lets the user type the VAT the document states.
+     */
+    taxDiffers: string,
+    /**
+     * What an item is for the VAT, like why the document states none for it.
+     */
+    vatReason: string,
+    /**
+     * The hint of the reason of an item, while the country of the supplier isn't known, which the reasons depend on.
+     */
+    vatReasonCountryHint: string,
+    /**
+     * The VAT the company owes itself instead of the supplier, below the items, by its rate.
+     */
+    owedTaxOf: (rate: string) => string,
+    /**
+     * What of the total is VAT itself that the company deducts, below the items, by its name, like 'Import VAT'.
+     */
+    deductedTaxOf: (name: string) => string,
+    /**
+     * The heading of the amounts per VAT rate, for the VAT the document states.
      */
     totals: string,
-    /**
-     * What screen readers call the amounts of one VAT rate, by their position.
-     */
-    totalOf: (index: number) => string,
     /**
      * The VAT rate.
      */
@@ -171,7 +247,7 @@ export type BookkeepingExpensesLabels = {
      */
     net: string,
     /**
-     * The VAT of a rate.
+     * The VAT.
      */
     tax: string,
     /**
@@ -179,21 +255,13 @@ export type BookkeepingExpensesLabels = {
      */
     taxHint: string,
     /**
-     * The button that adds a VAT rate.
+     * The VAT of a rate below the items.
      */
-    addTotal: string,
+    taxOf: (rate: string) => string,
     /**
-     * The button that removes a VAT rate.
+     * The error of VAT that isn't the one of its rate, by the rate and the VAT worked out.
      */
-    removeTotal: string,
-    /**
-     * What screen readers call the button that removes the amounts of a VAT rate, by their position.
-     */
-    removeTotalOf: (index: number) => string,
-    /**
-     * The error of a VAT rate given twice.
-     */
-    rateTwice: string,
+    taxOff: (rate: string, calculated: string) => string,
     /**
      * The receipt of an expense, its document.
      */
@@ -203,11 +271,32 @@ export type BookkeepingExpensesLabels = {
      */
     receiptHint: string,
     /**
-     * The button that saves a draft.
+     * The hint of the receipt once an e-invoice filled in the fields.
      */
-    save: string,
+    receiptRead: string,
     /**
-     * The button that records a correction.
+     * The hint of the receipt once an e-invoice that doesn't add up filled in the fields, by what doesn't, as the server
+     * states it.
      */
-    saveCorrection: string
+    receiptFindings: (findings: string) => string,
+    /**
+     * The button that adds a supplier of the app.
+     */
+    addSupplier: string,
+    /**
+     * That the seller of an e-invoice isn't a supplier of the app yet.
+     */
+    supplierUnknown: (seller: string) => string,
+    /**
+     * The checkbox that lets the user type what the document states of the supplier.
+     */
+    supplierDiffers: string,
+    /**
+     * The checkbox that confirms saving an expense for another supplier than the seller its e-invoice names.
+     */
+    supplierConfirmed: string,
+    /**
+     * The hint of that checkbox, by the seller the e-invoice names.
+     */
+    supplierMismatch: (seller: string) => string
 };

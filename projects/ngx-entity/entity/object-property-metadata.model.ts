@@ -1,47 +1,26 @@
-import { BasePropertyMetadata, BasePropertyMetadataInput } from './base-property-metadata.model';
+import { ObjectDisplayStyle as SharedObjectDisplayStyle } from '@service-soft/entity-form-definitions';
+import { ObjectOptions as ObjectOptionsShape, ObjectPropertyShape } from '@service-soft/entity-form-definitions/internal';
+
+import { BasePropertyMetadataInput } from './base-property-metadata.model';
 import { EntityClass } from './entity-class.type';
+import { EntityMetadataMode } from './entity-metadata-mode.model';
 import { EntityOptionsLoader } from './entity-options-loader.type';
 import { ObjectOption } from './object-option.model';
 
 /**
  * How the field of an object shows: the fields of its own properties, or a select of fixed objects.
  */
-export type ObjectDisplayStyle = 'inline' | 'dropdown';
+export type ObjectDisplayStyle = SharedObjectDisplayStyle;
 
 /**
  * The fixed objects a select of an object offers: a list, or a function of the entity that resolves it.
  */
-export type ObjectOptions<T, O> = ObjectOption<O>[] | ((entity: Partial<T>) => ObjectOption<O>[]);
+export type ObjectOptions<T, O> = ObjectOptionsShape<T, O, EntityMetadataMode>;
 
 /**
  * What an object property says about itself, with every value set, like an address that is part of a customer.
  */
-export type ObjectPropertyMetadata<T> = BasePropertyMetadata<T, object> & {
-    /**
-     * The kind of the property.
-     */
-    type: 'object',
-    /**
-     * The class whose decorators describe the properties of the object.
-     */
-    cls: () => EntityClass<object>,
-    /**
-     * How the field shows.
-     */
-    displayStyle: ObjectDisplayStyle,
-    /**
-     * The properties of the class an inline group leaves out.
-     */
-    omit: string[],
-    /**
-     * The objects a select offers, with its display style 'dropdown'.
-     */
-    options: ObjectOptions<T, object> | undefined,
-    /**
-     * Loads the objects a select offers, like from the server, in place of options: once when the field shows.
-     */
-    loadOptions: EntityOptionsLoader<T, ObjectOption<object>> | undefined
-};
+export type ObjectPropertyMetadata<T> = ObjectPropertyShape<T, EntityMetadataMode>;
 
 /**
  * What an object property says about itself: its label, its class, and every other value that differs from its

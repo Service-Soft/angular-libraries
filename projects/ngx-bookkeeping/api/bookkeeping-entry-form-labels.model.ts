@@ -3,6 +3,10 @@
  */
 export type BookkeepingEntryFormLabels = {
     /**
+     * The heading of the form in a dialog, and the button of the journal that opens it.
+     */
+    title: string,
+    /**
      * The hint below the number of the document.
      */
     documentReferenceHint: string,
@@ -15,21 +19,9 @@ export type BookkeepingEntryFormLabels = {
      */
     lines: string,
     /**
-     * What screen readers call the group of the inputs of a line, counted from 1.
-     */
-    line: (index: number) => string,
-    /**
      * The button that adds a line.
      */
     addLine: string,
-    /**
-     * The button that removes a line.
-     */
-    removeLine: string,
-    /**
-     * What screen readers call the button that removes a line, counted from 1.
-     */
-    removeLineOf: (index: number) => string,
     /**
      * The sum of the debits of the lines.
      */

@@ -2,13 +2,13 @@
     <ui-tabs [(selected)]="selectedTab">
         @for (tab of tabs(); track tab.tab) {
             <ui-tab [value]="getTabValue(tab)" [label]="tab.label">
-                <!-- tells which tab an invalid field is on, to open it -->
+                <!-- tells which tab an invalid field is on, to open it. The panel of the tab puts it below the tabs -->
                 <ngx-entity-form-rows
-                    class="pt-4"
                     [attr.data-entity-form-tab]="getTabValue(tab)"
                     [rows]="tab.rows"
                     [values]="value()"
                     [problems]="problemMessages()"
+                    [conflicts]="conflictViews()"
                     (changed)="change($event)"
                     (replaced)="replace($event)"
                 />
@@ -21,8 +21,11 @@
             [rows]="tab.rows"
             [values]="value()"
             [problems]="problemMessages()"
+            [conflicts]="conflictViews()"
             (changed)="change($event)"
             (replaced)="replace($event)"
         />
     }
 }
+<!-- above the buttons that save, which follow the form -->
+<ngx-entity-form-problems [messages]="entityProblems()" [blocking]="hasRuleEntityProblem()" />

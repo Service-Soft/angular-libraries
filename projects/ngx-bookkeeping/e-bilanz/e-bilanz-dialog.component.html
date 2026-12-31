@@ -1,0 +1,11 @@
+<div class="grid gap-4">
+    <ngx-e-bilanz
+        [closedFiscalYearId]="data.fiscalYear.id"
+        [headingLevel]="2"
+        [showsHeading]="false"
+        [canPrepare]="canPrepare"
+        [canTransmit]="canTransmit"
+        [canManage]="canManage"
+        (filed)="dialogRef.close()"
+    />
+</div>

@@ -64,3 +64,9 @@ export const OnColor: Story = {
         `
     })
 };
+// the button is a chevron beside the last line, like the one of a details section, which turns while it is open.
+export const WithChevron: Story = {
+    render: () => ({
+        template: `<ui-expandable-text class="max-w-md text-body text-on-surface" toggle="chevron">${TEXT}</ui-expandable-text>`
+    })
+};

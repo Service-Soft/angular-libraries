@@ -4,7 +4,7 @@ import { faEyeSlash } from '@fortawesome/free-solid-svg-icons/faEyeSlash';
 import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons/faMagnifyingGlass';
 import { faXmark } from '@fortawesome/free-solid-svg-icons/faXmark';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
-import { BaseInputDirective, InputFieldComponent, InputPasswordStrength, InputUtilities, InputValidityError } from '@service-soft/ui/input';
+import { BaseTextInputDirective, InputFieldComponent, InputPasswordStrength, InputTextBadgesComponent, InputUtilities, InputValidityError } from '@service-soft/ui/input';
 
 import { InputMode } from './input-mode.type';
 import { InputStringType } from './input-string-type.type';
@@ -59,12 +59,12 @@ const BAR_COUNT: number = 3;
 @Component({
     selector: 'ui-input-string',
     templateUrl: './input-string.component.html',
-    imports: [IconComponent, InputFieldComponent],
+    imports: [IconComponent, InputFieldComponent, InputTextBadgesComponent],
     host: {
         class: 'flex flex-col'
     }
 })
-export class InputStringComponent extends BaseInputDirective<string> {
+export class InputStringComponent extends BaseTextInputDirective<HTMLInputElement> {
     /**
      * The text of the input.
      */
@@ -238,5 +238,21 @@ export class InputStringComponent extends BaseInputDirective<string> {
             return SEARCH_CLASSES;
         }
         return this.isPassword() ? PASSWORD_CLASSES : '';
+    }
+
+    /**
+     * Resolves the room the layer of the badges leaves for the icon and the button of a search, like the native input.
+     * @returns The tailwind classes.
+     */
+    protected override resolveBadgeLayerClasses(): string {
+        return this.resolveExtraClasses();
+    }
+
+    /**
+     * Whether the text may show badges: not the one of a password, which shows as dots.
+     * @returns Whether it may.
+     */
+    protected override allowsBadges(): boolean {
+        return !this.isPassword();
     }
 }

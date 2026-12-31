@@ -1,0 +1,24 @@
+<ui-heading size="title" [level]="headingLevel()">{{ labels.methodTitle }}</ui-heading>
+<!-- always there, so that screen readers announce the alert once it has a text -->
+<p class="mt-4 text-body text-error empty:hidden" role="alert">{{ alert() }}</p>
+<!-- always rendered, screen readers only announce changes of live regions that already exist -->
+<p class="mt-4 text-body empty:hidden" role="status">{{ announcement() }}</p>
+<div class="mt-4 grid min-h-16 justify-items-start gap-4" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+    @if (hasFiscalYears() === false) {
+        <p class="text-body">{{ commonLabels.noFiscalYears }}</p>
+    } @else if (settings.hasValue()) {
+        @if (items().length) {
+            <ui-data-list [items]="items()" />
+        } @else {
+            <p class="text-body">{{ emptyText() }}</p>
+        }
+        @for (change of due(); track change.heading) {
+            <ui-callout class="w-full" tone="warning" [heading]="change.heading">
+                <p class="text-body wrap-break-word">{{ change.reason }}</p>
+            </ui-callout>
+        }
+        @if (canManage() && hasFiscalYears()) {
+            <button ui-button type="button" [variant]="isAsked() ? 'filled' : 'outlined'" (click)="open()">{{ openLabel() }}</button>
+        }
+    }
+</div>

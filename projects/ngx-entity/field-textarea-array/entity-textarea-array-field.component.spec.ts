@@ -1,11 +1,11 @@
-import { Component, signal, WritableSignal } from '@angular/core';
+import { Component, inject, Injector, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EntityClass, EntityUtilities, Property } from '@service-soft/ngx-entity/entity';
 import { EntityFormComponent } from '@service-soft/ngx-entity/form';
 import { FormComponent } from '@service-soft/ui/form';
 import { FormTestingUtilities } from 'testing/form';
 import { describe, expect, test } from 'vitest';
-import { ValidationProblem } from 'zibri-contract';
+import { PERSONAL_DATA_PLACEHOLDERS_KEY, ValidationProblem } from 'zibri-contract';
 
 class Letter {
     @Property.array({ displayName: 'Paragraphs', items: { type: 'string', displayStyle: 'textarea', regex: /^[^<>]*$/ } })
@@ -25,7 +25,7 @@ class Letter {
 })
 class HostComponent {
     readonly entity: EntityClass<Letter> = Letter;
-    readonly value: WritableSignal<Partial<Letter>> = signal(EntityUtilities.resolveDefaults(Letter));
+    readonly value: WritableSignal<Partial<Letter>> = signal(EntityUtilities.resolveDefaults(Letter, inject(Injector)));
     readonly readonly: WritableSignal<boolean> = signal(false);
     readonly problems: WritableSignal<ValidationProblem[]> = signal([]);
     readonly submits: WritableSignal<number> = signal(0);
@@ -67,6 +67,12 @@ async function type(fixture: ComponentFixture<HostComponent>, textarea: HTMLText
 
 function findError(textarea: HTMLTextAreaElement): string | undefined {
     return document.getElementById(textarea.getAttribute('aria-describedby') ?? '')?.textContent?.trim();
+}
+
+// the texts of the badges drawn behind a textarea.
+function findBadges(textarea: HTMLTextAreaElement): string[] {
+    const layer: Element | null | undefined = textarea.closest('ui-input-textarea')?.querySelector('ui-input-text-badges');
+    return [...layer?.querySelectorAll('span[class]:not([class=""])') ?? []].map(badge => badge.textContent);
 }
 
 describe('EntityTextareaArrayFieldComponent', () => {
@@ -117,6 +123,31 @@ describe('EntityTextareaArrayFieldComponent', () => {
         expect(greeting.validity.valueMissing).toBe(true);
     });
 
+    test('shows the placeholders of personal data in each item as badges, which move with their item', async () => {
+        // how zibri answers a letter to someone who may not read personal data, which the form keeps as it changes.
+        const answered: Partial<Letter> = Object.assign(new Letter(), {
+            paragraphs: ['Dear pseudonym-3f2a9c41d07e,', 'thanks for the call.', 'We reach you at [redacted].'],
+            greetings: ['Regards'],
+            [PERSONAL_DATA_PLACEHOLDERS_KEY]: {
+                'paragraphs.0': [{ start: 5, length: 22, kind: 'pseudonym' }],
+                'paragraphs.2': [{ start: 16, length: 10, kind: 'redacted' }]
+            }
+        });
+        const [fixture, root] = await render(answered);
+        const badges: () => string[][] = () => [1, 2, 3].map(position => findBadges(getTextarea(root, `Paragraphs ${position}`)));
+        expect(badges()).toEqual([['pseudonym-3f2a9c41d07e'], [], ['[redacted]']]);
+
+        await type(fixture, getTextarea(root, 'Paragraphs 1'), 'Dear pseudonym-3f2a9c41d07e, hello');
+        getButton(root, 'Move Paragraphs 3').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, cancelable: true }));
+        await fixture.whenStable();
+        expect(badges()).toEqual([['pseudonym-3f2a9c41d07e'], ['[redacted]'], []]);
+
+        getButton(root, 'Remove Paragraphs 1').click();
+        await fixture.whenStable();
+        getButton(root, 'Add').click();
+        await fixture.whenStable();
+        expect(badges()).toEqual([['[redacted]'], [], []]);
+    });
     test('shows the error of an item twice in the array, and of an item breaking the pattern', async () => {
         const [fixture, root] = await render({ paragraphs: ['same', ''], greetings: ['Hello'] });
 

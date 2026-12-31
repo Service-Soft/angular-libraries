@@ -1,14 +1,16 @@
-import { Component, computed, inject, input, InputSignal, linkedSignal, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
+import { Component, computed, ErrorHandler, inject, input, InputSignal, linkedSignal, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
 import { APPROVAL_REQUESTS_CONFIG, ApprovalRequestsConfig, ApprovalRequestService } from '@service-soft/ngx-approval-requests/api';
 import { ApprovalRequestComponent } from '@service-soft/ngx-approval-requests/approval-request';
 import { BankAmountUtilities, BankMatchingLabels, BankMatchUtilities, BankViewDirective } from '@service-soft/ngx-bank/api';
+import { EntityActionService } from '@service-soft/ngx-entity/action';
+import { EntityActionWithForm, formAction } from '@service-soft/ngx-entity/entity';
 import { ButtonComponent } from '@service-soft/ui/button';
-import { CalloutComponent } from '@service-soft/ui/callout';
 import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
+import { ListComponent, ListItemComponent } from '@service-soft/ui/list';
 import { LoadingDirective } from '@service-soft/ui/loading';
 import { ApprovalRequestDetailsModel, BankMatchModel, BankMatchTargetType, BankTransactionModel, BankTransactionSuggestionModel } from 'zibri-contract';
 
-import { ManualMatchComponent } from './manual-match.component';
+import type { ManualMatch } from './manual-match.entity';
 import { MatchSuggestionView } from './match-suggestion-view.model';
 import { MatchSuggestionComponent } from './match-suggestion.component';
 
@@ -46,13 +48,15 @@ type MatchingParams = {
     imports: [
         ApprovalRequestComponent,
         ButtonComponent,
-        CalloutComponent,
         HeadingComponent,
+        ListComponent,
+        ListItemComponent,
         LoadingDirective,
-        ManualMatchComponent,
         MatchSuggestionComponent
     ],
     providers: [
+        // the form of a match by hand is a dialog of the matching
+        EntityActionService,
         {
             // the review is headed below the suggestions it is opened from, whatever level the approval requests have.
             provide: APPROVAL_REQUESTS_CONFIG,
@@ -66,6 +70,10 @@ type MatchingParams = {
 })
 export class BankMatchingComponent extends BankViewDirective {
     private readonly approvalRequestService: ApprovalRequestService = inject(ApprovalRequestService);
+
+    private readonly errorHandler: ErrorHandler = inject(ErrorHandler);
+
+    private readonly actionService: EntityActionService = inject(EntityActionService);
 
     /**
      * The transaction to match.
@@ -165,14 +173,55 @@ export class BankMatchingComponent extends BankViewDirective {
     protected readonly announcement: WritableSignal<string> = signal('');
 
     /**
-     * Why the api refused to suggest matches again, its paragraphs one per line, or undefined while it refused nothing.
-     */
-    protected readonly suggestError: WritableSignal<string | undefined> = signal(undefined);
-
-    /**
      * Whether the api is suggesting matches again.
      */
     protected readonly suggesting: WritableSignal<boolean> = signal(false);
+
+    /**
+     * Whether the user can propose a match by hand: once it is known what of the transaction is open, while something
+     * is.
+     */
+    protected readonly canMatchByHand: Signal<boolean> = computed(() => {
+        const open: string | undefined = this.openAmount();
+        return open != undefined && Number(open) !== 0;
+    });
+
+    /**
+     * Proposes a match of the user, in a form that starts with an invoice and what of the transaction is open, and says
+     * so once it is proposed. It then waits for a decision like the suggestions.
+     */
+    protected async matchByHand(): Promise<void> {
+        const open: string | undefined = this.openAmount();
+        if (open == undefined) {
+            return;
+        }
+        const { id, currency, amount, instructedAmount, instructedCurrency } = this.transaction();
+        // what the bank says was paid is of the whole transaction, not of a rest
+        const isWhole: boolean = Number(open) === Math.abs(Number(amount));
+        const proposeMatch: EntityActionWithForm<BankTransactionModel> = formAction<BankTransactionModel, ManualMatch>({
+            label: this.labels.propose,
+            form: {
+                // loaded once the user chose to match by hand
+                entity: async () => (await import('./manual-match.entity')).ManualMatch,
+                title: this.labels.manual,
+                values: () => ({
+                    transactionId: id,
+                    currency,
+                    open: Number(open),
+                    received: Number(amount) > 0,
+                    instructedAmount: isWhole ? instructedAmount ?? undefined : undefined,
+                    instructedCurrency: isWhole ? instructedCurrency ?? undefined : undefined,
+                    targetType: BankMatchTargetType.INVOICE,
+                    amount: Number(open)
+                })
+            },
+            run: async (transaction, values) => await this.proposeMatch(transaction, values)
+        });
+        this.announcement.set('');
+        if (await this.actionService.run(proposeMatch, this.transaction())) {
+            this.announcement.set(this.labels.proposed);
+        }
+    }
 
     /**
      * Opens the review of a suggestion, or closes it.
@@ -187,18 +236,46 @@ export class BankMatchingComponent extends BankViewDirective {
      */
     protected async suggestAgain(): Promise<void> {
         this.suggesting.set(true);
-        this.suggestError.set(undefined);
         this.announcement.set('');
         try {
             await this.bankService.suggestMatches();
             this.announcement.set(this.labels.suggested);
         }
         catch (error) {
-            this.suggestError.set(this.resolveErrorMessage(error));
+            // handed on rather than thrown: nothing awaits the click.
+            this.errorHandler.handleError(error);
         }
         finally {
             this.suggesting.set(false);
         }
+    }
+
+    // the form only submits with a target and an amount
+    private async proposeMatch(transaction: BankTransactionModel, values: Partial<ManualMatch>): Promise<void> {
+        const { targetType, targetId, amount, vatKind, convertedId, targetCurrency, targetAmount } = values;
+        if (targetType == undefined || targetId == undefined || amount == undefined) {
+            return;
+        }
+        const converted: string | undefined = convertedId !== targetId || targetCurrency == undefined || targetAmount == undefined
+            ? undefined
+            : this.resolveDecimal(targetAmount, targetCurrency);
+        const reason: string = values.reason?.trim() ?? '';
+        await this.bankService.proposeMatch(
+            {
+                transactionId: transaction.id,
+                targetType,
+                targetId,
+                amount: this.resolveDecimal(amount, transaction.currency),
+                ...converted == undefined || targetType !== BankMatchTargetType.EXPENSE ? {} : { targetAmount: converted },
+                ...vatKind == undefined || targetType !== BankMatchTargetType.ACCOUNT ? {} : { vatKind }
+            },
+            reason === '' ? undefined : reason
+        );
+    }
+
+    private resolveDecimal(amount: number, currency: string): string {
+        const fractionDigits: number = BankAmountUtilities.resolveFractionDigits(currency);
+        return BankAmountUtilities.resolveDecimal(BankAmountUtilities.resolveMinorUnits(amount, fractionDigits), fractionDigits);
     }
 
     private toSuggestionView(suggestion: BankTransactionSuggestionModel): MatchSuggestionView {

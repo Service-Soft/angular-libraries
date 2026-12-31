@@ -1,0 +1,31 @@
+<div class="grid gap-2" role="group" [attr.aria-labelledby]="labelId">
+    <p class="text-label" [id]="labelId">{{ label() }}</p>
+    <!-- always there, so that screen readers announce what the lines say once it changes -->
+    <div #status class="empty:hidden" role="status" tabindex="-1">
+        @if (!isDescribed()) {
+            @if (obstacle(); as obstacle) {
+                <ui-callout tone="warning"><p class="text-body wrap-break-word">{{ obstacle }}</p></ui-callout>
+            } @else {
+                <ul class="grid gap-1">
+                    @for (sentence of sentences(); track $index) {
+                        <li class="text-body wrap-break-word">{{ sentence }}</li>
+                    }
+                </ul>
+            }
+        }
+    </div>
+    @if (!isDescribed() && obstacle()) {
+        <!-- what keeps the browser from saving while it is open what the VAT is for: empty and required. It hands the
+             focus the form gives it on to the message -->
+        <input class="sr-only" tabindex="-1" aria-hidden="true" required (focus)="focusStatus()" (invalid)="$event.preventDefault()" />
+    }
+    <div class="flex flex-wrap gap-2">
+        @if (fixLabel(); as fixLabel) {
+            <button ui-button type="button" variant="outlined" (click)="fix()">{{ fixLabel }}</button>
+        }
+        <!-- one button for both, so that it keeps the focus. Its text is in line with the sentences -->
+        <button ui-button type="button" variant="text" [class.-ms-4]="!fixLabel()" (click)="value.set(isDescribed() ? 'LINES' : 'RECORDS')">
+            {{ isDescribed() ? labels.takeFromLines : labels.describeByHand }}
+        </button>
+    </div>
+</div>

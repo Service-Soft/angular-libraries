@@ -7,7 +7,7 @@
             <span class="sr-only">{{ toneLabel() }}</span>
         }
         @if (heading()) {
-            <p class="text-label-lg">{{ heading() }}</p>
+            <p [class]="headingClasses()">{{ heading() }}</p>
         }
         <!-- a gap between the paragraphs of a longer content -->
         <div class="flex flex-col gap-2">

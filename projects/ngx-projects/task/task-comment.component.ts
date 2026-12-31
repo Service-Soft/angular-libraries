@@ -1,7 +1,10 @@
 import { Component, inject, input, InputSignal, model, ModelSignal, output, OutputEmitterRef } from '@angular/core';
+import { faPen } from '@fortawesome/free-solid-svg-icons/faPen';
+import { faTrashCan } from '@fortawesome/free-solid-svg-icons/faTrashCan';
 import { PROJECTS_CONFIG, ProjectsCommonLabels, ProjectsConfig, ProjectTaskLabels } from '@service-soft/ngx-projects/api';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { FormComponent } from '@service-soft/ui/form';
+import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { InputTextareaComponent } from '@service-soft/ui/input-textarea';
 import { MarkdownComponent } from '@service-soft/ui/markdown';
 import { ZIBRI_PROJECTS_LIMITS } from 'zibri-contract';
@@ -15,10 +18,20 @@ import { TaskCommentView } from './task-comment-view.model';
 @Component({
     selector: 'ngx-task-comment',
     templateUrl: './task-comment.component.html',
-    imports: [ButtonComponent, FormComponent, InputTextareaComponent, MarkdownComponent],
+    imports: [IconComponent, ButtonComponent, FormComponent, InputTextareaComponent, MarkdownComponent],
     host: { class: 'contents' }
 })
 export class TaskCommentComponent {
+    /**
+     * The icon of the buttons that edit.
+     */
+    protected readonly editIcon: IconDefinition = faPen;
+
+    /**
+     * The icon of the buttons that delete.
+     */
+    protected readonly deleteIcon: IconDefinition = faTrashCan;
+
     private readonly config: ProjectsConfig = inject(PROJECTS_CONFIG);
 
     /**

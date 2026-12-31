@@ -1,5 +1,7 @@
 import { Component, ErrorHandler, inject, Injectable, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { DomTestingUtilities } from 'testing/dom';
+import { ErrorHandlerTestingUtilities } from 'testing/error-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { MirroredFileConflictResolution, MirroredFileModel } from 'zibri-contract';
 
@@ -19,6 +21,8 @@ class HostComponent {
 }
 
 let backend: FakeFileMirrorBackend;
+// the errors the ErrorHandler of the app got.
+let errors: unknown[];
 
 // the invoices of the app, like its service that reads them from the api. One of them can't be read.
 @Injectable({ providedIn: 'root' })
@@ -84,8 +88,12 @@ function getSources(root: HTMLElement): string[] {
  */
 async function render(canManage: boolean = true, options: FakeFileMirrorBackendOptions = {}, pageSize: number = 20): Promise<[ComponentFixture<HostComponent>, HTMLElement]> {
     backend = new FakeFileMirrorBackend(options);
+    errors = [];
     TestBed.configureTestingModule({
-        providers: WebDavTestingUtilities.getFileMirrorProviders(backend, { conflictsPageSize: pageSize, dateTimeFormat: { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' } })
+        providers: [
+            ...WebDavTestingUtilities.getFileMirrorProviders(backend, { conflictsPageSize: pageSize, dateTimeFormat: { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' } }),
+            ErrorHandlerTestingUtilities.provideErrorList(errors)
+        ]
     });
     const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
     fixture.componentInstance.canManage.set(canManage);
@@ -94,13 +102,12 @@ async function render(canManage: boolean = true, options: FakeFileMirrorBackendO
     return [fixture, fixture.nativeElement as HTMLElement];
 }
 
-// the items of the pages are items as well, without a heading
-function findRows(root: HTMLElement): HTMLLIElement[] {
-    return [...root.querySelectorAll('li')].filter(item => item.querySelector('ui-heading') != undefined);
+function findRows(root: HTMLElement): HTMLElement[] {
+    return [...root.querySelectorAll<HTMLElement>('ui-list-item')];
 }
 
-function findRow(root: HTMLElement, name: string): HTMLLIElement {
-    const row: HTMLLIElement | undefined = findRows(root).find(candidate => WebDavTestingUtilities.getText(candidate.querySelector('ui-heading')) === name);
+function findRow(root: HTMLElement, name: string): HTMLElement {
+    const row: HTMLElement | undefined = findRows(root).find(candidate => WebDavTestingUtilities.getText(candidate.querySelector('ui-heading')) === name);
     if (row == undefined) {
         throw new Error(`There is no conflict "${name}".`);
     }
@@ -121,7 +128,7 @@ async function answer(fixture: ComponentFixture<unknown>, button: string): Promi
     await WebDavTestingUtilities.render(fixture);
     const dialog: HTMLDialogElement | null = document.querySelector('dialog[open]');
     const text: string = WebDavTestingUtilities.getText(dialog);
-    WebDavTestingUtilities.findButton(dialog ?? document, button).click();
+    DomTestingUtilities.findButton(dialog ?? document, button).click();
     await WebDavTestingUtilities.render(fixture);
     return text;
 }
@@ -157,9 +164,9 @@ describe('FileMirrorConflictsComponent', () => {
     test('keeps what the files are of when the conflicts load again, without running a loader twice', async () => {
         const [fixture, root, invoices] = await renderWithLoader(2);
 
-        WebDavTestingUtilities.findButton(root.querySelector('ui-pagination') ?? root, '2').click();
+        DomTestingUtilities.findButton(root.querySelector('ui-pagination') ?? root, '2').click();
         await WebDavTestingUtilities.render(fixture);
-        WebDavTestingUtilities.findButton(findRow(root, 'Q3.pdf'), 'Stop mirroring').click();
+        DomTestingUtilities.findButton(findRow(root, 'Q3.pdf'), 'Stop mirroring').click();
         await answer(fixture, 'Stop mirroring');
 
         expect(backend.requests.filter(request => request.method === 'GET').map(request => request.params.get('page'))).toEqual(['1', '2', '1']);
@@ -170,7 +177,7 @@ describe('FileMirrorConflictsComponent', () => {
     test('overwrites a file with our version after a question that says what happens, and gives the focus to the next one', async () => {
         const [fixture, root] = await render();
 
-        WebDavTestingUtilities.findButton(findRow(root, '2026-041.pdf'), 'Overwrite with our version').click();
+        DomTestingUtilities.findButton(findRow(root, '2026-041.pdf'), 'Overwrite with our version').click();
         const question: string = await answer(fixture, 'Overwrite with our version');
 
         expect(question).toContain(`Overwrite ${CHANGED_MIRRORED_FILE.path} with our version?`);
@@ -178,13 +185,13 @@ describe('FileMirrorConflictsComponent', () => {
         expect(backend.requests.at(-1)?.body).toEqual({ resolution: MirroredFileConflictResolution.OVERWRITE });
         expect(findRows(root).map(row => WebDavTestingUtilities.getText(row.querySelector('ui-heading')))).toEqual(['2026-038.pdf', 'Q3.pdf']);
         expect(getStatus(root)).toBe(`${CHANGED_MIRRORED_FILE.path} was overwritten with our version.`);
-        expect(document.activeElement).toBe(WebDavTestingUtilities.findButton(findRow(root, '2026-038.pdf'), 'Overwrite with our version'));
+        expect(document.activeElement).toBe(DomTestingUtilities.findButton(findRow(root, '2026-038.pdf'), 'Overwrite with our version'));
     });
 
     test('stops mirroring a file after a question that says what happens', async () => {
         const [fixture, root] = await render();
 
-        WebDavTestingUtilities.findButton(findRow(root, 'Q3.pdf'), 'Stop mirroring').click();
+        DomTestingUtilities.findButton(findRow(root, 'Q3.pdf'), 'Stop mirroring').click();
         const question: string = await answer(fixture, 'Stop mirroring');
 
         expect(question).toContain('Stop mirroring Reports/2026/Q3.pdf?');
@@ -198,20 +205,22 @@ describe('FileMirrorConflictsComponent', () => {
     test('resolves nothing when the question is cancelled', async () => {
         const [fixture, root] = await render();
 
-        WebDavTestingUtilities.findButton(findRow(root, 'Q3.pdf'), 'Stop mirroring').click();
+        DomTestingUtilities.findButton(findRow(root, 'Q3.pdf'), 'Stop mirroring').click();
         await answer(fixture, 'Cancel');
 
         expect(backend.requests.map(request => request.method)).toEqual(['GET']);
         expect(findRows(root)).toHaveLength(3);
     });
 
-    test('shows the message of the api when it refuses, and keeps the file', async () => {
+    test('keeps the question open and the file when the api refuses, and hands its refusal to the error handler', async () => {
         const [fixture, root] = await render(true, { serverDown: true });
 
-        WebDavTestingUtilities.findButton(findRow(root, '2026-041.pdf'), 'Overwrite with our version').click();
+        DomTestingUtilities.findButton(findRow(root, '2026-041.pdf'), 'Overwrite with our version').click();
         await answer(fixture, 'Overwrite with our version');
 
-        expect(WebDavTestingUtilities.getText(root.querySelector('[role="alert"]'))).toContain('The WebDAV server cannot be reached.');
+        const message: string = 'The WebDAV server cannot be reached.';
+        expect(errors).toEqual([expect.objectContaining({ status: 503, error: { status: 503, name: 'ServiceUnavailableError', message, paragraphs: [message] } })]);
+        expect(document.querySelector('dialog[open]')).not.toBeNull();
         expect(findRows(root)).toHaveLength(3);
         expect(getStatus(root)).toBe('');
     });
@@ -219,10 +228,10 @@ describe('FileMirrorConflictsComponent', () => {
     test('shows the conflicts a page at a time, and the page before once the last one of a page is resolved', async () => {
         const [fixture, root] = await render(true, {}, 2);
 
-        WebDavTestingUtilities.findButton(root.querySelector('ui-pagination') ?? root, '2').click();
+        DomTestingUtilities.findButton(root.querySelector('ui-pagination') ?? root, '2').click();
         await WebDavTestingUtilities.render(fixture);
         expect(findRows(root).map(row => WebDavTestingUtilities.getText(row.querySelector('ui-heading')))).toEqual(['Q3.pdf']);
-        WebDavTestingUtilities.findButton(findRow(root, 'Q3.pdf'), 'Stop mirroring').click();
+        DomTestingUtilities.findButton(findRow(root, 'Q3.pdf'), 'Stop mirroring').click();
         await answer(fixture, 'Stop mirroring');
 
         expect(backend.requests.filter(request => request.method === 'GET').map(request => request.params.get('page'))).toEqual(['1', '2', '1']);
@@ -234,8 +243,8 @@ describe('FileMirrorConflictsComponent', () => {
         const conflicts: MirroredFileModel[] = [];
         const [, root] = await render(true, { conflicts });
 
-        expect(WebDavTestingUtilities.getText(root)).toContain('No file is in conflict.');
-        expect(root.querySelector('ul')).toBeNull();
+        expect(WebDavTestingUtilities.getText(root.querySelector('ui-list'))).toBe('No file is in conflict.');
+        expect(findRows(root)).toHaveLength(0);
     });
 
     test('says when the conflicts couldn\'t be loaded', async () => {

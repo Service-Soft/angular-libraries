@@ -1,6 +1,4 @@
-@if (isInMenu) {
-    <ngx-language-menu-items [items]="items()" />
-} @else if (appearance() === 'list') {
+@if (appearance() === 'list' && !isInMenu) {
     <nav [attr.aria-label]="label()">
         <ul class="flex flex-wrap gap-1">
             @for (item of items(); track item.code) {
@@ -20,7 +18,14 @@
         </ul>
     </nav>
 } @else {
-    @if (isInDrawer) {
+    @if (isInMenu) {
+        <!-- an item of the menu it is in, which opens the languages beside it as a submenu, and names the current
+             language like in a drawer -->
+        <ui-menu-item [submenu]="menu">
+            <ui-icon [icon]="icon" />
+            <span><ng-container [ngTemplateOutlet]="name" /></span>
+        </ui-menu-item>
+    } @else if (isInDrawer) {
         <!-- a row of the drawer, like its links, which has the room for the current language as an icon does too -->
         <button ui-link appearance="nav" block type="button" [uiMenuTrigger]="menu">
             <ui-icon [icon]="icon" />

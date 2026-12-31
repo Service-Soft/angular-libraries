@@ -6,7 +6,7 @@ import { BadgeVariant } from './badge-variant.type';
 import { BadgeComponent } from './badge.component';
 
 const COLORS: BadgeColor[] = ['neutral', 'primary', 'secondary', 'error', 'success'];
-const VARIANTS: BadgeVariant[] = ['filled', 'tinted'];
+const VARIANTS: BadgeVariant[] = ['filled', 'tinted', 'outlined'];
 
 // any svg works, as long as it draws with currentColor.
 const ICON: string = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'

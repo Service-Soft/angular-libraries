@@ -98,7 +98,8 @@ describe('OfflineEntityWrites', () => {
         const created: Task = await service.create({ title: 'Buy milk' });
         expect(created.id).toMatch(/^offline-/);
         const [docs, rent] = LOADED;
-        await service.update(docs, { title: 'Write the README' });
+        // the whole entity, as a form holds it
+        await service.update(docs, { ...docs, title: 'Write the README' });
         await service.delete(rent);
         fixture.componentInstance.table().reload();
         await answer(fixture);

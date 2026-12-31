@@ -1,5 +1,5 @@
 // the DialogService renders the dialogs into the body, so the tests find them there.
-import { Component, signal, WritableSignal } from '@angular/core';
+import { Component, inject, Injector, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EntityClass, EntityUtilities, Property } from '@service-soft/ngx-entity/entity';
 import { EntityFormComponent } from '@service-soft/ngx-entity/form';
@@ -22,7 +22,29 @@ class Invoice {
 
     @Property.array({ displayName: 'Extras', items: { type: 'object', cls: () => Position, addLabel: 'Add extra', addTitle: 'New extra' } })
     extras!: Position[];
+
+    @Property.array({
+        displayName: 'Contacts',
+        required: false,
+        items: {
+            type: 'oneOf',
+            addLabel: 'Add contact',
+            shapeLabels: { email: 'Email', phone: 'Phone' },
+            shapes: { email: { type: 'string', format: 'email' }, phone: { type: 'string', default: '+49' } }
+        }
+    })
+    contacts?: OneOf<{ email: string, phone: string }>[];
+
+    @Property.array({
+        displayName: 'Discounts',
+        maxItems: 1,
+        items: { type: 'object', cls: () => Position, addLabel: 'Add discount' },
+        summary: invoice => [{ label: 'Discounted', value: String((invoice.discounts ?? []).reduce((sum, discount) => sum + discount.amount, 0)) }]
+    })
+    discounts!: Position[];
 }
+
+type OneOf<S> = { [K in keyof S]: { shape: K, value: S[K] } }[keyof S];
 
 @Component({
     selector: 'ngx-host',
@@ -35,7 +57,7 @@ class Invoice {
 })
 class HostComponent {
     readonly entity: EntityClass<Invoice> = Invoice;
-    readonly value: WritableSignal<Partial<Invoice>> = signal(EntityUtilities.resolveDefaults(Invoice));
+    readonly value: WritableSignal<Partial<Invoice>> = signal(EntityUtilities.resolveDefaults(Invoice, inject(Injector)));
     readonly submits: WritableSignal<number> = signal(0);
 }
 
@@ -56,16 +78,32 @@ function findButton(root: ParentNode, name: string): HTMLButtonElement {
 }
 
 // the dialog loads the fields of its form first.
-async function findDialogInput(fixture: ComponentFixture<HostComponent>, label: string): Promise<HTMLInputElement> {
+async function findInDialog<E extends Element>(
+    fixture: ComponentFixture<HostComponent>,
+    label: string,
+    find: (dialog: HTMLDialogElement, label: string) => E | undefined
+): Promise<E> {
     return await vi.waitFor(async () => {
         await fixture.whenStable();
         const dialog: HTMLDialogElement | undefined = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1);
-        const input: HTMLInputElement | undefined = dialog == undefined ? undefined : FormTestingUtilities.findLabelledInput(dialog, label);
-        if (input == undefined) {
-            throw new Error(`No input labelled "${label}" in a dialog.`);
+        const element: E | undefined = dialog == undefined ? undefined : find(dialog, label);
+        if (element == undefined) {
+            throw new Error(`Nothing labelled "${label}" in a dialog.`);
         }
-        return input;
+        return element;
     });
+}
+
+async function findDialogInput(fixture: ComponentFixture<HostComponent>, label: string): Promise<HTMLInputElement> {
+    return await findInDialog(fixture, label, (dialog, text) => FormTestingUtilities.findLabelledInput(dialog, text));
+}
+
+async function choose(fixture: ComponentFixture<HostComponent>, label: string, option: string): Promise<void> {
+    const select: HTMLSelectElement = await findInDialog(fixture, label, (dialog, text) => FormTestingUtilities.findLabelledSelect(dialog, text));
+    const index: number = [...select.options].findIndex(candidate => candidate.textContent.trim() === option);
+    select.value = select.options[index]?.value ?? '';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
 }
 
 async function type(fixture: ComponentFixture<HostComponent>, input: HTMLInputElement, text: string): Promise<void> {
@@ -117,6 +155,26 @@ describe('EntityObjectArrayFieldComponent', () => {
         expect(fixture.componentInstance.value().positions).toEqual([]);
     });
 
+    test('adds no item beyond the most the array may have, and shows its summary below the table', async () => {
+        const [fixture, root] = await render();
+        expect(root.querySelector('ui-data-list')?.textContent).toContain('Discounted');
+
+        findButton(root, 'Add discount').click();
+        await type(fixture, await findDialogInput(fixture, 'Title'), 'Loyalty');
+        await save(fixture);
+        expect(fixture.componentInstance.value().discounts).toEqual([{ title: 'Loyalty', amount: 1 }]);
+        expect(() => findButton(root, 'Add discount')).toThrow();
+        expect(root.querySelector('ui-data-list')?.textContent).toContain('1');
+
+        // too many from elsewhere, like the server, aren't submitted
+        fixture.componentInstance.value.update(value => ({ ...value, discounts: [{ title: 'Loyalty', amount: 1 }, { title: 'Bulk', amount: 2 }] }));
+        await fixture.whenStable();
+        root.querySelector('form')?.requestSubmit();
+        await fixture.whenStable();
+        expect(fixture.componentInstance.submits()).toBe(0);
+        expect(root.textContent).toContain('This takes at most 1 entries.');
+    });
+
     test('names its button and dialog as the items say, and doesn\'t submit while an item is in it twice', async () => {
         const [fixture, root] = await render();
         findButton(root, 'Add extra').click();
@@ -131,6 +189,31 @@ describe('EntityObjectArrayFieldComponent', () => {
         await fixture.whenStable();
         expect(fixture.componentInstance.submits()).toBe(0);
         expect(fixture.componentInstance.value().extras).toEqual([{ title: 'Travel', amount: 1 }]);
+    });
+
+    test('adds a oneOf item by its shape, with the defaults of that shape, and shows its shape and value', async () => {
+        const [fixture, root] = await render();
+
+        findButton(root, 'Add contact').click();
+        await choose(fixture, 'Kind', 'Phone');
+        const phone: HTMLInputElement = await findDialogInput(fixture, 'Phone');
+        expect(phone.value).toBe('+49');
+        await type(fixture, phone, '+4930');
+        await save(fixture);
+        expect(fixture.componentInstance.value().contacts).toEqual([{ shape: 'phone', value: '+4930' }]);
+        const table: HTMLTableElement | undefined = root.querySelectorAll('table')[2];
+        expect([...table?.querySelectorAll('th') ?? []].map(header => header.textContent.trim()).slice(0, 2)).toEqual(['Kind', 'Value']);
+        expect(table?.querySelector('tbody')?.textContent).toContain('Phone');
+        expect(table?.querySelector('tbody')?.textContent).toContain('+4930');
+
+        findButton(root, 'Edit Phone').click();
+        expect((await findDialogInput(fixture, 'Phone')).value).toBe('+4930');
+        await choose(fixture, 'Kind', 'Email');
+        const email: HTMLInputElement = await findDialogInput(fixture, 'Email');
+        expect(email.type).toBe('email');
+        await type(fixture, email, 'ada@example.com');
+        await save(fixture);
+        expect(fixture.componentInstance.value().contacts).toEqual([{ shape: 'email', value: 'ada@example.com' }]);
     });
 
     test('takes nothing when the dialog is cancelled', async () => {

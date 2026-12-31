@@ -1,4 +1,5 @@
 import { Component, model, ModelSignal } from '@angular/core';
+import { ButtonComponent } from '@service-soft/ui/button';
 import { InputCardOption, InputCardsComponent, InputCardsMultipleComponent } from '@service-soft/ui/input-cards';
 import { InputDateComponent } from '@service-soft/ui/input-date';
 import { InputStringComponent } from '@service-soft/ui/input-string';
@@ -28,7 +29,7 @@ const EXTRAS: InputCardOption<string>[] = [
 class BookingStoryComponent {
     readonly step: ModelSignal<number> = model(0);
     readonly orientation: ModelSignal<'horizontal' | 'vertical'> = model<'horizontal' | 'vertical'>('horizontal');
-    readonly linear: ModelSignal<boolean> = model(true);
+    readonly linear: ModelSignal<boolean> = model(false);
     readonly color: ModelSignal<StepperColor> = model<StepperColor>('primary');
     readonly beforeNext: ModelSignal<StepperBeforeNext | undefined> = model<StepperBeforeNext>();
 
@@ -44,7 +45,7 @@ class BookingStoryComponent {
 const meta: Meta<StepperComponent> = {
     title: 'UI/Stepper',
     component: StepperComponent,
-    decorators: [moduleMetadata({ imports: [BookingStoryComponent] })],
+    decorators: [moduleMetadata({ imports: [BookingStoryComponent, ButtonComponent, StepComponent, StepperComponent] })],
     argTypes: {
         orientation: { control: 'inline-radio', options: ['horizontal', 'vertical'] },
         color: { control: 'inline-radio', options: ['neutral', 'primary', 'secondary'] },
@@ -54,7 +55,7 @@ const meta: Meta<StepperComponent> = {
     args: {
         orientation: 'horizontal',
         color: 'primary',
-        linear: true,
+        linear: false,
         step: 1
     },
     render: args => ({
@@ -73,7 +74,6 @@ export const Vertical: Story = {
     args: { orientation: 'vertical' }
 };
 
-// the names of the done steps are buttons back to them.
 // a check before going on that never answers, like a request for the availability of the car: the button is busy.
 export const Checking: Story = {
     render: () => ({
@@ -86,8 +86,17 @@ export const Checking: Story = {
     }
 };
 
-export const NotLinear: Story = {
-    args: { linear: false, step: 2 }
+// back on the first step from the third: the names of the steps the user reached are buttons, back and forth.
+export const WentBack: Story = {
+    args: { step: 2 },
+    play: ({ canvasElement }) => {
+        canvasElement.querySelector<HTMLButtonElement>('ol button')?.click();
+    }
+};
+
+// only the buttons below the steps move, so their names aren't buttons.
+export const Linear: Story = {
+    args: { linear: true, step: 2 }
 };
 
 // too narrow for the row of steps, like on a phone: "Step 2 of 4" and a bar instead.
@@ -107,6 +116,25 @@ export const Colors: Story = {
                     <ui-booking-story [color]="color" [linear]="false" [step]="2" />
                 }
             </div>
+        `
+    })
+};
+
+// without buttons, for steps the app moves on itself, like sending a file: no form, and the names of done
+// steps go back to them.
+export const WithoutForms: Story = {
+    render: () => ({
+        props: { step: 1 },
+        template: `
+            <ui-stepper class="max-w-xl" orientation="vertical" [buttons]="false" [reached]="1" [(step)]="step">
+                <ui-step label="Certificate"><p class="text-body">A certificate was uploaded on 02/20/2026.</p></ui-step>
+                <ui-step label="Test it">
+                    <div><button ui-button type="button" variant="outlined">Send as a test</button></div>
+                </ui-step>
+                <ui-step label="Send it for real">
+                    <div><button ui-button type="button" color="error">Send to the tax administration</button></div>
+                </ui-step>
+            </ui-stepper>
         `
     })
 };

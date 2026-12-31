@@ -1,6 +1,8 @@
 import { HttpBackend, provideHttpClient } from '@angular/common/http';
 import { Provider } from '@angular/core';
 import { BackupConfigChanges, provideBackupConfig } from '@service-soft/ngx-backup/api';
+import { showDialogErrorHandler } from '@service-soft/ngx-error-handling/error-dialog';
+import { provideErrorHandler } from '@service-soft/ngx-error-handling/error-handler';
 import { provideWebDavConfig } from '@service-soft/ngx-web-dav/api';
 import { applicationConfig } from '@storybook/angular';
 import { NEVER } from 'rxjs';
@@ -33,7 +35,7 @@ export type BackupStoryBackend = FakeBackupTransportsBackendOptions & {
 export abstract class BackupStoryUtilities {
     /**
      * Provides a backend answering like the backup transport routes and the WebDAV connection routes would, and the
-     * configs with their urls.
+     * configs with their urls, and the error dialog.
      * @param backend - The fake backend and the config of the story.
      * @returns The decorator of the story.
      */
@@ -48,7 +50,8 @@ export abstract class BackupStoryUtilities {
                     ? this.provideSilentBackend()
                     : HttpTestingUtilities.provideBackend(request => transports.findAnswer(request) ?? webDav.findAnswer(request)),
                 provideBackupConfig({ baseUrl: options.baseUrl ?? BACKUP_TRANSPORTS_BASE_URL, ...config }),
-                provideWebDavConfig({ baseUrl: WEB_DAV_CONNECTIONS_BASE_URL })
+                provideWebDavConfig({ baseUrl: WEB_DAV_CONNECTIONS_BASE_URL }),
+                provideErrorHandler(showDialogErrorHandler())
             ]
         });
     }

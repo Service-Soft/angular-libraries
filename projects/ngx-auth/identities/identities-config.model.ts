@@ -51,11 +51,7 @@ export type IdentitiesLabels = {
     /**
      * Announced once a way to log in was removed.
      */
-    removed: string,
-    /**
-     * Shown when a request failed without a message of the api, like without a connection.
-     */
-    failed: string
+    removed: string
 };
 
 /**

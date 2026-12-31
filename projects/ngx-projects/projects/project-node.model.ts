@@ -1,13 +1,13 @@
-import { ProjectModel } from 'zibri-contract';
+import { ProjectWithSummaryModel } from 'zibri-contract';
 
 /**
  * A project of the tree, with the projects below it.
  */
 export type ProjectNode = {
     /**
-     * The project.
+     * The project, with what is open on it.
      */
-    project: ProjectModel,
+    project: ProjectWithSummaryModel,
     /**
      * The link to its board.
      */

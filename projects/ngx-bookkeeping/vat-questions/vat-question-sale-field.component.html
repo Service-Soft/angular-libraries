@@ -1,0 +1,18 @@
+@if (question(); as legend) {
+    <fieldset class="grid min-w-0 grid-cols-1 gap-3">
+        <legend class="mb-3 text-label wrap-break-word">{{ legend }}</legend>
+        @for (item of items(); track $index) {
+            <ui-input-select
+                required
+                hintDisplay="text"
+                [name]="name() + '.' + $index"
+                [label]="item.name"
+                [hint]="item.description"
+                [options]="options()"
+                [readonly]="readonly()"
+                [value]="item.kind"
+                (valueChange)="chooseKind($index, $event)"
+            />
+        }
+    </fieldset>
+}

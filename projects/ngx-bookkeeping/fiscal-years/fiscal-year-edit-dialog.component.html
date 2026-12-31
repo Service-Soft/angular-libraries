@@ -1,0 +1,21 @@
+<div class="grid min-h-24 gap-4" [uiLoading]="loading()" [loadingLabel]="commonLabels.loading">
+    @if (requirementsFailed()) {
+        <!-- what the fiscal year needs couldn't be loaded: nothing is marked as required, and every rule shows -->
+        <p class="text-body text-error" role="alert">{{ labels.requirementsFailed }}</p>
+    }
+    <!-- always there, so that screen readers announce the alert once it has a text -->
+    <p class="text-body text-error empty:hidden" role="alert">{{ loadingFailed() ? commonLabels.loadingFailed : '' }}</p>
+    @for (notice of notices(); track $index) {
+        <ui-callout tone="info"><p class="text-body whitespace-pre-line wrap-break-word">{{ notice }}</p></ui-callout>
+    }
+    @if (values(); as fiscalYear) {
+        <ngx-entity-editor
+            [service]="editService"
+            [entity]="fiscalYear"
+            [title]="title"
+            [saveLabel]="labels.save"
+            (saved)="close()"
+            (cancelled)="dialogRef.close()"
+        />
+    }
+</div>

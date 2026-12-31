@@ -1,10 +1,10 @@
 import { afterNextRender, DestroyRef, Directive, ElementRef, inject, input, InputSignal, signal, WritableSignal } from '@angular/core';
 
 /**
- * Makes an element that scrolls sideways, like the box around a wide table, reachable with the keyboard while its
- * content is wider than it is: it then takes the focus, so the arrow keys scroll it, and is a region named by the given
- * label, so screen readers say what they are in. While everything fits, it is a plain box without a tab stop. Put it on
- * the box that scrolls, like `<div class="overflow-x-auto" uiScrollRegion="Orders"><table>…</table></div>`.
+ * Makes an element that scrolls, like the box around a wide table or a panel lower than its content, reachable with the
+ * keyboard while its content doesn't fit into it: it then takes the focus, so the arrow keys scroll it, and is a region
+ * named by the given label, so screen readers say what they are in. While everything fits, it is a plain box without a
+ * tab stop. Put it on the box that scrolls, like `<div class="overflow-x-auto" uiScrollRegion="Orders"><table>…</table></div>`.
  */
 @Directive({
     selector: '[uiScrollRegion]',
@@ -13,7 +13,8 @@ import { afterNextRender, DestroyRef, Directive, ElementRef, inject, input, Inpu
         class: 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
         '[attr.tabindex]': 'scrolls() ? 0 : null',
         '[attr.role]': 'scrolls() ? "region" : null',
-        '[attr.aria-label]': 'scrolls() ? uiScrollRegion() : null'
+        '[attr.aria-label]': 'scrolls() && !uiScrollRegionLabelledBy() ? uiScrollRegion() : null',
+        '[attr.aria-labelledby]': 'scrolls() ? uiScrollRegionLabelledBy() : null'
     }
 })
 export class ScrollRegionDirective {
@@ -23,14 +24,20 @@ export class ScrollRegionDirective {
     readonly uiScrollRegion: InputSignal<string> = input.required<string>();
 
     /**
-     * Whether its content is wider than it is.
+     * The id of an element whose text names the region instead of uiScrollRegion, like the button that opens a panel
+     * whose summary is content rather than a text.
+     */
+    readonly uiScrollRegionLabelledBy: InputSignal<string | undefined> = input<string>();
+
+    /**
+     * Whether its content is wider or taller than it is.
      */
     protected readonly scrolls: WritableSignal<boolean> = signal(false);
 
     private readonly element: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
     constructor() {
-        // only the browser knows the widths, so the server renders a plain box. The box and what is in it are both
+        // only the browser knows the sizes, so the server renders a plain box. The box and what is in it are both
         // observed: content that grows, like a row with a longer text, doesn't change the size of the box itself.
         const destroyRef: DestroyRef = inject(DestroyRef);
         afterNextRender(() => {
@@ -45,6 +52,6 @@ export class ScrollRegionDirective {
     }
 
     private updateScrolls(): void {
-        this.scrolls.set(this.element.scrollWidth > this.element.clientWidth);
+        this.scrolls.set(this.element.scrollWidth > this.element.clientWidth || this.element.scrollHeight > this.element.clientHeight);
     }
 }

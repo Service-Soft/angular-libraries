@@ -6,6 +6,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { authInterceptor, AuthService, provideAuth } from '@service-soft/ngx-auth/auth';
 import { DialogTestingUtilities } from 'testing/dialog';
+import { ErrorHandlerTestingUtilities } from 'testing/error-handler';
 import { FormTestingUtilities } from 'testing/form';
 import { HttpTestingUtilities } from 'testing/http';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -40,6 +41,9 @@ function inMs(ms: number): string {
     return new Date(Date.now() + ms).toISOString();
 }
 
+// the errors the ErrorHandler of the app got.
+let errors: unknown[];
+
 // a user who logged in with tokens on another visit.
 async function setup(): Promise<[HTMLElement, ComponentFixture<SessionsComponent>, HttpTestingController]> {
     localStorage.setItem('authData', JSON.stringify({
@@ -50,8 +54,10 @@ async function setup(): Promise<[HTMLElement, ComponentFixture<SessionsComponent
         accessToken: { value: 'access-1', expirationDate: inMs(HOUR) },
         refreshToken: { value: 'refresh-1', expirationDate: inMs(24 * HOUR) }
     }));
+    errors = [];
     TestBed.configureTestingModule({
         providers: [
+            ErrorHandlerTestingUtilities.provideErrorList(errors),
             provideRouter([{ path: '**', component: PageComponent }]),
             provideHttpClient(withInterceptors([authInterceptor])),
             provideHttpClientTesting(),
@@ -63,13 +69,15 @@ async function setup(): Promise<[HTMLElement, ComponentFixture<SessionsComponent
     const backend: HttpTestingController = TestBed.inject(HttpTestingController);
     (await vi.waitFor(() => backend.expectOne(`${API}/logins`))).flush(LOGINS);
     const root: HTMLElement = fixture.nativeElement as HTMLElement;
-    await vi.waitFor(() => expect(root.querySelectorAll('li')).toHaveLength(2));
+    await vi.waitFor(() => expect(root.querySelectorAll('ui-list-item')).toHaveLength(2));
     return [root, fixture, backend];
 }
 
 // each login as the user reads it: its browser, more about it, and its button.
 function getRows(root: HTMLElement): string[] {
-    return [...root.querySelectorAll('li')].map(item => [...item.querySelectorAll('p, button')].map(element => element.textContent.trim()).join(' | '));
+    return [...root.querySelectorAll('ui-list-item')].map(item => [...item.querySelectorAll('[uiListItemTitle], [uiListItemSupporting], button')]
+        .map(element => element.textContent.trim())
+        .join(' | '));
 }
 
 describe('SessionsComponent', () => {
@@ -97,13 +105,34 @@ describe('SessionsComponent', () => {
             'Unknown browser |  | Log out'
         ]);
 
-        FormTestingUtilities.click(root.querySelectorAll('li')[1] ?? root, 'Log out');
+        FormTestingUtilities.click(root.querySelectorAll('ui-list-item')[1] ?? root, 'Log out');
+        const question: HTMLDialogElement = await vi.waitFor(() => document.querySelector('dialog') ?? Promise.reject(new Error('no question yet')));
+        expect(FormTestingUtilities.getText(question, 'h2')).toBe('Log out of Unknown browser?');
+        expect(FormTestingUtilities.getText(question, 'p')).toBe('The device has to log in again to be used.');
+        FormTestingUtilities.click(question, 'Log out');
         HttpTestingUtilities.flushNoContent(await vi.waitFor(() => backend.expectOne({ method: 'DELETE', url: `${API}/logins/login-2` })));
         (await vi.waitFor(() => backend.expectOne(`${API}/logins`))).flush([LOGINS[0]]);
 
-        await vi.waitFor(() => expect(root.querySelectorAll('li')).toHaveLength(1));
+        await vi.waitFor(() => expect(root.querySelectorAll('ui-list-item')).toHaveLength(1));
         expect(FormTestingUtilities.getText(root, '[role="status"]')).toBe('Logged out there.');
         expect(TestBed.inject(AppAuthService).loggedIn()).toBe(true);
+    });
+
+    test('keeps the question and the login when the api refuses ending it, and hands the refusal to the error handler', async () => {
+        const [root, , backend] = await setup();
+
+        FormTestingUtilities.click(root.querySelectorAll('ui-list-item')[1] ?? root, 'Log out');
+        const question: HTMLDialogElement = await vi.waitFor(() => document.querySelector('dialog') ?? Promise.reject(new Error('no question yet')));
+        FormTestingUtilities.click(question, 'Log out');
+        (await vi.waitFor(() => backend.expectOne({ method: 'DELETE', url: `${API}/logins/login-2` }))).flush(
+            { name: 'NotFoundError', message: 'The login was ended already.', paragraphs: ['The login was ended already.'] },
+            { status: 404, statusText: 'Not Found' }
+        );
+
+        await vi.waitFor(() => expect(errors).toEqual([expect.objectContaining({ status: 404 })]));
+        expect(question.open).toBe(true);
+        expect(root.querySelectorAll('ui-list-item')).toHaveLength(2);
+        expect(FormTestingUtilities.getText(root, '[role="status"]')).toBe('');
     });
 
     test('logs out everywhere once the user confirmed it, this browser too', async () => {
@@ -117,5 +146,18 @@ describe('SessionsComponent', () => {
 
         await vi.waitFor(() => expect(TestBed.inject(AppAuthService).loggedIn()).toBe(false));
         expect(TestBed.inject(Router).url).toBe('/login');
+    });
+
+    test('keeps a login the user didn\'t confirm ending, and says when it is the one of this browser', async () => {
+        const [root, , backend] = await setup();
+
+        FormTestingUtilities.click(root.querySelectorAll('ui-list-item')[0] ?? root, 'Log out');
+        const question: HTMLDialogElement = await vi.waitFor(() => document.querySelector('dialog') ?? Promise.reject(new Error('no question yet')));
+        expect(FormTestingUtilities.getText(question, 'p')).toBe('This is the device you are using: you are logged out here.');
+        FormTestingUtilities.click(question, 'Cancel');
+
+        await vi.waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
+        backend.expectNone({ method: 'DELETE' });
+        expect(TestBed.inject(AppAuthService).loggedIn()).toBe(true);
     });
 });

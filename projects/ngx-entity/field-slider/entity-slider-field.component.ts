@@ -1,4 +1,4 @@
-import { Component, computed, Signal } from '@angular/core';
+import { Component, computed, runInInjectionContext, Signal } from '@angular/core';
 import { PropertyMetadata } from '@service-soft/ngx-entity/entity';
 import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
 import { InputSliderComponent } from '@service-soft/ui/input-slider';
@@ -42,11 +42,22 @@ export class EntitySliderFieldComponent<T extends object> extends BaseEntityFiel
      */
     protected readonly range: Signal<SliderRange> = computed(() => {
         const metadata: PropertyMetadata<T> = this.property().metadata;
-        if (metadata.type !== 'number' || metadata.min == undefined || metadata.max == undefined) {
+        if (
+            metadata.type !== 'number'
+            || typeof metadata.min !== 'number'
+            || typeof metadata.max !== 'number'
+            || typeof metadata.step === 'function'
+        ) {
             throw this.resolveKindError('number');
         }
         // the native default of 1 would leave a slider from 0 to 1 with nothing between its ends.
         const step: number = metadata.step ?? (metadata.format === 'integer' ? 1 : (metadata.max - metadata.min) / 100);
-        return { min: metadata.min, max: metadata.max, step, formatValue: metadata.formatValue };
+        const format: ((value: number) => string) | undefined = metadata.formatValue;
+        return {
+            min: metadata.min,
+            max: metadata.max,
+            step,
+            formatValue: format == undefined ? undefined : value => runInInjectionContext(this.injector, () => format(value))
+        };
     });
 }

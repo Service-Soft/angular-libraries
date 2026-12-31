@@ -36,6 +36,8 @@ describe('IncomeStatementComponent', () => {
         expect([...root.querySelectorAll('thead th')].map(header => header.textContent.trim())).toEqual(['Position', '2026', '2025']);
         expect([...root.querySelectorAll('tbody tr')].map(row => BookkeepingTestingUtilities.getText(row))).toEqual([
             'Revenue €1,000.00 €2,000.00',
+            // the accounts reported in a position with an amount show below it
+            '8400 Revenue 19 % €1,000.00',
             'Other income €0.00 €0.00',
             'Cost of materials €0.00 €0.00',
             'Personnel expenses €0.00 €0.00',
@@ -44,5 +46,30 @@ describe('IncomeStatementComponent', () => {
             'Taxes €0.00 €0.00',
             'Net income or net loss for the year €1,000.00 €950.00'
         ]);
+
+        // a position hides the accounts below it on its button
+        const revenue: HTMLButtonElement | undefined = [...root.querySelectorAll<HTMLButtonElement>('tbody button')]
+            .find(button => button.textContent.trim() === 'Revenue');
+        expect(revenue?.getAttribute('aria-expanded')).toBe('true');
+        revenue?.click();
+        await fixture.whenStable();
+        expect(BookkeepingTestingUtilities.getText(root.querySelector('tbody'))).not.toContain('8400 Revenue 19 %');
+    });
+
+    test('says why the api refused it, like a fiscal year without its average number of employees', async () => {
+        TestBed.configureTestingModule({
+            providers: [provideHttpClient(), provideHttpClientTesting(), provideBookkeepingConfig({ baseUrl: BOOKKEEPING_BASE_URL })]
+        });
+        const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
+        const message: string = 'The fiscal year from 2026-01-01 to 2026-12-31 needs its averageEmployees.';
+        await BookkeepingTestingUtilities.settle(fixture, {
+            ...BookkeepingTestingUtilities.getBookAnswers(),
+            [`GET ${BOOKKEEPING_BASE_URL}/fiscal-years/${FISCAL_YEAR_IDS.year2026}/statement-forms`]: {
+                status: 409,
+                body: { status: 409, name: 'ConflictError', message, paragraphs: [message] }
+            }
+        });
+
+        expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent.trim()).toBe(message);
     });
 });

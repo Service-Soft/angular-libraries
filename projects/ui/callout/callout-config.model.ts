@@ -1,5 +1,6 @@
 import { IconDefinition } from '@service-soft/ui/icon';
 
+import { CalloutSize } from './callout-size.type';
 import { CalloutTone } from './callout-tone.type';
 
 /**
@@ -10,6 +11,10 @@ export type CalloutConfig = {
      * What it says about its content.
      */
     tone: CalloutTone,
+    /**
+     * How much room it takes.
+     */
+    size: CalloutSize,
     /**
      * The icon of each tone.
      */

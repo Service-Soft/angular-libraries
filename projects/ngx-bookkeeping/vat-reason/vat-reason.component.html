@@ -1,0 +1,50 @@
+@if (isAsked()) {
+    @if (readonly()) {
+        @if (items().length) {
+            <ui-data-list [items]="items()" />
+        }
+    } @else {
+        @if (isCountryAsked()) {
+            <ui-input-select
+                searchable
+                required
+                name="supplierCountry"
+                [label]="labels.supplierCountry"
+                [hint]="countryHint()"
+                [options]="countries()"
+                [value]="reason()?.countryId"
+                (valueChange)="chooseCountry($event)"
+            />
+        } @else if (countryItems().length) {
+            <ui-data-list [items]="countryItems()" />
+        }
+        @for (proposal of proposals(); track proposal) {
+            <ui-callout tone="info"><p class="text-body wrap-break-word">{{ proposal }}</p></ui-callout>
+        }
+        <!-- none before the country is known -->
+        @if (options().length && !forItems()) {
+            <ui-input-select
+                required
+                name="vatKind"
+                hintDisplay="text"
+                [label]="question()?.question ?? ''"
+                [hint]="description()"
+                [options]="options()"
+                [customValidation]="problemValidation()"
+                [value]="reason()?.vatKind"
+                (valueChange)="chooseKind($event)"
+            />
+        }
+        @if (owedRates().length && !forItems()) {
+            <ui-input-select
+                required
+                name="owedRate"
+                [label]="labels.owedRate"
+                [hint]="labels.owedRateHint"
+                [options]="owedRates()"
+                [value]="reason()?.owedRate"
+                (valueChange)="chooseRate($event)"
+            />
+        }
+    }
+}

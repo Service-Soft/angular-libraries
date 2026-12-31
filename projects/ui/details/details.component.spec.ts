@@ -1,6 +1,7 @@
 import { Component, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { describe, expect, test } from 'vitest';
+import { ResizeObserverTestingUtilities } from 'testing/resize-observer';
+import { describe, expect, test, vi } from 'vitest';
 
 import { provideDetailsConfig } from './details-config.provider';
 import { DetailsComponent } from './details.component';
@@ -14,6 +15,18 @@ import { SummaryComponent } from './summary.component';
     imports: [DetailsComponent, SummaryComponent]
 })
 class DetailsHostComponent {
+    readonly open: WritableSignal<boolean> = signal(false);
+}
+
+@Component({
+    selector: 'ui-details-overlay-host',
+    template: `
+        <ui-details overlay [(open)]="open"><ui-summary>Opening hours</ui-summary><p>Monday to Friday, 8 to 18</p></ui-details>
+        <p>The page below it</p>
+    `,
+    imports: [DetailsComponent, SummaryComponent]
+})
+class DetailsOverlayHostComponent {
     readonly open: WritableSignal<boolean> = signal(false);
 }
 
@@ -53,6 +66,69 @@ describe('DetailsComponent', () => {
         expect(fixture.componentInstance.open()).toBe(false);
     });
 });
+describe('DetailsComponent overlay', () => {
+    test('opens its content as a popover of its summary, over the page below it', async () => {
+        const fixture: ComponentFixture<DetailsOverlayHostComponent> = TestBed.createComponent(DetailsOverlayHostComponent);
+        await fixture.whenStable();
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+        const summary: HTMLButtonElement | null = root.querySelector('ui-details button');
+        const panel: HTMLElement | null = root.querySelector('ui-details [popover]');
+
+        expect(root.querySelector('details')).toBeNull();
+        expect(summary?.type).toBe('button');
+        expect(summary?.textContent).toContain('Opening hours');
+        expect(panel?.getAttribute('popover')).toBe('auto');
+        expect(summary?.getAttribute('popovertarget')).toBe(panel?.id);
+        expect(panel?.textContent).toContain('Monday to Friday, 8 to 18');
+        // anchored to the box of the details, as wide as it
+        expect(panel?.style.getPropertyValue('position-anchor')).toBe(summary?.parentElement?.style.getPropertyValue('anchor-name'));
+    });
+
+    test('binds open two-way, also when the browser opens or closes it', async () => {
+        const fixture: ComponentFixture<DetailsOverlayHostComponent> = TestBed.createComponent(DetailsOverlayHostComponent);
+        await fixture.whenStable();
+        const panel: HTMLElement | null = (fixture.nativeElement as HTMLElement).querySelector('ui-details [popover]');
+
+        fixture.componentInstance.open.set(true);
+        await fixture.whenStable();
+        expect(panel?.hasAttribute('data-popover-open')).toBe(true);
+
+        // like escape or a click outside of it
+        panel?.hidePopover();
+        panel?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'closed' }));
+        await fixture.whenStable();
+        expect(fixture.componentInstance.open()).toBe(false);
+        expect(panel?.hasAttribute('data-popover-open')).toBe(false);
+    });
+
+    test('takes the focus where it is lower than its content, named by its summary, to scroll down with the keyboard', async () => {
+        // jsdom has no layout: the panel is lower than its content
+        const removeResizeObservers: () => void = ResizeObserverTestingUtilities.addResizeObservers();
+        vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => 800);
+        vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => 400);
+        try {
+            const fixture: ComponentFixture<DetailsOverlayHostComponent> = TestBed.createComponent(DetailsOverlayHostComponent);
+            await fixture.whenStable();
+            ResizeObserverTestingUtilities.resize();
+            await fixture.whenStable();
+            const root: HTMLElement = fixture.nativeElement as HTMLElement;
+            const summary: HTMLButtonElement | null = root.querySelector('ui-details button');
+            const panel: HTMLElement | null = root.querySelector('ui-details [popover]');
+
+            expect(panel?.getAttribute('tabindex')).toBe('0');
+            expect(panel?.getAttribute('role')).toBe('region');
+            expect(panel?.getAttribute('aria-labelledby')).toBe(summary?.id);
+            expect(panel?.hasAttribute('aria-label')).toBe(false);
+            // with the classes of the panel, which scrolls down
+            expect(panel?.classList).toContain('overflow-y-auto');
+        }
+        finally {
+            removeResizeObservers();
+            vi.restoreAllMocks();
+        }
+    });
+});
+
 describe('DetailsComponent variants', () => {
     test('is outlined and neutral by default, and takes its look from the config', async () => {
         const [, details] = await render();

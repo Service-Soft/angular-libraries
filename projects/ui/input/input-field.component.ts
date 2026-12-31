@@ -15,12 +15,22 @@ const MESSAGE_ROW_CLASSES: Record<'open' | 'closed', string> = {
 
 // the label of an inline control is as high as an input of the same size, so both line up next to each other, and
 // the whole row is a target for the control. Padding rather than a min-h, so a label of several lines keeps it too,
-// which the message below moves into. A flex box drops the space before the star of a required one, the gap puts it
-// back.
+// which the message below moves into. No flex box: the star of a required one flows after the text, rather than
+// standing at the end of the row once the text wraps.
 const INLINE_LABEL_CLASSES: Record<InputSize, string> = {
-    sm: 'flex cursor-pointer items-center gap-1 py-1 text-body text-on-surface',
-    md: 'flex cursor-pointer items-center gap-1 py-2 text-body text-on-surface',
-    lg: 'flex cursor-pointer items-center gap-1 py-3 text-body text-on-surface'
+    sm: 'cursor-pointer py-1 text-body text-on-surface',
+    md: 'cursor-pointer py-2 text-body text-on-surface',
+    lg: 'cursor-pointer py-3 text-body text-on-surface'
+};
+
+// the first line of an inline label with its padding, which the control and the info button of the hint are centred
+// on: as high as the label of one line, and at the first line of a label of several. The box of a checkbox, the track
+// of a switch and the info button are no higher than a line of body text. Empty, like without an info button, it takes
+// no space in the row of the label.
+const INLINE_LINE_CLASSES: Record<InputSize, string> = {
+    sm: 'box-content flex h-lh items-center py-1 text-body empty:hidden',
+    md: 'box-content flex h-lh items-center py-2 text-body empty:hidden',
+    lg: 'box-content flex h-lh items-center py-3 text-body empty:hidden'
 };
 
 // the label and the info button of its hint, at the first line of a label of several lines.
@@ -31,8 +41,8 @@ const STACKED_LABEL_CLASSES: string = 'text-label text-on-surface';
 // as high as the row of a stacked label, which the info button doesn't make higher.
 const LABEL_SPACE_CLASSES: string = 'invisible mb-1.5 text-label';
 
-// the label of an inline control and the info button of its hint, centred on the label, which is as high as an input.
-const INLINE_LABEL_ROW_CLASSES: string = 'flex items-center gap-1';
+// the label of an inline control and the info button of its hint, which is at its first line.
+const INLINE_LABEL_ROW_CLASSES: string = 'flex items-start gap-1';
 
 // relative, so a control can place a button over its native element, like the one that shows a password. Filling, it
 // takes the height the field gets beyond its own, as a column its control can grow in.
@@ -156,6 +166,12 @@ export class InputFieldComponent {
      * The tailwind classes of the row below the control.
      */
     protected readonly messageRowClasses: Signal<string> = computed(() => MESSAGE_ROW_CLASSES[this.isMessageRowOpen() ? 'open' : 'closed']);
+
+    /**
+     * The tailwind classes of the first line of the label of an inline control, which the control and the info button
+     * of the hint are centred on.
+     */
+    protected readonly inlineLineClasses: Signal<string> = computed(() => INLINE_LINE_CLASSES[this.size()]);
 
     /**
      * The tailwind classes of the label of an inline control.

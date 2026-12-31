@@ -23,6 +23,30 @@ export type EntityTableConfig = {
      */
     deleteLabel: string,
     /**
+     * What screen readers call the menu of a row that has three or more actions, followed by the first value of the row.
+     */
+    rowActionsLabel: string,
+    /**
+     * The button above the table that opens the menu of what can be done with the selected entities.
+     */
+    bulkActionsLabel: string,
+    /**
+     * The item of that menu that deletes the selected entities canDelete allows.
+     */
+    deleteSelectedLabel: string,
+    /**
+     * The question before deleting the selected entities.
+     */
+    deleteSelectedTitle: string,
+    /**
+     * The text below that question.
+     */
+    deleteSelectedParagraphs: string[],
+    /**
+     * The button of a question about the selected entities that doesn't do what it asks.
+     */
+    bulkCancelLabel: string,
+    /**
      * What the form of a new entity shows in place of the table of a relation to many others, which can only be added
      * once the entity is created.
      */

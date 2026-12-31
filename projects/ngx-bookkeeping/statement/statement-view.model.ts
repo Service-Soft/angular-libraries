@@ -23,7 +23,7 @@ export type StatementView = {
      */
     previousLabel: string | undefined,
     /**
-     * Its positions, in their order.
+     * Its positions in their order, each followed by the accounts reported in it.
      */
     positions: StatementPositionView[],
     /**

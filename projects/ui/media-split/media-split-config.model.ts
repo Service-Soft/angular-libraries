@@ -17,5 +17,9 @@ export type MediaSplitConfig = {
     /**
      * How the media and the text line up.
      */
-    align: MediaSplitAlign
+    align: MediaSplitAlign,
+    /**
+     * Whether the text comes before the media, while they are below each other and for screen readers.
+     */
+    textFirst: boolean
 };

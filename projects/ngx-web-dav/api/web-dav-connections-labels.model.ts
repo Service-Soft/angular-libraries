@@ -9,18 +9,6 @@ export type WebDavConnectionsLabels = {
      */
     connections: string,
     /**
-     * What screen readers read while the connections load.
-     */
-    loading: string,
-    /**
-     * What the view says when the connections couldn't be loaded.
-     */
-    loadingFailed: string,
-    /**
-     * What the view says when a request was refused without a message of the server, like without a connection.
-     */
-    requestFailed: string,
-    /**
      * What the view says when there are no connections.
      */
     noConnections: string,
@@ -40,10 +28,6 @@ export type WebDavConnectionsLabels = {
      * The hint of the kind.
      */
     kindHint: string,
-    /**
-     * What the kind shows while none is chosen.
-     */
-    chooseKind: string,
     /**
      * Each kind of server in words.
      */
@@ -73,53 +57,13 @@ export type WebDavConnectionsLabels = {
      */
     passwordHint: string,
     /**
-     * The new password of a connection.
-     */
-    newPassword: string,
-    /**
      * The button that opens the form adding a connection, and its heading.
      */
     add: string,
     /**
-     * The button that opens the form changing a connection.
-     */
-    edit: string,
-    /**
-     * The button that opens the form changing the password of a connection.
-     */
-    changePassword: string,
-    /**
-     * The button that deletes a connection.
-     */
-    delete: string,
-    /**
-     * The button that saves a form.
-     */
-    save: string,
-    /**
-     * The button that closes a form or the question without doing anything.
-     */
-    cancel: string,
-    /**
      * What shows while the api tests a connection, which may take a moment.
      */
     testing: string,
-    /**
-     * What screen readers hear once a connection was added, from its name.
-     */
-    added: (name: string) => string,
-    /**
-     * What screen readers hear once a connection was changed, from its name.
-     */
-    saved: (name: string) => string,
-    /**
-     * What screen readers hear once the password of a connection was changed, from its name.
-     */
-    passwordChanged: (name: string) => string,
-    /**
-     * What screen readers hear once a connection was deleted, from its name.
-     */
-    deleted: (name: string) => string,
     /**
      * The question before a connection is deleted, from its name.
      */

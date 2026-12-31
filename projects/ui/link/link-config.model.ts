@@ -9,6 +9,10 @@ export type LinkConfig = {
      */
     appearance: LinkAppearance,
     /**
+     * Whether a link to another site or one that opens in a new tab shows a small icon after its text.
+     */
+    externalIcon: boolean,
+    /**
      * Read after the text of a link that opens in a new tab, so screen reader users know before they follow it.
      */
     newTabLabel: string

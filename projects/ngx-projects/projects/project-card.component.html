@@ -1,0 +1,34 @@
+<ui-card variant="outlined" class="flex h-full flex-col gap-3">
+    <div class="flex items-start gap-2">
+        <ui-heading class="min-w-0 grow wrap-break-word" size="title" [level]="level()">
+            <a ui-link [routerLink]="card().node.link">{{ card().node.project.name }}</a>
+        </ui-heading>
+        @if (card().shareCount) {
+            <ui-badge size="sm" variant="tinted" color="primary">{{ labels.sharedWith(card().shareCount) }}</ui-badge>
+        }
+        <ng-content />
+    </div>
+    @if (card().description) {
+        <!-- cut off after two lines: the whole description is on the board of the project -->
+        <p class="line-clamp-2 text-body text-on-surface-variant">{{ card().description }}</p>
+    }
+    <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-body-sm text-on-surface-variant">
+        <span>{{ labels.openTasks(card().openTaskCount) }}</span>
+        @if (card().overdueTaskCount) {
+            <ui-badge size="sm" variant="tinted" color="error">{{ labels.overdueTasks(card().overdueTaskCount) }}</ui-badge>
+        }
+        <span [hidden]="nextDue() === undefined">{{ nextDue() }}</span>
+    </p>
+    <!-- hidden while empty, for a project without any below it -->
+    <ul class="grid gap-1 border-t border-outline-variant pt-3 empty:hidden">
+        @for (row of card().rows; track row.node.project.id) {
+            <li class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <a ui-link class="min-w-0 grow wrap-break-word" [routerLink]="row.node.link">{{ row.node.project.name }}</a>
+                @if (row.overdueTaskCount) {
+                    <ui-badge size="sm" variant="tinted" color="error">{{ labels.overdueTasks(row.overdueTaskCount) }}</ui-badge>
+                }
+                <span class="text-body-sm text-on-surface-variant">{{ labels.openTasks(row.openTaskCount) }}</span>
+            </li>
+        }
+    </ul>
+</ui-card>

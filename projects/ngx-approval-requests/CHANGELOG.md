@@ -1,5 +1,20 @@
 # Changelog
 
+## 22.5.1
+
+### Breaking changes
+- `provideApprovalRequestsConfig` provides the `ApprovalRequestService` as well, so the list and the review use the
+  config of the injector it is in, like a route, where they used the one of the application before. An app that extends
+  the service provides its own after the config, in the same providers, with
+  `{ provide: ApprovalRequestService, useClass: AppApprovalRequestService }`: a `useExisting` of a service of the root
+  reads the config of the root.
+- The button that closes the review of a request is an icon, named like before.
+- `@fortawesome/free-solid-svg-icons` is a peer dependency, for the icons of buttons, which `@service-soft/ui` has as
+  well.
+- A decision the api refuses goes to the `ErrorHandler` of the app, like the dialog of
+  `@service-soft/ngx-error-handling`, instead of a message in the review. The decision is sent from the question that
+  confirms it, which stays open while the api refuses. `decisionFailed` of the labels is removed.
+
 ## 22.5.0
 
 ### Breaking changes

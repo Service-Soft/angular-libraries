@@ -1,0 +1,86 @@
+<div class="grid min-h-24 gap-6" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+    @if (backLink(); as backLink) {
+        <a ui-link class="justify-self-start text-body" [routerLink]="backLink">{{ labels.back }}</a>
+    }
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <p class="text-body text-error empty:hidden" role="alert">{{ alert() }}</p>
+    <p class="text-body empty:hidden" role="alert">{{ isMissing() ? labels.notFound : '' }}</p>
+
+    @if (shownFiscalYear(); as fiscalYear) {
+        <section class="grid gap-4">
+            <ui-heading size="headline" [level]="headingLevel">{{ title() }}</ui-heading>
+            <p class="text-body empty:hidden">{{ finishedNote() }}</p>
+            <ui-stepper
+                [headingLevel]="stepLevel"
+                [label]="labels.steps"
+                [finishLabel]="finishLabel()"
+                [beforeNext]="beforeNext"
+                [(step)]="step"
+                (finished)="finish()"
+            >
+                <!-- each step is a form of the stepper: the submit of a form inside of it, like one of the checks,
+                     stays there instead of bubbling up and going on to the next step -->
+                <ui-step [label]="labels.detailsStep">
+                    <div class="grid gap-6" (submit)="$event.stopPropagation()">
+                        <ngx-fiscal-year-details
+                            [fiscalYear]="fiscalYear"
+                            [forms]="conformanceForms()"
+                            [headingLevel]="contentLevel"
+                        />
+                        <ngx-fiscal-year-posting-rules
+                            [fiscalYear]="fiscalYear"
+                            [headingLevel]="contentLevel"
+                            [forms]="conformanceForms()"
+                        />
+                        @if (checks(); as checks) {
+                            <div class="grid gap-3">
+                                <ng-container [ngTemplateOutlet]="checks.template" [ngTemplateOutletContext]="{ $implicit: fiscalYear }" />
+                            </div>
+                        }
+                    </div>
+                </ui-step>
+                <ui-step [label]="labels.statementsStep">
+                    <ui-tabs>
+                        <ui-tab value="balanceSheet" [label]="labels.balanceSheet">
+                            <ngx-statement [type]="balanceSheet" [fixedFiscalYearId]="fiscalYear.id" />
+                        </ui-tab>
+                        <ui-tab value="incomeStatement" [label]="labels.incomeStatement">
+                            <ngx-statement [type]="incomeStatement" [fixedFiscalYearId]="fiscalYear.id" />
+                        </ui-tab>
+                    </ui-tabs>
+                </ui-step>
+                <!-- the step is headed "Closing" already, so the closing has no heading of its own, only the export -->
+                <ui-step [label]="labels.closingStep" [submitLabel]="closingSubmitLabel()">
+                    <div class="grid gap-6" (submit)="$event.stopPropagation()">
+                        @if (format(); as format) {
+                            <ngx-fiscal-year-closing
+                                [fiscalYear]="fiscalYear"
+                                [accounts]="accountList()"
+                                [format]="format"
+                                [canReopen]="canReopen()"
+                                (closed)="takeClosing($event)"
+                                (reopened)="takeReopening($event)"
+                            />
+                        }
+                        <ngx-fiscal-year-export [fiscalYear]="fiscalYear" [headingLevel]="contentLevel" />
+                    </div>
+                </ui-step>
+                <!-- for a fiscal year the api asks something of, before it is closed what it will ask once closed -->
+                @if (showsObligations()) {
+                    <ui-step [label]="labels.obligationsStep" [submitLabel]="isOpenYear() ? labels.toClosing : undefined">
+                        <ngx-annual-statement-obligations
+                            [fiscalYearId]="fiscalYear.id"
+                            [views]="obligationViews()"
+                            [failed]="obligationsFailed()"
+                            [expected]="isOpenYear()"
+                            [format]="format()"
+                            (changed)="takeObligation($event)"
+                            (actionChosen)="openAction(fiscalYear, $event)"
+                            (assessChosen)="openAssessment(fiscalYear, $event)"
+                        />
+                    </ui-step>
+                }
+            </ui-stepper>
+        </section>
+    }
+</div>

@@ -1,8 +1,10 @@
 import { Component, LOCALE_ID, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ResponsiveValue } from '@service-soft/ui/breakpoint';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { provideOpeningHoursConfig } from './opening-hours-config.provider';
+import { OpeningHoursDayFormat } from './opening-hours-day-format.type';
 import { OpeningHoursDay } from './opening-hours-day.model';
 import { OpeningHoursComponent } from './opening-hours.component';
 import { OpeningHoursUtilities } from './opening-hours.utilities';
@@ -19,26 +21,51 @@ const WEEK: OpeningHoursDay[] = [
 
 @Component({
     selector: 'ui-opening-hours-host',
-    template: '<ui-opening-hours timeZone="Europe/Berlin" [week]="week" [group]="group()" />',
+    template: '<ui-opening-hours timeZone="Europe/Berlin" [week]="week()" [group]="group()" [compact]="compact()" />',
     imports: [OpeningHoursComponent]
 })
 class OpeningHoursHostComponent {
-    readonly week: OpeningHoursDay[] = WEEK;
+    readonly week: WritableSignal<OpeningHoursDay[]> = signal(WEEK);
 
     readonly group: WritableSignal<boolean> = signal(false);
+
+    readonly compact: WritableSignal<boolean> = signal(false);
 }
 
-async function render(group: boolean = false): Promise<HTMLElement> {
+@Component({
+    selector: 'ui-opening-hours-responsive-host',
+    template: '<ui-opening-hours group timeZone="Europe/Berlin" [week]="week" [compact]="compact" [dayFormat]="dayFormat" />',
+    imports: [OpeningHoursComponent]
+})
+class OpeningHoursResponsiveHostComponent {
+    readonly week: OpeningHoursDay[] = WEEK;
+
+    readonly compact: ResponsiveValue<boolean> = { default: true, md: false };
+
+    readonly dayFormat: ResponsiveValue<OpeningHoursDayFormat> = { default: 'short', md: 'long' };
+}
+
+async function render(group: boolean = false, compact: boolean = false, week: OpeningHoursDay[] = WEEK): Promise<HTMLElement> {
     const fixture: ComponentFixture<OpeningHoursHostComponent> = TestBed.createComponent(OpeningHoursHostComponent);
     fixture.componentInstance.group.set(group);
+    fixture.componentInstance.compact.set(compact);
+    fixture.componentInstance.week.set(week);
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
 }
 
-// what screen readers read of an element: without what is hidden from them, with the text only they get.
+// what screen readers read of an element: without what is hidden from them, by aria-hidden or by not being displayed,
+// with the text only they get.
 function readAloud(element: Element): string {
     const clone: Element = element.cloneNode(true) as Element;
-    clone.querySelectorAll('[aria-hidden="true"]').forEach(hidden => hidden.remove());
+    clone.querySelectorAll('[aria-hidden="true"], .hidden').forEach(hidden => hidden.remove());
+    return clone.textContent.replaceAll(/\s+/g, ' ').trim();
+}
+
+// what sighted users see of an element: without what only screen readers get or what is not displayed.
+function readVisible(element: Element): string {
+    const clone: Element = element.cloneNode(true) as Element;
+    clone.querySelectorAll('.sr-only, .hidden').forEach(hidden => hidden.remove());
     return clone.textContent.replaceAll(/\s+/g, ' ').trim();
 }
 
@@ -91,6 +118,59 @@ describe('OpeningHoursComponent', () => {
         ]);
         // sighted users see a dash instead of the word
         expect(root.querySelector('th [aria-hidden="true"]')?.textContent.trim()).toBe('–');
+    });
+
+    test('leaves out closed days without a note and puts the times of a day on one line, without lines, when compact', async () => {
+        const root: HTMLElement = await render(true, true);
+        const rows: Element[] = [...root.querySelectorAll('tbody tr')];
+
+        // the weekend is closed
+        expect(getRows(root).map(([day]) => day)).toEqual(['Monday to Thursday', 'Friday']);
+        // screen readers hear a comma between the times, sighted users see a dot, spaced by its margin
+        const hours: Element = rows[0]?.querySelector('td') ?? root;
+        expect(readAloud(hours).replaceAll(/\s/g, ' ')).toBe('8:00 AM to 12:00 PM, 2:00 PM to 6:00 PM');
+        expect(readVisible(hours).replaceAll(/\s/g, ' ')).toBe('8:00 AM – 12:00 PM·2:00 PM – 6:00 PM');
+        // the times of a day flow on one line and wrap between their ranges, and the rows have no line between them
+        expect([...rows[0]?.querySelectorAll('[itemprop="openingHoursSpecification"]') ?? []].map(range => range.className)).toEqual([
+            'inline-block',
+            'inline-block'
+        ]);
+        expect(rows[0]?.className).not.toContain('border-b');
+
+        // today is bold, which shows it, and only screen readers hear the label
+        vi.useFakeTimers({ toFake: ['Date'] });
+        // Monday, 10:00 in Berlin
+        vi.setSystemTime(new Date('2026-11-16T09:00:00Z'));
+        const morning: HTMLElement = await render(true, true);
+        const today: Element = morning.querySelector('tbody tr th') ?? morning;
+        expect([readAloud(today), readVisible(today)]).toEqual(['Monday to Thursday Today', 'Monday – Thursday']);
+        expect(today.className).toContain('font-semibold');
+
+        // a closed day with a note stays, as the note says something
+        const holiday: HTMLElement = await render(false, true, [...WEEK, { weekday: 6, ranges: [], note: 'Emergencies only' }]);
+        expect(getRows(holiday).at(-1)).toEqual(['Saturday', 'Closed | Emergencies only']);
+    });
+
+    test('is compact with short days on a phone and regular with long days from md on, when they differ by width', async () => {
+        const fixture: ComponentFixture<OpeningHoursResponsiveHostComponent> = TestBed.createComponent(OpeningHoursResponsiveHostComponent);
+        await fixture.whenStable();
+        const [phone, wider] = [...(fixture.nativeElement as HTMLElement).querySelectorAll('table')];
+
+        // the media queries of the classes show only one of them, which hides the other from screen readers as well
+        expect([[...phone?.classList ?? []].sort(), [...wider?.classList ?? []].sort()]).toEqual([
+            ['border-collapse', 'md:hidden', 'text-body', 'w-full'],
+            ['border-collapse', 'max-md:hidden', 'text-body', 'w-full']
+        ]);
+        expect(getRows(phone ?? document.body).map(([day]) => day)).toEqual(['Mon to Thu', 'Fri']);
+        expect(getRows(wider ?? document.body).map(([day]) => day)).toEqual(['Monday to Thursday', 'Friday', 'Saturday to Sunday']);
+        // the hours are the same in both, so search engines find them once
+        expect(phone?.querySelectorAll('[itemprop="openingHoursSpecification"]')).toHaveLength(3);
+        expect(wider?.querySelectorAll('[itemprop]')).toHaveLength(0);
+    });
+
+    test('is one table when its values are the same at every width', async () => {
+        const root: HTMLElement = await render(true, true);
+        expect([...root.querySelectorAll('table')].map(table => [...table.classList].sort())).toEqual([['border-collapse', 'text-body', 'w-full']]);
     });
 
     test('marks today and says whether it is open now, in the time zone of the business', async () => {

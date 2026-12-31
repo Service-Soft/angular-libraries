@@ -1,11 +1,12 @@
 import { DOCUMENT } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, InputSignal, linkedSignal, LOCALE_ID, Signal, signal, WritableSignal } from '@angular/core';
-import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
+import { afterNextRender, Component, computed, ElementRef, ErrorHandler, inject, Injector, input, InputSignal, linkedSignal, LOCALE_ID, Signal, signal, WritableSignal } from '@angular/core';
+import { faCopy } from '@fortawesome/free-solid-svg-icons/faCopy';
+import { faTrashCan } from '@fortawesome/free-solid-svg-icons/faTrashCan';
 import { FileMirrorService, FileMirrorShareLinkLabels, WEB_DAV_CONFIG, WebDavConfig } from '@service-soft/ngx-web-dav/api';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { CalloutComponent } from '@service-soft/ui/callout';
 import { ConfirmDialogComponent, DialogService } from '@service-soft/ui/dialog';
+import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { LinkComponent } from '@service-soft/ui/link';
 import { FileMirrorShareLinkModel } from 'zibri-contract';
 
@@ -19,10 +20,20 @@ import { FileMirrorShareLinkModel } from 'zibri-contract';
 @Component({
     selector: 'ngx-web-dav-share-link',
     templateUrl: './file-mirror-share-link.component.html',
-    imports: [ButtonComponent, CalloutComponent, LinkComponent],
+    imports: [IconComponent, ButtonComponent, CalloutComponent, LinkComponent],
     host: { class: 'block' }
 })
 export class FileMirrorShareLinkComponent {
+    /**
+     * The icon of the buttons that copy.
+     */
+    protected readonly copyIcon: IconDefinition = faCopy;
+
+    /**
+     * The icon of the buttons that revoke.
+     */
+    protected readonly revokeIcon: IconDefinition = faTrashCan;
+
     /**
      * The config of the WebDAV connections and the file mirror.
      */
@@ -82,9 +93,9 @@ export class FileMirrorShareLinkComponent {
     protected readonly busy: WritableSignal<boolean> = signal(false);
 
     /**
-     * Why the api refused the request, one paragraph each, or none.
+     * Whether the browser refused to copy the link, which the user then copies themselves.
      */
-    protected readonly error: WritableSignal<string[]> = signal([]);
+    protected readonly copyFailed: WritableSignal<boolean> = signal(false);
 
     /**
      * What the view last said about a change, read by screen readers as it changes.
@@ -94,6 +105,8 @@ export class FileMirrorShareLinkComponent {
     private readonly fileMirrorService: FileMirrorService = inject(FileMirrorService);
 
     private readonly dialogService: DialogService = inject(DialogService);
+
+    private readonly errorHandler: ErrorHandler = inject(ErrorHandler);
 
     private readonly injector: Injector = inject(Injector);
 
@@ -124,55 +137,54 @@ export class FileMirrorShareLinkComponent {
      */
     protected async copy(): Promise<void> {
         const url: string | undefined = this.link()?.url;
-        this.error.set([]);
+        this.copyFailed.set(false);
         this.announcement.set('');
         // undefined without a secure context, like on plain http, where the user copies the link themselves
         const clipboard: Clipboard | undefined = this.document.defaultView?.navigator.clipboard;
         const copied: boolean = url != undefined && clipboard != undefined && await clipboard.writeText(url).then(() => true, () => false);
         if (!copied) {
-            this.error.set([this.labels.copyFailed]);
+            this.copyFailed.set(true);
             return;
         }
         this.announcement.set(this.labels.copied);
     }
 
     /**
-     * Revokes the link, after asking. Sharing again then creates a new one.
+     * Revokes the link from the question that confirms it, which stays open while the api refuses. Sharing again then
+     * creates a new one.
      */
     protected async revoke(): Promise<void> {
-        this.error.set([]);
+        this.copyFailed.set(false);
         this.announcement.set('');
-        const confirmed: boolean | undefined = await this.dialogService.open<boolean>(ConfirmDialogComponent, {
+        const revoked: boolean = await this.dialogService.confirm(ConfirmDialogComponent, {
             title: this.labels.revokeQuestion,
             paragraphs: [this.labels.revokeWarning],
             confirmButtonLabel: this.labels.revoke,
             cancelButtonLabel: this.labels.cancel,
-            confirmButtonColor: 'error'
-        }).closed;
-        if (confirmed !== true) {
-            return;
-        }
-        await this.send(async () => {
-            await this.fileMirrorService.revokeShareLink(this.connectionId(), this.path());
+            confirmButtonColor: 'error',
+            run: async () => await this.fileMirrorService.revokeShareLink(this.connectionId(), this.path())
+        });
+        if (revoked) {
             this.link.set(undefined);
             this.announcement.set(this.labels.revoked);
             this.focusAfterRender('share');
-        });
+        }
     }
 
-    // a request of the view: what the api refuses shows, and the view stays as it was
+    // a request of the view: what the api refuses goes to the error handler, and the view stays as it was
     private async send(request: () => Promise<void>): Promise<void> {
         if (this.busy()) {
             return;
         }
         this.busy.set(true);
-        this.error.set([]);
+        this.copyFailed.set(false);
         this.announcement.set('');
         try {
             await request();
         }
         catch (error) {
-            this.error.set(this.resolveErrorParagraphs(error));
+            // handed on rather than thrown: nothing awaits the click.
+            this.errorHandler.handleError(error);
         }
         finally {
             this.busy.set(false);
@@ -185,13 +197,5 @@ export class FileMirrorShareLinkComponent {
             { write: () => this.element.querySelector<HTMLButtonElement>(`button[data-action="${button}"]`)?.focus() },
             { injector: this.injector }
         );
-    }
-
-    // the paragraphs of the message of the api, all of them
-    private resolveErrorParagraphs(error: unknown): string[] {
-        if (!(error instanceof HttpErrorResponse)) {
-            throw error;
-        }
-        return ErrorResponseUtilities.findMessage(error)?.split('\n') ?? [this.labels.requestFailed];
     }
 }

@@ -17,6 +17,8 @@
         "noImplicitReturns": true,
         "noPropertyAccessFromIndexSignature": true,
         "paths": {
+            "@service-soft/entity-form-definitions": ["./projects/entity-form-definitions/src/public-api.ts"],
+            "@service-soft/entity-form-definitions/*": ["./projects/entity-form-definitions/*/public-api.ts"],
             "@service-soft/ngx-approval-requests": ["./projects/ngx-approval-requests/src/public-api.ts"],
             "@service-soft/ngx-approval-requests/*": ["./projects/ngx-approval-requests/*/public-api.ts"],
             "@service-soft/ngx-auth": ["./projects/ngx-auth/src/public-api.ts"],
@@ -98,6 +100,12 @@
         },
         {
             "path": "./projects/ngx-persistence-logger/tsconfig.spec.json"
+        },
+        {
+            "path": "./projects/entity-form-definitions/tsconfig.lib.json"
+        },
+        {
+            "path": "./projects/entity-form-definitions/tsconfig.spec.json"
         },
         {
             "path": "./projects/ngx-tracking/tsconfig.lib.json"

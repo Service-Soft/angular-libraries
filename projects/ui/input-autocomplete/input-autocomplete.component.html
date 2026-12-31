@@ -44,7 +44,7 @@
         >
             @for (option of shownOptions(); track $index) {
                 <div ngOption [class]="optionClasses" [value]="option.value" [label]="option.label" [disabled]="option.disabled ?? false">
-                    {{ option.label }}
+                    <ui-input-option-text [option]="option" />
                 </div>
             }
         </div>

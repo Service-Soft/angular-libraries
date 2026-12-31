@@ -28,5 +28,12 @@ export type ConfirmDialogData = {
      * The label of a checkbox the user has to check before they can confirm, like 'I know that every invoice of this
      * customer is deleted with it'. None by default.
      */
-    confirmation?: string
+    confirmation?: string,
+    /**
+     * What confirming does, like deleting the customer, which the dialog runs and waits for, with a spinner in its
+     * confirm button, before it closes with true. Escape doesn't close it meanwhile. When it fails, the error goes to
+     * the ErrorHandler and the dialog stays open, so the user tries again or cancels. Without it, the dialog closes right
+     * away, and whoever opened it does what was confirmed.
+     */
+    run?: () => Promise<unknown>
 };

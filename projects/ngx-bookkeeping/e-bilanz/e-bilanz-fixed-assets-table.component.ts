@@ -23,6 +23,11 @@ export class EBilanzFixedAssetsTableComponent {
     readonly columns: InputSignal<EBilanzFixedAssetValueModel[]> = input.required<EBilanzFixedAssetValueModel[]>();
 
     /**
+     * What the table states, its caption, which tells it apart from the other tables of the statement.
+     */
+    readonly caption: InputSignal<string> = input.required<string>();
+
+    /**
      * The rows, in the order of the taxonomy.
      */
     readonly rows: InputSignal<EBilanzFixedAssetView[]> = input.required<EBilanzFixedAssetView[]>();

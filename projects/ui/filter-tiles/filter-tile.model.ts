@@ -23,7 +23,7 @@ export type FilterTile<T> = {
      */
     count: number | undefined,
     /**
-     * What screen readers read for the count, like '12 items'.
+     * The count in words, like '12 items'.
      */
     countLabel: string,
     /**

@@ -46,6 +46,12 @@ export type ProjectsConfig = {
      */
     canManage: boolean,
     /**
+     * Whether your api writes the due dates of tasks into the calendars their assignees connected, which the working
+     * calendars, the tasks and the recurring tasks then turn on and off. Turn it on where your api does, like zibri with
+     * `assigneeCalendars` of the calendar sync of its projects plugin. False by default.
+     */
+    assigneeCalendars: boolean,
+    /**
      * How many comments a task loads at once.
      */
     commentPageSize: number,

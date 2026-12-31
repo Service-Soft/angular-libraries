@@ -1,5 +1,14 @@
 # Changelog
 
+## 22.5.1
+
+### Fixes
+- Resetting and rolling back are sent from the question that confirms them, which shows that it works and stays open
+  while the api refuses, whose error goes to the `ErrorHandler` of the app, instead of closing first. Needs
+  `@service-soft/ui` 22.5.1.
+- The Reset button of a change set shows a chevron after its text, from `ui-button`, and its icon before it, so it is
+  clear that it opens the menu of resetting the change and rolling back to it rather than resetting right away.
+
 ## 22.5.0
 
 ### Breaking changes

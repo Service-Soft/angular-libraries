@@ -1,0 +1,60 @@
+<div class="grid gap-4">
+    <p class="text-body">{{ obligation().description }}</p>
+    <p class="text-body text-on-surface-variant">{{ labels.hint }}</p>
+    @if (entity; as entity) {
+        <!-- the browser checks the fields of the form before it submits -->
+        <form class="grid max-w-2xl gap-x-4 gap-y-2" (submit)="$event.preventDefault(); record()">
+            <ui-input-date class="w-56 max-w-full" [label]="labels.assessedOn" [(value)]="day" />
+            <ngx-entity-form [entity]="entity" [(value)]="values" />
+            <div>
+                <button ui-button type="submit" [disabled]="sending() || day() === undefined">{{ labels.record }}</button>
+            </div>
+        </form>
+    }
+    <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+    <p class="text-body empty:hidden" role="status">{{ announcement() }}</p>
+    <section class="grid gap-2">
+        <h3 #recordedHeading class="font-heading text-label-lg font-semibold outline-none" tabindex="-1">{{ labels.recordedHeading }}</h3>
+        <!-- each hidden while it is empty, so either the notices or that there are none show -->
+        <ul class="grid list-disc gap-1 pl-6 empty:hidden">
+            @for (notice of recorded(); track $index) {
+                <li class="text-body">
+                    {{ notice.label }}
+                    @if (notice.deleteLabel; as deleteLabel) {
+                        <button ui-button type="button" variant="text" [attr.aria-label]="deleteLabel" [disabled]="sending()" (click)="remove(notice)">{{ labels.delete }}</button>
+                    }
+                </li>
+            }
+        </ul>
+        <p class="text-body empty:hidden">{{ recorded().length === 0 ? labels.noneRecorded : '' }}</p>
+        <p class="text-body text-on-surface-variant">{{ labels.mistakeHint }}</p>
+    </section>
+    @if (documents(); as documents) {
+        <section class="grid gap-2">
+            <h3 class="font-heading text-label-lg font-semibold">{{ labels.documentsHeading }}</h3>
+            @if (documents.length) {
+                <ul class="grid gap-1">
+                    @for (document of documents; track document.id) {
+                        <li>
+                            <button ui-button type="button" variant="text" [disabled]="sending()" (click)="download(document)">{{ document.label }}</button>
+                        </li>
+                    }
+                </ul>
+            } @else {
+                <p class="text-body">{{ labels.noDocuments }}</p>
+            }
+            <form class="grid max-w-2xl gap-x-4 gap-y-2" (submit)="$event.preventDefault(); upload()">
+                <ui-input-file
+                    name="assessmentDocument"
+                    [label]="labels.documentFile"
+                    [hint]="labels.documentHint"
+                    [accept]="documentTypes"
+                    [(value)]="documentFile"
+                />
+                <div>
+                    <button ui-button type="submit" [disabled]="sending() || day() === undefined || !documentFile().length">{{ labels.upload }}</button>
+                </div>
+            </form>
+        </section>
+    }
+</div>

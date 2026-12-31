@@ -1,0 +1,15 @@
+@if (actions().length > 0) {
+    <button ui-button type="button" variant="text" [disabled]="selected().length === 0" [loading]="running()" [uiMenuTrigger]="menu">
+        {{ labels.bulkActionsLabel }}
+    </button>
+    <ui-menu #menu>
+        @for (view of views(); track $index) {
+            <ui-menu-item [color]="view.color" [disabled]="view.disabled" (click)="run(view)">
+                @if (view.action.icon; as icon) {
+                    <ui-icon [icon]="icon" />
+                }
+                {{ view.action.label }}
+            </ui-menu-item>
+        }
+    </ui-menu>
+}

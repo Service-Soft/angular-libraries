@@ -31,9 +31,10 @@
                 </button>
             }
             @if (canResetAndRollback()) {
+                <!-- the chevron of ui-button after it says that it opens the menu -->
                 <button ui-button type="button" variant="outlined" size="sm" class="ms-auto" [uiMenuTrigger]="menu">
-                    {{ labels.reset }}
                     <ui-icon [icon]="icons.reset" />
+                    {{ labels.reset }}
                 </button>
                 <ui-menu #menu>
                     <ui-menu-item [disabled]="!view.canReset" (click)="reset(view.changeSet)">{{ labels.resetChangeSet }}</ui-menu-item>

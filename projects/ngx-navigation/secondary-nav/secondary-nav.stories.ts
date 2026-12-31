@@ -1,6 +1,7 @@
 import { afterNextRender, Component, inject, input, InputSignal } from '@angular/core';
 import { provideRouter, Router, Routes, withHashLocation } from '@angular/router';
 import { NavLink } from '@service-soft/ngx-navigation/navigation';
+import { SectionComponent, SectionEndComponent } from '@service-soft/ui/section';
 import { applicationConfig, Meta, StoryObj } from '@storybook/angular';
 
 import { SecondaryNavAppearance } from './secondary-nav-appearance.type';
@@ -78,6 +79,67 @@ export const Tabs: Story = {
         template: '<ngx-secondary-nav-story url="/football/training" appearance="tabs" />',
         moduleMetadata: { imports: [SecondaryNavStoryComponent] }
     })
+};
+
+// the tabs of a folder on the bottom edge of the intro of the section, the current page in the color of the section
+// below, which shows it.
+export const Folder: Story = {
+    render: () => ({
+        template: `
+            <ui-section heading="Football" lead="Twelve teams, from the youngest to the seniors." [level]="1"
+                background="surface-container">
+                <ui-section-end><ngx-secondary-nav-story url="/football/training" appearance="folder" /></ui-section-end>
+            </ui-section>
+            <ui-section heading="Training" lead="Every team trains twice a week." />
+        `,
+        moduleMetadata: { imports: [SecondaryNavStoryComponent, SectionComponent, SectionEndComponent] }
+    }),
+    parameters: { layout: 'fullscreen' }
+};
+
+// a line between the sections, which the current tab is outlined in and opens into the section below.
+export const FolderWithBorder: Story = {
+    render: () => ({
+        template: `
+            <ui-section heading="Football" lead="Twelve teams, from the youngest to the seniors." [level]="1"
+                background="surface-container">
+                <ui-section-end border><ngx-secondary-nav-story url="/football/training" appearance="folder" /></ui-section-end>
+            </ui-section>
+            <ui-section heading="Training" lead="Every team trains twice a week." />
+        `,
+        moduleMetadata: { imports: [SecondaryNavStoryComponent, SectionComponent, SectionEndComponent] }
+    }),
+    parameters: { layout: 'fullscreen' }
+};
+
+// the section below casts a shadow onto the one of the tabs, and the current tab rises out of it.
+export const FolderWithShadow: Story = {
+    render: () => ({
+        template: `
+            <ui-section heading="Football" lead="Twelve teams, from the youngest to the seniors." [level]="1"
+                background="surface-container">
+                <ui-section-end shadow><ngx-secondary-nav-story url="/football/training" appearance="folder" /></ui-section-end>
+            </ui-section>
+            <ui-section heading="Training" lead="Every team trains twice a week." />
+        `,
+        moduleMetadata: { imports: [SecondaryNavStoryComponent, SectionComponent, SectionEndComponent] }
+    }),
+    parameters: { layout: 'fullscreen' }
+};
+
+// both, which a project mixes as it fits its design.
+export const FolderWithBorderAndShadow: Story = {
+    render: () => ({
+        template: `
+            <ui-section heading="Football" lead="Twelve teams, from the youngest to the seniors." [level]="1"
+                background="surface-container">
+                <ui-section-end border shadow><ngx-secondary-nav-story url="/football/training" appearance="folder" /></ui-section-end>
+            </ui-section>
+            <ui-section heading="Training" lead="Every team trains twice a week." />
+        `,
+        moduleMetadata: { imports: [SecondaryNavStoryComponent, SectionComponent, SectionEndComponent] }
+    }),
+    parameters: { layout: 'fullscreen' }
 };
 
 // tabs narrower than the row, which scrolls sideways only, never by the pixel of the line below the tabs.

@@ -1,48 +1,30 @@
 <div class="grid gap-6">
-    @if (!compact()) {
-        <div class="flex flex-wrap items-start gap-x-4 gap-y-2">
-            <ui-input-select class="min-w-64" [label]="commonLabels.account" [options]="accountOptions()" [(value)]="accountId" />
-            <ui-input-date-range
-                class="min-w-72"
-                [label]="commonLabels.period"
-                [startLabel]="commonLabels.periodStart"
-                [endLabel]="commonLabels.periodEnd"
-                [hint]="labels.periodHint"
-                [required]="false"
-                [value]="shownPeriod()"
-                (valueChange)="period.set($event)"
-            />
-            <ui-input-select class="min-w-40" [label]="labels.status" [options]="statusOptions" [value]="shownStatus()" (valueChange)="status.set($event)" />
-            <ui-input-select class="min-w-48" [label]="labels.approval" [options]="approvalOptions" [value]="shownApproval()" (valueChange)="approval.set($event)" />
-        </div>
-    }
     @if (loadingFailed()) {
         <p class="text-body text-error" role="alert">{{ commonLabels.loadingFailed }}</p>
     }
-    @if (hasNoAccounts()) {
+    @if (hasAccounts() === false) {
         <ui-empty-state size="compact" [title]="commonLabels.noAccounts" />
     } @else {
+        <!-- the filters are in the headers of the columns -->
         <ui-table
             [opens]="!compact()"
             [label]="labels.transactions"
-            [columns]="columns"
+            [columns]="columns()"
             [rows]="rows()"
             [totalAmount]="totalAmount()"
             [loading]="isLoading()"
             [rowKey]="getRowKey"
+            [filters]="filters()"
             [(page)]="page"
             [(pageSize)]="shownPageSize"
+            (filtersChange)="changeFilters($event)"
             (opened)="open($event)"
-        />
-    }
-
-    @if (opened(); as opened) {
-        <section class="grid gap-4">
-            <!-- takes the focus once a transaction is opened from the table, where its section starts -->
-            <ui-heading #transactionHeading class="font-heading text-headline" tabindex="-1" [level]="headingLevel">
-                {{ getTitle(opened) }}
-            </ui-heading>
-            <ngx-bank-transaction-details [transaction]="opened" [headingLevel]="sectionLevel" />
-        </section>
+        >
+            @if (!compact() && hasAccounts() && canImport()) {
+                <ui-table-actions>
+                    <button ui-button type="button" (click)="openImport()">{{ uploadLabels.open }}</button>
+                </ui-table-actions>
+            }
+        </ui-table>
     }
 </div>

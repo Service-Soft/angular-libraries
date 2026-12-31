@@ -1,9 +1,9 @@
-import { Component, computed, effect, ErrorHandler, inject, Injector, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
+import { Component, computed, effect, ErrorHandler, inject, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
 import { EntityUtilities, ManyToManyPropertyMetadata, PropertyMetadata } from '@service-soft/ngx-entity/entity';
 import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
 import { EntityService } from '@service-soft/ngx-entity/service';
 import { InputOption } from '@service-soft/ui/input';
-import { InputChipsComponent } from '@service-soft/ui/input-chips';
+import { InputMultiSelectComponent } from '@service-soft/ui/input-multi-select';
 import { FilterConfig, FilterValue } from 'zibri-contract';
 
 // how long the user has to stop typing before the field asks the server.
@@ -13,18 +13,17 @@ const SEARCH_DELAY: number = 300;
 const SEARCH_LIMIT: number = 20;
 
 /**
- * The field of a relation to many entities through a join table, like the tags of an article: a chip for each chosen
- * entity, and an input that asks the service of the other entities for the ones whose label contains the typed text.
- * Its value is the chosen entities, which the service sends as their ids.
+ * The field of a relation to many entities through a join table, like the tags of an article: a searchable multi
+ * select that asks the service of the other entities for the ones whose label contains the typed text, which shows the
+ * chosen ones by their labels. Its value is the chosen entities, which the service sends as their ids.
  */
 @Component({
     selector: 'ngx-entity-references-field',
     templateUrl: './entity-references-field.component.html',
-    imports: [InputChipsComponent],
+    imports: [InputMultiSelectComponent],
     host: { class: 'contents' }
 })
 export class EntityReferencesFieldComponent<T extends object> extends BaseEntityFieldDirective<T, object[]> {
-    private readonly injector: Injector = inject(Injector);
 
     /**
      * What the relation says about itself.
@@ -72,7 +71,7 @@ export class EntityReferencesFieldComponent<T extends object> extends BaseEntity
     });
 
     /**
-     * The entities the field knows by their ids: the chosen ones, so their chips are named, and the ones that were found.
+     * The entities the field knows by their ids: the chosen ones, so their labels show, and the ones that were found.
      */
     private readonly known: Signal<Map<string, object>> = computed(() => {
         const known: Map<string, object> = new Map();
@@ -86,7 +85,7 @@ export class EntityReferencesFieldComponent<T extends object> extends BaseEntity
     });
 
     /**
-     * The options, by the ids of the entities, as the chips compare their values by identity.
+     * The options, by the ids of the entities, as the multi select compares its values by identity.
      */
     protected readonly options: Signal<InputOption<string>[]> = computed(() => {
         return [...this.known()].map(([id, entity]) => {
@@ -115,7 +114,7 @@ export class EntityReferencesFieldComponent<T extends object> extends BaseEntity
 
     /**
      * Takes the chosen ids as the entities they are of.
-     * @param ids - The ids of the chips.
+     * @param ids - The ids of the chosen options.
      */
     protected change(ids: string[]): void {
         const known: Map<string, object> = this.known();

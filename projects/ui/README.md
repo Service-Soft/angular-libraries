@@ -11,6 +11,7 @@ Every component lives in its own entry point, so a project only ships the code o
   - [Theming](#theming)
     - [Colored surfaces](#colored-surfaces)
   - [Dark mode](#dark-mode)
+  - [By the width of the screen](#by-the-width-of-the-screen)
   - [Translating](#translating)
 - [Components](#components)
   - [Button](#button)
@@ -18,6 +19,7 @@ Every component lives in its own entry point, so a project only ships the code o
   - [Input number](#input-number)
   - [Input textarea](#input-textarea)
   - [Input select](#input-select)
+  - [Input multi select](#input-multi-select)
   - [Input boolean](#input-boolean)
   - [Input date](#input-date)
   - [Input date range](#input-date-range)
@@ -42,6 +44,7 @@ Every component lives in its own entry point, so a project only ships the code o
   - [Rating badge](#rating-badge)
   - [Details](#details)
   - [Data list](#data-list)
+  - [List](#list)
   - [Card](#card)
   - [Testimonial](#testimonial)
   - [Person card](#person-card)
@@ -69,6 +72,7 @@ Every component lives in its own entry point, so a project only ships the code o
   - [Theme switcher](#theme-switcher)
   - [Pagination](#pagination)
   - [Popover](#popover)
+  - [Tooltip](#tooltip)
   - [Snackbar](#snackbar)
   - [Result](#result)
   - [Back to top](#back-to-top)
@@ -76,6 +80,7 @@ Every component lives in its own entry point, so a project only ships the code o
   - [Table](#table)
   - [Scroll region](#scroll-region)
   - [Local table](#local-table)
+  - [Tree table](#tree-table)
   - [Tabs](#tabs)
   - [Event calendar](#event-calendar)
   - [Date period](#date-period)
@@ -107,7 +112,7 @@ ng add @angular/localize
 
 The icons it draws itself, like the one that shows a password, come from `@fortawesome/free-solid-svg-icons`, a peer dependency npm installs with it. Your app and every library share that one copy, and only the icons that are imported end up in the bundle.
 
-A few entry points need a package of their own, an optional peer dependency that only they load: [`@angular/aria`](https://angular.dev/guide/aria/overview) for the inputs with a list, like [Input select](#input-select), [`@angular/cdk`](https://material.angular.dev/cdk/drag-drop/overview) for dragging the cards of the [board](#board), and [marked](https://www.npmjs.com/package/marked) for rendering [markdown](#markdown). Install them when you use those components.
+A few entry points need a package of their own, an optional peer dependency that only they load: [`@angular/aria`](https://angular.dev/guide/aria/overview) for the inputs with a list, like [Input select](#input-select), [`@angular/cdk`](https://material.angular.dev/cdk/drag-drop/overview) for dragging the cards of the [board](#board), [marked](https://www.npmjs.com/package/marked) for rendering [markdown](#markdown), and `@angular/router` for the links of the [category overview](#category-overview). Install them when you use those components.
 
 ## Styling setup
 The libraries ship no css of their own. Instead, your Tailwind generates it, together with the css of your app. Add `@service-soft/ui` and every other library you use to your global stylesheet:
@@ -180,6 +185,19 @@ A colored surface looks the same in light and dark mode: it is always light, so 
 </section>
 ```
 
+`surface-inverse` is a dark area in both modes, like a call to action or a banner that stands out from the page. Its content is dark mode whichever mode the page is in: texts, links, buttons and accents take their dark colors, the `dark:` variant applies, and `.light` inside of it, like on a card of the page, gives the light ones back. A light button on it is `color="inverse"` of `ui-button`. Its background is `--color-inverse`, the dark surface on a light page and a step lighter than the page on a dark one, so it is set apart in both, and its own text `--color-on-inverse`, light in both:
+
+```html
+<div class="surface-inverse rounded-card p-10">
+    <div>
+        <h2 class="font-heading text-headline">Afraid of the dentist? <span class="text-primary">You are not alone.</span></h2>
+        <a ui-button color="inverse" routerLink="/first-visit">Your first visit</a>
+    </div>
+</div>
+```
+
+Like a colored surface, the content becomes dark from the direct children, so wrap it in one: the element itself keeps the mode of the page for its background. The contrast tests check `--color-on-inverse` and the text, hints, links and control borders of dark mode on `--color-inverse` in both modes, so set its light value near your dark surface. They check the inverse button as well: `--color-inverse` as text on `--color-on-inverse` and on its states `--color-on-inverse-hover` and `-pressed`, and `--color-on-inverse` on `--color-on-inverse-tint` and `-tint-pressed`, behind an outlined or text one, which are calculated from the two.
+
 Text uses the roles of the type scale: `text-display`, `text-headline`, `text-title`, `text-body`, `text-body-sm`, `text-label-sm` (for dense content like a badge or a count), `text-label` and `text-label-lg`. Each sets the size, line height and weight together, so you can change the whole scale through the `--text-*` tokens. The page uses `--font-body`, and headings use `font-heading`, which follows the body font until you set it:
 
 ```css
@@ -215,6 +233,30 @@ Use the surface on your `body`, so the page background switches with the compone
 
 Tailwind's `dark:` variant follows the same rules. You rarely need it, since the tokens switch by themselves.
 
+## By the width of the screen
+Some inputs take their values by the width of the screen, like `compact` of the [opening hours](#opening-hours) and of the [rating badge](#rating-badge): a `ResponsiveValue` of `@service-soft/ui/breakpoint`, one value for every width, or one from each breakpoint of Tailwind on, from the smallest up, like its classes:
+
+```html
+<!-- compact on a phone, the full week from md (768px) on -->
+<ui-opening-hours [compact]="{ default: true, md: false }" [dayFormat]="{ default: 'short', md: 'long' }" [week]="week" />
+```
+
+`default` applies below the first breakpoint that is set, and each breakpoint, `sm`, `md`, `lg`, `xl` or `2xl`, until the next one, at the widths of your theme. It works with media queries only: the component renders what differs once for each range of widths, and its classes show only the one of the current width, which also hides the others from screen readers. A page rendered on the server or built ahead of time, which doesn't know the width, already shows the right one, and nothing changes once it loads. The table of the docs of each input says whether it takes one.
+
+`BreakpointUtilities` does the same for a component of your own. `resolveSegments(...values)` gives the ranges of widths in which none of the values changes, each with the `classes` that hide an element outside of it and the breakpoint it starts `from`, and `resolveValue(value, from)` the value in a range. Render what differs inside an element with those classes, and without values by breakpoint it is there once. The classes set `display: none` from a breakpoint on, so put them on an element whose display doesn't change by breakpoint itself. Your Tailwind finds them in the build of ui, through its `@source`. `resolveBooleanAttribute` is the transform of a boolean input that takes them, like Angular's `booleanAttribute`, so `compact` without a value stays `true`:
+
+```ts
+readonly compact: InputSignalWithTransform<ResponsiveValue<boolean>, ResponsiveValue<boolean> | string | null | undefined> = input(
+    false,
+    { transform: BreakpointUtilities.resolveBooleanAttribute }
+);
+
+protected readonly versions: Signal<Version[]> = computed(() => BreakpointUtilities.resolveSegments(this.compact()).map(segment => ({
+    classes: segment.classes,
+    compact: BreakpointUtilities.resolveValue(this.compact(), segment.from)
+})));
+```
+
 ## Translating
 The default texts are `$localize` with an id of their own, like `@@ui.table.selectAllLabel`, so `ng extract-i18n` puts them into the messages of your app, and you translate them like its own texts. The library needs `@angular/localize` for that, `ng add @angular/localize`, also in an app of one language. A build with `localize` fills the texts in, so no part of `@angular/localize` reaches the browser. The defaults are made once a config is injected, so translations an app loads at runtime with `loadTranslations` apply as well. A text of `provideXConfig` replaces the default in every language. So translate a default in your messages, and change it in the config only to say something else: a default the config replaces stays in your messages, though nothing shows it.
 
@@ -235,12 +277,13 @@ Styles a native `button` or `a`, so they keep their semantics, focus handling an
 | Input | Values | Default |
 |---|---|---|
 | `variant` | `filled`, `outlined`, `text` | `filled` |
-| `color` | `primary`, `secondary`, `error`, `success` | `primary` — `success` for an action that confirms something positive, like approving a request. Outlined and text buttons draw it as `success-text`, which stays readable on `surface-container` and on its tints |
+| `color` | `primary`, `secondary`, `error`, `success`, `inverse` | `primary` — `success` for an action that confirms something positive, like approving a request. Outlined and text buttons draw it as `success-text`, which stays readable on `surface-container` and on its tints. `inverse` is for a button on [`surface-inverse`](#colored-surfaces): light with dark text filled, light text outlined and as text, in both modes |
 | `size` | `sm`, `md`, `lg` | `md` |
 | `elevation` | `0` to `5` | `0` — the shadow level, raised by one on hover. Outlined and text buttons get the surface as fill. Bind it as a number: `[elevation]="1"` |
 | `disabled` | `boolean` | `false` — a disabled link gets `aria-disabled` and can't be focused or clicked |
 | `iconOnly` | `boolean` | `false` — makes the button square, for a single icon without text |
 | `pressed` | `boolean` | — makes it a toggle button, see below |
+| `loading` | `boolean` | `false` — what it started still runs, see below |
 
 A toggle button switches something on or off, like a filter. Bind `pressed` to its state: screen readers announce whether it is pressed, and while it is, it is drawn filled. Leave it unset on buttons that do something, and don't use it on links:
 
@@ -255,7 +298,13 @@ Icons are yours: put any `svg` into the button, inline or inside an icon compone
 <button ui-button type="button" iconOnly aria-label="Add"><svg aria-hidden="true">…</svg></button>
 ```
 
-An icon-only button has no text, so it needs an `aria-label` or `aria-labelledby`. Development builds report a missing one through Angular's `ErrorHandler`, which logs it to the console.
+An icon-only button has no text, so it needs an `aria-label` or `aria-labelledby`. Development builds report a missing one through Angular's `ErrorHandler`, which logs it to the console. That name is its [tooltip](#tooltip) as well, which shows when the pointer rests on the button or the keyboard focuses it, so it never needs a second text.
+
+While what a button started still runs, like saving its form, bind `loading`: a spinner shows before its label, or in place of the icon of an icon-only button, and the button ignores clicks, so the form isn't sent twice. Unlike `disabled`, it keeps the focus and isn't dimmed, and assistive technology hears that it is busy (`aria-busy`). Where it takes a while, also say in text what runs, like "Testing the connection…":
+
+```html
+<button ui-button type="submit" [loading]="saving()">Save</button>
+```
 
 A label that doesn't fit wraps and makes the button taller, so it never overflows with larger text or on narrow screens. Every variant has a border, transparent where you don't see it, which keeps the shape of the button visible in forced colors mode.
 
@@ -282,12 +331,15 @@ Styles a native link, or a button that should look like one. It stays your own e
 
 | Input | Values | Default |
 |---|---|---|
-| `appearance` | `'inline'` \| `'nav'` \| `'plain'` \| `'subtle'` \| `'menu'` \| `'pill'` \| `'tab'` | `'inline'` — underlined inside text; an item of a navigation, at least 40px high, with the current page underlined; the look of what is around it, like a title or an image, with only the focus ring; the look of the text around it, underlined on hover, like the headlines of a [news ticker](#news-ticker); an item of a menu over its full width; an outlined pill in a row of them, like the sub pages of a section, with the current page filled; or a tab in a row of them on a line, the same in the look of underlined [tabs](#tabs), with the current page marked by a bar below it and in bold. The row draws the line. Put the text of a tab in an element with `data-text` set to it, like `<span data-text="Invoices">Invoices</span>`, and it keeps the width of its bold text, so the tabs after it don't move as the current page changes |
+| `appearance` | `'inline'` \| `'nav'` \| `'nav-pill'` \| `'plain'` \| `'subtle'` \| `'menu'` \| `'pill'` \| `'tab'` | `'inline'` — underlined inside text; an item of a navigation, at least 40px high, with the current page underlined; the same with the current page a bold pill in the tint of its color; the look of what is around it, like a title or an image, with only the focus ring; the look of the text around it, underlined on hover, like the headlines of a [news ticker](#news-ticker); an item of a menu over its full width; an outlined pill in a row of them, like the sub pages of a section, with the current page filled; or a tab in a row of them on a line, the same in the look of underlined [tabs](#tabs), with the current page marked by a bar below it and in bold. The row draws the line. Put the text of a tab in an element with `data-text` set to it, like `<span data-text="Invoices">Invoices</span>`, and it keeps the width of its bold text, so the tabs after it don't move as the current page changes |
 | `block` | `boolean` | `false` — whether it takes the full width, like the links of a drawer below each other |
+| `externalIcon` | `boolean` | `true` — whether a link to another site or one that opens in a new tab shows the small icon after its text. Off for a link that already ends with an arrow of its own |
 
 A link with `aria-current="page"`, which `routerLinkActive ariaCurrentWhenActive="page"` sets, is drawn as the current page: underlined in a navigation, as plain text inside text, like the last step of [breadcrumbs](#breadcrumbs). Icons inside are sized like in buttons. Every link of ui is drawn this way, the links and items of a [menu](#menu) too; a component that draws an element of its own like a link gets the classes from `LinkUtilities.getClasses(appearance, block)`. Change the default appearance with `provideLinkConfig({ appearance })`. The corner radius of the focus ring and of a navigation item is the token `--radius-link`, the one of a pill `--radius-link-pill`.
 
-A link to another site, an `http` or `https` address of another origin than the page, and a link with `target="_blank"` show a small icon after their text. One that opens in a new tab also tells screen readers so, after its text: change the words with `provideLinkConfig({ newTabLabel })`, by default `'opens in a new tab'`. `routerLink`, relative paths, fragments, `mailto:` and `tel:` are no other site; `LinkUtilities.isExternal(href, origin)` decides it. A bound `[href]` or `[target]` is followed when it changes.
+A link to another site, an `http` or `https` address of another origin than the page, and a link with `target="_blank"` show a small icon after their text. Leave it out with `[externalIcon]="false"`, or for every link with `provideLinkConfig({ externalIcon: false })`. One that opens in a new tab also tells screen readers so, after its text: change the words with `provideLinkConfig({ newTabLabel })`, by default `'opens in a new tab'`. `routerLink`, relative paths, fragments, `mailto:` and `tel:` are no other site; `LinkUtilities.isExternal(href, origin)` decides it. A bound `[href]` or `[target]` is followed when it changes.
+
+A link to a phone number, an `href` that starts with `tel:`, keeps the number on one line, so it never breaks between its groups of digits. It follows the `href` with css, so a page rendered on the server keeps it together as well.
 
 ## Input string
 An input for text, like a name, an email address or a password, with its label, hint and validation error. Inputs for other values, like numbers or dates, are separate components in their own entry points, so you only load the ones you use.
@@ -318,6 +370,7 @@ Bind its value two-way to a signal:
 | `name` | `string` | — what forms submit the value under, password managers use it as well |
 | `size` | `sm`, `md`, `lg` | `md` — the same heights as buttons, so both line up in a row |
 | `inputId` | `string` | generated, the id of the native input |
+| `badges` | `InputTextBadge[]` | `[]` — parts of the text that show as badges, see below, bind it with `[(badges)]` |
 
 The browser validates the input like any native one, so a form only submits when it is valid. The input shows the error itself instead of the popup of the browser, in the language of your app. Change or translate the messages with `provideInputConfig`, by the property of the native [`ValidityState`](https://developer.mozilla.org/docs/Web/API/ValidityState); messages you leave out keep theirs:
 
@@ -355,6 +408,8 @@ A `type="search"` input has a magnifier at its start and, while it has a text it
 
 Every size uses 16px text, because iOS zooms into the page when an input with smaller text gets focus. The corner radius is the token `--radius-input`.
 
+`badges` show parts of the text as badges, `{ start, length }` each, like a pseudonym or a `[redacted]` that stands for personal data the user may not read. A badge can only be deleted as a whole: an edit that cuts into one, like Backspace at its end or a letter typed inside it, removes all of it. The cursor passes over a badge and the selection grows over the whole of it, a double click selects it. The badges after an edit move with their text, so bind them with `[(badges)]` to keep up. They are drawn behind the native input, which still draws the text, the cursor and the selection, and move with it as it scrolls. Screen readers read `textBadgesDescription` of `provideInputConfig` with the input while it has badges. A badge that doesn't fit into the text doesn't show, and a password shows none.
+
 ## Input number
 An input for a number, like an amount or an age. It works like [Input string](#input-string): the same label, hint, errors, sizes, `showValidationError` and `provideInputConfig`. Its value is a number, and `undefined` while the input is empty:
 
@@ -387,7 +442,7 @@ An input for a longer text of several lines, like a message or a description. It
 | `minLength`, `maxLength` | `number` | — like the native `minlength` and `maxlength` |
 | `customValidation` | `(value: string) => string \| undefined` | — a rule the browser can't check, returns the error message or `undefined` |
 
-`label`, `hint`, `required`, `disabled`, `readonly`, `placeholder`, `autocomplete`, `name`, `size` and `inputId` are the same as for Input string. The user can resize it in height.
+`label`, `hint`, `required`, `disabled`, `readonly`, `placeholder`, `autocomplete`, `name`, `size`, `inputId` and `badges` are the same as for Input string; the badges wrap and scroll with its text. The user can resize it in height.
 
 It grows into any height its place gives it, so in a grid of a form it can span two rows next to two other inputs, and the rows after it line up again:
 
@@ -400,7 +455,7 @@ It grows into any height its place gives it, so in a grid of a form it can span 
 ```
 
 ## Input select
-A select to choose one of a few options, like a country or a status. It works like [Input string](#input-string): the same label, hint, errors, sizes and `showValidationError`. The options can hold any value, like an enum or an object, and the value is `undefined` while none is chosen:
+A select to choose one of several options, like a country, a status or an account. It works like [Input string](#input-string): the same label, hint, errors, sizes and `showValidationError`. The options can hold any value, like an enum or an object, and the value is `undefined` while none is chosen:
 
 ```ts
 protected readonly countries: InputOption<Country>[] = [
@@ -417,14 +472,37 @@ protected readonly countries: InputOption<Country>[] = [
 | Input | Values | Default |
 |---|---|---|
 | `value` | `T \| undefined` | `undefined` — the value of the chosen option, bind it with `[(value)]` |
-| `options` | `InputOption<T>[]` | required — `label`, `value` and `disabled` of each option, in the order they show, from `@service-soft/ui/input` |
+| `options` | `InputOption<T>[]` | required — `label`, `value`, `disabled` and `description` of each option, in the order they show, from `@service-soft/ui/input` |
 | `placeholder` | `string` | — shows while nothing is chosen, and is the option that empties an optional select again |
 | `clearable` | `boolean` | not `required` — whether the list has the empty option; `false` for a select that always has a value without being required, like yes or no |
+| `searchable` | `boolean` | `searchable` of `provideInputConfig`, `false` — whether the user types in it to search the options, for a long list, see below |
+| `query` | `string` | `''` — what the user typed to search, bind it with `[(query)]` to load the options that fit it from a backend |
+| `action` | `InputSelectAction` | — the `label` and optional `icon` of a last entry of the list that does something else, like adding the option that is missing. It stays below the options while the user scrolls and searches, also when none fits. `(actionChosen)` emits once they choose it, and the value stays |
 | `customValidation` | `(value: T \| undefined) => string \| undefined` | — a rule the browser can't check, returns the error message or `undefined` |
 
 `label`, `hint`, `required`, `disabled`, `readonly`, `autocomplete`, `name`, `size` and `inputId` are the same as for Input string. Values are compared by identity, so pass the value of one of the options, not a copy of it.
 
+The `description` of an option says more about it, like what it means to choose it. It shows below its label in the list, and the field shows the label only, so a select of a few long answers stays as small as any other. It isn't searched. To keep it in sight once the option is chosen, pass it as the `hint` with `hintDisplay="text"`.
+
+A searchable select is an input that shows the chosen option. A click or a keystroke opens the list, what the user types shows only the options whose label contains it, ignoring case, the arrow keys move through them and Enter or a click chooses one. Leaving it without choosing shows the chosen option again, so only an option is ever the value. For many options, like the customers of an api, bind `[(query)]` and set `options` to what your backend found for it; the options are still filtered by the text.
+
 It is a combobox with a list styled like the one of [Input autocomplete](#input-autocomplete), because the list of a native select is drawn by the browser and takes neither the colors nor the cursor of the theme. A click, Enter, Space or the arrow down open it on the chosen option, the arrows and letters move through it, and Enter, Space or a click choose. A hidden native select underneath is what the browser validates, submits under `name` (the index of the chosen option) and autofills, and what the label and a form focus, which hands focus on to the combobox. A required select has no empty option to go back to once something is chosen. While `readonly` is set, it can be focused but not opened, and is still submitted with its form.
+
+## Input multi select
+A select to choose any number of several options, like the statuses a list shows or the roles of a user, from `@service-soft/ui/input-multi-select`. It looks and works like [Input select](#input-select), also `searchable` with `[(query)]`, except that a click, Enter or Space on an option chooses it or takes it back, and the list stays open until the user leaves it; a searchable one keeps the text for the next option, and the chosen options the search hides stay chosen. The field shows the labels of the chosen options, separated by commas:
+
+```html
+<ui-input-multi-select label="Status" placeholder="Any status" [required]="false" [options]="statuses" [(value)]="chosen" />
+```
+
+| Input | Values | Default |
+|---|---|---|
+| `value` | `T[]` | `[]` — the values of the chosen options, in the order of the options, bind it with `[(value)]` |
+| `options` | `InputOption<T>[]` | required — `label`, `value`, `disabled` and `description` of each option, in the order they show |
+| `placeholder` | `string` | — shows while nothing is chosen |
+| `customValidation` | `(value: T[]) => string \| undefined` | — a rule the browser can't check, returns the error message or `undefined` |
+
+`label`, `hint`, `required`, `disabled`, `readonly`, `autocomplete`, `name`, `size` and `inputId` are the same as for Input string. A hidden native `<select multiple>` underneath is what the browser validates, submits and autofills, so a required one needs at least one chosen option.
 
 ## Input boolean
 An input for a yes or no, like accepting the terms or turning on notifications, with its label after it. A checkbox, or a switch for a setting that applies right away:
@@ -588,23 +666,22 @@ The files the user chose are `File` objects, which you upload, like as `FormData
 It checks `required`, `maxSize` and `accept` itself, since the native input never holds the stored files, and blocks the form like any invalid input. With `multiple`, a file that is too large or of a type it doesn't take is marked in the list, with why below its name, so of twenty files the user sees which to remove; the button that removes it is described by that error as well. The input itself then asks to remove the marked files. The messages are `valueMissing`, `fileTooLarge`, `fileTypeMismatch` and `invalidFiles` of `provideInputConfig`, where `chooseFileLabel`, `chooseFilesLabel` and `removeLabel` name its buttons as well. The size and the type are only checked for chosen files. The button opens the picker of the browser, which only offers the types of `accept` but lets the user pick every file anyway.
 
 ## Input autocomplete
-An input to choose one of many options by typing, like a city or a customer. The options whose label contains the text show in a list below it; the arrow keys move through them, Enter or a click chooses one, and Escape or leaving the input closes the list. Only an option can be the value:
+An input of a text of its own that suggests options, like the cities typed before. The options whose label contains the text show in a list below it; the arrow keys move through them, Enter or a click takes one, and Escape or leaving the input closes the list. Any text is fine; to choose only one of the options, use a `searchable` [Input select](#input-select):
 
 ```html
-<ui-input-autocomplete label="City" [options]="cities" [(value)]="city" />
+<ui-input-autocomplete label="City" [options]="cities" [(query)]="city" />
 ```
 
 | Input | Values | Default |
 |---|---|---|
-| `value` | `T \| undefined` | `undefined` — the value of the chosen option, bind it with `[(value)]` |
-| `options` | `InputOption<T>[]` | required — `label`, `value` and `disabled` of each option, like for Input select |
-| `query` | `string` | `''` — the text of the input, bind it with `[(query)]` to load the options that fit it |
-| `freeText` | `boolean` | `false` — any text is fine and the options only suggest some; bind the text with `[(query)]` as the value then. `InputUtilities.resolveLengthError` and `resolvePatternError` of `@service-soft/ui/input` check the rules a combobox has no native attribute for, in `customValidation` |
+| `query` | `string` | `''` — the text of the input, bind it with `[(query)]`, also to load the options that fit it. `InputUtilities.resolveLengthError` and `resolvePatternError` of `@service-soft/ui/input` check the rules a combobox has no native attribute for, in `customValidation` |
+| `value` | `T \| undefined` | `undefined` — the value of the option whose label the text is, bind it with `[(value)]` |
+| `options` | `InputOption<T>[]` | required — `label`, `value`, `disabled` and `description` of each option, like for Input select |
 | `customValidation` | `(value: T \| undefined) => string \| undefined` | — a rule the browser can't check, returns the error message or `undefined` |
 
 `label`, `hint`, `required`, `disabled`, `readonly`, `placeholder`, `autocomplete`, `name`, `size` and `inputId` are the same as for Input string. `autocomplete` is `off` unless you set it, so the suggestions of the browser don't cover the list.
 
-Choosing an option writes its label into the input, and a value set from code shows its label. Typing again removes the value until the user chooses another option, and a text that is none of the options is invalid with `optionNotChosen` of `provideInputConfig`. For many options, like the customers of an api, bind `[(query)]` and set `options` to what your backend found for it; the options are still filtered by the text, and the list opens when they arrive while the user is still in the input, also after they stopped typing.
+Choosing an option writes its label into the input, and a value set from code shows its label. Typing again removes the value until the text is an option again. For many options, like the customers of an api, bind `[(query)]` and set `options` to what your backend found for it; the options are still filtered by the text, and the list opens when they arrive while the user is still in the input, also after they stopped typing.
 
 It is built on the combobox and listbox of [`@angular/aria`](https://angular.dev/guide/aria/overview), which handle its keyboard and ARIA state; focus stays in the input while the arrow keys move through the list. Install `@angular/aria`, an optional peer of ui that only this entry point loads. The list is a popover in the top layer, placed below the input with CSS anchor positioning, or above it when there is no space, so a container that scrolls, like a dialog, doesn't cut it off. `InputPopupDirective` of `@service-soft/ui/input` does that for a list of an input of your own.
 
@@ -622,8 +699,8 @@ protected readonly toTag: InputChipsCustomValue<string> = text => text.toLowerCa
 | Input | Values | Default |
 |---|---|---|
 | `value` | `T[]` | `[]` — the chosen values in the order they were chosen, bind it with `[(value)]` |
-| `options` | `InputOption<T>[]` | `[]` — `label`, `value` and `disabled` of each option, like for Input select |
-| `customValue` | `(text: string) => T \| undefined` | — turns a text that is no option into a value when the user presses Enter, like a new tag. Without it, only options can be chosen. A text it returns undefined for stays in the input and shows the error of `customValidation`, which can read the text through `[(query)]` |
+| `options` | `InputOption<T>[]` | `[]` — `label`, `value`, `disabled` and `description` of each option, like for Input select |
+| `customValue` | `(text: string) => T \| undefined` | required — turns a text that is no option into a value when the user presses Enter, like a new tag; to choose only some of the options, use a `searchable` [Input multi select](#input-multi-select). A text it returns undefined for stays in the input and shows the error of `customValidation`, which can read the text through `[(query)]` |
 | `query` | `string` | `''` — the text of the input, bind it with `[(query)]` to load the options that fit it |
 | `color` | `neutral`, `primary`, `secondary`, `success` | `color` of `provideInputConfig`, `primary` — the color of the chips: their label on the tint of it, or on the container while neutral |
 | `customValidation` | `(value: T[]) => string \| undefined` | — a rule it can't check itself, like at most three values, returns the error message or `undefined` |
@@ -711,12 +788,16 @@ export class InputTimeComponent extends BaseInputDirective<string> {
 A native form for inputs and a submit button. Listen to the native submit event, which the browser only fires when every input is valid, also when the user presses enter in an input:
 
 ```html
-<ui-form class="grid gap-4" (submit)="save()">
-    <ui-input-string label="Name" [(value)]="name" />
-    <ui-input-string label="Company" [required]="false" [(value)]="company" />
-    <button ui-button type="submit">Save</button>
+<ui-form class="flex flex-col gap-form-actions" (submit)="save()">
+    <div class="grid gap-form-field">
+        <ui-input-string label="Name" [(value)]="name" />
+        <ui-input-string label="Company" [required]="false" [(value)]="company" />
+    </div>
+    <div><button ui-button type="submit">Save</button></div>
 </ui-form>
 ```
+
+The fields are `--spacing-form-field` apart, 1rem, in both directions, and the buttons `--spacing-form-actions` below them, 1.5rem, further than one more field, as they act on the whole form. The buttons of a dialog take the same space below its content. Change both in your theme, like `--spacing-form-field: 1.25rem`.
 
 On a submit with invalid values, every invalid input shows its error, and the form focuses the first of them, which scrolls it into view. Classes on `<ui-form>` lay out its content directly, like `grid`, and it never reloads the page.
 
@@ -803,21 +884,43 @@ A flow of steps, like a booking: the list of the steps, each done, the current o
 |---|---|---|
 | `step` | `number` | `0` — the index of the current step, bind it with `[(step)]` |
 | `orientation` | `horizontal`, `vertical` | `horizontal` — the steps in a row above the content of the current one, or below each other, with the content of the current step below its name |
-| `linear` | `boolean` | `true` — whether the user only moves with the buttons, or may also go back to a done step by clicking its name |
+| `linear` | `boolean` | `false` — whether the user only moves with the buttons, or may also click the name of a step they reached: one before goes back to it, one after goes on through each step in between, checked like Next, and stops at the first that isn't valid |
+| `buttons` | `boolean` | `true` — whether the steps have buttons back and on, see below for steps your app moves on itself |
+| `reached` | `number` | — the index of the furthest step the user may go to by its name, by default the furthest one they went to |
 | `color` | `neutral`, `primary`, `secondary` | `primary` — the color of the done and the current steps |
 | `headingLevel` | `1` to `6` | `2` — the level of the heading of the current step, its name |
 | `label` | `string` | `'Steps'` — what screen readers call the list of the steps |
 | `backLabel`, `nextLabel`, `finishLabel` | `string` | `'Back'`, `'Next'`, `'Finish'` — the texts of the buttons, the last one on the last step, like `'Book now'` |
-| `beforeNext` | `(step: number) => boolean \| Promise<boolean>` | — a check once the controls of the current step are valid, before the stepper goes on or finishes, see below |
+| `beforeNext` | `(step: number) => boolean \| string \| Promise<boolean \| string>` | — a check once the controls of the current step are valid, before the stepper goes on or finishes, see below |
 
 The content of every step is a native [form](#form), whose submit button is the one that goes on: the browser checks the controls of the step, every invalid one shows its error and the first of them gets the focus, and the stepper only goes on once they are valid, also when the user presses enter in one of them. A step can't be skipped, as only the steps before the current one are done, and going on always checks the current one. On the last step the button finishes instead, which `(finished)` says. Don't put the stepper inside a form of your own, forms can't be nested; read the values of the controls instead. The content of every step stays rendered while it is hidden, so the steps keep what the user typed.
 
-A done step shows a check mark instead of its number, and the current one a ring and its name in bold, so the state never shows by the color alone; screen readers hear the current step through `aria-current="step"` and "completed" after the name of a done one. When a step shows, the focus moves to its heading, so screen readers say where the user is and the next Tab goes into the step. Where the row of steps doesn't fit, like on a phone, it shows "Step 2 of 4" and a bar instead, by the width of the stepper, not the one of the screen. Change the defaults and the texts with `provideStepperConfig({ orientation, linear, color, headingLevel, label, backLabel, nextLabel, finishLabel, doneLabel, busyLabel, progressLabel })`; `progressLabel` takes the number of the current step and how many there are.
+A step whose button does more than go on, like paying, says so with `<ui-step label="Payment" submitLabel="Pay">`, in place of `nextLabel` or `finishLabel`.
 
-A rule the browser can't check, like whether the chosen car is still available, is `beforeNext`. It gets the index of the current step once its controls are valid, and the stepper goes on, or finishes, when it returns `true`. While its promise runs, the button that goes on is `aria-busy` with a [spinner](#spinner) named by `busyLabel`, `'Checking'` by default, and another click on it does nothing; it stays focusable, as disabling it would drop the focus. On `false` the stepper stays on the step, so tell the user why, like with the `customValidation` of a control or a [callout](#callout) in the step:
+A step without fields of its own that holds a form of its own, like one that uploads a file right away, takes `<ui-step label="Send" [form]="false">`: it keeps its buttons back and on, which go on without checking, but its content is no form, so the form it holds isn't nested in one.
+
+A done step shows a check mark instead of its number, and the current one a ring and its name in bold; a later step the user reached before, which they may click, has its border and number in the color, so the state never shows by the color alone; screen readers hear the current step through `aria-current="step"` and "completed" after the name of a done one. When a step shows, the focus moves to its heading, so screen readers say where the user is and the next Tab goes into the step. Where the row of steps doesn't fit, like on a phone, it shows "Step 2 of 4" and a bar instead, by the width of the stepper, not the one of the screen. Change the defaults and the texts with `provideStepperConfig({ orientation, linear, color, headingLevel, label, backLabel, nextLabel, finishLabel, doneLabel, busyLabel, progressLabel })`; `progressLabel` takes the number of the current step and how many there are.
+
+Steps your app moves on itself, like uploading a certificate, then sending a file as a test and then for real, where something that happens decides that a step is done, take `[buttons]="false"`. Each step only shows its content, without buttons back and on and without a form, so the stepper fits inside a form of your own, and your app sets the current step through `step`. When it moves on while the focus is in the stepper, like on the button that saved something, which hides with its step, the heading of the step that shows takes the focus and says where the user is. The names of done steps stay buttons, so the user goes back to one, like to replace the certificate. With `reached`, your app says how far they may go on by name again, which then shows that step right away; without it, as far as they went before, which would still offer a step that is no longer ready:
+
+```html
+<ui-stepper orientation="vertical" [buttons]="false" [reached]="ready()" [(step)]="step">
+    <ui-step label="Certificate"><app-certificate /></ui-step>
+    <ui-step label="Test it"><button ui-button type="button" (click)="sendTest()">Send as a test</button></ui-step>
+    <ui-step label="Send it for real"><button ui-button type="button" (click)="send()">Send</button></ui-step>
+</ui-stepper>
+```
 
 ```ts
-protected readonly checkAvailability: StepperBeforeNext = async step => step !== 1 || await this.cars.isAvailable(this.car());
+protected readonly ready: Signal<number> = computed(() => !this.certificate() ? 0 : !this.testAccepted() ? 1 : 2);
+// follows the app, and the user's clicks in between
+protected readonly step: WritableSignal<number> = linkedSignal(() => this.ready());
+```
+
+A rule the browser can't check, like whether the chosen car is still available, is `beforeNext`. It gets the index of the current step once its controls are valid, and the stepper goes on, or finishes, when it returns `true`. While its promise runs, the button that goes on is `aria-busy` with a [spinner](#spinner) named by `busyLabel`, `'Checking'` by default, and another click on it does nothing; it stays focusable, as disabling it would drop the focus. A text stays on the step and shows below that button as its error, which screen readers announce and which describes the button; it goes once the user tries again or another step shows. On `false` the stepper stays on the step as well, so tell the user why elsewhere, like with the `customValidation` of a control or a [callout](#callout) in the step:
+
+```ts
+protected readonly checkAvailability: StepperBeforeNext = async step => step !== 1 || await this.cars.isAvailable(this.car()) || 'The car was booked meanwhile.';
 ```
 
 ## Icon
@@ -923,7 +1026,7 @@ A rating as stars, like 4.4 out of 5, filled up to the exact value, a part of th
 Screen readers read it as one image, like `'4.4 out of 5 stars'`, with the value written in the language of the app (`LOCALE_ID`), like `'4,4'` in German. The stars are as large as the text around them. The filled stars are the token `--color-rating`, which has to keep 3:1 to `surface` and `surface-container`; the empty ones are `outline-variant`. In forced colors mode, where every star would be the same color, only the filled ones show. Change the default `max` and the text with `provideRatingConfig({ max, label })`; `label` takes the written value and `max`.
 
 ## Rating badge
-A link to the ratings of a site, like the reviews on Google, as a pill with the logo of the site, the stars and the value. It stays your own link, so `href`, `target` and `routerLink` work as on any link:
+A link to the ratings of a site, like the reviews on Google, with the logo of the site, the stars and the value, as a pill, like `5.0 ★★★★★ (40)` on Google, or a card. It stays your own link, so `href`, `target` and `routerLink` work as on any link:
 
 ```html
 <a ui-rating-badge href="https://maps.app.goo.gl/…" target="_blank" [value]="4.4"></a>
@@ -934,8 +1037,11 @@ A link to the ratings of a site, like the reviews on Google, as a pill with the 
 | `value` | `number` | — required, from 0 to `max` |
 | `max` | `number` | the `max` of `provideRatingConfig`, `5` |
 | `logo` | `{ src: string, alt: string }` | the "G" of Google — the image at the start and the name of the site, which screen readers read before the rating |
+| `count` | `number` | — the number of reviews: on a pill in brackets behind the stars, like `(40)`, which keeps it short; on a card below the stars with the `countLabel` of `provideRatingBadgeConfig`, like `'40 reviews'`, which screen readers read for both. Both in the color and the underline of a link, as it is the part that says there are reviews to read |
+| `variant` | `'pill'` \| `'card'` | `'pill'` — a card shows the value large next to the stars, outlined, for a rating worth showing off, like at the top of a page |
+| `compact` | `boolean`, also [by the width of the screen](#by-the-width-of-the-screen) | `false` — the pill or the card in two lines: the `countLabel` below the stars in a smaller text, styled like a link, the logo as high as both lines and the value only for screen readers, narrow enough for two next to each other on a phone |
 
-Screen readers read the link as the name of the site and the [rating](#rating), like `'Google, 4.4 out of 5 stars'`, and that it opens in a new tab when it has a static `target="_blank"`, with the `newTabLabel` of `provideLinkConfig`. It is raised like a card, so it stands out on a colored header or a picture as well. The corner radius is the token `--radius-rating-badge`, a pill by default. Change the default logo with `provideRatingBadgeConfig({ logo })`, like for another review site.
+Screen readers read the link as the name of the site and the [rating](#rating), like `'Google, 4.4 out of 5 stars'`, and that it opens in a new tab when it has a static `target="_blank"`, with the `newTabLabel` of `provideLinkConfig`, and the number of reviews when `count` is set. The pill is raised like a card, so it stands out on a colored header or a picture as well; its corner radius is the token `--radius-rating-badge`, a pill by default. The card lies flat with an outline and has the radius of `ui-card`. Change the default logo, variant, compact or `countLabel` with `provideRatingBadgeConfig`, like the logo for another review site.
 
 ## Details
 A section that opens and closes, on the native `<details>` element. The `<ui-summary>` is always visible and is read as a button, so put nothing interactive inside it:
@@ -953,8 +1059,11 @@ A section that opens and closes, on the native `<details>` element. The `<ui-sum
 | `name` | `string` | — sections with the same name work like an accordion, where only one is open at a time |
 | `variant` | `'outlined'` \| `'filled'` \| `'plain'` | `'outlined'` — a box with a border, a box filled with `surface-container`, or plain with a divider below, like the questions of an FAQ |
 | `color` | `'neutral'` \| `'primary'` \| `'secondary'` | `'neutral'` — like the color of a button: filled, its summary is a [colored surface](#colored-surfaces), whose text and chevron take the on- colors of it, above content in the container color; outlined and plain, it is the color of the border or divider and of the chevron, open or not |
+| `overlay` | `boolean` | `false` — the part that opens is a panel over the page below it, which moves nothing, like the opening hours in a sticky navbar |
 
-`focus()` focuses the summary. The corner radius is the token `--radius-details`. Change the defaults of `variant` and `color` with `provideDetailsConfig`.
+An `overlay` is a native popover: its summary is a button that opens a panel right below the box, as wide as it, on elevation 2 and in the color of the content of its variant, the container color for a filled one and the surface for the others. The panel ends at the bottom of the screen, where its content scrolls, and goes above the box when there is more room there. While it scrolls, it is a [scroll region](#scroll-region) named by its summary, so keyboard users reach the end of it, also below its last link. The browser closes it on escape, on a click outside of it and when another popover opens, and tells screen readers whether it is open; `[(open)]` follows it. It has no `name`, as only one popover is open at a time anyway.
+
+`focus()` focuses the summary. The corner radius is the token `--radius-details`. Change the defaults of `variant`, `color` and `overlay` with `provideDetailsConfig`.
 
 ## Data list
 Labels and their values, like the details of a customer, on the native description list (`<dl>`). The type of a value decides how it shows: a text as it is, a number or a `Date` with `Intl` in the language of the app (`LOCALE_ID`), and a template for anything else, like a list of links. Nothing shows for `undefined`:
@@ -996,7 +1105,8 @@ A surface that groups related content, like a widget of a dashboard. The heading
 |---|---|---|
 | `variant` | `'elevated'` \| `'outlined'` \| `'filled'` | `'elevated'` — raised by `shadow-1`, outlined with a border in `outline-variant`, or filled with `surface-container` |
 | `color` | `'neutral'` \| `'primary'` \| `'secondary'` | `'neutral'` — elevated, a bar at the top in the color; outlined, the border; filled, the background, whose content takes the on- colors of it like on a [colored surface](#colored-surfaces), so its text, links and controls keep their contrast |
-| `flush` | `boolean` | `false` — the content goes up to the edges, like an image at the top, and brings its own padding, like the [article card](#article-card) |
+| `bordered` | `boolean` | `false` — a filled card gets the border of an outlined one as well, like next to outlined cards or the placeholder of a [consent gate](#consent-gate); the other variants ignore it |
+| `flush` | `boolean` | `false` — the content goes up to the edges, like a band of color at the top, and brings its own padding. An image goes in a `<ui-card-media>` of a padded card instead |
 
 Media at the top, like an image or a drawing, goes in a `<ui-card-media>` as the first child of a card that isn't flush. It reaches the edges and the corners of the card and keeps the padding of the card below it. It centers what it holds; its height and background, like a tint behind a drawing, are yours:
 
@@ -1008,7 +1118,20 @@ Media at the top, like an image or a drawing, goes in a `<ui-card-media>` as the
 </ui-card>
 ```
 
-Place cards with a grid of your own, like `grid gap-4 md:grid-cols-12` with `md:col-span-4` on each card. The corner radius is the token `--radius-card`. Change the default `variant` and `color` with `provideCardConfig`.
+With `placement="start"`, the media goes next to the content once the card is at least 36rem wide (`@xl` of a container around it), up to the start, top and bottom edges and in the corners at the start, with the padding of the card between it and the content. Below that width it stays at the top. The row and the width of the media are yours, like the horizontal [article card](#article-card) does it:
+
+```html
+<div class="@container">
+    <ui-card>
+        <div class="flex flex-col @xl:flex-row">
+            <ui-card-media class="aspect-video @xl:aspect-auto @xl:w-2/5" placement="start"><img class="object-cover" src="party.jpg" alt="" /></ui-card-media>
+            <p>Games for the kids and music in the evening.</p>
+        </div>
+    </ui-card>
+</div>
+```
+
+Place cards with a grid of your own, like `grid gap-4 md:grid-cols-12` with `md:col-span-4` on each card. The corner radius is the token `--radius-card`. Change the default `variant`, `color` and `bordered` with `provideCardConfig`.
 
 ## Testimonial
 What a person says about you, like a member about a club or a customer about a product, on a [card](#card). The quote is your own content:
@@ -1027,12 +1150,13 @@ What a person says about you, like a member about a club or a customer about a p
 | `subtitle` | `string` | — what sets the person apart, below their name, like their company |
 | `avatar` | `string` | — the url of a picture of the person; without one, their initials show, like in an [avatar](#avatar) |
 | `rating` | `number` | — the rating they gave, as [stars](#rating) above the quote; without one, there are none |
+| `cite` | `string` | — the url of where the quote comes from, like a review on Google; the subtitle links to it in a new tab, or the name without a subtitle, and the `<blockquote>` cites it |
 | `max` | `number` | the `max` of `provideRatingConfig`, `5` |
 | `variant` | `'card'` \| `'quote'` | `'card'` — a card, like several next to each other in a grid, or a large quote with a portrait of the person beside it, like the one a page is built around |
 
 It is a `<figure>`: the quote is a `<blockquote>`, the person its `<figcaption>`. The card follows `provideCardConfig`, so provide it around a section of testimonials to change only their look. Next to each other in a grid, every testimonial is as high as the highest of its row.
 
-As a quote, the text is as large as a headline and the `avatar` is a portrait beside it, at the end once the testimonial is 48rem wide and above the quote where it is narrower, with the corners of a card. Without an `avatar` there is no portrait, and the quote takes the whole width. Change the default variant with `provideTestimonialConfig({ variant })`.
+As a quote, the text is as large as a headline and the `avatar` is a round portrait of 16rem before it: beside the quote once the testimonial is 48rem wide, about the height of a quote of a few sentences, and centred above the quote where it is narrower. Without an `avatar` there is no portrait, and the quote takes the whole width. Change the default variant with `provideTestimonialConfig({ variant })`.
 
 ## Person card
 A person on a [card](#card), like a member of a team or the contact person of a page: their photo, name and position, a description as your own content, buttons that call or write them, and actions of your own:
@@ -1132,12 +1256,19 @@ protected readonly week: OpeningHoursDay[] = [
 | `group` | `boolean` | `false` — days after each other with the same hours and note share a row, like `'Monday – Thursday'` |
 | `status` | `boolean` | `true` — says above the days whether it is open now |
 | `timeZone` | `string` | the one of the browser — the time zone of the business, like `'Europe/Berlin'`, which today and the status are in, wherever the visitor is |
-| `dayFormat` | `'long'` \| `'short'` | `'long'` — `'Monday'` or `'Mon'` |
+| `dayFormat` | `'long'` \| `'short'`, also [by the width of the screen](#by-the-width-of-the-screen) | `'long'` — `'Monday'` or `'Mon'` |
+| `compact` | `boolean`, also [by the width of the screen](#by-the-width-of-the-screen) | `false` — for a footer, or on a phone only: leaves out closed days without a note, puts the ranges of a day on one line, separated by a dot that screen readers hear as a comma and wrapping only between them, draws no lines between the days, and shows today only by its bold text, with the label `'Today'` for screen readers |
 | `microdata` | `boolean` | `true` — the hours as schema.org `openingHoursSpecification` |
 
 Times are `'HH:mm'` in 24 hours, a range that closes at or before it opens ends on the next day, like `'18:00'` to `'02:00'`, and midnight is `'00:00'`. The names of the days and the times are written with `Intl` in the language of the app (`LOCALE_ID`), like `'8:00 AM'` in English and `'8:00'` in German. It is a table, whose row headers are the days: screen readers read each day with its hours, and their table navigation moves from day to day. The dash between two days or two times is read as `'to'`.
 
 Today is bold and labelled `'Today'`, and the status is `'Open now'` or `'Closed now'` with a dot in `success` or `outline`. Both are only worked out in the browser, after the page is hydrated, and every minute after that: a page rendered on the server or built ahead of time leaves them out, so it never shows a day that has passed. The line of the status keeps its height until then, so nothing moves. The microdata is a property of the item around it, like a [ui-address](#address) or an element of your own with `itemscope`, one specification per range for all days of its row. Change the defaults and the texts with `provideOpeningHoursConfig`.
+
+`<ui-opening-hours-today>` is today in one line, like in a bar below the navbar or the summary of a [details](#details) that opens the whole week: the status with its dot, then the times of today, `'Open now · Today 8:00 AM – 12:00 PM, 2:00 PM – 6:00 PM'`, or `'Closed'` for a day without them. It takes the same `week` and `timeZone`, and the texts of `provideOpeningHoursConfig`. Like the status of the week, it is only worked out in the browser, and every minute after that: on the server it is empty, and takes no space in its line.
+
+```html
+<ui-opening-hours-today timeZone="Europe/Berlin" [week]="week" />
+```
 
 ## Consent gate
 Loads content of a third party, like a map, a video or any other embed, only once the user allowed it. Until then, a placeholder says who the content is from and why it needs consent, links to the privacy policies, and has a button that loads it, and optionally one that always allows the provider. The content is an `<ng-template>`, so nothing of it exists before the consent:
@@ -1195,23 +1326,49 @@ A map of a location behind a [consent gate](#consent-gate): it only loads from i
 | `zoom` | `number` | `15` — from 1 for the whole earth to about 20 for a house |
 | `aspectRatio` | `string` \| `undefined` | `'16 / 9'` — `undefined` fills the height you give the map, like with `h-96` |
 | `label` | `string` | `'Map'` — what screen readers call the map |
+| `routeLink` | `boolean` | `true` — whether the link that plans the route shows below the map |
 | `consented`, `alwaysAllow` | | like a [consent gate](#consent-gate), and `alwaysAllowed` too |
 
-Google Maps needs no api key: the map is the embed of a search, by the address or the coordinates, and the route the directions of Google Maps. `OPEN_STREET_MAP_PROVIDER` shows a location by its coordinates, which it needs; its route leads there with the directions of OpenStreetMap, or searches the address. Use another provider for every map with `provideMapConfig({ provider: OPEN_STREET_MAP_PROVIDER })`, or write a `MapProvider` of your own, a name, the url of its privacy policy and the functions that resolve the url of the embed and of the route; `MapLocationUtilities` helps with the location. Directions in words, like how to get there by train, are a [data list](#data-list) of your own next to the map. Change the defaults and the text of the route link with `provideMapConfig({ provider, zoom, aspectRatio, label, routeLabel })`.
+Google Maps needs no api key: the map is the embed of a search, by the address or the coordinates, and the route the directions of Google Maps. `OPEN_STREET_MAP_PROVIDER` shows a location by its coordinates, which it needs; its route leads there with the directions of OpenStreetMap, or searches the address. Use another provider for every map with `provideMapConfig({ provider: OPEN_STREET_MAP_PROVIDER })`, or write a `MapProvider` of your own, a name, the url of its privacy policy and the functions that resolve the url of the embed and of the route; `MapLocationUtilities` helps with the location. Directions in words, like how to get there by train, are a [data list](#data-list) of your own next to the map. To put the route link below them instead, turn it off on the map and place a `ui-map-route`, which takes a `location` and a `provider` like the map:
+
+```html
+<ui-map label="Map of the practice" [location]="practice" [routeLink]="false" />
+<ui-data-list [items]="directions" />
+<ui-map-route [location]="practice" />
+```
+
+A map beside the directions can be as high as they are. Without a ratio, give it one with a class where it stands alone, like on a phone, and let the grid stretch it from where it stands beside them. `min-w-0` keeps it in its column: a grid sizes its items by their content, and a ratio turns the height of the placeholder into width, which would make the map wider than the screen:
+
+```html
+<div class="grid gap-6 md:grid-cols-2">
+    <ui-data-list [items]="directions" />
+    <ui-map class="aspect-4/3 min-w-0 md:aspect-auto md:min-h-80" label="Map of the practice" [location]="practice" [aspectRatio]="undefined" />
+</div>
+```
+
+Change the defaults and the text of the route link with `provideMapConfig({ provider, zoom, aspectRatio, label, routeLink, routeLabel })`.
 
 ## Heading
 A native heading whose level is a value, for a component whose heading has to fit the page it is on, like the heading of a [section](#section) or the name of a [pricing card](#pricing-card). It renders an `<h1>` to `<h6>` around your own content, like a text or a link, which search engines and screen readers read as the heading it is:
 
 ```html
-<ui-heading class="font-heading text-title" [level]="level">Prices</ui-heading>
-<ui-heading class="font-heading text-title" [level]="3"><a ui-link appearance="subtle" routerLink="/news/summer-party">Summer party</a></ui-heading>
+<ui-heading [level]="level">Prices</ui-heading>
+<ui-heading size="title" [level]="3"><a ui-link appearance="subtle" routerLink="/news/summer-party">Summer party</a></ui-heading>
 ```
 
 | Input | Values | Default |
 |---|---|---|
 | `level` | `1` to `6` | — required |
+| `size` | `'display'`, `'headline'`, `'title'`, `'label-lg'` or `'label'` | the size of its level: `'headline'` for 1, `'title'` for 2, `'label-lg'` below — how large it looks, like the title of a card that stays a title wherever the page puts it |
 
-The heading takes the look of the element, so style `<ui-heading>`; Tailwind's preflight gives headings the font of what they are in. An `id` stays on the element, whose text is the one of the heading, so an `aria-labelledby` can point to it.
+Every size is in the font of headings, `--font-heading`, with the weight of a heading, the label sizes included. Other classes, like a color, go on `<ui-heading>` next to them. An `id` stays on the element, whose text is the one of the heading, so an `aria-labelledby` can point to it.
+
+A component that takes the level of its heading as an input heads its own sections one level below it with `HeadingUtilities.resolveSubLevel`, which stays at 6, as html has no deeper level:
+
+```ts
+readonly headingLevel: InputSignal<HeadingLevel> = input<HeadingLevel>(2);
+protected readonly sectionLevel: Signal<HeadingLevel> = computed(() => HeadingUtilities.resolveSubLevel(this.headingLevel()));
+```
 
 ## Section
 The container every section of a website repeats from top to bottom: its content in the width of the token `--container-section`, with the space of `--spacing-section-padding` above and below it, and optionally a heading, a small eyebrow above it and a lead text below it:
@@ -1230,11 +1387,37 @@ The container every section of a website repeats from top to bottom: its content
 | `level` | `1` to `6` | `2` — the [heading](#heading) of the section; `1` for the intro at the top of a page, in `text-display`; `2` in `text-headline`, deeper ones in `text-title` |
 | `eyebrow` | `string` | — a short text above the heading, like the topic of the section |
 | `lead` | `string` | — a text below the heading that leads into the section |
-| `background` | `'surface'` \| `'surface-container'` \| `'primary'` \| `'secondary'` | `'surface'` — a theme color is a [colored surface](#colored-surfaces), whose content takes its on- colors |
+| `background` | `'surface'` \| `'surface-container'` \| `'primary'` \| `'secondary'` \| `'inverse'` | `'surface'` — a theme color is a [colored surface](#colored-surfaces), whose content takes its on- colors; `'inverse'` is a dark section in both modes, whose content is that of dark mode, see `surface-inverse` |
 | `align` | `'start'` \| `'center'` | `'start'` — where the heading, the eyebrow and the lead stand; the content decides its own alignment |
+| `semanticHeading` | `'heading'` \| `'eyebrow'` \| `'none'` | `'heading'` — which text is the heading screen readers and search engines read, and which names the section: the heading, the eyebrow, like 'Treatments' as the heading of a page whose large text is a question, or none, like an intro above tabs whose pages have their own heading. The large text looks the same either way |
+| `compact` | `boolean` | `false` — the space of `--spacing-section-padding-compact` above and below it, about half of the usual, like a hero right below the navbar |
 | `sectionId` | `string` | — the id of the `<section>`, which a link scrolls to with it as its fragment, like the anchors of [ngx-navigation](https://www.npmjs.com/package/@service-soft/ngx-navigation) |
 
-It is a `<section>` named by its heading through `aria-labelledby`, a region screen readers can jump to; without a heading it is only a group. The eyebrow belongs to the heading in an `<hgroup>`. The section takes the full width, so its background reaches the edges of the page, with a gutter at the sides on narrow screens. Change the defaults with `provideSectionConfig({ level, background, align })`.
+It is a `<section>` named by its heading through `aria-labelledby`, a region screen readers can jump to; without a heading it is only a group. The eyebrow belongs to the heading in an `<hgroup>`. The section takes the full width, so its background reaches the edges of the page, with a gutter at the sides on narrow screens. Change the defaults with `provideSectionConfig({ level, background, align, semanticHeading, compact, endBorder, endShadow })`. Both tokens of the space are smaller on a phone, where it would take a lot of the screen: 3rem instead of 4rem, and 1.5rem instead of 2rem compact.
+
+A `<ui-section-actions>` inside a section with a heading stands at the end of its header, at the last line of the lead, like a link to all of its items or a button. The heading and the lead are at most `max-w-2xl` wide beside it, so it has room on a wide screen, and it moves below them where both don't fit, and in a centered section:
+
+```html
+<ui-section heading="Our treatments" eyebrow="Treatments">
+    <ui-section-actions><a ui-link routerLink="/treatments">All treatments</a></ui-section-actions>
+    <div class="grid gap-5 md:grid-cols-3">…</div>
+</ui-section>
+```
+
+A `<ui-section-end>` inside a section sits on its bottom edge, below its content, like tabs that lead into the section below it, such as the `folder` appearance of `ngx-secondary-nav`. The section has no space below it then, and the next section has only the space of `--spacing-section-end` above its content, 1.5rem to 2rem, so the tabs belong to the content they lead to. The end has that space above it as well, on top of the gap to the content of its own section.
+
+```html
+<ui-section heading="Football" [level]="1" background="surface-container">
+    <ui-section-end border shadow><ngx-secondary-nav label="Football" appearance="folder" [links]="links" /></ui-section-end>
+</ui-section>
+```
+
+| Input | Values | Default |
+|---|---|---|
+| `border` | `boolean` | `false` — a line in `outline-variant` between the section and the next one; the current folder tab is outlined in it as well and opens into the next section |
+| `shadow` | `boolean` | `false` — the next section casts a shadow onto the bottom edge of the section, `--shadow-section-end`, and the current folder tab one onto the section it rises out of, `--shadow-link-folder` |
+
+Both go together, as fits the design: the line also separates the sections in dark mode, where a shadow hardly shows. The defaults are `endBorder` and `endShadow` of `provideSectionConfig`.
 
 ## Callout
 A note in the content of a page that stands out from the text around it, like a hint, a warning or an offer, with an icon of its tone, an optional heading and your own content:
@@ -1248,6 +1431,7 @@ A note in the content of a page that stands out from the text around it, like a 
 | Input | Values | Default |
 |---|---|---|
 | `tone` | `'neutral'` \| `'info'` \| `'success'` \| `'warning'` \| `'error'` \| `'promo'` | `'info'` — the tint it is drawn on (`surface-container`, `primary-tint`, `success-tint`, `warning-tint`, `error-tint`, `secondary-tint`), with a bar at the start and an icon in the color of the tone |
+| `size` | `'sm'` \| `'md'` | `'md'` — how much room it takes: small is closer to its content and in smaller text, like next to the opening hours in a footer |
 | `heading` | `string` | — the heading above the content |
 | `icon` | `IconDefinition` | the icon of the tone — a light bulb, a circled i, a check, a triangle, an exclamation mark or a star |
 
@@ -1269,6 +1453,7 @@ Media next to text, like an image beside a paragraph about it. The media goes in
 | `position` | `'start'` \| `'end'` | `'start'` — on which side of the text the media stands; splits below each other that switch it zig-zag down a page |
 | `mediaWidth` | `'narrow'` \| `'half'` \| `'wide'` | `'half'` — how much of the width the media takes: a third, half, or three fifths |
 | `align` | `'start'` \| `'center'` | `'center'` — whether the media and the text line up at their tops or are centered on each other |
+| `textFirst` | `boolean` | `false` — whether the text comes before the media while they are below each other, and for screen readers, like the name of a business above its photo in a hero on a phone. Next to each other, the media stays on the side of its `position` |
 
 Where the split is narrower than 48rem, the media stands above the text, whatever its position. It goes by its own width, not the one of the screen, so it also stacks in a narrow column. The media stays first in the html, so screen readers read it in the same order on every screen. It takes the width of its column and keeps its own aspect ratio; its corners are the token `--radius-media-split`. Change the defaults with `provideMediaSplitConfig({ position, mediaWidth, align })`.
 
@@ -1302,6 +1487,7 @@ The steps of a process, like how to become a member, as a numbered list. Each st
 | Input | Values | Default |
 |---|---|---|
 | `orientation` | `'vertical'` \| `'horizontal'` | `'vertical'` — below each other, or next to each other once the list is 48rem wide, and below each other where it is narrower |
+| `variant` | `'line'` \| `'cards'` | `'line'` — the numbers joined by a line, or an outlined card for each step, its number in a circle of `primary-tint` at the top, then its heading and text, like the steps of a first visit. Cards have no line and stand apart, next to each other from 48rem of the list on with `orientation="horizontal"`; a `ui-step-media` is at the top of its card |
 
 An image or a drawing of a step goes in a `<ui-step-media>`. It sits below the heading, next to the line that joins the numbers, and at the top, above the number, once the steps stand next to each other, where equally high media keep the numbers level. It centers what it holds; its height and background are yours:
 
@@ -1312,7 +1498,7 @@ An image or a drawing of a step goes in a `<ui-step-media>`. It sits below the h
 </ui-step>
 ```
 
-It is an ordered list, so screen readers read the number of each step and how many there are; the numbers in the circles are decorative. The heading of a step is the title of the step, not a heading of the page. Change the default with `provideStepsConfig({ orientation })`.
+It is an ordered list, so screen readers read the number of each step and how many there are; the numbers in the circles are decorative. The heading of a step is the title of the step, not a heading of the page. Change the defaults with `provideStepsConfig({ orientation, variant })`.
 
 ## Timeline
 Entries in the order of their dates, below each other on a line, like the history of a club, the stations of a CV or the dates of a course:
@@ -1352,6 +1538,71 @@ A number that stands out, with what it counts below it, like '1,200 members'. Pl
 | `duration` | `number` | `1500` — how long it counts up, in milliseconds |
 
 In the browser, the number counts up from 0 once it scrolls into view, keeping the fraction digits of its value on the way, unless the user prefers reduced motion. The page rendered on the server, search engines and screen readers always get the final value, and the number keeps the width of the final value while it counts, so nothing around it moves. Change the defaults with `provideStatConfig({ color, format, duration })`.
+
+## Bar chart
+The bars of one or more series by category, like the revenue and the expenses of each month:
+
+```html
+<ui-bar-chart
+    label="Revenue and expenses 2026"
+    categoryLabel="Month"
+    [categories]="['Jan', 'Feb', 'Mar']"
+    [series]="[{ name: 'Revenue', values: [4200, 3800, 5100] }, { name: 'Expenses', values: [2100, 2600, 2300] }]"
+    [format]="{ style: 'currency', currency: 'EUR' }"
+/>
+```
+
+| Input | Values | Default |
+|---|---|---|
+| `label` | `string` | — required, what the chart shows, read by screen readers and the caption of its table |
+| `categoryLabel` | `string` | — required, what the categories are, the header of their column of the table |
+| `categories` | `string[]` | — required, in their order along the axis |
+| `series` | `BarChartSeries[]` | — required, each with a `name`, a value for every category and an optional `color` of its own |
+| `format` | `Intl.NumberFormatOptions` | `{}` — how the values are written in the language of the app (`LOCALE_ID`) |
+| `palette` | `ChartPalette` \| `string` | the one of `provideChartConfig` — the colors of the series, or the name of a palette |
+| `height` | `number` | `240` — of the plot, in px |
+| `tableLabel` | `string` | 'Show the values as a table' |
+
+Negative values stand below the baseline at 0. Two or more series have a legend. The pointer or the keyboard focus on a category shows a tooltip with every value, and the details below the chart show them as a table. The chart is as wide as its box, and on a narrow one only every so many categories are labeled. Change the defaults with `provideBarChartConfig({ height, format, palette, tableLabel })`.
+
+### Chart palettes
+The series of a chart take the colors of a palette one after the other, unless one names its own `color`. `@service-soft/ui/chart` has three, whose orders are checked to keep neighbours apart for readers with a color vision deficiency, in both modes. Each color has 3:1 on `surface` and `surface-container`, which the contrast tests of the theme check:
+
+| Palette | Colors |
+|---|---|
+| `default` | the two colors of the brand, `--color-chart-brand-1` and `-2`, then `--color-chart-2` to `-7` |
+| `categorical` | `--color-chart-1` to `-8`, none of them the brand |
+| `brand` | only the two colors of the brand |
+
+A palette is a list of css colors, or a gradient, which mixes as many steps as there are series from one color to another, or as many as `steps` says:
+
+```ts
+provideChartConfig({
+    palettes: { rating: { from: 'var(--color-error)', to: 'var(--color-success)', steps: 10 } },
+    palette: 'default'
+});
+```
+
+`palettes` are added to the ones of the parent, and `palette` is the one charts use unless they name another. Change the colors of the brand by overriding the tokens in your theme. A palette never repeats a color, so a chart with more series than its palette has colors throws in development and draws the rest gray in production.
+
+## Metric
+A key figure of an overview, like the revenue of this month, with what it is above it and an optional hint below it. Place metrics next to each other with a grid of your own:
+
+```html
+<div class="grid gap-4 sm:grid-cols-3">
+    <ui-metric label="Revenue" hint="March" [value]="5100" [format]="{ style: 'currency', currency: 'EUR' }" />
+    <ui-metric label="Bank balance" hint="as of 31.03." [value]="12480.5" [format]="{ style: 'currency', currency: 'EUR' }" />
+</div>
+```
+
+| Input | Values | Default |
+|---|---|---|
+| `label` | `string` | — required, what the value is |
+| `value` | `number` | — required |
+| `format` | `Intl.NumberFormatOptions` | `{}` — how the value is written in the language of the app (`LOCALE_ID`) |
+| `hint` | `string` | — what helps to read the value, like 'as of 31.03.' |
+
+Unlike `ui-stat`, the value shows as it is, without counting up, and in the text of the page. Change the default format with `provideMetricConfig({ format })`.
 
 ## Logo cloud
 The logos of sponsors, partners or certificates, next to each other and wrapping into rows, each with the area of a square of the token `--spacing-logo-cloud` whatever the size of its image. With one height for all, a wide wordmark would look far bigger than a square logo. A wide logo is at most two and a half squares wide, a tall one at most a quarter higher than a square:
@@ -1434,22 +1685,41 @@ Frequently asked questions, each one a [details section](#details) that opens to
 
 An item takes its `question` and `open`, bound with `[(open)]` like a details section. An exclusive list gives the details sections of its questions one `name`, its own, so two lists on a page don't close each other's questions; the browser then closes the others when one opens. That is the native exclusive accordion of `<details name>`, in Chrome and Edge from 120, Safari from 17.2 and Firefox from 130; an older browser lets several stay open. The microdata is in the html of the questions and the answers, so search engines read your own content as the text of the answers, also while they are closed, without a script of JSON-LD. Turn it off for a page that already describes itself otherwise. Change the defaults with `provideFaqConfig({ variant, microdata, exclusive })`, the color with `provideDetailsConfig`.
 
+## List
+Items with lines between them, like the sessions of a user, the files of a folder or the changes of a record. Mark what an item projects with `uiListItemTitle`, `uiListItemSupporting` for a line below it and `uiListItemTrailing` for buttons at its end, which go below the text on a narrow screen:
+
+```html
+<ui-list emptyText="No sessions">
+    @for (session of sessions(); track session.id) {
+        <ui-list-item>
+            <span uiListItemTitle [id]="session.id">{{ session.browser }}</span>
+            <span uiListItemSupporting>{{ session.lastActive }}</span>
+            <button ui-button uiListItemTrailing type="button" variant="outlined" [attr.aria-describedby]="session.id" (click)="logout(session)">Log out</button>
+        </ui-list-item>
+    }
+</ui-list>
+```
+
+Anything else an item projects goes below its supporting text, for items that show more, like a [data list](#data-list) or badges. `emptyText` is what the list says while it has no items; without one, a list without items isn't shown. A list has a border with rounded corners, `--radius-table` like a [table](#table); `[bordered]="false"` leaves only the lines between the items, for a list on a [card](#card). Change that default with `provideListConfig({ bordered: false })`. `striped` gives every second item a faint background, like the rows of a table, for a long list of items that look alike, like log entries.
+
 ## Dialog
 A modal dialog on the native `<dialog>` element. The browser moves focus into it, keeps it there, closes it on escape, makes the rest of the page inert and returns focus to where it was. It is labelled by its first heading.
 
-Open a component from code with the `DialogService`. The component injects `DialogRef` to close the dialog with a result and `DIALOG_DATA` for its data. `ConfirmDialogComponent` asks a question:
+Open a component from code with the `DialogService`. The component injects `DialogRef` to close the dialog with a result and `DIALOG_DATA` for its data. `ConfirmDialogComponent` asks a question, which `confirm` opens and answers with whether the user confirmed:
 
 ```ts
-const confirmed: boolean | undefined = await inject(DialogService).open<boolean>(ConfirmDialogComponent, {
+const confirmed: boolean = await inject(DialogService).confirm(ConfirmDialogComponent, {
     title: 'Delete the order?',
     paragraphs: ['This can\'t be undone.'],
     confirmButtonLabel: 'Delete',
     cancelButtonLabel: 'Cancel',
     confirmButtonColor: 'error'
-}).closed;
+});
 ```
 
-Its cancel button comes first and gets focus, so pressing enter right away never confirms. `confirmation: 'I know that the invoice is deleted with it'` adds a checkbox the user has to check before they can confirm, for what is worth a second thought. `MessageDialogComponent` tells the user something they have to notice, like an error, with one button that closes it:
+`confirm` takes the component, so only the apps that ask load the confirm dialog, and a component of your own that closes its `DialogRef` with true asks just as well.
+
+Its cancel button comes first and gets focus, so pressing enter right away never confirms. `confirmation: 'I know that the invoice is deleted with it'` adds a checkbox the user has to check before they can confirm, for what is worth a second thought. With `run: async () => await orderService.delete(order)`, the dialog does what was confirmed itself: its confirm button shows a spinner until it is done, escape doesn't close the dialog meanwhile, and `closed` resolves with true once it is. When it fails, the error goes to the `ErrorHandler` and the dialog stays open, so the user tries again or cancels. A component of your own keeps escape from closing its dialog while something runs with `await dialogRef.keepOpenWhile(this.send())`. `MessageDialogComponent` tells the user something they have to notice, like an error, with one button that closes it:
 
 ```ts
 inject(DialogService).open(MessageDialogComponent, {
@@ -1469,11 +1739,21 @@ For a message the user doesn't have to act on, a [snackbar](#snackbar) interrupt
 </ui-dialog>
 ```
 
-`(closed)` emits whenever it closes, also on escape. A dialog without a heading needs a `label`, which screen readers announce as its name. The page behind it is dimmed with the token `--color-scrim`, the corner radius is `--radius-dialog`.
+A dialog can show a heading and a button that closes it, above its content: `<ui-dialog heading="Order 2026-041" closeButton>`, or `dialogService.open(component, data, { heading: 'Order 2026-041', closeButton: true })`. The heading names the dialog, so the content brings none of its own. The close button sits in the corner next to the heading, but comes after the content for the keyboard: the browser focuses the first field or button of the content when the dialog opens, and the tab key reaches the close button last. Like escape, it doesn't close the dialog while something the dialog started runs. Without them, the dialog shows only its content.
+
+`(closed)` emits whenever it closes, also on escape. A dialog without a heading needs a `label`, which screen readers announce as its name. The page behind it is dimmed with the token `--color-scrim`, the corner radius is `--radius-dialog`. Its padding is the utility `dialog-padding-6` of the theme, `dialog-padding-4` fullscreen, which keeps it in `--dialog-padding`: something of its content that sticks to its bottom while it scrolls, like the buttons of an editor of ngx-entity, reaches into it with the utility `sticky-bottom`, so nothing scrolls by below it. Outside of a dialog, `sticky-bottom` sticks to the bottom like `sticky bottom-0`.
 
 A question the user has to answer, which has no default, keeps escape from closing it: `<ui-dialog closeOnEscape="false">`, or `dialogService.open(component, data, { closeOnEscape: false })`. Its content then needs a button that closes it. Browsers without the `closedby` attribute still close it when escape is pressed twice in a row, and `(closed)` emits then as well.
 
 A dialog is at most 32rem wide, enough for a message or a question. A form whose fields sit side by side takes `size="lg"`, up to 56rem: `<ui-dialog size="lg">`, or `dialogService.open(component, data, { size: 'lg' })`. On a smaller screen it takes the width there is. Content that needs the whole screen, like the pictures of a [gallery](#gallery), takes `size="fullscreen"`, without corners and shadow. A dialog is as high as its content; `fullHeight` (`{ fullHeight: true }` from code) makes it as high as a modal dialog gets, so it keeps its size while its content loads or changes, like a record with tabs that opens over a list.
+
+Change the defaults of `closeOnEscape`, `size`, `fullHeight` and `closeButton`, and the name of the close button, `closeLabel`, with `provideDialogConfig`, for the whole app or in a component or route for a part of it. It brings a `DialogService` of its own, so the dialogs opened from code there use the same defaults, and their content injects what that part of the app provides:
+
+```ts
+providers: [provideDialogConfig({ size: 'lg', fullHeight: true })]
+```
+
+To have the content inject what the part of the app that opens it provides, without a config of its own there, pass its injector: `dialogService.open(component, data, { injector: inject(Injector) })`, read in the component that opens it. A component's injector reaches the providers of its route as well.
 
 ## Drawer
 A panel that slides in from the side of the screen, like the navigation on a small screen, on a modal native `<dialog>`. The browser moves focus into it, keeps it there, makes the rest of the page inert, closes it on escape and returns focus to where it was. A click next to it closes it as well:
@@ -1525,7 +1805,9 @@ A menu of actions and links, on a native popover. The browser opens and closes i
 </ui-menu>
 ```
 
-The trigger stays a directive on your own `button`, because it only adds behaviour to it. The items follow the trigger in the tab order. Choosing one closes the menu and returns focus to the trigger before your click handler runs, so a dialog it opens returns focus there as well. The corner radius is the token `--radius-menu`.
+The trigger stays a directive on your own `button`, because it only adds behaviour to it. A `ui-button` with text shows a chevron after it, so it is clear that it opens a menu rather than doing what it says right away; an icon-only one, like three dots, says so by its icon. Screen readers hear that it opens a menu (`aria-haspopup`). A directive of your own that opens a menu from a `ui-button` provides `BUTTON_OPENS_MENU` of `@service-soft/ui/button` for the chevron. The items follow the trigger in the tab order. Choosing one closes the menu and returns focus to the trigger before your click handler runs, so a dialog it opens returns focus there as well. The corner radius is the token `--radius-menu`.
+
+An item that takes something away, like deleting, gets `color="error"`.
 
 Items that are a choice of several, like the modes of the [theme switcher](#theme-switcher), mark the chosen one with `[pressed]`, which screen readers announce. Give it a visible mark as well, like a check: color is never the only cue.
 
@@ -1551,7 +1833,7 @@ Lets users choose the color mode of the page: the one of their operating system,
 <ui-theme-switcher />
 ```
 
-The choice is remembered in the browser and applied to `<html>` as the class `light` or `dark` (see [Dark mode](#dark-mode)). Choosing "System" forgets it again. Inside of a `<ui-menu>`, like a menu of a navbar, the modes are items of that menu instead. Inside of a [drawer](#drawer), like the one of a navbar on a phone, the button is a row of the drawer that names the current mode beside its icon, as the drawer has the room for it and lists text below each other.
+The choice is remembered in the browser and applied to `<html>` as the class `light` or `dark` (see [Dark mode](#dark-mode)). Choosing "System" forgets it again. Inside of a `<ui-menu>`, like a menu of a navbar, it is an item of that menu instead, which names the current mode and opens the modes as a submenu. Inside of a [drawer](#drawer), like the one of a navbar on a phone, the button is a row of the drawer that names the current mode beside its icon, as the drawer has the room for it and lists text below each other.
 
 Prerendered pages and pages rendered on the server don't know the choice of a browser. So the page doesn't show in the wrong mode until the app has started, add the script of `ThemeModeUtilities.INIT_SCRIPT` to the `<head>` of your `index.html`. It is this, for `localStorage` key `ui-theme-mode`:
 
@@ -1594,6 +1876,15 @@ A panel with any content, like the options of a filter, on a native popover. It 
 ```
 
 Its content follows the trigger in the tab order. `close()` closes it from code. Near the edge of the screen its content wraps, and it opens above its trigger when there is no space below. The corner radius is the token `--radius-popover`.
+
+## Tooltip
+The name of an element that has no text of its own, like an icon-only button, shown above it. Every `ui-button` has it, so an `iconOnly` button shows its `aria-label` without anything else. Any other element gets it with `uiTooltip` of `@service-soft/ui/tooltip`:
+
+```html
+<a href="https://github.com/our/code" uiTooltip aria-label="Our code on GitHub"><ui-icon [icon]="faGithub" /></a>
+```
+
+The text is the `aria-label`, or the text of the elements `aria-labelledby` names, read whenever it shows, so a bound label is always current, and the tooltip never says anything else than what screen readers read, which is why they skip it. It shows once the pointer rested on the element for a moment, and right away when the keyboard focuses it, not when a click does. It stays while the pointer moves onto it, and escape closes it. An element with text of its own shows none, as it shows its name already. A disabled button takes no pointer, so it shows none on hover.
 
 ## Snackbar
 A short message at the bottom of the screen, like "Saved.", which screen readers announce without moving the focus:
@@ -1709,9 +2000,10 @@ protected readonly columns: Signal<TableColumn<Customer>[]> = computed(() => [
 |---|---|---|
 | `label` | `string` | required — what the table shows, above it, which screen readers say on entering it |
 | `hideLabel` | `boolean` | `false` — whether only screen readers read the label, like when a heading above the table says the same |
+| `labelLevel` | `HeadingLevel` | none — the level of the heading the label is, like when the table is all of a view, whose heading it then is. It then looks like a heading of that level, `[labelLevel]="1"` like the title of a page |
 | `required` | `boolean` | `false` — whether the label is marked as required with a `*`, like a table of the items of a form that needs at least one |
 | `invalid` | `boolean` | `false` — whether the frame shows in the error color, like an invalid input; say what is wrong in a text as well |
-| `columns` | `TableColumn<T>[]` | required — `key`, `label`, `value(row)` (the text of a cell), `sortable`, `filter` (`{ type: 'text' }` or `{ type: 'select', options }`), `cell` (a template that gets the row as `let-row`), `align` (`'start'` or `'end'`, for numbers) |
+| `columns` | `TableColumn<T>[]` | required — `key`, `label`, `value(row)` (the text of a cell), `sortable`, `filter` (`{ type: 'text' }`, `{ type: 'select', options }`, `{ type: 'multiSelect', options }`, whose value is the list of the chosen values, or `{ type: 'numberRange' }` and `{ type: 'dateRange' }`, whose value is a `TableFilterRange` `{ from, to }` with both bounds included, a date range from the start of its first day to the end of its last), `cell` (a template that gets the row as `let-row`), `align` (`'start'` or `'end'`, for numbers) |
 | `rows` | `T[]` | required — the rows of the current page |
 | `totalAmount` | `number` | required — how many rows there are on all pages together |
 | `pageSize` | `number` | `10` — the user changes it below the table, bind it with `[(pageSize)]` |
@@ -1724,6 +2016,7 @@ protected readonly columns: Signal<TableColumn<Customer>[]> = computed(() => [
 | `opens` | `boolean` | `false` — whether the rows open, which `(opened)` says with the row |
 | `actions` | `TemplateRef` | none — the actions of a row, like a menu; the template gets the row as `let-row` |
 | `loading` | `boolean` | `false` — whether the rows load, see below |
+| `loadingFailed` | `boolean` | `false` — whether the rows couldn't be loaded, see below |
 | `page` | `number` | `1` — bind it with `[(page)]` |
 | `order` | `TableOrder \| undefined` | `undefined` — `{ key, direction: 'ASC' \| 'DESC' }`, bind it with `[(order)]` |
 | `filters` | `TableFilters` | `{}` — the text or the option value of each filtered column, by its key; bind it with `[(filters)]` |
@@ -1744,7 +2037,7 @@ Angular decides which of the two an `@if` or `@for` goes to by its only element,
 
 A click on a sortable header orders by it ascending, then descending, then not at all; screen readers hear the order through `aria-sort`. A column with a filter has a search button in its header, which opens the filter in a popover: a text filters while the user types and the popover closes on Enter, a select closes it once an option is chosen. A dot on the button marks every filtered column, and a badge in the footer says what it is filtered by, like "Name: al". A click on a badge removes its filter and leaves the focus on the next badge, or on the button of the filter once none is left. A changed order or filter goes back to the first page. The checkbox in the header selects or deselects every row of the page and shows a dash while only some are selected; rows of other pages stay as they are. A row opens by its first value, which is a button for keyboard users, or by a click anywhere on it that isn't on its checkbox or its actions. The footer below the rows shows while the table has rows or is filtered. It holds the pagination once there is more than one page, which rows the page shows, like "Showing 21–30 of 100", a select of the page size once the rows don't all fit on the smallest page, and the badges of the filters. Screen readers call the pagination "Pages of" the label of the table, so several tables on a page can be told apart, and announce which rows the page shows when that changes, like after a filter. A changed page size goes to the page that holds the first row of the current one, so it stays in view.
 
-Without rows, the table shows a compact [empty state](#empty-state) with the `noRowsLabel`, as no results while filters are set. Put a `<ui-empty-state>` of your own inside of the table, like one with a button that creates the first row, and it shows instead; `ui-local-table` and the table of `@service-soft/ngx-entity` pass it on the same way:
+Without rows, the table shows a compact [empty state](#empty-state) with the `noRowsLabel`, as no results while filters are set. Put a `<ui-empty-state>` of your own inside of the table, like one with a button that creates the first row, and it shows instead; `ui-local-table` and the table of `@service-soft/ngx-entity` pass it on the same way. While `loadingFailed` is true, it says `loadingFailedLabel` in an error empty state instead of either, as it doesn't know whether there are rows, like the table of `@service-soft/ngx-entity` after a page the server refused:
 
 ```html
 <ui-table label="Customers" [columns]="columns" [rows]="rows()" [totalAmount]="total()">
@@ -1758,16 +2051,18 @@ While `loading` is true, a [spinner](#spinner) covers the rows of the last page,
 
 The backgrounds of the header and the footer are the tokens `--color-table-header` and `--color-table-footer`, calculated from `--color-surface-container`; the stripes are `--color-primary-faint`, a faint wash of your primary color. All of them follow your theme; their content is `on-surface`, `on-surface-variant` and `primary`, which `ThemeUtilities.validateContrast` checks on each. The corner radius of an outlined table and a card is `--radius-table`.
 
-On a phone every row is a card of its values, each after the label of its column, and the header only shows the columns to order or filter by, so the page never scrolls sideways. Wider than its frame, the table scrolls sideways inside of it, and the frame is a [scroll region](#scroll-region) the keyboard reaches. Change the texts, the page sizes, the variant and the stripes with `provideTableConfig({ pageSize, pageSizes, variant, striped, selectAllLabel, selectRowLabel, filterLabel, allLabel, filtersLabel, removeFilterLabel, paginationLabel, rangeLabel, pageSizeLabel, actionsLabel, noRowsLabel, loadingLabel })`; `rangeLabel` takes the number of the first and the last row of the page and how many there are.
+On a phone every row is a card of its values, each after the label of its column, and the header only shows the columns to order or filter by, so the page never scrolls sideways. Wider than its frame, the table scrolls sideways inside of it, and the frame is a [scroll region](#scroll-region) the keyboard reaches. Change the texts, the page sizes, the variant and the stripes with `provideTableConfig({ pageSize, pageSizes, variant, striped, selectAllLabel, selectRowLabel, filterLabel, allLabel, fromLabel, toLabel, filtersLabel, removeFilterLabel, paginationLabel, rangeLabel, pageSizeLabel, actionsLabel, noRowsLabel, loadingFailedLabel, loadingLabel })`; `rangeLabel` takes the number of the first and the last row of the page and how many there are.
 
 ## Scroll region
-`uiScrollRegion` is for a box of your own that scrolls sideways, like around a wide table: while its content is wider than it, the box takes the focus, so keyboard users scroll it with the arrow keys, and is a region named by the label you give it, so screen readers say what they are in. While everything fits, it is a plain box without a tab stop. The browser measures it after the first render, the server renders a plain box. `ui-table` uses it already.
+`uiScrollRegion` is for a box of your own that scrolls, sideways like around a wide table or down like a panel lower than its content: while its content doesn't fit into it, the box takes the focus, so keyboard users scroll it with the arrow keys, and is a region named by the label you give it, so screen readers say what they are in. While everything fits, it is a plain box without a tab stop. The browser measures it after the first render, the server renders a plain box. `ui-table` and the panel of an overlay [details](#details) use it already.
 
 ```html
 <div class="overflow-x-auto" uiScrollRegion="Opening hours">
     <table>…</table>
 </div>
 ```
+
+Where an element of the page names the box already, like the button that opens it, give its id to `uiScrollRegionLabelledBy` instead of a label, with `uiScrollRegion=""`.
 
 ## Local table
 A [table](#table) that gets all of its rows at once and orders, filters and pages them itself, for a list the app already has in full. It takes the inputs and the content of `ui-table` except `totalAmount`, and `rows` are all of them:
@@ -1784,6 +2079,31 @@ A [table](#table) that gets all of its rows at once and orders, filters and page
 | `matches` | `(row: T, filter: unknown) => boolean` | a text filter matches a text that contains it, ignoring case; a select filter matches the text that is the label of the chosen option |
 
 Once the current page has no rows left, like after deleting the last row of the last page, the last page that has rows shows. `LocalTableUtilities.findMatchingRows` and `resolveOrderedRows` filter and order rows the same way outside of the table.
+
+## Tree table
+A table whose rows are a tree, like the positions of a balance sheet with the accounts they are made of. Each row below another is indented, and a row with rows below it shows and hides them by a button in its first cell, which tells screen readers whether they show:
+
+```html
+<ui-tree-table
+    label="Balance sheet"
+    [columns]="columns"
+    [rows]="positions()"
+    [rowKey]="position => position.id"
+    [parentKey]="position => position.parentId"
+    [expanded]="position => position.amount !== 0"
+/>
+```
+
+`rows` are every row, in the order they show in, each below the one its `parentKey` names. Its columns are `TreeTableColumn<T>`, with the `key`, `label`, `value`, `cell` and `align` of a column of the [table](#table); the first one holds the tree. The template of a `cell` gets the row as `let-row`, and its `column`, `depth` and `hasChildren`.
+
+| Input | Values | Default |
+|---|---|---|
+| `expanded` | `(row: T) => boolean` | none: whether the rows below a row show at first. What the user shows or hides after stays while the rows change, like when they load again |
+| `rowColor` | `(row: T) => TableRowColor \| undefined` | none: the tint a row is drawn on, never the only cue |
+| `rowId` | `(row: T) => string \| undefined` | none: the id of the element of a row, which a link to `#<id>` goes to and focuses |
+| `hideLabel` | `boolean` | `false`: the caption is only for screen readers |
+
+`reveal(key)` shows the rows above a row, like before a link goes to it. Wider than its frame, the table scrolls sideways inside of it, as a [scroll region](#scroll-region).
 
 ## Tabs
 Tabs show one of several sections of content at a time, like the parts of a long form. Every `ui-tab` inside `ui-tabs` is one of them: its `label` shows in the list of tabs, its content while it is selected:
@@ -1977,6 +2297,8 @@ It is rendered with [marked](https://www.npmjs.com/package/marked), with the ext
 
 Install `marked`, an optional peer of ui, which only this entry point loads. A markdown parser is a lot of code to write and to keep right, and marked is small, fast, has no dependencies, and turns off the html of the markdown through its renderer. Headings keep the level the markdown gives them, `##` an `<h2>`, whatever the heading around the markdown is.
 
+Where only a glimpse of it fits, like the description of a project on a card cut off after two lines, `MarkdownUtilities.resolvePlainText(markdown)` gives its text without the markdown: `The **campaigns** and the [blog](https://example.com)` becomes `The campaigns and the blog`. Blocks like paragraphs and items of a list are separated by a space, and html is left out.
+
 ## Board
 A board of columns with cards, like the tasks of a project or the deals of a sales pipeline. It knows nothing about what its cards are: the card is your template, which gets the item:
 
@@ -2063,15 +2385,19 @@ A row of tiles that filter a list, like the categories of the treatments of a de
 
 | Input | Values | Default |
 |---|---|---|
-| `label` | `string` | — required, what screen readers call the group |
+| `label` | `string` | — required, what the group is called, for screen readers or above the tiles |
 | `options` | `FilterTileOption<T>[]` | — required, `{ value, label, icon?, count? }` |
 | `value` | `T[]` | `[]` — the chosen values, empty while everything shows, bind it with `[(value)]` |
 | `multiple` | `boolean` | `false` — whether several tiles can be chosen at once |
 | `allCount` | `number` | — how many items there are in total |
 | `allLabel` | `string` | `'All'` |
 | `color` | `'primary'` \| `'secondary'` | `'primary'` — the text of the tiles and the fill of the chosen ones |
+| `layout` | `'wrap'` \| `'grid'` | `'wrap'` — as wide as their labels, onto the next line where they don't fit, or a grid of tiles of one width, in as many columns as fit |
+| `size` | `'md'` \| `'lg'` | `'md'` — the label of a button, or a larger, bolder label and count, like the categories above a list of cards |
+| `showLabel` | `boolean` | `false` — whether the label shows above the tiles, in the size of their labels or as a title above `lg` ones, like 'Choose a category' |
+| `countDisplay` | `'number'` \| `'label'` | `'number'` — the count as a number, which screen readers read with what it counts, or in the words of `countLabel`, like '3 treatments' |
 
-The tiles are toggle buttons, so screen readers say which ones are chosen, and a chosen one is filled, not only in another color. Without `multiple`, choosing a tile replaces the one that was chosen, and choosing it again shows everything. The value is always a list, so the same filter works with both: `items.filter(item => chosen().length === 0 || chosen().includes(item.category))`. The tile of everything has an icon while the others have them, `allIcon` of the config. The corner radius is the token `--radius-filter-tile`. Change `color`, `allLabel`, `allIcon` and `countLabel` (`count => '12 items'`) with `provideFilterTilesConfig`.
+The tiles are toggle buttons, so screen readers say which ones are chosen, and a chosen one is filled, not only in another color. Without `multiple`, choosing a tile replaces the one that was chosen, and choosing it again shows everything. The value is always a list, so the same filter works with both: `items.filter(item => chosen().length === 0 || chosen().includes(item.category))`. The tile of everything has an icon while the others have them, `allIcon` of the config. The corner radius is the token `--radius-filter-tile`. A `grid` keeps the empty columns of a row that isn't full, so its last tile is as wide as the others. It is the utility `grid-cols-fill-28` of the theme, `grid-cols-fill-36` for `lg`: as many columns as fit, each at least that many steps of the spacing wide, which works for grids of your own as well. Change `color`, `layout`, `size`, `showLabel`, `countDisplay`, `allLabel`, `allIcon` and `countLabel` (`count => '12 items'`) with `provideFilterTilesConfig`. To count in the words of your items, give `countLabel` its forms, as `$localize` has no plurals: `` provideFilterTilesConfig({ countDisplay: 'label', countLabel: count => count === 1 ? '1 treatment' : `${count} treatments` }) ``.
 
 ## Category overview
 Items grouped under the headings of their categories, each on a small card with a check in front of its title and text, like the treatments of a dental practice. Filter its groups with [filter tiles](#filter-tiles):
@@ -2082,11 +2408,12 @@ Items grouped under the headings of their categories, each on a small card with 
 
 | Input | Values | Default |
 |---|---|---|
-| `groups` | `CategoryOverviewGroup[]` | — required, `{ name, id?, items: { title, text? }[] }`; the `id` is the one of its section, where a link to it leads |
+| `groups` | `CategoryOverviewGroup[]` | — required, `{ name, id?, intro?, items: { title, text?, routerLink? }[] }`; the `id` is the one of its section, where a link to it leads, and the `intro` a sentence below its name that says what the category is about |
 | `headingLevel` | `1` to `5` | `2` — the level of the headings of the categories; the titles of the items are one level below |
 | `icon` | `IconDefinition` | a check in a circle |
+| `textLines` | `1` to `6` | none — the whole text shows; with a number, the texts show that many lines, as an [expandable text](#expandable-text) with a button that shows all of it in its card |
 
-The cards of a category stand next to each other where the overview, not the screen, is wide enough. Change `headingLevel` and `icon` with `provideCategoryOverviewConfig`.
+An item with a `routerLink`, like a treatment with a page of its own, has its title drawn as a link to that route of the app, and its whole card is the target of it. The cards of a category stand next to each other where the overview, not the screen, is wide enough. Limit `textLines` where the texts are long, like a whole description of every treatment on its page: all of it stays in the page, for search engines too. Its button is the one of `provideExpandableTextConfig`, a text or a chevron. Change `headingLevel`, `icon` and `textLines` with `provideCategoryOverviewConfig`.
 
 ## Gallery
 Pictures as a grid of thumbnails, each of which opens the picture large in a [dialog](#dialog) over the whole screen, with its caption, where it is among the others, like "3 / 12", and buttons to the one before and after:
@@ -2107,7 +2434,7 @@ A short label nothing happens on, like the category of an article, a tag or "Rec
 | Input | Values | Default |
 |---|---|---|
 | `color` | `'neutral'` \| `'primary'` \| `'secondary'` \| `'error'` \| `'success'` | `'primary'` |
-| `variant` | `'filled'` \| `'tinted'` | `'tinted'` — filled with its color, for something that has to be seen, or its color as text on a tint of it, for labels; a tinted neutral badge has a border, like a chip |
+| `variant` | `'filled'` \| `'tinted'` \| `'outlined'` | `'tinted'` — filled with its color, for something that has to be seen, its color as text on a tint of it, for labels, or its color as text and border on the surface, which stands out on a filled area as well, like the place of a business on its hero; a tinted neutral badge has a border, like a chip |
 | `size` | `'sm'` \| `'md'` | `'sm'` — small next to a title, medium for a list of tags |
 
 It only uses pairs of colors whose contrast is checked, and on a [colored surface](#colored-surfaces) it takes the colors of the surface, like a button; the status colors keep theirs. A long label wraps instead of being cut off. Several badges of a kind, like tags, are a list, which screen readers count, named by an `aria-label`:
@@ -2161,10 +2488,11 @@ A longer text that shows its first lines, with a "Read more" button that shows a
 | Input | Values | Default |
 |---|---|---|
 | `lines` | `1` to `6` | `3` — how many lines show while it is closed |
+| `toggle` | `'text'` \| `'chevron'` | `'text'` — the button that opens and closes it: a text below it, or a chevron beside its last line, which turns while it is open, like the one of a [details section](#details) |
 | `expanded` | `boolean` | `false` — whether all of it shows, bind it with `[(expanded)]` |
 | `moreLabel`, `lessLabel` | `string` | `'Read more'`, `'Show less'` — the text of the button |
 
-The whole text is always in the page, it is only cut off visually with `line-clamp`, so screen readers and search engines read all of it, and the search of the browser finds words in the hidden part, though it can't show them until the text is open. `hidden="until-found"`, which would open it, hides the whole element and isn't in every browser this library supports, so it isn't used. The button has `aria-expanded` and `aria-controls`, and only shows when the text has more lines, which the browser measures after rendering and again when the width changes. A page rendered on the server can't measure, so it shows the button, as the text of an expandable text is usually longer; the browser takes it away if the text fits. The fade is a mask, so it works on every background. Opening it doesn't animate. Change the defaults with `provideExpandableTextConfig({ lines, moreLabel, lessLabel })`.
+The whole text is always in the page, it is only cut off visually with `line-clamp`, so screen readers and search engines read all of it, and the search of the browser finds words in the hidden part, though it can't show them until the text is open. `hidden="until-found"`, which would open it, hides the whole element and isn't in every browser this library supports, so it isn't used. The button has `aria-expanded` and `aria-controls`, and only shows when the text has more lines, which the browser measures after rendering and again when the width changes. A page rendered on the server can't measure, so it shows the button, as the text of an expandable text is usually longer; the browser takes it away if the text fits. The fade is a mask, so it works on every background. Opening it doesn't animate. The chevron has no text, so `moreLabel` and `lessLabel` are its name for screen readers and its tooltip. Change the defaults with `provideExpandableTextConfig({ lines, toggle, moreLabel, lessLabel })`.
 
 # Components given as a map
 A component that renders data with a component per kind of item, like a navbar with a component for each type of element, takes them as a map instead of importing every possible one itself: `<x [components]="{ link: LinkComponent }">`. Only the components a page passes end up in its bundle, which matters on pages that depend on their loading time, like for SEO.

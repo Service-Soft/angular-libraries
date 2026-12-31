@@ -1,4 +1,4 @@
-import { Component, computed, inject, Signal } from '@angular/core';
+import { booleanAttribute, Component, computed, inject, input, InputSignalWithTransform, Signal } from '@angular/core';
 import { BooleanPropertyMetadata, EntityUtilities, PropertyMetadata } from '@service-soft/ngx-entity/entity';
 import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
 import { INPUT_CONFIG, InputBooleanAppearance, InputConfig, InputOption, InputValidation } from '@service-soft/ui/input';
@@ -24,6 +24,12 @@ export class EntityBooleanFieldComponent<T extends object> extends BaseEntityFie
     private readonly labels: EntityBooleanFieldConfig = inject(ENTITY_BOOLEAN_FIELD_CONFIG);
 
     /**
+     * Whether a checkbox or a switch sits next to inputs with their label above them, as the form says, so it keeps the
+     * space of such a label and lines up with their boxes.
+     */
+    readonly alignWithInputs: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
+
+    /**
      * What the boolean property says about itself.
      */
     protected readonly metadata: Signal<BooleanPropertyMetadata<T>> = computed(() => {
@@ -38,7 +44,7 @@ export class EntityBooleanFieldComponent<T extends object> extends BaseEntityFie
      * Whether the user has to check it. Required alone only means that the property is sent, which it always is.
      */
     protected readonly mustBeChecked: Signal<boolean> = computed(() => {
-        return EntityUtilities.resolveCondition(this.metadata().mustBeChecked, this.entity());
+        return EntityUtilities.resolveCondition(this.metadata().mustBeChecked, this.entity(), this.injector, this.parent());
     });
 
     /**

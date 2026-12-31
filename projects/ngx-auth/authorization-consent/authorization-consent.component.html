@@ -5,32 +5,36 @@
     }
     @else if (request(); as request) {
         <p class="text-body text-on-surface-variant wrap-break-word">{{ labels.description(request.clientName, request.redirectHost) }}</p>
-        <ui-form class="grid gap-x-4 gap-y-2" (submit)="allow()">
-            @if (!refusal().length) {
-                <ui-input-select
-                    name="serviceAccount"
-                    [label]="labels.serviceAccount"
-                    [hint]="labels.serviceAccountHint"
-                    [options]="serviceAccountOptions()"
-                    [(value)]="serviceAccountId"
-                />
-                <ui-input-chips
-                    name="permissions"
-                    [label]="labels.permissions"
-                    [hint]="labels.permissionsHint"
-                    [options]="config.permissions"
-                    [(value)]="permissions"
-                />
-            }
-            @if (alerts().length) {
-                <div role="alert">
-                    <ui-callout tone="error">
-                        @for (paragraph of alerts(); track $index) {
-                            <p class="text-body wrap-break-word">{{ paragraph }}</p>
-                        }
-                    </ui-callout>
-                </div>
-            }
+        <ui-form class="flex flex-col gap-form-actions" (submit)="allow()">
+            <!-- empty:hidden: a refusal without alerts leaves neither fields nor alerts, and no gap above the buttons -->
+            <div class="grid gap-form-field empty:hidden">
+                @if (!refusal().length) {
+                    <ui-input-select
+                        name="serviceAccount"
+                        [label]="labels.serviceAccount"
+                        [hint]="labels.serviceAccountHint"
+                        [options]="serviceAccountOptions()"
+                        [(value)]="serviceAccountId"
+                    />
+                    <ui-input-multi-select
+                        searchable
+                        name="permissions"
+                        [label]="labels.permissions"
+                        [hint]="labels.permissionsHint"
+                        [options]="config.permissions"
+                        [(value)]="permissions"
+                    />
+                }
+                @if (alerts().length) {
+                    <div role="alert">
+                        <ui-callout tone="error">
+                            @for (paragraph of alerts(); track $index) {
+                                <p class="text-body wrap-break-word">{{ paragraph }}</p>
+                            }
+                        </ui-callout>
+                    </div>
+                }
+            </div>
             <div class="flex flex-wrap items-center gap-2">
                 <button ui-button type="submit" [disabled]="saving() || refusal().length > 0">{{ labels.allow }}</button>
                 <button ui-button type="button" variant="outlined" [disabled]="saving()" (click)="deny()">{{ labels.deny }}</button>

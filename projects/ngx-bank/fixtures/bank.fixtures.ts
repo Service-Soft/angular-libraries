@@ -1,6 +1,6 @@
 /* eslint-disable unicorn/no-null -- the api answers null for every value a row doesn't have, which the fixtures mirror */
 import { BankConfigChanges } from '@service-soft/ngx-bank/api';
-import { ApprovalActorKind, ApprovalDecisionType, ApprovalRequestDetailsModel, ApprovalRequestModel, ApprovalRequestStatus, BankAccountModel, BankMatchInputModel, BankMatchModel, BankMatchReason, BankMatchTargetType, BankStatementImportModel, BankStatementModel, BankTransactionDetailsModel, BankTransactionModel, BankTransactionSuggestionModel, BookkeepingAccountModel, BookkeepingAccountType, ExpenseModel, InvoiceModel, InvoiceType } from 'zibri-contract';
+import { ApprovalActorKind, ApprovalDecisionType, ApprovalRequestDetailsModel, ApprovalRequestModel, ApprovalRequestStatus, BankAccountModel, BankMatchInputModel, BankMatchModel, BankMatchReason, BankMatchTargetType, BankStatementImportModel, BankStatementModel, BankTransactionDetailsModel, BankTransactionModel, BankTransactionSuggestionModel, BookkeepingAccountModel, BookkeepingAccountType, ExpenseModel, InvoiceModel, InvoiceType, UstgPaymentKind, VatCase, VatPaymentQuestionModel } from 'zibri-contract';
 
 // The bank accounts of a small company as the bank routes of zibri answer them: a business account with the statements
 // of October and November 2026, and a reserve account without any. November holds a payment of an invoice the api
@@ -63,7 +63,7 @@ export const IDS: Record<
     'business' | 'reserve' | 'statement10' | 'statement11' | 'invoicePayment' | 'partialPayment' | 'rent' | 'capital' | 'fee'
     | 'shortPayment' | 'partialMatch' | 'rentMatch' | 'rentReversal' | 'shortMatch' | 'invoiceSuggestion'
     | 'capitalSuggestion' | 'partialSuggestion' | 'invoice7' | 'invoice5' | 'invoice6' | 'rentExpense' | 'capitalAccount'
-    | 'transitAccount' | 'closedAccount',
+    | 'transitAccount' | 'closedAccount' | 'feesAccount' | 'assetSalesAccount' | 'cardPayment' | 'softwareExpense' | 'cardMatch',
     string
 > = {
     business: 'a1000000-0000-4000-8000-000000000001',
@@ -89,7 +89,12 @@ export const IDS: Record<
     rentExpense: 'f6000000-0000-4000-8000-0000000000e1',
     capitalAccount: 'f6000000-0000-4000-8000-0000000000a1',
     transitAccount: 'f6000000-0000-4000-8000-0000000000a2',
-    closedAccount: 'f6000000-0000-4000-8000-0000000000a3'
+    closedAccount: 'f6000000-0000-4000-8000-0000000000a3',
+    feesAccount: 'f6000000-0000-4000-8000-0000000000a4',
+    assetSalesAccount: 'f6000000-0000-4000-8000-0000000000a5',
+    cardPayment: 'c3000000-0000-4000-8000-000000000007',
+    softwareExpense: 'f6000000-0000-4000-8000-0000000000e2',
+    cardMatch: 'd4000000-0000-4000-8000-000000000005'
 };
 
 /**
@@ -100,7 +105,8 @@ export const BUSINESS_ACCOUNT: BankAccountModel = {
     tenantId: TENANT_ID,
     iban: 'DE89370400440532013000',
     name: 'Business account',
-    currency: EUR
+    currency: EUR,
+    closedAt: null
 };
 
 /**
@@ -111,13 +117,19 @@ export const RESERVE_ACCOUNT: BankAccountModel = {
     tenantId: TENANT_ID,
     iban: 'DE02120300000000202051',
     name: 'Reserve account',
-    currency: EUR
+    currency: EUR,
+    closedAt: null
 };
 
 /**
  * The accounts, by name.
  */
 export const ACCOUNTS: BankAccountModel[] = [BUSINESS_ACCOUNT, RESERVE_ACCOUNT];
+
+/**
+ * The accounts with the reserve account closed, so only the business account is in use.
+ */
+export const ACCOUNTS_ONE_IN_USE: BankAccountModel[] = [BUSINESS_ACCOUNT, { ...RESERVE_ACCOUNT, closedAt: day('2025-12-31') }];
 
 /**
  * Creates a statement of the business account.
@@ -260,12 +272,13 @@ export const TRANSACTIONS: BankTransactionModel[] = [FEE, SHORT_PAYMENT, INVOICE
  * The transactions of November with what of each its matches leave open, as `GET /transactions` answers them.
  */
 export const TRANSACTION_DETAILS: BankTransactionDetailsModel[] = [
-    { transaction: FEE, openAmount: '9.9' },
-    { transaction: SHORT_PAYMENT, openAmount: '0' },
-    { transaction: INVOICE_PAYMENT, openAmount: '1190' },
-    { transaction: PARTIAL_PAYMENT, openAmount: '300' },
-    { transaction: RENT, openAmount: '850' },
-    { transaction: CAPITAL, openAmount: '25000' }
+    { transaction: FEE, openAmount: '9.9', awaitingApproval: false },
+    { transaction: SHORT_PAYMENT, openAmount: '0', awaitingApproval: false },
+    // those of TRANSACTION_SUGGESTIONS
+    { transaction: INVOICE_PAYMENT, openAmount: '1190', awaitingApproval: true },
+    { transaction: PARTIAL_PAYMENT, openAmount: '300', awaitingApproval: true },
+    { transaction: RENT, openAmount: '850', awaitingApproval: false },
+    { transaction: CAPITAL, openAmount: '25000', awaitingApproval: true }
 ];
 
 /**
@@ -523,16 +536,30 @@ const INVOICE_7: InvoiceModel = createInvoice(IDS.invoice7, '2026-0007', EXAMPLE
  */
 const INVOICE_5: InvoiceModel = createInvoice(IDS.invoice5, '2026-0005', 'Sample Corp', 672.28);
 
+const INVOICE_6: InvoiceModel = createInvoice(IDS.invoice6, '2026-0006', EXAMPLE_LTD, 1000);
+
 /**
  * Every invoice the transactions are matched with, by its id: 2026-0007, 2026-0005, and 2026-0006, which the payment a
  * cent short paid.
  */
-export const INVOICES: InvoiceModel[] = [INVOICE_7, INVOICE_5, createInvoice(IDS.invoice6, '2026-0006', EXAMPLE_LTD, 1000)];
+export const INVOICES: InvoiceModel[] = [INVOICE_7, INVOICE_5, INVOICE_6];
 
 /**
  * The issued invoices with something open, as `GET /invoices?issued=true&open=true&type=INVOICE` answers them.
  */
 export const OPEN_INVOICES: InvoiceModel[] = [INVOICE_7, INVOICE_5];
+
+/**
+ * The credit note of invoice 2026-0006, which was paid, so it is left to pay back, as
+ * `GET /invoices?issued=true&open=true&type=CREDIT_NOTE` answers it.
+ */
+export const OPEN_CREDIT_NOTE: InvoiceModel = {
+    ...INVOICE_6,
+    id: 'a7000000-0000-4000-8000-0000000000c1',
+    number: '2026-0006-C1',
+    type: InvoiceType.CREDIT_NOTE,
+    precedingInvoices: [{ number: INVOICE_6.number, date: INVOICE_6.date }]
+};
 
 /**
  * The expense of the rent of November, recorded.
@@ -555,6 +582,39 @@ export const RENT_EXPENSE: ExpenseModel = {
 };
 
 /**
+ * An expense in US dollars, recorded at the rate of its day: 100 US dollars, which were 86.21 euro.
+ */
+export const SOFTWARE_EXPENSE: ExpenseModel = {
+    ...RENT_EXPENSE,
+    id: IDS.softwareExpense,
+    supplier: { name: 'Example Cloud Inc.', address: null, vatId: null },
+    documentNumber: 'EC-2026-31',
+    documentDate: day('2026-11-12'),
+    dueDate: null,
+    totals: [{ rate: 0, net: '80', tax: '0' }, { rate: 0, net: '20', tax: '0' }],
+    currency: 'USD',
+    exchange: { rate: '1.16', ratedOn: day('2026-11-12'), vatRates: [], isVatOpen: false },
+    recordedAt: new Date('2026-11-12T10:00:00.000Z')
+};
+
+/**
+ * A payment of that expense by card, of which the bank says what was paid in US dollars.
+ */
+export const CARD_PAYMENT: BankTransactionModel = {
+    ...createTransaction(IDS.cardPayment, '2026-11-14', '-87.5', 'EXAMPLE CLOUD', 'Card payment'),
+    instructedAmount: '100',
+    instructedCurrency: 'USD'
+};
+
+/**
+ * The match of that payment with its expense.
+ */
+export const CARD_MATCH: BankMatchModel = {
+    ...createMatch(IDS.cardMatch, IDS.cardPayment, [BankMatchTargetType.EXPENSE, IDS.softwareExpense], '87.5', '2026-11-15T09:00:00.000Z'),
+    targetAmount: '100'
+};
+
+/**
  * Creates an account of the books.
  * @param id - Its id.
  * @param number - Its number.
@@ -567,7 +627,8 @@ function createBookkeepingAccount(id: string, number: string, name: string, type
 }
 
 /**
- * The accounts of the books, by number: the subscribed capital, the money in transit, and a closed account.
+ * The accounts of the books, by number: the subscribed capital, the money in transit, a closed account, the bank fees, and
+ * what was received for assets sold.
  */
 export const BOOKKEEPING_ACCOUNTS: BookkeepingAccountModel[] = [
     createBookkeepingAccount(IDS.capitalAccount, '0800', 'Subscribed capital', BookkeepingAccountType.EQUITY),
@@ -575,8 +636,80 @@ export const BOOKKEEPING_ACCOUNTS: BookkeepingAccountModel[] = [
     {
         ...createBookkeepingAccount(IDS.closedAccount, '1590', 'Clearing account', BookkeepingAccountType.ASSET),
         closedAt: day('2025-12-31')
-    }
+    },
+    createBookkeepingAccount(IDS.feesAccount, '4970', 'Bank fees', BookkeepingAccountType.EXPENSE),
+    createBookkeepingAccount(IDS.assetSalesAccount, '8820', 'Assets sold', BookkeepingAccountType.REVENUE)
 ];
+
+/**
+ * What the api asks about the VAT of a payment matched with the account of the bank fees.
+ */
+export const VAT_PAYMENT_QUESTION: VatPaymentQuestionModel = {
+    question: 'Does this payment hold VAT?',
+    kinds: [
+        {
+            name: UstgPaymentKind.NONE,
+            displayName: 'No VAT applies',
+            description: 'Such as the charges of a bank in Germany, an insurance, a rent without VAT, a contribution, a fee of an authority, or something bought from a small business.',
+            needsExpense: false,
+            needsInvoice: false,
+            vatCase: VatCase.NO_EFFECT
+        },
+        {
+            name: UstgPaymentKind.VAT_STATED,
+            displayName: 'Its invoice states VAT',
+            description: 'Also one that should state VAT and doesn\'t, and one of customs or a carrier for import VAT. Record it as an expense, which deducts the VAT, and match the payment with that.',
+            needsExpense: true,
+            needsInvoice: false,
+            vatCase: null
+        },
+        {
+            name: UstgPaymentKind.VAT_OWED,
+            displayName: 'You owe the VAT, or the supplier is based abroad',
+            description: 'The invoice says that the customer owes the VAT, or a company abroad was paid, such as for software, advertising or a bank account. Record it as an expense, which says whether you owe VAT on it, and match the payment with that.',
+            needsExpense: true,
+            needsInvoice: false,
+            vatCase: null
+        }
+    ],
+    proposedKind: null,
+    isRequired: true
+};
+
+/**
+ * What the api asks about the VAT of a payment matched with the account of the assets sold, also about money received.
+ */
+export const VAT_SALES_QUESTION: VatPaymentQuestionModel = {
+    question: 'Is this payment for something you sold?',
+    kinds: [
+        {
+            name: UstgPaymentKind.NONE,
+            displayName: 'No, nothing was sold',
+            description: 'Such as the damages an insurance pays, or a grant you give nothing in return for. It has no effect on the VAT.',
+            needsExpense: false,
+            needsInvoice: false,
+            vatCase: VatCase.NO_EFFECT
+        },
+        {
+            name: UstgPaymentKind.SOLD,
+            displayName: 'Yes, something with VAT',
+            description: 'Also a machine you sold used, what the staff get for free, and what a customer gets back or pays less.',
+            needsExpense: false,
+            needsInvoice: true,
+            vatCase: null
+        },
+        {
+            name: UstgPaymentKind.SOLD_EXEMPT,
+            displayName: 'Yes, something exempt from VAT',
+            description: 'Something § 4 UStG exempts in Germany, such as letting a flat. The VAT return states its amount.',
+            needsExpense: false,
+            needsInvoice: true,
+            vatCase: VatCase.EXEMPT
+        }
+    ],
+    proposedKind: null,
+    isRequired: true
+};
 
 /**
  * The match approving the suggestion of the invoice records.
@@ -627,4 +760,21 @@ export const IMPORT_RESULT: BankStatementImportModel = {
  */
 export function toJson(value: unknown): object {
     return JSON.parse(JSON.stringify(value)) as object;
+}
+/**
+ * A CAMT.053 file with a statement of each account, cut down to what names the account, with an entry whose
+ * counterparty has an IBAN too, which names no account of the file.
+ * @param ibans - The IBAN of the account of each statement, in any spacing.
+ * @returns The content of the file.
+ */
+export function createCamt(...ibans: string[]): string {
+    const statements: string[] = ibans.map(iban => '<Stmt><Id>S-2026-011</Id>'
+        + `<Acct><Id><IBAN>${iban}</IBAN></Id></Acct>`
+        + '<Ntry><NtryDtls><TxDtls><RltdPties>'
+        + `<DbtrAcct><Id><IBAN>${EXAMPLE_LTD_IBAN}</IBAN></Id></DbtrAcct>`
+        + '</RltdPties></TxDtls></NtryDtls></Ntry>'
+        + '</Stmt>');
+    return '<?xml version="1.0" encoding="UTF-8"?>'
+        + '<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">'
+        + `<BkToCstmrStmt>${statements.join('')}</BkToCstmrStmt></Document>`;
 }

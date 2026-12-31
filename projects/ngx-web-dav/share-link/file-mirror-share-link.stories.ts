@@ -22,13 +22,13 @@ export const Folder: Story = {
     decorators: [WebDavStoryUtilities.provideFileMirrorBackend()]
 };
 
-// the office server is no Nextcloud, so sharing shows the message of the api.
+// the office server is no Nextcloud, so sharing shows the message of the api in the error dialog.
 export const NotNextcloud: Story = {
     args: { connectionId: WEB_DAV_IDS.officeServer, path: 'Reports/2026', expiresOn: undefined },
     decorators: [WebDavStoryUtilities.provideFileMirrorBackend()]
 };
 
-// the Nextcloud can't be reached, so sharing shows the message of the api.
+// the Nextcloud can't be reached, so sharing shows the message of the api in the error dialog.
 export const ShareRefused: Story = {
     args: { connectionId: WEB_DAV_IDS.nextcloud, path: SHARED_FOLDER_PATH, expiresOn: undefined },
     decorators: [WebDavStoryUtilities.provideFileMirrorBackend({ serverDown: true })]

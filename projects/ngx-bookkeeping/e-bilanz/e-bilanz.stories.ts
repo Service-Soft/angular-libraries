@@ -1,46 +1,96 @@
 import { LOCALE_ID } from '@angular/core';
 import { Meta, StoryObj } from '@storybook/angular';
+import { DomTestingUtilities } from 'testing/dom';
+import { EBilanzAccountingStandard } from 'zibri-contract';
 
 import { BookkeepingStoryUtilities } from '../fixtures/bookkeeping-story.utilities';
+import { FISCAL_YEAR_IDS } from '../fixtures/bookkeeping.fixtures';
 import { EBilanzComponent } from './e-bilanz.component';
 
-// previews the E-Bilanz not prepared yet with the balance sheet that is the tax balance sheet as well.
-async function preview(canvasElement: HTMLElement): Promise<void> {
-    const preparation: HTMLElement = await BookkeepingStoryUtilities.waitForElement(canvasElement, 'ngx-e-bilanz-preparation');
-    (await BookkeepingStoryUtilities.waitForElement<HTMLElement>(preparation, '[role="combobox"]')).click();
-    (await BookkeepingStoryUtilities.waitForElement<HTMLElement>(document, '[role="option"]')).click();
-    await new Promise(resolve => setTimeout(resolve, 50));
-    (await BookkeepingStoryUtilities.waitForElement<HTMLButtonElement>(preparation, 'button', 'Preview')).click();
-    await BookkeepingStoryUtilities.waitForElement(canvasElement, 'ngx-e-bilanz-findings');
+// goes on from the details to the review of their preview, which loads by itself.
+async function review(canvasElement: HTMLElement): Promise<void> {
+    const step: HTMLElement = await DomTestingUtilities.waitForElement(canvasElement, 'ui-stepper ui-form:not([hidden])');
+    await DomTestingUtilities.waitForElement(canvasElement, 'ngx-e-bilanz-findings');
+    (await DomTestingUtilities.waitForElement<HTMLButtonElement>(step, 'button', 'Next')).click();
+    await DomTestingUtilities.waitForElement(canvasElement, 'ui-stepper li[aria-current="step"]', '2 Review');
 }
 
-// opens a tab of the E-Bilanz by its label.
-async function openTab(canvasElement: HTMLElement, label: string): Promise<void> {
-    (await BookkeepingStoryUtilities.waitForElement<HTMLElement>(canvasElement, '[role="tab"]', label)).click();
-    await new Promise(resolve => setTimeout(resolve, 50));
+// scrolls to the records below the steps.
+async function showRecords(canvasElement: HTMLElement): Promise<void> {
+    (await DomTestingUtilities.waitForElement(canvasElement, 'ngx-e-bilanz-filings')).scrollIntoView();
 }
 
 const meta: Meta<EBilanzComponent> = {
     title: 'Bookkeeping/E-Bilanz',
     component: EBilanzComponent,
-    render: () => ({ template: '<ngx-e-bilanz class="max-w-5xl" canPrepare canTransmit canManage />' })
+    render: () => ({
+        template: `<ngx-e-bilanz class="max-w-5xl" closedFiscalYearId="${FISCAL_YEAR_IDS.year2025}" canPrepare canTransmit canManage />`
+    })
 };
 export default meta;
 
 type Story = StoryObj<EBilanzComponent>;
 
-// prepared, but the app can't send it: the test is disabled with plain words on how to file it by hand instead, and
-// the last step still downloads it and marks it as filed.
-export const NoTransmitter: Story = {
-    decorators: [BookkeepingStoryUtilities.provideEBilanzBackend({ stage: 'prepared', transmitter: 'missing' })],
+// not prepared: the details, with the Einheitsbilanz the api proposes, as no earlier E-Bilanz was filed.
+export const NotPrepared: Story = {
+    decorators: [BookkeepingStoryUtilities.provideEBilanzBackend()]
+};
+
+// money in transit mapped to a position of its own already, so the details show it in the table of the mappings.
+export const AccountMapped: Story = {
+    decorators: [BookkeepingStoryUtilities.provideEBilanzBackend({ transitMapped: true })]
+};
+
+// the balance sheet the api proposes, as filed for an earlier fiscal year, which the hint names.
+export const ProposedFromEarlierYear: Story = {
+    decorators: [
+        BookkeepingStoryUtilities.provideEBilanzBackend({
+            accountingStandardProposal: { accountingStandard: EBilanzAccountingStandard.TAX, fiscalYearId: FISCAL_YEAR_IDS.year2026 }
+        })
+    ]
+};
+
+// books whose tax balance sheet states them otherwise, like pension provisions: the select offers only the commercial
+// balance sheet with its reconciliation the api proposes, whose hint says why.
+export const ProposedCommercial: Story = {
+    decorators: [
+        BookkeepingStoryUtilities.provideEBilanzBackend({
+            // eslint-disable-next-line unicorn/no-null -- the api answers null for a proposal no earlier filing states
+            accountingStandardProposal: { accountingStandard: EBilanzAccountingStandard.COMMERCIAL, fiscalYearId: null }
+        })
+    ]
+};
+
+// the review of the commercial balance sheet: its statement of changes in fixed assets with the tax balance sheet
+// values, beside the values of the commercial balance sheet and the reconciliation values.
+export const CommercialFixedAssets: Story = {
+    decorators: ProposedCommercial.decorators,
     play: async ({ canvasElement }) => {
-        const step: HTMLElement = await BookkeepingStoryUtilities.waitForElement(canvasElement, 'ui-stepper ui-form:not([hidden])');
-        (await BookkeepingStoryUtilities.waitForElement<HTMLButtonElement>(step, 'button', 'Next')).click();
-        await BookkeepingStoryUtilities.waitForElement(canvasElement, 'ui-stepper li[aria-current="step"]', '3 Test');
+        await review(canvasElement);
+        for (const tab of ['Statement of changes in fixed assets', 'Tax balance sheet values']) {
+            (await DomTestingUtilities.waitForElement<HTMLButtonElement>(canvasElement, '[role="tab"]', tab)).click();
+        }
     }
 };
 
-// prepared with a transmitter: it opens at the review, and is sent for real once a test of the same content was
+// an api before zibri 3.5, which proposes no balance sheet: the select starts empty, and nothing is previewed until the
+// user chose one.
+export const WithoutProposal: Story = {
+    decorators: [
+        BookkeepingStoryUtilities.provideEBilanzBackend({
+            // eslint-disable-next-line unicorn/no-null -- the api answers null for a value it has none of
+            accountingStandardProposal: null
+        })
+    ]
+};
+
+// prepared, but the app can't send it: the test is disabled with plain words on how to file it by hand instead, and
+// the last step still downloads it and marks it as filed.
+export const NoTransmitter: Story = {
+    decorators: [BookkeepingStoryUtilities.provideEBilanzBackend({ stage: 'prepared', transmitter: 'missing' })]
+};
+
+// prepared with a transmitter: it opens at the last step, and is sent for real once a test of the same content was
 // accepted.
 export const BeforeTest: Story = {
     decorators: [BookkeepingStoryUtilities.provideEBilanzBackend({ stage: 'prepared', transmitter: 'configured' })]
@@ -56,25 +106,26 @@ export const Filed: Story = {
     decorators: [BookkeepingStoryUtilities.provideEBilanzBackend({ stage: 'transmitted', transmitter: 'configured' })]
 };
 
-// the preview of an E-Bilanz not prepared yet: the account without a position, the balance sheet that doesn't
-// balance, and the figures of the statement of changes in fixed assets the books don't hold.
+// the review of an E-Bilanz not prepared yet: the account without a position, the balance sheet that doesn't
+// balance, and the figures of the statement of changes in fixed assets the books don't hold, in red up the positions.
+// The account mappings show below the details.
 export const Findings: Story = {
     decorators: [BookkeepingStoryUtilities.provideEBilanzBackend()],
     play: async ({ canvasElement }) => {
-        await preview(canvasElement);
+        await review(canvasElement);
     }
 };
 
-// the books changed since the preparation: back at preparing it, with why.
+// the books changed since the preparation: back at the review, with why.
 export const BooksChanged: Story = {
     decorators: [BookkeepingStoryUtilities.provideEBilanzBackend({ stage: 'tested', transmitter: 'configured', booksChanged: true })]
 };
 
-// a user who only reads: no buttons that prepare, file or change anything, and no tabs of the mappings and the
+// a user who only reads: no buttons that prepare, file or change anything, and neither the mappings nor the
 // certificate.
 export const ReadOnly: Story = {
     decorators: [BookkeepingStoryUtilities.provideEBilanzBackend({ stage: 'tested', transmitter: 'configured' })],
-    render: () => ({ template: '<ngx-e-bilanz class="max-w-5xl" />' })
+    render: () => ({ template: `<ngx-e-bilanz class="max-w-5xl" closedFiscalYearId="${FISCAL_YEAR_IDS.year2025}" />` })
 };
 
 // amounts and days in the format of the language of the app. The texts are German once the app merged the
@@ -93,25 +144,13 @@ export const German: Story = {
 export const Records: Story = {
     decorators: [BookkeepingStoryUtilities.provideEBilanzBackend({ stage: 'transmitted', transmitter: 'configured' })],
     play: async ({ canvasElement }) => {
-        await openTab(canvasElement, 'Records');
+        await showRecords(canvasElement);
     }
 };
 
-// the account a preview says needs a position, and the form that maps it.
-export const AccountMappings: Story = {
-    decorators: [BookkeepingStoryUtilities.provideEBilanzBackend()],
-    play: async ({ canvasElement }) => {
-        await preview(canvasElement);
-        await openTab(canvasElement, 'Account mappings');
-    }
-};
-
-// no certificate is uploaded yet, which sending needs.
+// no certificate is uploaded yet, which sending needs: it shows below the last step.
 export const Certificate: Story = {
-    decorators: [BookkeepingStoryUtilities.provideEBilanzBackend({ stage: 'prepared', transmitter: 'no-certificate' })],
-    play: async ({ canvasElement }) => {
-        await openTab(canvasElement, 'ELSTER certificate');
-    }
+    decorators: [BookkeepingStoryUtilities.provideEBilanzBackend({ stage: 'prepared', transmitter: 'no-certificate' })]
 };
 
 // being sent in the background, which takes long here: it says so, and every button that sends waits.
@@ -140,9 +179,9 @@ export const UnknownResult: Story = {
 export const ConfirmNotReceived: Story = {
     decorators: [BookkeepingStoryUtilities.provideEBilanzBackend({ stage: 'unknown', transmitter: 'configured' })],
     play: async ({ canvasElement }) => {
-        const transmission: HTMLElement = await BookkeepingStoryUtilities.waitForElement(canvasElement, 'ngx-e-bilanz-transmission');
-        (await BookkeepingStoryUtilities.waitForElement<HTMLButtonElement>(transmission, 'button', 'ELSTER did not receive it')).click();
-        await BookkeepingStoryUtilities.waitForElement(document, 'dialog[open]');
+        const transmission: HTMLElement = await DomTestingUtilities.waitForElement(canvasElement, 'ngx-e-bilanz-transmission');
+        (await DomTestingUtilities.waitForElement<HTMLButtonElement>(transmission, 'button', 'ELSTER did not receive it')).click();
+        await DomTestingUtilities.waitForElement(document, 'dialog[open]');
     }
 };
 
@@ -157,7 +196,7 @@ export const FailedMayHaveBeenSent: Story = {
         })
     ],
     play: async ({ canvasElement }) => {
-        await BookkeepingStoryUtilities.waitForElement(canvasElement, 'ngx-e-bilanz-transmission [role="alert"]');
+        await DomTestingUtilities.waitForElement(canvasElement, 'ngx-e-bilanz-transmission [role="alert"]');
     }
 };
 
@@ -172,7 +211,7 @@ export const FailedNotSent: Story = {
         })
     ],
     play: async ({ canvasElement }) => {
-        await BookkeepingStoryUtilities.waitForElement(canvasElement, 'div[tabindex="-1"] > [role="alert"]');
+        await DomTestingUtilities.waitForElement(canvasElement, 'div[tabindex="-1"] > [role="alert"]');
     }
 };
 
@@ -186,6 +225,11 @@ export const Correction: Story = {
 export const CorrectionRecords: Story = {
     decorators: [BookkeepingStoryUtilities.provideEBilanzBackend({ stage: 'correcting', transmitter: 'configured' })],
     play: async ({ canvasElement }) => {
-        await openTab(canvasElement, 'Records');
+        await showRecords(canvasElement);
     }
+};
+// no version of the taxonomy covers the fiscal year, like one long before the books were kept here: it is only marked
+// as filed elsewhere, and its steps show once it is.
+export const WithoutTaxonomy: Story = {
+    decorators: [BookkeepingStoryUtilities.provideEBilanzBackend({ withoutTaxonomy: true }, { apiRecordsFiledElsewhere: true })]
 };

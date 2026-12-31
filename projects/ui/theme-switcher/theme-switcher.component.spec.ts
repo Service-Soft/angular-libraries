@@ -130,12 +130,16 @@ describe('ThemeSwitcherComponent', () => {
         expect(getModeClasses()).toEqual(['light']);
     });
 
-    test('is only the modes, as items of a menu it is in', async () => {
+    test('is an item of a menu it is in, which opens the modes as a submenu', async () => {
         const fixture: ComponentFixture<unknown> = await render(InMenuHostComponent);
+        const submenu: HTMLElement | null = getElement(fixture).querySelector('ui-menu ui-menu');
+        const [item, ...modes] = findItems(fixture);
 
         expect(getElement(fixture).querySelector('button[ui-button]')).toBeNull();
-        expect(getElement(fixture).querySelectorAll('ui-menu')).toHaveLength(1);
-        expect(getItemStates(fixture).map(([name]) => name)).toEqual(['System', 'Light', 'Dark']);
+        expect(item?.getAttribute('popovertarget')).toBe(submenu?.id);
+        expect(item?.textContent.replaceAll(/\s+/g, ' ').trim()).toBe('Theme: System');
+        expect(modes.map(mode => mode.textContent.trim())).toEqual(['System', 'Light', 'Dark']);
+        expect(modes.every(mode => submenu?.contains(mode) === true)).toBe(true);
     });
 
     test('is a row of a drawer it is in, which names the current mode beside its icon', async () => {

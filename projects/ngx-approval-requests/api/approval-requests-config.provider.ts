@@ -1,6 +1,7 @@
 import { inject, InjectionToken, Provider } from '@angular/core';
 import { ApprovalActorKind, ApprovalRequestStatus } from 'zibri-contract';
 
+import { ApprovalRequestService } from './approval-request.service';
 import { ApprovalRequestsConfigChanges } from './approval-requests-config-changes.model';
 import { ApprovalRequestsConfig } from './approval-requests-config.model';
 
@@ -73,7 +74,6 @@ function getDefaultApprovalRequestsConfig(): ApprovalRequestsConfig {
             decidedAt: $localize`:@@ngx-approval-requests.api.decidedAt:Decided at`,
             error: $localize`:@@ngx-approval-requests.api.error:Error`,
             loadingRequestFailed: $localize`:@@ngx-approval-requests.api.loadingRequestFailed:The approval request couldn't be loaded.`,
-            decisionFailed: $localize`:@@ngx-approval-requests.api.decisionFailed:The decision couldn't be sent. Please try again.`,
             loading: $localize`:@@ngx-approval-requests.api.loading:Loading the approval request`
         },
         approveConfirmDialogData: {
@@ -121,35 +121,40 @@ export const APPROVAL_REQUESTS_CONFIG: InjectionToken<ApprovalRequestsConfig> = 
  * Sets where the approval requests are, `{ baseUrl }`, and changes the values their list and review use, like the
  * labels to translate them. Provide it in the application config for the whole app, or in a component or route for only
  * that part of it. Values you leave out are taken from the parent injector, including single paths, labels and texts of
- * the dialogs.
+ * the dialogs. It provides the ApprovalRequestService there as well, which reads it: an app that extends the service
+ * provides its own after it, `{ provide: ApprovalRequestService, useClass: AppApprovalRequestService }`.
  * @param config - The values to change.
- * @returns The provider for APPROVAL_REQUESTS_CONFIG.
+ * @returns The providers of APPROVAL_REQUESTS_CONFIG and of the ApprovalRequestService.
  */
-export function provideApprovalRequestsConfig(config: ApprovalRequestsConfigChanges): Provider {
-    return {
-        provide: APPROVAL_REQUESTS_CONFIG,
-        useFactory: (): ApprovalRequestsConfig => {
-            if ((typeof ngDevMode === 'undefined' || ngDevMode) && config.reviewPath != undefined) {
-                validateReviewPath(config.reviewPath);
+export function provideApprovalRequestsConfig(config: ApprovalRequestsConfigChanges): Provider[] {
+    return [
+        {
+            provide: APPROVAL_REQUESTS_CONFIG,
+            useFactory: (): ApprovalRequestsConfig => {
+                if ((typeof ngDevMode === 'undefined' || ngDevMode) && config.reviewPath != undefined) {
+                    validateReviewPath(config.reviewPath);
+                }
+                const parent: ApprovalRequestsConfig = inject(APPROVAL_REQUESTS_CONFIG, { skipSelf: true, optional: true })
+                    ?? getDefaultApprovalRequestsConfig();
+                return {
+                    ...parent,
+                    ...config,
+                    baseUrl: config.baseUrl ?? parent.baseUrl,
+                    paths: { ...parent.paths, ...config.paths },
+                    statusColors: { ...parent.statusColors, ...config.statusColors },
+                    labels: {
+                        ...parent.labels,
+                        ...config.labels,
+                        statuses: { ...parent.labels.statuses, ...config.labels?.statuses },
+                        outcomes: { ...parent.labels.outcomes, ...config.labels?.outcomes },
+                        actorKinds: { ...parent.labels.actorKinds, ...config.labels?.actorKinds }
+                    },
+                    approveConfirmDialogData: { ...parent.approveConfirmDialogData, ...config.approveConfirmDialogData },
+                    rejectConfirmDialogData: { ...parent.rejectConfirmDialogData, ...config.rejectConfirmDialogData }
+                };
             }
-            const parent: ApprovalRequestsConfig = inject(APPROVAL_REQUESTS_CONFIG, { skipSelf: true, optional: true })
-                ?? getDefaultApprovalRequestsConfig();
-            return {
-                ...parent,
-                ...config,
-                baseUrl: config.baseUrl ?? parent.baseUrl,
-                paths: { ...parent.paths, ...config.paths },
-                statusColors: { ...parent.statusColors, ...config.statusColors },
-                labels: {
-                    ...parent.labels,
-                    ...config.labels,
-                    statuses: { ...parent.labels.statuses, ...config.labels?.statuses },
-                    outcomes: { ...parent.labels.outcomes, ...config.labels?.outcomes },
-                    actorKinds: { ...parent.labels.actorKinds, ...config.labels?.actorKinds }
-                },
-                approveConfirmDialogData: { ...parent.approveConfirmDialogData, ...config.approveConfirmDialogData },
-                rejectConfirmDialogData: { ...parent.rejectConfirmDialogData, ...config.rejectConfirmDialogData }
-            };
-        }
-    };
+        },
+        // the ApprovalRequestService of the root would only know the config of the root.
+        ApprovalRequestService
+    ];
 }

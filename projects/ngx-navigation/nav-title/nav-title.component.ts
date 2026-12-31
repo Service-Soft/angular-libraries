@@ -3,8 +3,12 @@ import { NavAnchorComponent, NavElementLayout, NavLabelComponent } from '@servic
 import { NavigationUtilities, NavLinkView, NavTitle } from '@service-soft/ngx-navigation/navigation';
 
 // the name of the app, as high as a button, in the font of the token --font-nav-title. A link inside keeps its font and
-// color, so a linked title looks the same.
-const TITLE_CLASSES: string = 'inline-flex min-h-10 items-center gap-2 font-nav-title text-title text-on-surface [&_svg]:size-[1.25em]';
+// color, so a linked title looks the same. With a subtitle below it, the name is smaller and bold, so the two lines fit
+// the height of a row.
+const TITLE_CLASSES: Record<'oneLine' | 'twoLines', string> = {
+    oneLine: 'inline-flex min-h-10 items-center gap-2 font-nav-title text-title text-on-surface [&_svg]:size-[1.25em]',
+    twoLines: 'inline-flex min-h-10 items-center gap-2 font-nav-title text-label-lg font-bold text-on-surface [&_svg]:size-[1.25em]'
+};
 
 /**
  * Shows a title, linked when it has a link: the component for titles in the components of the navbar and the footer,
@@ -40,5 +44,7 @@ export class NavTitleComponent {
     /**
      * The classes of the title.
      */
-    protected readonly classes: string = TITLE_CLASSES;
+    protected readonly classes: Signal<string> = computed(
+        () => TITLE_CLASSES[this.element().subtitle == undefined ? 'oneLine' : 'twoLines']
+    );
 }

@@ -1,0 +1,17 @@
+{
+    "name": "@service-soft/entity-form-definitions",
+    "version": "1.0.0",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Service-Soft/angular-libraries.git",
+        "directory": "projects/entity-form-definitions"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "dependencies": {
+        "tslib": "^2.3.0"
+    },
+    "sideEffects": false
+}

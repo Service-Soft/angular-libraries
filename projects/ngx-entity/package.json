@@ -11,6 +11,7 @@
         "access": "public"
     },
     "dependencies": {
+        "@service-soft/entity-form-definitions": "^1.0.0",
         "tslib": "^2.3.0"
     },
     "exports": {

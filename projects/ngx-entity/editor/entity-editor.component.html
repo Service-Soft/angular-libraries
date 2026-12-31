@@ -1,12 +1,11 @@
-<ui-form class="flex flex-col gap-4" (submit)="save()">
-    <!-- as high as the button of the actions, with or without it, so every editor starts its form at the same height -->
-    <div class="flex min-h-10 items-center gap-2">
-        @if (headingLevel() === 1) {
-            <h1 class="min-w-0 font-heading text-title wrap-break-word">{{ heading() }}</h1>
-        } @else {
-            <h2 class="min-w-0 font-heading text-title wrap-break-word">{{ heading() }}</h2>
+<ui-form class="flex flex-col" (submit)="save()">
+    <!-- as high as the button of the actions, with or without it, so every editor starts its form at the same height.
+         Without a heading and actions, like where the heading of the page names the entity, it takes no room -->
+    <div class="mb-4 flex min-h-10 items-center gap-2" [class.hidden]="!headerShown()">
+        @if (showHeading()) {
+            <ui-heading class="min-w-0 wrap-break-word" size="title" [level]="headingLevel()">{{ heading() }}</ui-heading>
         }
-        <ngx-entity-editor-actions [actions]="shownActions()" [disabled]="saving()" (chosen)="runAction($event)" />
+        <ngx-entity-editor-actions [actions]="shownActions()" [disabled]="busy()" [running]="running()" (chosen)="runAction($event)" />
     </div>
     <ngx-entity-form
         [entity]="entityClass()"
@@ -14,30 +13,39 @@
         [readonly]="readonly()"
         [omit]="omit()"
         [problems]="problems()"
-        [(value)]="value"
+        [conflicts]="conflicts()"
+        [value]="value()"
+        (valueChange)="setValue($event)"
         (replaced)="replace($event)"
     />
     <!-- cancel comes first, like in every dialog of ui. It stays at the bottom of the screen while a long form scrolls,
-         on the surface pages and dialogs have, so the fields don't show through -->
-    <div class="sticky bottom-0 z-1 flex flex-wrap items-center justify-end gap-2 bg-surface py-2">
+         on the surface pages and dialogs have, so the fields don't show through. Its padding is the space above the
+         buttons of a form, which the surface covers while it sticks. In a dialog it sticks to the edge of the dialog,
+         over its padding (sticky-bottom of ui), which would show the fields below it otherwise -->
+    <div class="sticky-bottom z-1 flex flex-wrap items-center justify-end gap-2 bg-surface pt-form-actions pb-2">
         <!-- apart from the buttons that save or leave, so neither is hit instead of them. Hidden without it, which leaves no
              gap -->
         <div class="me-auto flex flex-wrap gap-2 empty:hidden">
             @if (deletable(); as entity) {
-                <button ui-button type="button" variant="text" color="error" [disabled]="saving()" (click)="deleteRequested.emit(entity)">
+                <button ui-button type="button" variant="text" color="error" [disabled]="busy()" (click)="deleteRequested.emit(entity)">
                     {{ labels.deleteLabel }}
                 </button>
             }
         </div>
-        <!-- Save is disabled until something changed, so the changes are listed where it is. It shows nothing without
-             any -->
-        <ngx-entity-editor-changes [changedLabels]="changedLabels()" />
+        <!-- always rendered, as screen readers only announce changes of live regions that already exist. While saving, it
+             says so in place of the changes -->
+        <span class="text-body-sm text-on-surface-variant empty:hidden" role="status">{{ savingStatus() }}</span>
+        <!-- Save is disabled until something changed, so the changes of an entity being edited are listed where it is. It
+             shows nothing without any -->
+        @if (changesShown()) {
+            <ngx-entity-editor-changes [changedLabels]="changedLabels()" />
+        }
         <!-- Close while read-only, as the only button, else Cancel next to Save -->
         @if (leaveButton(); as leave) {
-            <button ui-button type="button" [variant]="leave.variant" [disabled]="saving()" (click)="cancelled.emit()">{{ leave.label }}</button>
+            <button ui-button type="button" [variant]="leave.variant" [disabled]="busy()" (click)="cancelled.emit()">{{ leave.label }}</button>
         }
         @if (!readonly()) {
-            <button ui-button type="submit" [disabled]="saving() || changedLabels().length === 0">{{ labels.saveLabel }}</button>
+            <button ui-button type="submit" [loading]="saving()" [disabled]="running() || changedLabels().length === 0">{{ submitLabel() }}</button>
         }
     </div>
 </ui-form>

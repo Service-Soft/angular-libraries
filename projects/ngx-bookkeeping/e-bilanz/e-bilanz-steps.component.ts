@@ -13,48 +13,44 @@ import { Component,
     viewChild,
     WritableSignal } from '@angular/core';
 import { E_BILANZ_CONFIG, EBilanzLabels } from '@service-soft/ngx-bookkeeping/api';
-import { HeadingLevel } from '@service-soft/ui/heading';
+import { CalloutComponent } from '@service-soft/ui/callout';
+import { HeadingLevel, HeadingUtilities } from '@service-soft/ui/heading';
 import { StepComponent, StepperBeforeNext, StepperComponent } from '@service-soft/ui/stepper';
-import { EBilanzContentModel, EBilanzFindingModel, EBilanzPreviewModel, EBilanzStateModel } from 'zibri-contract';
+import { EBilanzCertificateSettingsModel,
+    EBilanzContentModel,
+    EBilanzFindingModel,
+    EBilanzPreparationInputModel,
+    EBilanzStateModel } from 'zibri-contract';
 
 import { EBilanzContentTab } from './e-bilanz-content-tab.type';
 import { EBilanzErrorComponent } from './e-bilanz-error.component';
+import { EBilanzFiledElsewhereComponent } from './e-bilanz-filed-elsewhere.component';
 import { EBilanzFilingComponent } from './e-bilanz-filing.component';
 import { EBilanzFindingTarget } from './e-bilanz-finding-target.model';
-import { EBilanzFindingsComponent } from './e-bilanz-findings.component';
 import { EBilanzNoticesComponent } from './e-bilanz-notices.component';
 import { EBilanzOutcome } from './e-bilanz-outcome.model';
-import { EBilanzPhase } from './e-bilanz-phase.type';
 import { EBilanzPreparationComponent } from './e-bilanz-preparation.component';
 import { EBilanzReviewComponent } from './e-bilanz-review.component';
-import { EBilanzTestComponent } from './e-bilanz-test.component';
 import { EBilanzTransmissionComponent } from './e-bilanz-transmission.component';
-import { EBilanzViewUtilities } from './e-bilanz-view.utilities';
-
-// the content of a step is headed one level below the step, and a heading of level 6 has no level below.
-const SUB_LEVELS: Record<HeadingLevel, HeadingLevel> = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 6 };
-
-// the steps after the review need what was reviewed to be prepared, as the books state it now.
-const PREPARED_PHASES: Set<EBilanzPhase> = new Set(['prepared', 'tested', 'filed']);
 
 /**
  * The filing of an E-Bilanz: what it says about how far it is filed, what a step was answered with, where its
- * transmissions stand, and its four steps, preparing, reviewing, testing and filing it. The step after the review only
- * opens once the E-Bilanz is prepared as the books state it, and the steps say why otherwise. What a step was answered
- * with is emitted on `answered`, a preparation on `prepared`, the element of a finding on `chosen`, and the button of
- * the last step on `finished`. Only used by the E-Bilanz.
+ * transmissions stand, and its three steps: the details, the review of the preview of them, and filing it. Next only
+ * goes on from the details once they are complete, and from the review once the preview needs nothing more, and the
+ * steps say why otherwise. What a step was answered with is emitted on `answered`, a preparation on `prepared`, the
+ * element of a finding on `chosen`, and the button of the last step on `finished`. Only used by the E-Bilanz.
  */
 @Component({
     selector: 'ngx-e-bilanz-steps',
     templateUrl: './e-bilanz-steps.component.html',
     imports: [
+        CalloutComponent,
         EBilanzErrorComponent,
+        EBilanzFiledElsewhereComponent,
         EBilanzFilingComponent,
-        EBilanzFindingsComponent,
         EBilanzNoticesComponent,
         EBilanzPreparationComponent,
         EBilanzReviewComponent,
-        EBilanzTestComponent,
         EBilanzTransmissionComponent,
         StepComponent,
         StepperComponent
@@ -62,6 +58,8 @@ const PREPARED_PHASES: Set<EBilanzPhase> = new Set(['prepared', 'tested', 'filed
     host: { class: 'grid gap-4' }
 })
 export class EBilanzStepsComponent {
+    private readonly element: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
     private readonly message: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>('message');
 
     /**
@@ -78,11 +76,6 @@ export class EBilanzStepsComponent {
      * Whether the user may send the E-Bilanz and mark it as filed by hand.
      */
     readonly canTransmit: InputSignal<boolean> = input.required<boolean>();
-
-    /**
-     * Whether to say that sending needs the certificate as well, to a user who uploads it.
-     */
-    readonly certificateMissing: InputSignal<boolean> = input.required<boolean>();
 
     /**
      * How amounts are written, undefined until the settings are loaded.
@@ -135,14 +128,36 @@ export class EBilanzStepsComponent {
     readonly idPrefix: InputSignal<string> = input.required<string>();
 
     /**
+     * Where the balance sheet the api proposes comes from, or undefined while it proposes none.
+     */
+    readonly proposalNote: InputSignal<string | undefined> = input.required<string | undefined>();
+
+    /**
+     * Whether the preview of the details is loading, whose findings aren't known until then.
+     */
+    readonly previewPending: InputSignal<boolean> = input.required<boolean>();
+
+    /**
+     * Why the preview of the details failed, or undefined while it didn't.
+     */
+    readonly previewError: InputSignal<string | undefined> = input.required<string | undefined>();
+
+    /**
+     * Whether a certificate is uploaded, undefined while it loads, which sending goes on to the step to do with once the
+     * certificate or its PIN was saved.
+     */
+    readonly certificate: InputSignal<EBilanzCertificateSettingsModel | undefined> = input<EBilanzCertificateSettingsModel>();
+
+    /**
      * The index of the step that shows.
      */
     readonly step: ModelSignal<number> = model.required<number>();
 
     /**
-     * The last preview, which shows in place of the latest preparation.
+     * What a preview and a preparation send, as the details hold it, undefined while they are incomplete.
      */
-    readonly preview: ModelSignal<EBilanzPreviewModel | undefined> = model.required<EBilanzPreviewModel | undefined>();
+    readonly preparationInput: ModelSignal<EBilanzPreparationInputModel | undefined>
+        = model.required<EBilanzPreparationInputModel | undefined>();
 
     /**
      * The tab of the content that shows.
@@ -177,7 +192,7 @@ export class EBilanzStepsComponent {
     /**
      * The level of the headings inside a step, one below the step.
      */
-    protected readonly contentLevel: Signal<HeadingLevel> = computed(() => SUB_LEVELS[this.headingLevel()]);
+    protected readonly contentLevel: Signal<HeadingLevel> = computed(() => HeadingUtilities.resolveSubLevel(this.headingLevel()));
 
     /**
      * Why the step after the review didn't open, or an empty string. It starts over at every step.
@@ -206,17 +221,25 @@ export class EBilanzStepsComponent {
     protected readonly mayNotFile: Signal<boolean> = computed(() => !this.canPrepare() && !this.canTransmit());
 
     /**
-     * Opens the step after the preparation and the review only once the E-Bilanz is prepared as the books state it,
-     * and says why otherwise. The test opens the last step without being sent, for whoever files it by hand.
+     * Goes on from the details once they are complete, and from the review once the preview of them needs nothing
+     * more, and says why otherwise, where the focus moves: to the findings of the review, else to the message above
+     * the steps. Nothing is prepared or sent by going on.
      * @param index - The index of the current step.
      * @returns Whether the stepper goes on.
      */
+    // the button is at the end of a long review, the findings and the message are at the top of it
     protected readonly beforeNext: StepperBeforeNext = index => {
-        const phase: EBilanzPhase = EBilanzViewUtilities.resolvePhase(this.state());
-        if (index > 1 || PREPARED_PHASES.has(phase)) {
+        const reason: string | undefined = index === 0 ? this.findDetailsReason() : index === 1 ? this.findReviewReason() : undefined;
+        if (reason == undefined) {
+            this.stepReason.set('');
             return true;
         }
-        this.stepReason.set(phase === 'outdated' ? this.labels.common.outdatedReason : this.labels.common.notPreparedReason);
+        // the findings say what is missing themselves
+        const findings: HTMLElement | undefined = reason === this.labels.preparation.previewHasFindings
+            ? this.element.querySelector<HTMLElement>('ngx-e-bilanz-findings') ?? undefined
+            : undefined;
+        this.stepReason.set(findings == undefined ? reason : '');
+        (findings ?? this.message()?.nativeElement)?.focus();
         return false;
     };
 
@@ -226,5 +249,18 @@ export class EBilanzStepsComponent {
      */
     focusMessage(): void {
         this.message()?.nativeElement.focus();
+    }
+
+    private findDetailsReason(): string | undefined {
+        return this.preparationInput() == undefined ? this.labels.common.detailsMissing : undefined;
+    }
+
+    private findReviewReason(): string | undefined {
+        if (this.previewPending()) {
+            return this.labels.review.previewPending;
+        }
+        return this.findDetailsReason()
+            ?? this.previewError()
+            ?? (this.findings().length ? this.labels.preparation.previewHasFindings : undefined);
     }
 }

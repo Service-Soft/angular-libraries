@@ -8,6 +8,9 @@ import { Meta, StoryObj } from '@storybook/angular';
 import { FilterTileOption } from './filter-tile-option.model';
 import { FilterTilesComponent } from './filter-tiles.component';
 
+// the control of the inputs with a few values, a literal type, which storybook takes as a control
+const RADIO: 'inline-radio' = 'inline-radio';
+
 const CATEGORIES: FilterTileOption<string>[] = [
     { value: 'prophylaxis', label: 'Prophylaxis', icon: faShieldHalved, count: 4 },
     { value: 'implants', label: 'Implants', icon: faTooth, count: 3 },
@@ -19,12 +22,20 @@ const meta: Meta<FilterTilesComponent<string>> = {
     title: 'UI/Filter tiles',
     component: FilterTilesComponent,
     argTypes: {
-        color: { control: 'inline-radio', options: ['primary', 'secondary'] },
-        multiple: { control: 'boolean' }
+        color: { control: RADIO, options: ['primary', 'secondary'] },
+        layout: { control: RADIO, options: ['wrap', 'grid'] },
+        size: { control: RADIO, options: ['md', 'lg'] },
+        countDisplay: { control: RADIO, options: ['number', 'label'] },
+        multiple: { control: 'boolean' },
+        showLabel: { control: 'boolean' }
     },
     args: {
         color: 'primary',
-        multiple: false
+        layout: 'wrap',
+        size: 'md',
+        countDisplay: 'number',
+        multiple: false,
+        showLabel: false
     },
     render: args => ({
         props: { ...args, options: CATEGORIES, chosen: signal<string[]>([]) },
@@ -35,7 +46,11 @@ const meta: Meta<FilterTilesComponent<string>> = {
                     [options]="options"
                     [allCount]="14"
                     [color]="color"
+                    [layout]="layout"
+                    [size]="size"
+                    [countDisplay]="countDisplay"
                     [multiple]="multiple"
+                    [showLabel]="showLabel"
                     [(value)]="chosen"
                 />
                 <p class="text-body-sm text-on-surface-variant">Chosen: {{ chosen().join(', ') || 'everything' }}</p>
@@ -81,5 +96,30 @@ export const LabelsOnly: Story = {
             ]
         },
         template: '<div class="max-w-md"><ui-filter-tiles label="Kinds of posts" [options]="options" /></div>'
+    })
+};
+// large tiles of one width, above a list of cards: a tile is never wider than the others, also in a row that isn't full.
+export const LargeGrid: Story = {
+    render: () => ({
+        props: { options: CATEGORIES },
+        template: '<ui-filter-tiles label="Categories" layout="grid" size="lg" [options]="options" [allCount]="14" />'
+    })
+};
+
+// the label above the large tiles of a grid, and the counts in words, like the categories above a list of treatments.
+export const WithLabelAndWords: Story = {
+    render: () => ({
+        props: { options: CATEGORIES },
+        template: `
+            <ui-filter-tiles
+                label="Choose a category"
+                showLabel
+                countDisplay="label"
+                layout="grid"
+                size="lg"
+                [options]="options"
+                [allCount]="14"
+            />
+        `
     })
 };

@@ -1,12 +1,13 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpParams, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { Injectable } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { EntityClass, EntityFile, Property } from '@service-soft/ngx-entity/entity';
 import { HttpTestingUtilities } from 'testing/http';
 import { afterEach, describe, expect, test } from 'vitest';
-import { FileReference, PaginationResult } from 'zibri-contract';
+import { FileReference, PaginationResult, PERSONAL_DATA_PLACEHOLDERS_HEADER, PERSONAL_DATA_PLACEHOLDERS_KEY, PersonalDataPlaceholders } from 'zibri-contract';
 
+import { EntityPageQuery } from './entity-page-query.model';
 import { EntityService } from './entity.service';
 
 class Task {
@@ -64,7 +65,7 @@ class Expense {
     @Property.array({ displayName: 'Tags', items: { type: 'string' } })
     tags!: string[];
 
-    @Property.file({ displayName: 'Receipt', allowedMimeTypes: ['application/pdf'], required: false })
+    @Property.file({ displayName: 'Receipt', allowedFileTypes: ['application/pdf'], required: false })
     receipt?: EntityFile | null;
 }
 
@@ -105,6 +106,49 @@ class Article {
 class ArticleService extends EntityService<Article> {
     readonly entity: EntityClass<Article> = Article;
     readonly baseUrl: string = '/api/articles';
+}
+
+// a customer whose name the user was answered a pseudonym of, as they may not read it, unless it is a company
+class Customer {
+    @Property.string({ displayName: 'Id', format: 'uuid' })
+    id!: string;
+
+    @Property.string({ displayName: 'Name', locked: (customer: Partial<Customer>) => customer.company !== true })
+    name!: string;
+
+    @Property.boolean({ displayName: 'Company' })
+    company!: boolean;
+
+    @Property.string({ displayName: 'Note' })
+    note!: string;
+}
+
+@Injectable({ providedIn: 'root' })
+class CustomerService extends EntityService<Customer> {
+    readonly entity: EntityClass<Customer> = Customer;
+    readonly baseUrl: string = '/api/customers';
+}
+
+// a route that answers every task at once, like one of a few entities every view needs all of.
+@Injectable({ providedIn: 'root' })
+class AllTasksService extends EntityService<Task, TaskFilter, TaskOrder> {
+    readonly entity: EntityClass<Task> = Task;
+    readonly baseUrl: string = '/api/all-tasks';
+    override readonly filter: TaskFilter = { title: 'iLike', priority: 'range' };
+    override readonly order: TaskOrder = { dueAt: true, priority: true };
+    override readonly paged: boolean = false;
+}
+
+// a paged route that takes params of its own instead of the json filter and order.
+@Injectable({ providedIn: 'root' })
+class SearchedTaskService extends EntityService<Task, TaskFilter, TaskOrder> {
+    readonly entity: EntityClass<Task> = Task;
+    readonly baseUrl: string = '/api/searched-tasks';
+    override readonly filter: TaskFilter = { title: 'iLike', priority: 'range' };
+
+    protected override resolveListParams(query: EntityPageQuery<Task, TaskFilter, TaskOrder>): HttpParams {
+        return new HttpParams({ fromObject: { page: query.page, limit: query.limit, search: query.filter?.title ?? '' } });
+    }
 }
 
 // what the server answers: json, so the dates are strings.
@@ -158,6 +202,41 @@ describe('EntityService', () => {
         expect(await page).toEqual({ items: [], totalAmount: 0 });
     });
 
+    test('filters, orders and pages a route that answers every entity in the browser, like zibri would', async () => {
+        TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+        const service: AllTasksService = TestBed.inject(AllTasksService);
+
+        const page: Promise<PaginationResult<Task>> = service.resolvePage({
+            page: 2,
+            limit: 1,
+            filter: { title: 'DOCS', priority: { from: 2 } },
+            order: { priority: 'DESC' }
+        });
+        const request: TestRequest = TestBed.inject(HttpTestingController).expectOne('/api/all-tasks');
+        expect(request.request.params.keys()).toEqual([]);
+        request.flush([
+            TASK_JSON,
+            { id: 'a2', title: 'Read the docs', priority: 3 },
+            { id: 'a3', title: 'Read the docs again', priority: 1 },
+            { id: 'a4', title: 'Release', priority: 5 }
+        ]);
+
+        // a1 and a2 meet both filters, a2 first by its priority, so the second page is a1
+        expect(await page).toEqual({ items: [TASK], totalAmount: 2 });
+    });
+
+    test('sends the params of resolveListParams to a route that takes its own', async () => {
+        TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+        const service: SearchedTaskService = TestBed.inject(SearchedTaskService);
+
+        const page: Promise<PaginationResult<Task>> = service.resolvePage({ page: 1, limit: 10, filter: { title: 'docs' } });
+        const request: TestRequest = TestBed.inject(HttpTestingController).expectOne(candidate => candidate.url === '/api/searched-tasks');
+        expect(request.request.params.toString()).toBe('page=1&limit=10&search=docs');
+        request.flush({ items: [TASK_JSON], totalAmount: 1 });
+
+        expect(await page).toEqual({ items: [TASK], totalAmount: 1 });
+    });
+
     test('resolves one entity by its id', async () => {
         const [service, http] = setup();
 
@@ -187,6 +266,45 @@ describe('EntityService', () => {
         request.flush({ ...TASK_JSON, title: 'Write the README' });
 
         expect(await task).toEqual({ ...TASK, title: 'Write the README' });
+    });
+
+    test('asks for the placeholders of personal data, keeps them with the entity and never sends them back', async () => {
+        const [service, http] = setup();
+        const placeholders: PersonalDataPlaceholders = { title: [{ start: 5, length: 10, kind: 'redacted' }] };
+
+        const task: Promise<Task> = service.resolveById('a1');
+        const reading: TestRequest = http.expectOne({ method: 'GET', url: '/api/tasks/a1' });
+        expect(reading.request.headers.get(PERSONAL_DATA_PLACEHOLDERS_HEADER)).toBe('true');
+        reading.flush({ ...TASK_JSON, title: 'Call [redacted]', [PERSONAL_DATA_PLACEHOLDERS_KEY]: placeholders });
+        const read: Task = await task;
+        expect(Reflect.get(read, PERSONAL_DATA_PLACEHOLDERS_KEY)).toEqual(placeholders);
+
+        const changed: Promise<Task> = service.update(read, { ...read, title: 'Call [redacted] today' });
+        const changing: TestRequest = http.expectOne({ method: 'PATCH', url: '/api/tasks/a1' });
+        expect(changing.request.headers.get(PERSONAL_DATA_PLACEHOLDERS_HEADER)).toBe('true');
+        expect(changing.request.body).toEqual({ title: 'Call [redacted] today' });
+        changing.flush({ ...TASK_JSON, title: 'Call [redacted] today' });
+        expect((await changed).title).toBe('Call [redacted] today');
+    });
+
+    test('never sends a locked value, which is not the one the entity has, and sends it while it is not locked', async () => {
+        setup();
+        const http: HttpTestingController = TestBed.inject(HttpTestingController);
+        const service: CustomerService = TestBed.inject(CustomerService);
+        const person: Customer = { id: 'c1', name: 'pseudonym-4f2a', company: false, note: 'Calls back' };
+
+        const changed: Promise<Customer> = service.update(person, { ...person, name: 'Ada', note: 'Called' });
+        const request: TestRequest = http.expectOne({ method: 'PATCH', url: '/api/customers/c1' });
+        expect(request.request.body).toEqual({ note: 'Called' });
+        request.flush({ ...person, note: 'Called' });
+        await changed;
+
+        const company: Customer = { id: 'c2', name: 'Acme GmbH', company: true, note: '' };
+        const renamed: Promise<Customer> = service.update(company, { ...company, name: 'Acme AG' });
+        const renaming: TestRequest = http.expectOne({ method: 'PATCH', url: '/api/customers/c2' });
+        expect(renaming.request.body).toEqual({ name: 'Acme AG' });
+        renaming.flush({ ...company, name: 'Acme AG' });
+        await renamed;
     });
 
     test('deletes an entity', async () => {

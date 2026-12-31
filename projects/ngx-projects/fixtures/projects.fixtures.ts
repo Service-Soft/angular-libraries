@@ -1,5 +1,5 @@
 /* eslint-disable unicorn/no-null -- the api answers null for every value a row doesn't have, which the fixtures mirror */
-import { ChangeSetType, ProjectBoardModel, ProjectCalendarModel, ProjectCalendarSyncTargetModel, ProjectCallerAccessModel, ProjectColumnModel, ProjectModel, ProjectShareModel, ProjectUserModel, RecurringTaskModel, TaskCommentModel, TaskCommentPageModel, TaskLabelModel, TaskModel } from 'zibri-contract';
+import { ChangeSetType, ProjectBoardModel, ProjectCalendarModel, ProjectCalendarSyncTargetModel, ProjectCallerAccessModel, ProjectColumnModel, ProjectModel, ProjectShareModel, ProjectWithSummaryModel, ProjectUserModel, RecurringTaskModel, TaskCommentModel, TaskCommentPageModel, TaskLabelModel, TaskModel } from 'zibri-contract';
 
 import { WEB_DAV_IDS } from '../../ngx-web-dav/fixtures/web-dav.fixtures';
 
@@ -21,7 +21,7 @@ const TENANT_ID: string = '6f1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
  * The ids of the rows of the fixtures, by what they are.
  */
 export const IDS: Record<
-    'jane' | 'john' | 'grace' | 'internal' | 'marketing' | 'seoBlog' | 'external' | 'customer' | 'website' | 'fair'
+    'jane' | 'john' | 'grace' | 'office' | 'internal' | 'marketing' | 'seoBlog' | 'external' | 'customer' | 'website' | 'fair'
     | 'todo' | 'doing' | 'done' | 'bug' | 'design' | 'content' | 'texts' | 'photos' | 'privacy' | 'hosting' | 'imprint'
     | 'question' | 'answer' | 'filing' | 'report' | 'backup' | 'nextcloud' | 'officeServer',
     string
@@ -29,6 +29,7 @@ export const IDS: Record<
     jane: 'a1000000-0000-4000-8000-000000000001',
     john: 'a1000000-0000-4000-8000-000000000002',
     grace: 'a1000000-0000-4000-8000-000000000003',
+    office: 'b2000000-0000-4000-8000-000000000008',
     internal: 'b2000000-0000-4000-8000-000000000001',
     marketing: 'b2000000-0000-4000-8000-000000000002',
     seoBlog: 'b2000000-0000-4000-8000-000000000003',
@@ -102,21 +103,61 @@ export const WEBSITE: ProjectModel = {
 };
 
 /**
- * The projects that aren't archived, by name, as `GET /` answers them.
+ * Adds what is open on a project, as `GET /` lists it.
+ * @param project - The project.
+ * @param openTaskCount - How many of its tasks are open.
+ * @param openTaskDueDays - The due days of those that have one.
+ * @param shareCount - How many people it is shared with.
+ * @returns The project as listed.
  */
-export const PROJECTS: ProjectModel[] = [
-    createProject(IDS.customer, 'Customer GmbH', IDS.external),
-    createProject(IDS.external, 'External', null),
-    createProject(IDS.internal, 'Internal', null),
-    createProject(IDS.marketing, 'Marketing', IDS.internal),
-    createProject(IDS.seoBlog, 'SEO blog', IDS.marketing),
-    WEBSITE
+function list(
+    project: ProjectModel,
+    openTaskCount: number = 0,
+    openTaskDueDays: string[] = [],
+    shareCount: number = 0
+): ProjectWithSummaryModel {
+    return { ...project, openTaskCount, openTaskDueDays, shareCount };
+}
+
+/**
+ * The website as `GET /` lists it to a member: the four open tasks of its board, the privacy policy overdue since
+ * 2026-11-20 and the texts due on 2027-03-01, and shared with Grace.
+ */
+export const LISTED_WEBSITE: ProjectWithSummaryModel = list(
+    WEBSITE,
+    4,
+    ['2026-11-20T00:00:00.000Z', '2027-03-01T00:00:00.000Z'],
+    1
+);
+
+/**
+ * The projects that aren't archived, by name, as `GET /` answers them to a member.
+ */
+export const PROJECTS: ProjectWithSummaryModel[] = [
+    list(createProject(IDS.customer, 'Customer GmbH', IDS.external)),
+    list(createProject(IDS.external, 'External', null)),
+    list(createProject(IDS.internal, 'Internal', null)),
+    list(
+        {
+            ...createProject(IDS.marketing, 'Marketing', IDS.internal),
+            description: 'The **campaigns** of the agency and its [blog](https://example.com/blog): everything that goes out to '
+                + 'customers and the press, from the newsletter to the posts about the trade fair and the people behind the projects.'
+        },
+        1,
+        ['2026-12-01T00:00:00.000Z']
+    ),
+    list({ ...createProject(IDS.office, 'Office', null), description: 'Supplies, the coffee machine and the plants.' }),
+    list(createProject(IDS.seoBlog, 'SEO blog', IDS.marketing), 2),
+    LISTED_WEBSITE
 ];
 
 /**
  * The project of the last trade fair, archived.
  */
-export const FAIR: ProjectModel = { ...createProject(IDS.fair, 'Trade fair 2025', IDS.internal), archivedAt: '2025-10-01T09:00:00.000Z' };
+export const FAIR: ProjectWithSummaryModel = list({
+    ...createProject(IDS.fair, 'Trade fair 2025', IDS.internal),
+    archivedAt: '2025-10-01T09:00:00.000Z'
+});
 
 /**
  * Creates a column of the board of the website.
@@ -364,7 +405,8 @@ export const RECURRING_TASKS: RecurringTaskModel[] = [
     {
         ...createRecurringTask(IDS.filing, 'File the annual return', { every: 1, unit: 'year', month: 7, dayOfMonth: 31 }),
         leadTimeInDays: 30,
-        nonWorkingDay: 'previous'
+        nonWorkingDay: 'previous',
+        assigneeCalendars: true
     },
     createRecurringTask(
         IDS.report,
@@ -383,8 +425,22 @@ const AGENCY_CALENDAR: ProjectCalendarSyncTargetModel = { connectionId: IDS.next
  */
 export const WEBSITE_CALENDAR: ProjectCalendarModel = {
     projectId: IDS.website,
-    own: { workingWeekdays: null, holidayCalendarId: 'de-nw', nonWorkingDay: null, calendarSync: null },
-    effective: { workingWeekdays: [1, 2, 3, 4, 5], holidayCalendarId: 'de-nw', nonWorkingDay: 'previous', calendarSync: AGENCY_CALENDAR }
+    own: { workingWeekdays: null, holidayCalendarId: 'de-nw', nonWorkingDay: null, calendarSync: null, assigneeCalendars: null },
+    effective: {
+        workingWeekdays: [1, 2, 3, 4, 5],
+        holidayCalendarId: 'de-nw',
+        nonWorkingDay: 'previous',
+        calendarSync: AGENCY_CALENDAR,
+        assigneeCalendars: true
+    },
+
+    inherited: {
+        workingWeekdays: [1, 2, 3, 4, 5],
+        holidayCalendarId: null,
+        nonWorkingDay: 'previous',
+        calendarSync: AGENCY_CALENDAR,
+        assigneeCalendars: true
+    }
 };
 
 /**
@@ -393,6 +449,26 @@ export const WEBSITE_CALENDAR: ProjectCalendarModel = {
  */
 export const TENANT_CALENDAR: ProjectCalendarModel = {
     projectId: null,
-    own: { workingWeekdays: null, holidayCalendarId: null, nonWorkingDay: 'previous', calendarSync: { target: AGENCY_CALENDAR } },
-    effective: { workingWeekdays: [1, 2, 3, 4, 5], holidayCalendarId: null, nonWorkingDay: 'previous', calendarSync: AGENCY_CALENDAR }
+    own: {
+        workingWeekdays: null,
+        holidayCalendarId: null,
+        nonWorkingDay: 'previous',
+        calendarSync: { target: AGENCY_CALENDAR },
+        assigneeCalendars: true
+    },
+    effective: {
+        workingWeekdays: [1, 2, 3, 4, 5],
+        holidayCalendarId: null,
+        nonWorkingDay: 'previous',
+        calendarSync: AGENCY_CALENDAR,
+        assigneeCalendars: true
+    },
+    // the calendar without anything set
+    inherited: {
+        workingWeekdays: [1, 2, 3, 4, 5],
+        holidayCalendarId: null,
+        nonWorkingDay: 'keep',
+        calendarSync: null,
+        assigneeCalendars: false
+    }
 };

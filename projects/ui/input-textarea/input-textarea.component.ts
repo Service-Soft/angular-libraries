@@ -1,9 +1,13 @@
 import { Component, input, InputSignal, model, ModelSignal } from '@angular/core';
-import { BaseInputDirective, InputFieldComponent, InputUtilities, InputValidityError } from '@service-soft/ui/input';
+import { BaseTextInputDirective, InputFieldComponent, InputTextBadgesComponent, InputUtilities, InputValidityError } from '@service-soft/ui/input';
 
 // resized by the user in height only, so it never grows out of its column. It grows into the height its field gets,
 // like from spanning two rows of a grid, and is never lower than its rows.
 const TEXTAREA_CLASSES: string = 'grow resize-y';
+
+// the room of a scrollbar kept while badges show, by the textarea and by the layer behind it, which never scrolls
+// itself: their text then wraps at the same width, whether the textarea scrolls or not.
+const GUTTER_CLASSES: string = '[scrollbar-gutter:stable]';
 
 /**
  * An input for a longer text of several lines, like a message or a description, with its label, hint and validation
@@ -15,12 +19,12 @@ const TEXTAREA_CLASSES: string = 'grow resize-y';
 @Component({
     selector: 'ui-input-textarea',
     templateUrl: './input-textarea.component.html',
-    imports: [InputFieldComponent],
+    imports: [InputFieldComponent, InputTextBadgesComponent],
     host: {
         class: 'flex flex-col'
     }
 })
-export class InputTextareaComponent extends BaseInputDirective<string, HTMLTextAreaElement> {
+export class InputTextareaComponent extends BaseTextInputDirective<HTMLTextAreaElement> {
     /**
      * The text of the textarea.
      */
@@ -61,6 +65,14 @@ export class InputTextareaComponent extends BaseInputDirective<string, HTMLTextA
      * @returns The tailwind classes.
      */
     protected override resolveExtraClasses(): string {
-        return TEXTAREA_CLASSES;
+        return this.showsBadges() ? `${TEXTAREA_CLASSES} ${GUTTER_CLASSES}` : TEXTAREA_CLASSES;
+    }
+
+    /**
+     * Resolves the room of a scrollbar the layer of the badges keeps, like the textarea.
+     * @returns The tailwind classes.
+     */
+    protected override resolveBadgeLayerClasses(): string {
+        return GUTTER_CLASSES;
     }
 }

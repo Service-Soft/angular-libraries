@@ -4,7 +4,7 @@
         <button #passkeyButton ui-button type="button" (click)="passkeyRequested.emit(method)">{{ labels.usePasskey }}</button>
     </div>
 } @else if (codeMethod(); as method) {
-    <ui-form class="grid gap-4" (submit)="confirm(method)">
+    <ui-form class="flex flex-col gap-form-actions" (submit)="confirm(method)">
         <ui-input-string
             name="code"
             autocomplete="one-time-code"

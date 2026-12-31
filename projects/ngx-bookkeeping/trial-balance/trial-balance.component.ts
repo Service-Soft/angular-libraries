@@ -48,7 +48,7 @@ export class TrialBalanceComponent extends BookkeepingViewDirective {
      * It starts over with another fiscal year.
      */
     protected readonly until: WritableSignal<Date | undefined> = linkedSignal<string | undefined, Date | undefined>({
-        source: this.fiscalYearId,
+        source: this.selectedFiscalYearId,
         computation: () => undefined
     });
 

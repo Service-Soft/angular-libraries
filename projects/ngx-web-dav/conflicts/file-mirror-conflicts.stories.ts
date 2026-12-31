@@ -49,7 +49,8 @@ export const LoadingFailed: Story = {
     decorators: [WebDavStoryUtilities.provideFileMirrorBackend({ unavailable: true })]
 };
 
-// the servers can't be reached, so resolving a conflict shows the message of the api.
+// the servers can't be reached, so resolving a conflict shows the message of the api in the error dialog, over the
+// question.
 export const ResolveRefused: Story = {
     args: { canManage: true },
     decorators: [WebDavStoryUtilities.provideFileMirrorBackend({ serverDown: true })]

@@ -22,6 +22,7 @@
                             ui-button
                             type="button"
                             variant="text"
+                            iconOnly
                             [attr.aria-label]="labels.openNavigation"
                             (click)="drawerOpen.set(true)"
                         >
@@ -32,6 +33,9 @@
             </ngx-nav-row>
         }
     </nav>
+    <!-- your own content below the rows, like a bar of opening hours: in the header, so it stays with a sticky navbar
+         and the shadow is below it, but outside of the navigation, which it isn't -->
+    <ng-content />
 </header>
 <!-- the drawer is labelled like the navigation, so it is a list without a navigation of its own. Outside of the header,
      so it keeps the mode of the page when the header has the one of its shadow. -->

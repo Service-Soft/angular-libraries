@@ -39,6 +39,18 @@ export type ProjectSharingLabels = {
      */
     unshareConfirm: string,
     /**
+     * The question before changing the role of a share, from the name of its user and the new role.
+     */
+    changeRoleQuestion: (name: string, role: string) => string,
+    /**
+     * What changing the role of a share does, asked before.
+     */
+    changeRoleWarning: string,
+    /**
+     * The button of the question that changes the role of a share.
+     */
+    changeRoleConfirm: string,
+    /**
      * The heading and the button of the form that shares by email.
      */
     shareByEmail: string,

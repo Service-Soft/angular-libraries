@@ -79,6 +79,39 @@ class CustomValidationHostComponent {
     readonly validateShipping: InputValidation<Country | undefined> = value => value === FRANCE ? 'We don\'t ship there yet.' : undefined;
 }
 
+// a long list, whose options a backend could load by the text.
+@Component({
+    selector: 'ui-searchable-host',
+    template: '<ui-input-select label="Country" searchable [options]="countries" [(value)]="country" [(query)]="query" />',
+    imports: [InputSelectComponent]
+})
+class SearchableHostComponent {
+    readonly countries: InputOption<Country>[] = [...COUNTRIES, { label: 'Georgia', value: { code: 'GE' } }];
+    readonly country: WritableSignal<Country | undefined> = signal(FRANCE);
+    readonly query: WritableSignal<string> = signal('');
+}
+
+// a select of what the user may add to.
+@Component({
+    selector: 'ui-action-host',
+    template: `
+        <ui-input-select
+            label="Country"
+            searchable
+            [options]="countries()"
+            [action]="{ label: 'Add a country' }"
+            [(value)]="country"
+            (actionChosen)="added = added + 1"
+        />
+    `,
+    imports: [InputSelectComponent]
+})
+class ActionHostComponent {
+    readonly countries: WritableSignal<InputOption<Country>[]> = signal(COUNTRIES);
+    readonly country: WritableSignal<Country | undefined> = signal(FRANCE);
+    added: number = 0;
+}
+
 async function render<T>(component: new () => T): Promise<[ComponentFixture<T>, HTMLElement]> {
     const fixture: ComponentFixture<T> = TestBed.createComponent(component);
     await fixture.whenStable();
@@ -113,12 +146,43 @@ async function chooseInList(fixture: ComponentFixture<unknown>, root: HTMLElemen
     await fixture.whenStable();
 }
 
+async function type(fixture: ComponentFixture<unknown>, input: HTMLInputElement, text: string): Promise<void> {
+    input.value = text;
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+}
+
 function findDescription(root: HTMLElement, element: HTMLElement): string | undefined {
     const ids: string[] = element.getAttribute('aria-describedby')?.split(' ') ?? [];
     return ids.map(id => root.querySelector(`#${id}`)?.textContent?.trim()).join(' ') || undefined;
 }
 
+@Component({
+    selector: 'ui-described-host',
+    template: '<ui-input-select label="Plan" searchable [options]="options" [(value)]="plan" />',
+    imports: [InputSelectComponent]
+})
+class DescribedHostComponent {
+    readonly options: InputOption<string>[] = [
+        { label: 'Basic', value: 'basic', description: 'One user, for trying it out' },
+        { label: 'Team', value: 'team' }
+    ];
+    readonly plan: WritableSignal<string | undefined> = signal(undefined);
+}
+
 describe('InputSelectComponent', () => {
+    test('shows the description of an option in the list, and only its label once it is chosen', async () => {
+        const [fixture, root] = await render(DescribedHostComponent);
+        getCombobox(root).click();
+        await fixture.whenStable();
+        const texts: string[][] = findOptions(root).map(option => [...option.querySelectorAll('span')].map(({ textContent }) => textContent.trim()));
+        expect(texts.filter(({ length }) => length > 0)).toEqual([['Basic', 'One user, for trying it out'], ['Team']]);
+        findOptions(root).find(option => option.textContent.includes('Basic'))?.click();
+        await fixture.whenStable();
+        expect(fixture.componentInstance.plan()).toBe('basic');
+        expect(getElement<HTMLInputElement>(root, 'input[role="combobox"]').value).toBe('Basic');
+    });
+
     test('binds the value two-way, by the identity of the values of its options', async () => {
         const [fixture, root] = await render(TwoWayHostComponent);
         const combobox: HTMLElement = getCombobox(root);
@@ -223,6 +287,23 @@ describe('InputSelectComponent', () => {
         expect(findDescription(root, combobox)).toBe('Pflichtfeld.');
     });
 
+    test('keeps the space of an error once one showed, but not for a value that was never missing', async () => {
+        TestBed.configureTestingModule({ providers: [provideInputConfig({ errorMessages: { valueMissing: 'Pflichtfeld.' } })] });
+        const [fixture, root] = await render(TwoWayHostComponent);
+        fixture.componentInstance.country.set(undefined);
+        await fixture.whenStable();
+
+        await chooseInList(fixture, root, 'Germany');
+        expect(root.textContent).not.toContain('Pflichtfeld.');
+
+        fixture.componentInstance.country.set(undefined);
+        await fixture.whenStable();
+        expect(findDescription(root, getCombobox(root))).toBe('Pflichtfeld.');
+        await chooseInList(fixture, root, 'Germany');
+        expect(findDescription(root, getCombobox(root))).toBe('Where you live');
+        expect(root.querySelector('p.invisible')?.textContent).toBe('Pflichtfeld.');
+    });
+
     test('keeps its value while read only, and can still be focused and submitted', async () => {
         const [fixture, root] = await render(ReadOnlyHostComponent);
         const select: HTMLSelectElement = getSelect(root);
@@ -247,5 +328,84 @@ describe('InputSelectComponent', () => {
         await chooseInList(fixture, root, 'France');
         expect(select.validity.customError).toBe(true);
         expect(findDescription(root, getCombobox(root))).toBe('We don\'t ship there yet.');
+    });
+
+    test('searches the options of a searchable one by what the user types, and shows the chosen one again', async () => {
+        const [fixture, root] = await render(SearchableHostComponent);
+        const combobox: HTMLInputElement = getElement(root, 'input[role="combobox"]');
+        expect(combobox.value).toBe('France');
+
+        combobox.click();
+        await fixture.whenStable();
+        expect(findOptions(root).map(option => option.textContent.trim())).toEqual(['Germany', 'France', 'Spain', 'Georgia']);
+        await type(fixture, combobox, ' ge');
+        // by the labels, ignoring case
+        expect(findOptions(root).map(option => option.textContent.trim())).toEqual(['Germany', 'Georgia']);
+        expect(fixture.componentInstance.query()).toBe(' ge');
+
+        findOptions(root).find(option => option.textContent.trim() === 'Germany')
+            ?.click();
+        await fixture.whenStable();
+        expect(fixture.componentInstance.country()).toBe(GERMANY);
+        expect(combobox.value).toBe('Germany');
+        expect(fixture.componentInstance.query()).toBe('');
+    });
+
+    test('closes the list of a searchable one for a text no option contains, and shows the chosen one once left', async () => {
+        const [fixture, root] = await render(SearchableHostComponent);
+        const combobox: HTMLInputElement = getElement(root, 'input[role="combobox"]');
+
+        await type(fixture, combobox, 'Italy');
+        expect(combobox.getAttribute('aria-expanded')).toBe('false');
+        combobox.dispatchEvent(new Event('blur'));
+        await fixture.whenStable();
+        expect(combobox.value).toBe('France');
+        expect(fixture.componentInstance.country()).toBe(FRANCE);
+    });
+
+    test('keeps its action below the options while the user searches, and leaves the value when they choose it', async () => {
+        const [fixture, root] = await render(ActionHostComponent);
+        const combobox: HTMLInputElement = getElement(root, 'input[role="combobox"]');
+        const getLabels: () => string[] = () => findOptions(root).map(option => option.textContent.trim());
+
+        combobox.click();
+        await fixture.whenStable();
+        expect(getLabels()).toEqual(['Germany', 'France', 'Spain', 'Add a country']);
+        await type(fixture, combobox, 'ger');
+        expect(getLabels()).toEqual(['Germany', 'Add a country']);
+        // also for a text no option contains
+        await type(fixture, combobox, 'Italy');
+        expect(combobox.getAttribute('aria-expanded')).toBe('true');
+        expect(getLabels()).toEqual(['Add a country']);
+
+        findOptions(root).at(-1)
+            ?.click();
+        await fixture.whenStable();
+        expect(fixture.componentInstance.added).toBe(1);
+        expect(fixture.componentInstance.country()).toBe(FRANCE);
+        expect([combobox.value, combobox.getAttribute('aria-expanded')]).toEqual(['France', 'false']);
+
+        // again, by the keyboard
+        await type(fixture, combobox, 'Italy');
+        for (const key of ['ArrowDown', 'Enter']) {
+            combobox.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+            await fixture.whenStable();
+        }
+        expect(fixture.componentInstance.added).toBe(2);
+        expect(fixture.componentInstance.country()).toBe(FRANCE);
+    });
+
+    test('opens for its action while it has no options yet', async () => {
+        const [fixture, root] = await render(ActionHostComponent);
+        fixture.componentInstance.countries.set([]);
+        await chooseInList(fixture, root, 'Add a country');
+        expect(fixture.componentInstance.added).toBe(1);
+        expect(fixture.componentInstance.country()).toBe(FRANCE);
+    });
+
+    test('is searchable for every select of provideInputConfig', async () => {
+        TestBed.configureTestingModule({ providers: [provideInputConfig({ searchable: true })] });
+        const [, root] = await render(TwoWayHostComponent);
+        expect(getCombobox(root).tagName).toBe('INPUT');
     });
 });

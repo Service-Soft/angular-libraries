@@ -62,4 +62,16 @@ describe('TrialBalanceComponent', () => {
         expect(BookkeepingTestingUtilities.findRequest(requests, 'reports/trial-balance')?.request.params.toString())
             .toBe(`fiscalYearId=${FISCAL_YEAR_IDS.year2026}&until=2026-06-30`);
     });
+
+    test('says when the books have no fiscal year yet, without filters', async () => {
+        const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
+        await BookkeepingTestingUtilities.settle(fixture, {
+            ...ANSWERS,
+            [`GET ${BOOKKEEPING_BASE_URL}/fiscal-years`]: { status: 200, body: [] }
+        });
+
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+        expect(BookkeepingTestingUtilities.getText(root)).toContain('The books have no fiscal year yet.');
+        expect(root.querySelector('ui-input-select, ui-input-date, button')).toBeNull();
+    });
 });

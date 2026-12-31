@@ -1,8 +1,8 @@
-@if (column().filter; as filter) {
-    <!-- The label is hidden: the header of the column says what it filters. autofocus is how a popover focuses its
-         content as it opens, synchronously, so no key typed right after the click gets lost. Never required, whatever
-         provideInputConfig says: a filter can always be emptied again. -->
-    @if (filter.type === 'text') {
+<!-- The label of a single control is hidden: the header of the column says what it filters. autofocus is how a popover
+     focuses its content as it opens, synchronously, so no key typed right after the click gets lost. Never required,
+     whatever provideInputConfig says: a filter can always be emptied again. -->
+@switch (filter()?.type) {
+    @case ('text') {
         <ui-input-string
             class="w-56 max-w-full"
             type="search"
@@ -15,7 +15,8 @@
             (valueChange)="changeText($event)"
             (keydown.enter)="finishText($event)"
         />
-    } @else {
+    }
+    @case ('select') {
         <!-- the placeholder is the choice that filters nothing -->
         <ui-input-select
             class="w-56 max-w-full"
@@ -29,5 +30,68 @@
             [value]="value()"
             (valueChange)="choose($event)"
         />
+    }
+    @case ('multiSelect') {
+        <!-- loaded with the first table that has such a filter, so the tables without one don't ship the control. Right away,
+             before the user opens the popover, whose autofocus only finds what is there. -->
+        @defer (on immediate) {
+            <!-- the placeholder shows while nothing is chosen, which filters nothing -->
+            <ui-input-multi-select
+                class="w-56 max-w-full"
+                size="sm"
+                hideLabel
+                autofocus
+                [required]="false"
+                [label]="filterLabel()"
+                [placeholder]="allLabel"
+                [options]="options()"
+                [value]="values()"
+                (valueChange)="chooseSeveral($event)"
+            />
+        }
+    }
+    @case ('numberRange') {
+        <!-- loaded with the first table that has such a filter, so the tables without one don't ship the control. Right away,
+             before the user opens the popover, whose autofocus only finds what is there. -->
+        @defer (on immediate) {
+            <!-- two fields with labels of their own, named together as the filter of the column -->
+            <div class="flex w-56 max-w-full gap-2" role="group" [attr.aria-label]="filterLabel()">
+                <ui-input-number
+                    class="min-w-0 flex-1"
+                    size="sm"
+                    autofocus
+                    [required]="false"
+                    [label]="labels.fromLabel"
+                    [value]="numberRange().from"
+                    (valueChange)="changeNumberRange('from', $event)"
+                    (keydown.enter)="finishText($event)"
+                />
+                <ui-input-number
+                    class="min-w-0 flex-1"
+                    size="sm"
+                    [required]="false"
+                    [label]="labels.toLabel"
+                    [value]="numberRange().to"
+                    (valueChange)="changeNumberRange('to', $event)"
+                    (keydown.enter)="finishText($event)"
+                />
+            </div>
+        }
+    }
+    @case ('dateRange') {
+        <!-- loaded with the first table that has such a filter, so the tables without one don't ship the control. Right away,
+             before the user opens the popover, whose autofocus only finds what is there. -->
+        @defer (on immediate) {
+            <ui-input-date-range
+                class="w-72 max-w-full"
+                size="sm"
+                hideLabel
+                autofocus
+                [required]="false"
+                [label]="filterLabel()"
+                [value]="{ start: dateRange().from, end: dateRange().to }"
+                (valueChange)="changeDateRange($event.start, $event.end)"
+            />
+        }
     }
 }

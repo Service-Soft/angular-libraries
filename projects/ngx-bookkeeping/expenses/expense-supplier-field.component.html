@@ -1,0 +1,32 @@
+<div class="grid gap-2">
+    @if (canChoose()) {
+        <!-- the seller of an e-invoice that isn't a supplier of the app yet. Always there, so that screen readers announce it -->
+        <div class="empty:hidden" role="status">
+            @if (unknownSeller(); as seller) {
+                <ui-callout tone="info"><p class="text-body wrap-break-word">{{ labels.supplierUnknown(seller.name) }}</p></ui-callout>
+            }
+        </div>
+        <ui-input-select
+            searchable
+            required
+            [label]="label()"
+            [name]="name()"
+            [options]="options()"
+            [customValidation]="problemValidation()"
+            [action]="action"
+            [value]="chosenId()"
+            [(showValidationError)]="showError"
+            (valueChange)="choose($event)"
+            (actionChosen)="add()"
+        />
+    } @else {
+        <p class="text-label">{{ label() }}</p>
+    }
+    @if (details().length) {
+        <ul>
+            @for (detail of details(); track $index) {
+                <li class="text-body wrap-break-word">{{ detail }}</li>
+            }
+        </ul>
+    }
+</div>

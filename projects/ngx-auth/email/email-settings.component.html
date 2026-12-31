@@ -11,7 +11,7 @@
         <button ui-button type="button" variant="outlined" (click)="sendVerification()">{{ labels.sendVerification }}</button>
     </div>
 }
-<ui-form class="mt-6 grid gap-4" (submit)="change()">
+<ui-form class="mt-6 flex flex-col gap-form-actions" (submit)="change()">
     <ui-input-string
         name="new-email"
         type="email"

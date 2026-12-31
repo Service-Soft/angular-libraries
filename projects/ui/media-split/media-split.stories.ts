@@ -26,17 +26,19 @@ const meta: Meta<MediaSplitComponent> = {
     argTypes: {
         position: { control: RADIO, options: ['start', 'end'] },
         mediaWidth: { control: RADIO, options: ['narrow', 'half', 'wide'] },
-        align: { control: RADIO, options: ['start', 'center'] }
+        align: { control: RADIO, options: ['start', 'center'] },
+        textFirst: { control: 'boolean' }
     },
     args: {
         position: 'start',
         mediaWidth: 'half',
-        align: 'center'
+        align: 'center',
+        textFirst: false
     },
     render: args => ({
         props: { ...args, picture: HALL },
         template: `
-            <ui-media-split class="max-w-5xl" [position]="position" [mediaWidth]="mediaWidth" [align]="align">
+            <ui-media-split class="max-w-5xl" [position]="position" [mediaWidth]="mediaWidth" [align]="align" [textFirst]="textFirst">
                 <ui-media-split-media><img alt="The new hall from the outside" [src]="picture" /></ui-media-split-media>
                 <h2 class="font-heading text-headline">Our new hall</h2>
                 <p class="text-body">Built in 2024, with room for six teams at once, a climbing wall and a café for the parents.</p>
@@ -103,6 +105,20 @@ export const Stacked: Story = {
         props: { picture: FIELD },
         template: `
             <ui-media-split class="max-w-sm" position="end">
+                <ui-media-split-media><img alt="The football field" [src]="picture" /></ui-media-split-media>
+                <h2 class="font-heading text-title">Football</h2>
+                <p class="text-body">Eleven teams, from the youngest to the seniors.</p>
+            </ui-media-split>
+        `
+    })
+};
+
+// stacked with the text first, like the name of a business above its photo in a hero on a phone.
+export const StackedTextFirst: Story = {
+    render: () => ({
+        props: { picture: FIELD },
+        template: `
+            <ui-media-split class="max-w-sm" position="end" textFirst>
                 <ui-media-split-media><img alt="The football field" [src]="picture" /></ui-media-split-media>
                 <h2 class="font-heading text-title">Football</h2>
                 <p class="text-body">Eleven teams, from the youngest to the seniors.</p>

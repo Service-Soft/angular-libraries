@@ -1,5 +1,5 @@
 /* eslint-disable unicorn/no-null -- the api answers null for NIL and for every value a record doesn't have, which the fixtures mirror */
-import { BookkeepingAccountModel, BookkeepingAccountType, BookkeepingTrialBalanceModel, EBilanzAccountingStandard, EBilanzAccountModel, EBilanzContentModel, EBilanzRevisionStatus, EBilanzExporterModel, EBilanzFindingModel, EBilanzFixedAssetModel, EBilanzPositionModel, GermanBookkeepingCompanyModel } from 'zibri-contract';
+import { BookkeepingAccountModel, BookkeepingAccountType, BookkeepingTrialBalanceModel, EBilanzAccountingStandard, EBilanzAccountModel, EBilanzContentModel, EBilanzRevisionStatus, EBilanzExporterModel, EBilanzFindingCode, EBilanzFindingModel, EBilanzFixedAssetModel, EBilanzPositionModel, GermanBookkeepingCompanyModel } from 'zibri-contract';
 
 import { ACCOUNT_IDS, ACCOUNTS, FISCAL_YEAR_IDS, SETTINGS } from './bookkeeping.fixtures';
 
@@ -163,14 +163,41 @@ function createPosition(
  * @param parent - The row it is summed into, or null for the fixed assets.
  * @param label - The German label of its position.
  * @param depreciation - The depreciation of the year, or null while no figure names it.
+ * @param difference - What the tax balance sheet depreciates more as planned, which the Überleitungsrechnung of a
+ * commercial balance sheet changes in each column, or undefined for none.
  * @returns The row.
  */
-function createFixedAsset(position: string, parent: string | null, label: string, depreciation: string | null): EBilanzFixedAssetModel {
+function createFixedAsset(
+    position: string,
+    parent: string | null,
+    label: string,
+    depreciation: string | null,
+    difference: string | undefined
+): EBilanzFixedAssetModel {
     const accumulated: string = depreciation ?? '0';
     return {
         position,
         label,
         parent,
+        ...difference == undefined
+            ? {}
+            : {
+                differences: [
+                    { column: 'grossCost.beginning', label: 'Anschaffungs- und Herstellungskosten zum Anfang der Periode', amount: '0' },
+                    { column: 'gross.addition', label: 'Anschaffungs- und Herstellungskosten, Zugänge', amount: '0' },
+                    { column: 'gross.release', label: 'Anschaffungs- und Herstellungskosten, Abgänge', amount: '0' },
+                    { column: 'gross', label: 'Anschaffungs- und Herstellungskosten zum Ende der Periode', amount: '0' },
+                    { column: 'accDepr.beginning', label: 'Kumulierte Abschreibungen zum Anfang der Periode', amount: '0' },
+                    {
+                        column: DEPRECIATION_COLUMN,
+                        label: 'Abschreibungen, Sonderabschreibungen und sonstige Abzüge der Periode, planmäßige Abschreibung',
+                        amount: difference
+                    },
+                    { column: 'accDepr', label: 'Kumulierte Abschreibungen zum Ende der Periode', amount: difference },
+                    { column: 'revaluation', label: 'Zuschreibungen', amount: '0' },
+                    { column: 'all', label: 'Buchwert zum Ende der Periode', amount: String(-Number(difference)) }
+                ]
+            },
         values: [
             { column: 'grossCost.beginning', label: 'Anschaffungs- und Herstellungskosten zum Anfang der Periode', amount: '0' },
             { column: 'gross.addition', label: 'Anschaffungs- und Herstellungskosten, Zugänge', amount: '2000' },
@@ -191,7 +218,8 @@ function createFixedAsset(position: string, parent: string | null, label: string
 
 /**
  * Resolves the E-Bilanz 2025 as the books state it.
- * @param accountingStandard - Which balance sheet it states.
+ * @param accountingStandard - Which balance sheet it states, the commercial one with a tax balance sheet depreciating
+ * the office equipment by 100 more.
  * @param transitMapped - Whether money in transit is mapped to a position of its own.
  * @param depreciation - The depreciation of the year the figures name, or undefined for none.
  * @param revisionStatus - How it corrects the E-Bilanz filed before, `original` for the first, which the GCD module
@@ -207,6 +235,8 @@ export function resolveEBilanzContent(
     const transit: EBilanzAccountModel = createAccount(getAccount(ACCOUNT_IDS.transit), '250');
     const cash: string = transitMapped ? '11650' : '11400';
     const assets: string = transitMapped ? '13450' : '13200';
+    // the tax balance sheet of a commercial one depreciates the office equipment by 100 more
+    const difference: string | undefined = accountingStandard === EBilanzAccountingStandard.COMMERCIAL ? '100' : undefined;
     return {
         fiscalYearId: FISCAL_YEAR_IDS.year2025,
         start: '2025-01-01T00:00:00.000Z',
@@ -282,10 +312,10 @@ export function resolveEBilanzContent(
             )
         ],
         fixedAssets: [
-            createFixedAsset(FIXED_ASSETS, null, 'Anlagevermögen', depreciation ?? null),
-            createFixedAsset(TANGIBLE_ASSETS, FIXED_ASSETS, 'Sachanlagen', depreciation ?? null),
-            createFixedAsset(OTHER_EQUIPMENT, TANGIBLE_ASSETS, OTHER_EQUIPMENT_LABEL, depreciation ?? null),
-            createFixedAsset(OFFICE_EQUIPMENT_POSITION, OTHER_EQUIPMENT, 'Büroeinrichtung', depreciation ?? null)
+            createFixedAsset(FIXED_ASSETS, null, 'Anlagevermögen', depreciation ?? null, difference),
+            createFixedAsset(TANGIBLE_ASSETS, FIXED_ASSETS, 'Sachanlagen', depreciation ?? null, difference),
+            createFixedAsset(OTHER_EQUIPMENT, TANGIBLE_ASSETS, OTHER_EQUIPMENT_LABEL, depreciation ?? null, difference),
+            createFixedAsset(OFFICE_EQUIPMENT_POSITION, OTHER_EQUIPMENT, 'Büroeinrichtung', depreciation ?? null, difference)
         ],
         fields: [
             { name: 'genInfo.company.id.name', label: 'Firmenname', value: GERMAN_COMPANY.name, occurrence: 0 },
@@ -294,6 +324,27 @@ export function resolveEBilanzContent(
         ]
     };
 }
+
+/**
+ * The finding of the api about a balance sheet that states nothing, as it answers it for books without balances.
+ */
+export const BALANCE_SHEET_EMPTY_FINDING: EBilanzFindingModel = {
+    position: ASSETS,
+    message: 'The balance sheet states nothing, as no account has a balance at the end of the fiscal year. The books need to hold its '
+        + 'balances, at least the opening balances it starts with.',
+    code: EBilanzFindingCode.BALANCE_SHEET_EMPTY
+};
+
+/**
+ * The finding of the api about a column of the office equipment the Überleitungsrechnung changes to below 0.
+ */
+export const FIXED_ASSET_TAX_VALUE_FINDING: EBilanzFindingModel = {
+    position: OFFICE_EQUIPMENT_POSITION,
+    message: 'The Überleitungsrechnung changes "Abschreibungen der Periode, planmäßige Abschreibung" of "Büroeinrichtung" in the '
+        + 'statement of changes in fixed assets to -€100.00, which cannot be below 0: state the change in the column the books '
+        + 'state it in.',
+    code: EBilanzFindingCode.FIXED_ASSET_TAX_VALUE
+};
 
 /**
  * Resolves what the E-Bilanz 2025 needs, in the words of the api.

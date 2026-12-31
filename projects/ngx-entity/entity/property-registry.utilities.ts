@@ -1,3 +1,5 @@
+import { EntityRule } from '@service-soft/entity-form-definitions';
+
 import { EntityClass } from './entity-class.type';
 import { EntityProperty } from './entity-property.model';
 import { PropertyMetadata } from './property-metadata.type';
@@ -11,6 +13,9 @@ import { PropertyMetadata } from './property-metadata.type';
 // their key. It is sound because the decorators of a class only ever store conditions of that class.
 export abstract class PropertyRegistryUtilities {
     private static readonly properties: WeakMap<object, Map<string, PropertyMetadata<never>>> = new WeakMap();
+
+    // the rules of every class, stored as rules of never, like the conditions of the properties.
+    private static readonly rules: WeakMap<object, EntityRule<never>[]> = new WeakMap();
 
     /**
      * Keeps the metadata of a property of a class.
@@ -41,6 +46,30 @@ export abstract class PropertyRegistryUtilities {
             }
         }
         return [...merged].map(([key, metadata]) => ({ key, metadata }));
+    }
+
+    /**
+     * Keeps a rule of a class, which its entities as a whole have to keep.
+     * @param entity - The class.
+     * @param rule - The rule.
+     */
+    static registerRule<T>(entity: EntityClass<T>, rule: EntityRule<T>): void {
+        // stored by the prototype, like the properties, which resolveRules follows along the classes it extends.
+        const prototype: unknown = entity.prototype;
+        if (typeof prototype === 'object' && prototype !== null) {
+            this.rules.set(prototype, [...this.rules.get(prototype) ?? [], rule]);
+        }
+    }
+
+    /**
+     * Resolves the rules of a class, those of the classes it extends first.
+     * @param entity - The class.
+     * @returns The rules.
+     */
+    static resolveRules<T>(entity: EntityClass<T>): EntityRule<T>[] {
+        return this.resolvePrototypeChain(entity)
+            .reverse()
+            .flatMap(prototype => (this.rules.get(prototype) ?? []) as EntityRule<T>[]);
     }
 
     // the prototype of the class, then the ones of the classes it extends, up to Object.

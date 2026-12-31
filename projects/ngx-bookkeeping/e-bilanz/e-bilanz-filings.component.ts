@@ -1,5 +1,5 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, ElementRef, inject, input, InputSignal, LOCALE_ID, Signal, signal, viewChild, WritableSignal } from '@angular/core';
+import { Component, computed, ElementRef, ErrorHandler, inject, input, InputSignal, LOCALE_ID, Signal, viewChild } from '@angular/core';
+import { faDownload } from '@fortawesome/free-solid-svg-icons/faDownload';
 import { BOOKKEEPING_CONFIG,
     BookkeepingCommonLabels,
     BookkeepingConfig,
@@ -11,6 +11,7 @@ import { BOOKKEEPING_CONFIG,
     EBilanzService } from '@service-soft/ngx-bookkeeping/api';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
+import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { ScrollRegionDirective } from '@service-soft/ui/scroll-region';
 import { EBilanzFilingModel, EBilanzRevisionStatus, FileReference } from 'zibri-contract';
 
@@ -25,10 +26,15 @@ import { EBilanzViewUtilities } from './e-bilanz-view.utilities';
 @Component({
     selector: 'ngx-e-bilanz-filings',
     templateUrl: './e-bilanz-filings.component.html',
-    imports: [ButtonComponent, HeadingComponent, ScrollRegionDirective],
+    imports: [IconComponent, ButtonComponent, HeadingComponent, ScrollRegionDirective],
     host: { class: 'grid gap-3' }
 })
 export class EBilanzFilingsComponent {
+    /**
+     * The icon of the buttons that download.
+     */
+    protected readonly downloadIcon: IconDefinition = faDownload;
+
     private readonly config: BookkeepingConfig = inject(BOOKKEEPING_CONFIG);
 
     private readonly eBilanzService: EBilanzService = inject(EBilanzService);
@@ -64,13 +70,10 @@ export class EBilanzFilingsComponent {
      */
     protected readonly views: Signal<EBilanzFilingView[]> = computed(() => this.filings().map(filing => this.toView(filing)));
 
-    /**
-     * Whether the last protocol couldn't be downloaded.
-     */
-    protected readonly downloadFailed: WritableSignal<boolean> = signal(false);
+    private readonly errorHandler: ErrorHandler = inject(ErrorHandler);
 
     /**
-     * Moves the focus to the heading of the records, like once the E-Bilanz opened their tab.
+     * Moves the focus to the heading of the records, like from the last button of the steps.
      */
     focusHeading(): void {
         this.heading()?.nativeElement.focus();
@@ -81,16 +84,12 @@ export class EBilanzFilingsComponent {
      * @param protocol - The protocol.
      */
     protected async downloadProtocol(protocol: FileReference): Promise<void> {
-        this.downloadFailed.set(false);
         try {
             BookkeepingFileUtilities.save(await this.eBilanzService.resolveProtocol(protocol));
         }
         catch (error) {
-            // a failed request is the answer to the download, anything else a mistake for the error handler.
-            if (!(error instanceof HttpErrorResponse)) {
-                throw error;
-            }
-            this.downloadFailed.set(true);
+            // handed on rather than thrown: nothing awaits the click.
+            this.errorHandler.handleError(error);
         }
     }
 

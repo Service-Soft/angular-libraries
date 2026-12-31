@@ -110,7 +110,8 @@ const LABEL_CLASSES: string = `
  * is selected. The arrow keys move through the tabs and select them, Home and End go to the first and the last. A
  * disabled tab gets focus, so keyboard and screen reader users learn it is there, but isn't selected.
  * The content of every tab is rendered right away and stays, hidden while its tab isn't selected, so a form validates
- * the fields of every tab, also of one the user never opened, and keeps what the user typed.
+ * the fields of every tab, also of one the user never opened, and keeps what the user typed. While hidden, it keeps its
+ * layout, so what measures it gets its real size, like an image that fills its box.
  */
 @Component({
     selector: 'ui-tabs',

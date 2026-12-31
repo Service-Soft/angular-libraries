@@ -1,3 +1,4 @@
+import { NavLinkAppearance } from './nav-link-appearance.type';
 import { NavRouteCondition } from './nav-route-condition.type';
 import { NavRowWidth } from './nav-row-width.type';
 
@@ -31,7 +32,11 @@ export type NavigationConfig = {
     /**
      * How wide the content of the rows of the navbar and the footer is.
      */
-    rowWidth: NavRowWidth
+    rowWidth: NavRowWidth,
+    /**
+     * How the links mark the current page.
+     */
+    linkAppearance: NavLinkAppearance
 };
 
 /**
@@ -52,5 +57,10 @@ export type NavigationConfigChanges = {
      * How wide the content of the rows of the navbar and the footer is, like 'content' for a website, whose title then
      * stands above the start of its sections.
      */
-    rowWidth?: NavRowWidth
+    rowWidth?: NavRowWidth,
+    /**
+     * How the links of the navbar, its drawer and the footer mark the current page: underlined, 'nav' by default, or as
+     * a pill in the tint of their color, 'nav-pill'.
+     */
+    linkAppearance?: NavLinkAppearance
 };

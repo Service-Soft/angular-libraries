@@ -1,5 +1,7 @@
 import { Component, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { DomTestingUtilities } from 'testing/dom';
+import { ErrorHandlerTestingUtilities } from 'testing/error-handler';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
 import { FakeFileMirrorBackendOptions } from '../fixtures/fake-file-mirror-backend-options.model';
@@ -22,6 +24,8 @@ class HostComponent {
 }
 
 let backend: FakeFileMirrorBackend;
+// the errors the ErrorHandler of the app got.
+let errors: unknown[];
 
 /**
  * The texts the clipboard of the browser was handed.
@@ -35,7 +39,13 @@ let copied: string[];
  */
 async function render(options: FakeFileMirrorBackendOptions = {}): Promise<[ComponentFixture<HostComponent>, HTMLElement]> {
     backend = new FakeFileMirrorBackend(options);
-    TestBed.configureTestingModule({ providers: WebDavTestingUtilities.getFileMirrorProviders(backend, { dateFormat: { dateStyle: 'medium' } }) });
+    errors = [];
+    TestBed.configureTestingModule({
+        providers: [
+            ...WebDavTestingUtilities.getFileMirrorProviders(backend, { dateFormat: { dateStyle: 'medium' } }),
+            ErrorHandlerTestingUtilities.provideErrorList(errors)
+        ]
+    });
     const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
     document.body.append(fixture.nativeElement as HTMLElement);
     await WebDavTestingUtilities.render(fixture);
@@ -72,7 +82,7 @@ describe('FileMirrorShareLinkComponent', () => {
         await WebDavTestingUtilities.render(fixture);
 
         expect(root.querySelector('a')).toBeNull();
-        WebDavTestingUtilities.findButton(root, 'Share by link').click();
+        DomTestingUtilities.findButton(root, 'Share by link').click();
         await WebDavTestingUtilities.render(fixture);
 
         expect(backend.requests.at(-1)?.body).toEqual({ connectionId: WEB_DAV_IDS.nextcloud, path: SHARED_FOLDER_PATH, expiresOn: '2027-01-31' });
@@ -81,91 +91,91 @@ describe('FileMirrorShareLinkComponent', () => {
         expect(link?.rel).toBe('noopener noreferrer');
         expect(WebDavTestingUtilities.getText(root)).toContain('Expires at the end of Jan 31, 2027');
         expect(getStatus(root)).toBe('Shared by the link below.');
-        expect(document.activeElement).toBe(WebDavTestingUtilities.findButton(root, 'Copy the link'));
+        expect(document.activeElement).toBe(DomTestingUtilities.findButton(root, 'Copy the link'));
     });
 
     test('copies the link, and says when the browser refused to', async () => {
         const [fixture, root] = await render();
-        WebDavTestingUtilities.findButton(root, 'Share by link').click();
+        DomTestingUtilities.findButton(root, 'Share by link').click();
         await WebDavTestingUtilities.render(fixture);
 
-        WebDavTestingUtilities.findButton(root, 'Copy the link').click();
+        DomTestingUtilities.findButton(root, 'Copy the link').click();
         await WebDavTestingUtilities.render(fixture);
         expect(copied).toEqual([backend.getShareLinks()[0]?.url]);
         expect(getStatus(root)).toBe('The link was copied.');
 
         Reflect.deleteProperty(navigator, 'clipboard');
-        WebDavTestingUtilities.findButton(root, 'Copy the link').click();
+        DomTestingUtilities.findButton(root, 'Copy the link').click();
         await WebDavTestingUtilities.render(fixture);
         expect(WebDavTestingUtilities.getText(root.querySelector('[role="alert"] p'))).toBe('The link couldn\'t be copied. Select it and copy it yourself.');
     });
 
     test('revokes the link after a question that says what happens, and shares a new one afterwards', async () => {
         const [fixture, root] = await render();
-        WebDavTestingUtilities.findButton(root, 'Share by link').click();
+        DomTestingUtilities.findButton(root, 'Share by link').click();
         await WebDavTestingUtilities.render(fixture);
         const first: string | undefined = root.querySelector('a')?.href;
 
-        WebDavTestingUtilities.findButton(root, 'Revoke the link').click();
+        DomTestingUtilities.findButton(root, 'Revoke the link').click();
         await WebDavTestingUtilities.render(fixture);
         const dialog: HTMLDialogElement | null = document.querySelector('dialog[open]');
         expect(WebDavTestingUtilities.getText(dialog)).toContain('Revoke the link?');
         expect(WebDavTestingUtilities.getText(dialog)).toContain('The link opens nothing from then on, for everyone who has it.');
-        WebDavTestingUtilities.findButton(dialog ?? document, 'Revoke the link').click();
+        DomTestingUtilities.findButton(dialog ?? document, 'Revoke the link').click();
         await WebDavTestingUtilities.render(fixture);
 
         expect(backend.requests.at(-1)?.method).toBe('DELETE');
         expect(root.querySelector('a')).toBeNull();
         expect(getStatus(root)).toBe('The link was revoked.');
-        expect(document.activeElement).toBe(WebDavTestingUtilities.findButton(root, 'Share by link'));
-        WebDavTestingUtilities.findButton(root, 'Share by link').click();
+        expect(document.activeElement).toBe(DomTestingUtilities.findButton(root, 'Share by link'));
+        DomTestingUtilities.findButton(root, 'Share by link').click();
         await WebDavTestingUtilities.render(fixture);
         expect(root.querySelector('a')?.href).not.toBe(first);
     });
 
     test('keeps the link when the question is cancelled', async () => {
         const [fixture, root] = await render();
-        WebDavTestingUtilities.findButton(root, 'Share by link').click();
+        DomTestingUtilities.findButton(root, 'Share by link').click();
         await WebDavTestingUtilities.render(fixture);
 
-        WebDavTestingUtilities.findButton(root, 'Revoke the link').click();
+        DomTestingUtilities.findButton(root, 'Revoke the link').click();
         await WebDavTestingUtilities.render(fixture);
-        WebDavTestingUtilities.findButton(document.querySelector('dialog[open]') ?? document, 'Cancel').click();
+        DomTestingUtilities.findButton(document.querySelector('dialog[open]') ?? document, 'Cancel').click();
         await WebDavTestingUtilities.render(fixture);
 
         expect(backend.requests.map(request => request.method)).toEqual(['POST']);
         expect(root.querySelector('a')).not.toBeNull();
     });
 
-    test('shows the message of the api when it refuses a connection that is not to a Nextcloud, or a path that holds nothing', async () => {
+    test('hands the refusal of a connection that is not to a Nextcloud, or a path that holds nothing, to the error handler', async () => {
         const [fixture, root] = await render({ emptyPaths: ['files/agency/Customers/Nobody'] });
         fixture.componentInstance.connectionId.set(WEB_DAV_IDS.officeServer);
         await WebDavTestingUtilities.render(fixture);
 
-        WebDavTestingUtilities.findButton(root, 'Share by link').click();
+        DomTestingUtilities.findButton(root, 'Share by link').click();
         await WebDavTestingUtilities.render(fixture);
-        expect(WebDavTestingUtilities.getText(root.querySelector('[role="alert"] p'))).toBe(
-            'A share link needs a connection to a Nextcloud, and the WebDAV connection "Office server" is to another server.'
-        );
+        const notNextcloud: string = 'A share link needs a connection to a Nextcloud, and the WebDAV connection "Office server" is to another server.';
+        expect(errors).toEqual([expect.objectContaining({ status: 400, error: { status: 400, name: 'BadRequestError', message: notNextcloud, paragraphs: [notNextcloud] } })]);
 
         fixture.componentInstance.connectionId.set(WEB_DAV_IDS.nextcloud);
         fixture.componentInstance.path.set('files/agency/Customers/Nobody');
         await WebDavTestingUtilities.render(fixture);
-        WebDavTestingUtilities.findButton(root, 'Share by link').click();
+        DomTestingUtilities.findButton(root, 'Share by link').click();
         await WebDavTestingUtilities.render(fixture);
-        expect(WebDavTestingUtilities.getText(root.querySelector('[role="alert"] p'))).toBe('The WebDAV server has nothing at the path.');
+        const nothing: string = 'The WebDAV server has nothing at the path.';
+        expect(errors[1]).toEqual(expect.objectContaining({ status: 404, error: { status: 404, name: 'NotFoundError', message: nothing, paragraphs: [nothing] } }));
         expect(root.querySelector('a')).toBeNull();
     });
 
     test('forgets the link once the path changes', async () => {
         const [fixture, root] = await render();
-        WebDavTestingUtilities.findButton(root, 'Share by link').click();
+        DomTestingUtilities.findButton(root, 'Share by link').click();
         await WebDavTestingUtilities.render(fixture);
 
         fixture.componentInstance.path.set('files/agency/Customers/Grace Hopper');
         await WebDavTestingUtilities.render(fixture);
 
         expect(root.querySelector('a')).toBeNull();
-        expect(WebDavTestingUtilities.findButton(root, 'Share by link')).toBeDefined();
+        expect(DomTestingUtilities.findButton(root, 'Share by link')).toBeDefined();
     });
 });

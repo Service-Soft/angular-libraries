@@ -22,6 +22,8 @@ function getDefaultSyncDialogConfig(): SyncDialogConfig {
             discard: $localize`:@@ngx-pwa.sync-dialog.discard:Discard`,
             syncAll: $localize`:@@ngx-pwa.sync-dialog.syncAll:Sync all`,
             discardAll: $localize`:@@ngx-pwa.sync-dialog.discardAll:Discard all`,
+            discardTitle: $localize`:@@ngx-pwa.sync-dialog.discardTitle:Discard this change?`,
+            discardMessage: $localize`:@@ngx-pwa.sync-dialog.discardMessage:The change is deleted from this device without being synced. This can't be undone.`,
             discardAllTitle: $localize`:@@ngx-pwa.sync-dialog.discardAllTitle:Discard every change?`,
             discardAllMessage: $localize`:@@ngx-pwa.sync-dialog.discardAllMessage:The changes are deleted from this device without being synced. This can't be undone.`,
             cancel: $localize`:@@ngx-pwa.sync-dialog.cancel:Cancel`,

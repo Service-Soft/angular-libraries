@@ -1,0 +1,21 @@
+@if (question(); as question) {
+    @if (isProposed()) {
+        <ui-callout tone="info"><p class="text-body wrap-break-word">{{ labels.vatProposed }}</p></ui-callout>
+    }
+    <ui-input-select
+        required
+        hintDisplay="text"
+        [name]="name()"
+        [label]="question.question"
+        [hint]="description()"
+        [options]="options()"
+        [customValidation]="validation()"
+        [(value)]="value"
+    />
+    <!-- always there, so that screen readers say what appears in it -->
+    <div role="status" class="empty:hidden">
+        @if (nextStep(); as nextStep) {
+            <ui-callout tone="warning"><p class="text-body wrap-break-word">{{ nextStep }}</p></ui-callout>
+        }
+    </div>
+}

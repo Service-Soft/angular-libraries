@@ -1,0 +1,20 @@
+@if (alert(); as alert) {
+    <p class="mb-4 text-body text-error" role="alert">{{ alert }}</p>
+}
+<ngx-entity-table
+    edit="dialog"
+    create="dialog"
+    [label]="labels.list"
+    [service]="service"
+    [columns]="columns"
+    [pageSize]="pageSize"
+    [createValues]="createValues()"
+    [editActions]="actions()"
+    [canCreate]="canManage()"
+    [canUpdate]="false"
+    [canDelete]="false"
+    [createTitle]="labels.add"
+    [editTitle]="viewTitle"
+>
+    <ui-empty-state [title]="labels.noFixedAssets" />
+</ngx-entity-table>

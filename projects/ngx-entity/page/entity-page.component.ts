@@ -52,6 +52,14 @@ export class EntityPageComponent implements UnsavedChanges {
 
     private readonly pageOptions: EntityPageOptions<object> = inject(ENTITY_PAGE_OPTIONS_FACTORY)();
 
+    /**
+     * What a new entity is created below, from the params of this route and the routes above it.
+     */
+    protected readonly scope: unknown = this.pageOptions.scope?.(this.route.snapshot.pathFromRoot.reduce<Record<string, string>>(
+        (params, route) => ({ ...params, ...route.params }),
+        {}
+    ));
+
     // the id of the entity to edit, none on the page that creates one.
     private readonly id: string | undefined = this.route.snapshot.paramMap.get('id') ?? undefined;
 
@@ -104,7 +112,7 @@ export class EntityPageComponent implements UnsavedChanges {
      */
     protected readonly readonly: Signal<boolean> = computed(() => {
         const entity: object | undefined = this.entity.hasValue() ? this.entity.value() : undefined;
-        return entity != undefined && !EntityUtilities.resolveCondition(this.pageOptions.canUpdate, entity);
+        return entity != undefined && !EntityUtilities.resolveCondition(this.pageOptions.canUpdate, entity, this.injector);
     });
 
     /**
@@ -112,7 +120,7 @@ export class EntityPageComponent implements UnsavedChanges {
      */
     protected readonly canDelete: Signal<boolean> = computed(() => {
         const entity: object | undefined = this.entity.hasValue() ? this.entity.value() : undefined;
-        return entity != undefined && EntityUtilities.resolveCondition(this.pageOptions.canDelete, entity);
+        return entity != undefined && EntityUtilities.resolveCondition(this.pageOptions.canDelete, entity, this.injector);
     });
 
     constructor() {

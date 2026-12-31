@@ -1,0 +1,11 @@
+@if (failed()) {
+    <p class="text-body text-error" role="alert">{{ labels.failed }}</p>
+} @else if (warnings.hasValue() && warnings.value().length) {
+    <ui-callout tone="warning" [heading]="labels.title">
+        <div class="grid gap-2">
+            @for (warning of warnings.value(); track $index) {
+                <p class="text-body">{{ warning.message }}</p>
+            }
+        </div>
+    </ui-callout>
+}

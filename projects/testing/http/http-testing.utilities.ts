@@ -15,11 +15,12 @@ export abstract class HttpTestingUtilities {
      * The interceptors of the app run before it, as before a server. Being the backend of the HttpClient, the last one
      * provided answers: storybook provides those of a story after those of its meta, so a story replaces the answers of
      * its meta with its own.
-     * @param answers - What to answer, by the method and the path of the request, without its query.
+     * @param answers - What to answer, by the method and the path of the request. One with a query, like
+     * 'GET /api/users?page=2', only answers requests with these values in theirs, before the one without.
      * @returns The provider. A request it has no answer for fails with 404.
      */
     static provideAnswers(answers: Record<string, FakeAnswer>): Provider {
-        return this.provideBackend(request => answers[this.getKey(request)]);
+        return this.provideBackend(request => this.findAnswer(request, answers));
     }
 
     /**
@@ -44,16 +45,16 @@ export abstract class HttpTestingUtilities {
 
     /**
      * Answers every open request of a HttpTestingController there is an answer for, by the method and the path of the
-     * request without its query, like provideAnswers: `HttpTestingUtilities.flushAll(controller, { 'GET /api/users': ... })`.
+     * request, like provideAnswers: `HttpTestingUtilities.flushAll(controller, { 'GET /api/users': ... })`.
      * For a view that loads several things at once, whose requests are then answered in one go.
      * @param controller - The controller of the test.
-     * @param answers - What to answer, by the method and the path of the request, without its query.
+     * @param answers - What to answer, by the method and the path of the request, as provideAnswers takes them.
      * @returns The requests it answered, to check what they sent. Requests without an answer stay open.
      */
     static flushAll(controller: HttpTestingController, answers: Record<string, FakeAnswer>): TestRequest[] {
-        const requests: TestRequest[] = controller.match(request => answers[this.getKey(request)] != undefined);
+        const requests: TestRequest[] = controller.match(request => this.findAnswer(request, answers) != undefined);
         for (const request of requests) {
-            const answer: FakeAnswer = answers[this.getKey(request.request)] ?? { status: 404 };
+            const answer: FakeAnswer = this.findAnswer(request.request, answers) ?? { status: 404 };
             // eslint-disable-next-line unicorn/no-null -- an answer without a body is null, as the browser hands it over
             request.flush(answer.body ?? null, { status: answer.status, statusText: answer.status < 400 ? 'OK' : 'Error' });
         }
@@ -68,6 +69,15 @@ export abstract class HttpTestingUtilities {
     static flushNoContent(request: TestRequest): void {
         // eslint-disable-next-line unicorn/no-null
         request.flush(null, { status: 204, statusText: 'No Content' });
+    }
+
+    private static findAnswer(request: HttpRequest<unknown>, answers: Record<string, FakeAnswer>): FakeAnswer | undefined {
+        const key: string = this.getKey(request);
+        const withQuery: string | undefined = Object.keys(answers).find(candidate => {
+            const [path, query] = candidate.split('?');
+            return path === key && query != undefined && [...new URLSearchParams(query)].every(([name, value]) => request.params.get(name) === value);
+        });
+        return answers[withQuery ?? key];
     }
 
     private static getKey(request: HttpRequest<unknown>): string {

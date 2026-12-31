@@ -1,9 +1,9 @@
 import { Component, signal, WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NavLink } from '@service-soft/ngx-navigation/navigation';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, MockInstance, test, vi } from 'vitest';
 
 import { SecondaryNavComponent } from './secondary-nav.component';
 
@@ -32,7 +32,16 @@ class TabsPageComponent {
     readonly links: NavLink[] = LINKS;
 }
 
-async function create(page: typeof PageComponent | typeof TabsPageComponent = PageComponent): Promise<RouterTestingHarness> {
+@Component({
+    selector: 'ngx-folder-page',
+    template: '<ngx-secondary-nav label="Football" appearance="folder" [links]="links" />',
+    imports: [SecondaryNavComponent]
+})
+class FolderPageComponent {
+    readonly links: NavLink[] = LINKS;
+}
+
+async function create(page: typeof PageComponent | typeof TabsPageComponent | typeof FolderPageComponent = PageComponent): Promise<RouterTestingHarness> {
     TestBed.configureTestingModule({ providers: [provideRouter([{ path: '**', component: page }])] });
     return RouterTestingHarness.create();
 }
@@ -99,6 +108,30 @@ describe('SecondaryNavComponent', () => {
         expect(findLinks(harness).map(link => link.getAttribute('aria-current') ?? undefined)).toEqual(['page', undefined, undefined]);
         await harness.navigateByUrl('/football/elsewhere');
         expect(findLinks(harness).map(link => link.getAttribute('aria-current') ?? undefined)).toEqual([undefined, undefined, undefined]);
+    });
+
+    test('is a navigation of the same links as the tabs of a folder with appearance folder', async () => {
+        const harness: RouterTestingHarness = await create(FolderPageComponent);
+        await harness.navigateByUrl('/football/training');
+
+        const links: HTMLAnchorElement[] = findLinks(harness);
+        expect(links.map(link => link.textContent.trim())).toEqual(['Start', 'Training', 'Association']);
+        expect(links.map(link => link.getAttribute('aria-current') ?? undefined)).toEqual([undefined, 'page', undefined]);
+        expect(links[1]?.classList).toContain('rounded-t-link-folder');
+        expect(links[1]?.classList).toContain('aria-[current=page]:bg-surface');
+    });
+
+    test('navigates without scrolling, so the page keeps its position', async () => {
+        const harness: RouterTestingHarness = await create(TabsPageComponent);
+        await harness.navigateByUrl('/football/training');
+        // the scrolling of the router only starts with an app that boots, which a test doesn't, so this checks what
+        // the link asks the router for
+        const navigateByUrl: MockInstance<Router['navigateByUrl']> = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+
+        findLinks(harness)[0]?.click();
+        await harness.fixture.whenStable();
+        expect(navigateByUrl).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ scroll: 'manual' }));
+        expect(findLinks(harness)[0]?.getAttribute('aria-current')).toBe('page');
     });
 
     test('scrolls the link of the current page into the middle of its row', async () => {

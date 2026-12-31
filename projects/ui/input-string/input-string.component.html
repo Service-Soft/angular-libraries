@@ -1,18 +1,29 @@
 <ui-input-field [field]="this">
     <!-- relative on its own, so the button that shows a password is centred on the input, not on the strength below -->
     <div class="relative">
+        <!-- behind the input, which draws its text, cursor and selection above the badges -->
+        @if (showsBadges()) {
+            <ui-input-text-badges
+                [text]="value()"
+                [badges]="shownBadges()"
+                [scrollLeft]="scrollLeft()"
+                [scrollTop]="scrollTop()"
+                [classes]="badgeLayerClasses()"
+            />
+            <span hidden [id]="badgesDescriptionId()">{{ badgesDescription }}</span>
+        }
         @if (isSearch()) {
             <span [class]="searchIconClasses"><ui-icon [icon]="searchIcon" /></span>
         }
-        <!-- writing the same value doesn't move the cursor, so [value] can follow every keystroke. A form draft never keeps
-             a password, also while it shows as text. -->
+        <!-- no [value], BaseTextInputDirective writes it. A form draft never keeps
+             a password, also while it shows as text. The selection is followed on every event that may move it, as not
+             every browser tells a change of the selection of an input. -->
         <input
             #nativeInput
             [class]="inputClasses()"
             [id]="inputId()"
             [attr.autofocus]="autofocus() ? '' : null"
             [type]="nativeType()"
-            [value]="value()"
             [required]="required()"
             [disabled]="disabled()"
             [readOnly]="readonly()"
@@ -25,8 +36,14 @@
             [attr.inputmode]="inputMode() ?? null"
             [attr.data-form-draft]="isPassword() ? 'off' : null"
             [attr.aria-invalid]="errorMessage() ? 'true' : null"
-            [attr.aria-describedby]="describedBy() ?? null"
-            (input)="value.set(nativeInput.value)"
+            [attr.aria-describedby]="nativeDescribedBy() ?? null"
+            (input)="changeText($event)"
+            (selectionchange)="followSelection()"
+            (select)="followSelection()"
+            (keyup)="followSelection()"
+            (pointerup)="followSelection()"
+            (focus)="followSelection()"
+            (scroll)="followScroll()"
             (blur)="showValidationError.set(true)"
             (invalid)="showInsteadOfPopup($event)"
         />

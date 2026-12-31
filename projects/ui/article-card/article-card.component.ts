@@ -1,7 +1,7 @@
 import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, contentChild, ElementRef, inject, input, InputSignal, Signal } from '@angular/core';
 import { BadgeComponent } from '@service-soft/ui/badge';
-import { CARD_CONFIG, CardColor, CardComponent, CardConfig, CardVariant } from '@service-soft/ui/card';
+import { CARD_CONFIG, CardColor, CardComponent, CardConfig, CardMediaComponent, CardMediaPlacement, CardVariant } from '@service-soft/ui/card';
 import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
 
 import { ArticleCardConfig } from './article-card-config.model';
@@ -20,21 +20,23 @@ const CARD_CLASSES: Record<CardVariant, string> = {
     filled: 'group relative h-full'
 };
 
-// the card is flush, so the image goes up to its edges and the text brings its own padding.
+// the image goes up to the edges of the card in ui-card-media, and the text has the padding of the card.
 const LAYOUT_CLASSES: Record<ArticleCardLayout, string> = {
     vertical: 'flex h-full flex-col',
     horizontal: 'flex h-full flex-col @xl:flex-row'
 };
 
-// the image keeps its aspect ratio above the text, and takes the height of the text next to it. It has the corners of
-// the card where it touches them, which only the image clips: a card that clipped would cut off the focus ring of the
-// link around it. The corners are logical, so they follow a right-to-left language.
-const IMAGE_CLASSES: Record<ArticleCardLayout, string> = {
-    vertical: 'relative aspect-video shrink-0 overflow-hidden rounded-ss-card rounded-se-card',
-    horizontal: `
-        relative aspect-video shrink-0 overflow-hidden rounded-ss-card rounded-se-card
-        @xl:aspect-auto @xl:min-h-48 @xl:w-2/5 @xl:rounded-se-none @xl:rounded-es-card
-    `
+// the image keeps its aspect ratio above the text, and takes the height of the text next to it. Only the media clips,
+// to the corners of the card: a card that clipped would cut off the focus ring of the link around it.
+const MEDIA_CLASSES: Record<ArticleCardLayout, string> = {
+    vertical: 'aspect-video shrink-0',
+    horizontal: 'aspect-video shrink-0 @xl:aspect-auto @xl:min-h-48 @xl:w-2/5'
+};
+
+// next to the text, for the horizontal layout, which is a row from the same width of the container on.
+const MEDIA_PLACEMENTS: Record<ArticleCardLayout, CardMediaPlacement> = {
+    vertical: 'top',
+    horizontal: 'start'
 };
 
 /**
@@ -50,7 +52,7 @@ const IMAGE_CLASSES: Record<ArticleCardLayout, string> = {
 @Component({
     selector: 'ui-article-card',
     templateUrl: './article-card.component.html',
-    imports: [BadgeComponent, CardComponent, HeadingComponent, NgOptimizedImage],
+    imports: [BadgeComponent, CardComponent, CardMediaComponent, HeadingComponent, NgOptimizedImage],
     host: {
         // a container, so the horizontal layout puts the image next to the text by the width of the card, which works
         // in a narrow column of a wide screen as well.
@@ -106,9 +108,14 @@ export class ArticleCardComponent {
     protected readonly layoutClasses: Signal<string> = computed(() => LAYOUT_CLASSES[this.layout()]);
 
     /**
-     * The tailwind classes of the box of the image.
+     * The tailwind classes of the media of the image.
      */
-    protected readonly imageClasses: Signal<string> = computed(() => IMAGE_CLASSES[this.layout()]);
+    protected readonly mediaClasses: Signal<string> = computed(() => MEDIA_CLASSES[this.layout()]);
+
+    /**
+     * Where the media of the image is on the card.
+     */
+    protected readonly mediaPlacement: Signal<CardMediaPlacement> = computed(() => MEDIA_PLACEMENTS[this.layout()]);
 
     /**
      * Follows the link on a click on the text of the card, which lies above the link to stay selectable.

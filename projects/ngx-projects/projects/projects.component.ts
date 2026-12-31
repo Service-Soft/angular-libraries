@@ -1,54 +1,62 @@
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
-import { afterNextRender, booleanAttribute, Component, computed, inject, Injector, input, InputSignalWithTransform, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { ProjectsAlertsComponent, ProjectsTreeLabels, ProjectsViewDirective } from '@service-soft/ngx-projects/api';
-import { BadgeComponent } from '@service-soft/ui/badge';
+import { booleanAttribute, Component, computed, inject, input, InputSignal, InputSignalWithTransform, resource, ResourceRef, Signal, signal, WritableSignal } from '@angular/core';
+import { ProjectDayUtilities, ProjectsAlertsComponent, ProjectsTreeLabels, ProjectsViewDirective } from '@service-soft/ngx-projects/api';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { EmptyStateComponent } from '@service-soft/ui/empty-state';
-import { FormComponent } from '@service-soft/ui/form';
 import { HeadingComponent } from '@service-soft/ui/heading';
-import { InputOption } from '@service-soft/ui/input';
-import { InputBooleanComponent } from '@service-soft/ui/input-boolean';
-import { InputSelectComponent } from '@service-soft/ui/input-select';
 import { InputStringComponent } from '@service-soft/ui/input-string';
-import { LinkComponent } from '@service-soft/ui/link';
 import { LoadingDirective } from '@service-soft/ui/loading';
-import { ProjectModel, ZIBRI_PROJECTS_LIMITS } from 'zibri-contract';
+import { TabComponent, TabsComponent } from '@service-soft/ui/tabs';
+import { ProjectWithSummaryModel } from 'zibri-contract';
 
-import { ProjectMenuComponent } from './project-menu.component';
+import { ProjectActionsService } from './project-actions.service';
+import { ProjectCardUtilities } from './project-card.utilities';
 import { ProjectNode } from './project-node.model';
+import { ProjectSectionView } from './project-section-view.model';
+import { ProjectSectionsComponent } from './project-sections.component';
+import { ProjectSubProjectsComponent } from './project-sub-projects.component';
 import { ProjectTreeUtilities } from './project-tree.utilities';
-
-let nextId: number = 0;
+import { ProjectService } from './project.service';
+import { ProjectsEmptyView } from './projects-empty-view.model';
+import { SubProjectsView } from './sub-projects-view.model';
 
 /**
- * The projects of the api of provideProjectsConfig as a tree: `<ngx-projects canWrite canManage />`. Each project
- * links to its board, with the projects below it nested inside, and the search keeps the projects whose name contains
- * it with the ones above them. Archived projects show on request. With `canWrite` a form creates a project, at the top
- * or below another, and with `canManage` the menu of a project archives it or brings it back.
+ * The projects of the api of provideProjectsConfig as cards: `<ngx-projects canWrite canManage />`. The projects at the
+ * top without any below them come first, then a section for each other one at the top, with a card for each project
+ * directly below it. A card links to the board of its project and shows its description, what is open on it and the
+ * projects below it, and who it is shared with, with the projects directly below it as rows. Deeper projects show on
+ * the page of the project above them, see `parentId`. The search keeps the cards whose project, or a project below it,
+ * has a name containing it, and a tab shows the archived projects. With `canWrite` a button next to the heading opens a
+ * dialog that creates a project, at the top or below another, which each section and the menu of a project open as
+ * well, and with `canManage` the menu of a project archives it or brings it back.
+ * With `parentId`, like `<ngx-projects [parentId]="projectId" />` on a page of a project, the view is the page of the
+ * projects directly below it, as cards, headed by `subProjects` of the labels, and with `canWrite` a button next to
+ * the heading creates one below it. Below an archived project its archived ones show.
  */
 @Component({
     selector: 'ngx-projects',
     templateUrl: './projects.component.html',
     imports: [
-        BadgeComponent,
         ButtonComponent,
         EmptyStateComponent,
-        FormComponent,
         HeadingComponent,
-        InputBooleanComponent,
-        InputSelectComponent,
         InputStringComponent,
-        LinkComponent,
         LoadingDirective,
-        NgTemplateOutlet,
-        ProjectMenuComponent,
+        ProjectSectionsComponent,
+        ProjectSubProjectsComponent,
         ProjectsAlertsComponent,
-        RouterLink
+        TabComponent,
+        TabsComponent
     ],
+    // the services of the entities here rather than in the root, so they read with the ProjectsService of where it is used.
+    providers: [ProjectActionsService, ProjectService],
     host: { class: 'block' }
 })
 export class ProjectsComponent extends ProjectsViewDirective {
+    /**
+     * The id of a project to show only the projects directly below of, or undefined for every project.
+     */
+    readonly parentId: InputSignal<string | undefined> = input<string>();
+
     /**
      * Whether the user creates projects, like with `projects.write`. The default comes from provideProjectsConfig.
      */
@@ -65,53 +73,24 @@ export class ProjectsComponent extends ProjectsViewDirective {
     });
 
     /**
-     * The texts of the tree.
+     * The texts of the projects.
      */
     protected readonly labels: ProjectsTreeLabels = this.config.labels.projects;
 
     /**
-     * The longest name of a project.
+     * What the projects do with a project, which the view announces.
      */
-    protected readonly nameMaxLength: number = ZIBRI_PROJECTS_LIMITS.NAME_MAX_LENGTH;
-
-    /**
-     * The id of the input of the name, which choosing to add a project below another focuses.
-     */
-    protected readonly nameInputId: string = `ngx-projects-name-${nextId++}`;
-
-    /**
-     * Whether archived projects show as well.
-     */
-    protected readonly includeArchived: WritableSignal<boolean> = signal(false);
+    protected readonly actions: ProjectActionsService = inject(ProjectActionsService);
 
     /**
      * What the projects are searched for.
      */
     protected readonly search: WritableSignal<string> = signal('');
 
-    /**
-     * The name of the project to create.
-     */
-    protected readonly name: WritableSignal<string> = signal('');
-
-    /**
-     * The id of the project to create it below, or undefined for the top.
-     */
-    protected readonly parentId: WritableSignal<string | undefined> = signal(undefined);
-
-    /**
-     * Why the api refused the last change, its paragraphs one per line, or undefined.
-     */
-    protected readonly error: WritableSignal<string | undefined> = signal(undefined);
-
-    /**
-     * What the view last said about a change, read by screen readers as it changes.
-     */
-    protected readonly announcement: WritableSignal<string> = signal('');
-
-    private readonly projects: ResourceRef<ProjectModel[] | undefined> = resource({
-        params: () => ({ includeArchived: this.includeArchived(), revision: this.projectsService.revision() }),
-        loader: async ({ params }) => await this.projectsService.resolveAllProjects(params.includeArchived)
+    // the archived projects load with the active ones, so the tab of the archived ones shows them right away
+    private readonly projects: ResourceRef<ProjectWithSummaryModel[] | undefined> = resource({
+        params: () => ({ revision: this.projectsService.revision() }),
+        loader: async () => await this.projectsService.resolveAllProjects(true)
     });
 
     /**
@@ -124,91 +103,70 @@ export class ProjectsComponent extends ProjectsViewDirective {
      */
     protected readonly loadingFailed: Signal<boolean> = computed(() => this.projects.error() != undefined);
 
-    private readonly allProjects: Signal<ProjectModel[]> = computed(() => this.projects.hasValue() ? this.projects.value() ?? [] : []);
+    private readonly allProjects: Signal<ProjectWithSummaryModel[]> = computed(() => {
+        return this.projects.hasValue() ? this.projects.value() ?? [] : [];
+    });
 
-    /**
-     * Whether there is no project at all, and not only none that matches the search.
-     */
-    protected readonly empty: Signal<boolean> = computed(() => this.projects.hasValue() && !this.allProjects().length);
+    private readonly activeTree: Signal<ProjectNode[]> = computed(() => {
+        return this.buildTree(this.allProjects().filter(project => project.archivedAt == undefined));
+    });
 
-    /**
-     * The tree of the projects that match the search.
-     */
-    protected readonly tree: Signal<ProjectNode[]> = computed(() => {
-        return ProjectTreeUtilities.buildTree(this.allProjects(), this.search(), id => this.getProjectLink(id));
+    private readonly archivedTree: Signal<ProjectNode[]> = computed(() => {
+        return this.buildTree(this.allProjects().filter(project => project.archivedAt != undefined));
     });
 
     /**
-     * The projects a new one can be created below: those that aren't archived, by their path.
+     * The sections of the active projects that match the search.
      */
-    protected readonly parentOptions: Signal<InputOption<string>[]> = computed(() => {
-        const projects: ProjectModel[] = this.allProjects();
-        return projects
-            .filter(project => project.archivedAt == undefined)
-            .map(project => ({ label: ProjectTreeUtilities.getPath(project, projects), value: project.id }))
-            .sort((a, b) => a.label.localeCompare(b.label));
+    protected readonly activeSections: Signal<ProjectSectionView[]> = computed(() => {
+        return ProjectCardUtilities.buildSections(this.activeTree(), this.search(), ProjectDayUtilities.getToday());
     });
 
-    private readonly document: Document = inject(DOCUMENT);
-
-    private readonly injector: Injector = inject(Injector);
+    /**
+     * The sections of the archived projects that match the search.
+     */
+    protected readonly archivedSections: Signal<ProjectSectionView[]> = computed(() => {
+        return ProjectCardUtilities.buildSections(this.archivedTree(), this.search(), ProjectDayUtilities.getToday());
+    });
 
     /**
-     * Creates the project of the form, and lists it.
+     * What the tab of the active projects says while it shows none, or undefined while it shows some or they load.
      */
-    protected async create(): Promise<void> {
-        await this.change(async () => {
-            // without a project above it, it is created at the top
-            const project: ProjectModel = await this.projectsService.createProject({ name: this.name().trim(), parentId: this.parentId() });
-            this.name.set('');
-            this.parentId.set(undefined);
-            return this.labels.created(project.name);
-        });
-    }
+    protected readonly activeEmpty: Signal<ProjectsEmptyView | undefined> = computed(() => {
+        return this.resolveEmpty(this.activeTree(), this.activeSections(), this.labels.noProjects);
+    });
 
     /**
-     * Sets the form to create a project below another, and moves the focus to its name.
-     * @param project - The project to create it below.
+     * What the tab of the archived projects says while it shows none, or undefined while it shows some or they load.
      */
-    protected addBelow(project: ProjectModel): void {
-        this.parentId.set(project.id);
-        // the menu gives the focus back to its trigger first, so the name takes it after the next render
-        afterNextRender(() => this.document.getElementById(this.nameInputId)?.focus(), { injector: this.injector });
-    }
+    protected readonly archivedEmpty: Signal<ProjectsEmptyView | undefined> = computed(() => {
+        return this.resolveEmpty(this.archivedTree(), this.archivedSections(), this.labels.noArchivedProjects);
+    });
 
     /**
-     * Archives a project and the projects below it.
-     * @param project - The project.
+     * With `parentId`, the project with the cards of the projects directly below it, or undefined while it isn't
+     * loaded. Its projects below are in the tree of the archived ones where it is archived itself.
      */
-    protected async archive(project: ProjectModel): Promise<void> {
-        await this.change(async () => {
-            await this.projectsService.archiveProject(project.id);
-            // an archived project shows only with the archived ones
-            return this.labels.archivedProject(project.name);
-        });
+    protected readonly subProjects: Signal<SubProjectsView | undefined> = computed(() => {
+        const parentId: string | undefined = this.parentId();
+        const node: ProjectNode | undefined = parentId == undefined
+            ? undefined
+            : ProjectTreeUtilities.findNode(this.activeTree(), parentId) ?? ProjectTreeUtilities.findNode(this.archivedTree(), parentId);
+        return node == undefined
+            ? undefined
+            : { parent: node.project, cards: ProjectCardUtilities.buildCards(node, ProjectDayUtilities.getToday()) };
+    });
+
+    // the search is left to the cards, which keep a whole section whose project matches it
+    private buildTree(projects: ProjectWithSummaryModel[]): ProjectNode[] {
+        return ProjectTreeUtilities.buildTree(projects, '', id => this.getProjectLink(id));
     }
 
-    /**
-     * Brings an archived project back.
-     * @param project - The project.
-     */
-    protected async unarchive(project: ProjectModel): Promise<void> {
-        await this.change(async () => {
-            await this.projectsService.unarchiveProject(project.id);
-            return this.labels.unarchivedProject(project.name);
-        });
-    }
-
-    // a change of the projects: what the api refuses shows its message, what it does is announced, and the projects
-    // load again through the revision of the service
-    private async change(send: () => Promise<string>): Promise<void> {
-        this.error.set(undefined);
-        this.announcement.set('');
-        try {
-            this.announcement.set(await send());
+    // nothing is said while the projects load or couldn't, which the loading and the alerts tell
+    private resolveEmpty(tree: ProjectNode[], sections: ProjectSectionView[], noneTitle: string): ProjectsEmptyView | undefined {
+        if (!this.projects.hasValue() || sections.length) {
+            return undefined;
         }
-        catch (error) {
-            this.error.set(this.resolveErrorMessage(error));
-        }
+        return tree.length ? { title: this.labels.noMatches, variant: 'no-results' } : { title: noneTitle, variant: 'empty' };
     }
 }

@@ -1,7 +1,10 @@
-<footer class="bg-surface-container text-on-surface">
+<!-- space around and between the rows, which otherwise only have a little space of their own. A line above it sets it
+     apart from the page, where a section above it has its color, which happens most in dark mode. A shadow, like the
+     one of the navbar, would fall below the footer, where the page has ended. Its background is its color -->
+<footer [class]="classes()">
     @for (row of rowViews(); track $index) {
         <!-- stacked: on a phone, the start, the center and the end below each other, centered, instead of three ragged
              lines that keep their side -->
-        <ngx-nav-row stacked [groups]="row" [components]="components()" />
+        <ngx-nav-row stacked [groups]="row.groups" [layout]="row.layout" [divider]="row.divider" [components]="components()" />
     }
 </footer>

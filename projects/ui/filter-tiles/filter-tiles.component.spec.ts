@@ -106,4 +106,38 @@ describe('FilterTilesComponent', () => {
         expect(findTiles(root)[0]).toEqual(['Alle (7 Behandlungen)', true]);
         expect(root.querySelector('button')?.classList).toContain('bg-secondary');
     });
+
+    test('shows its label above the tiles, which names the group, and the counts in words', async () => {
+        TestBed.configureTestingModule({
+            providers: [provideFilterTilesConfig({ showLabel: true, countDisplay: 'label', countLabel: count => `${count} treatments` })]
+        });
+        const [, root] = await render();
+
+        const group: HTMLElement | null = root.querySelector('[role="group"]');
+        const label: HTMLElement | null = root.querySelector(`#${group?.getAttribute('aria-labelledby') ?? ''}`);
+        expect(label?.textContent.trim()).toBe('Categories');
+        expect(group?.hasAttribute('aria-label')).toBe(false);
+        // the words show, and are what screen readers read, without the number a second time
+        expect(findTiles(root)).toEqual([
+            ['All 7 treatments', true],
+            ['Implants 3 treatments', false],
+            ['Prophylaxis 4 treatments', false],
+            ['Kids', false]
+        ]);
+        expect(root.querySelector('button > span[aria-hidden="true"], button > span.sr-only')).toBeNull();
+    });
+
+    test('wraps tiles as wide as their labels, or puts them in a grid of one width, as large as the config says', async () => {
+        const [, wrapped] = await render();
+        expect(wrapped.querySelector('[role="group"]')?.classList).toContain('flex-wrap');
+        expect(wrapped.querySelector('button')?.classList).toContain('text-label');
+
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ providers: [provideFilterTilesConfig({ layout: 'grid', size: 'lg' })] });
+        const [, root] = await render();
+        expect(root.querySelector('[role="group"]')?.classList).toContain('grid');
+        expect(root.querySelector('button')?.classList).toContain('text-label-lg');
+        // the count a size below the label
+        expect(root.querySelector('button span[aria-hidden="true"]')?.classList).toContain('text-label');
+    });
 });

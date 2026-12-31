@@ -33,4 +33,16 @@ describe('BookkeepingDayUtilities', () => {
         expect(BookkeepingDayUtilities.resolveYearEnd(new Date('2027-01-01T00:00:00.000Z')).toISOString()).toBe('2027-12-31T00:00:00.000Z');
         expect(BookkeepingDayUtilities.resolveYearEnd(new Date('2026-07-01T00:00:00.000Z')).toISOString()).toBe('2027-06-30T00:00:00.000Z');
     });
+
+    test('ends a period of months the day before the same day that many months later, or on the last day of a shorter month', () => {
+        const resolve: (start: string, months: number) => string = (start, months) => BookkeepingDayUtilities
+            .resolvePeriodEnd(new Date(`${start}T00:00:00.000Z`), months).toISOString()
+            .slice(0, 10);
+
+        expect(resolve('2027-01-01', 12)).toBe('2027-12-31');
+        expect(resolve('2027-01-01', 18)).toBe('2028-06-30');
+        expect(resolve('2025-01-31', 12)).toBe('2026-01-30');
+        // there is no 31st of November
+        expect(resolve('2025-01-31', 10)).toBe('2025-11-30');
+    });
 });

@@ -15,6 +15,7 @@ function getDefaultOpeningHoursConfig(): OpeningHoursConfig {
         microdata: true,
         timeZone: undefined,
         dayFormat: 'long',
+        compact: false,
         label: $localize`:@@ui.opening-hours.label:Opening hours`,
         closedLabel: $localize`:@@ui.opening-hours.closedLabel:Closed`,
         todayLabel: $localize`:@@ui.opening-hours.todayLabel:Today`,

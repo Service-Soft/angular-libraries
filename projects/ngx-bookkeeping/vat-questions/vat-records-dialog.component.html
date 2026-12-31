@@ -1,0 +1,37 @@
+<ui-form class="flex flex-col gap-form-actions" (submit)="save()">
+    <div class="grid min-h-24 gap-4" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+        <p class="text-body wrap-break-word">{{ message }}</p>
+        <!-- always there, so that screen readers announce the alert once it has a text -->
+        <p class="text-body text-error empty:hidden" role="alert">{{ loadingFailed() ? commonLabels.loadingFailed : '' }}</p>
+        @if (lines().length) {
+            <div class="overflow-x-auto rounded-table border border-outline-variant" [uiScrollRegion]="linesLabel">
+                <table class="w-full border-collapse text-body-sm" [attr.aria-label]="linesLabel">
+                    <thead class="bg-table-header">
+                        <tr>
+                            <th class="px-3 py-2 text-start text-label" scope="col">{{ commonLabels.account }}</th>
+                            <th class="px-3 py-2 text-end text-label" scope="col">{{ commonLabels.debit }}</th>
+                            <th class="px-3 py-2 text-end text-label" scope="col">{{ commonLabels.credit }}</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-outline-variant">
+                        @for (line of lines(); track line.id) {
+                            <tr>
+                                <td class="px-3 py-2 wrap-break-word">{{ line.account }}</td>
+                                <td class="px-3 py-2 text-end whitespace-nowrap tabular-nums">{{ line.debit }}</td>
+                                <td class="px-3 py-2 text-end whitespace-nowrap tabular-nums">{{ line.credit }}</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if (answer(); as answer) {
+            <p class="text-body text-on-surface-variant">{{ labels.recordsText }}</p>
+            <ngx-entity-form [entity]="entryClass" [omit]="omitted" [problems]="problems()" [value]="answer" (valueChange)="change($event)" />
+        }
+    </div>
+    <div class="flex flex-wrap justify-end gap-2">
+        <button ui-button type="button" variant="text" [disabled]="saving()" (click)="dialogRef.close()">{{ commonLabels.cancel }}</button>
+        <button ui-button type="submit" [disabled]="!answer()" [loading]="saving()">{{ labels.saveAnswer }}</button>
+    </div>
+</ui-form>

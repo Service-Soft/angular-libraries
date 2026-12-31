@@ -76,10 +76,40 @@ class OrderFailedComponent {
     }
 }
 
+// the content of a dialog whose heading and close button come from the options it is opened with.
+@Component({
+    selector: 'ui-order-details',
+    template: `
+        <p class="text-body">Placed on December 3, 2026, paid by invoice.</p>
+        <p class="mt-3 text-body">Two items are shipped, one follows next week.</p>
+        <div class="mt-6 flex justify-end"><button ui-button type="button" variant="outlined">Track the parcel</button></div>
+    `,
+    imports: [ButtonComponent]
+})
+class OrderDetailsComponent {}
+
+// opens the details of an order right away, with the heading and the close button of the dialog.
+@Component({
+    selector: 'ui-open-order',
+    template: '<button ui-button type="button" (click)="open()">Order 2026-041</button>',
+    imports: [ButtonComponent]
+})
+class OpenOrderComponent {
+    private readonly dialogService: DialogService = inject(DialogService);
+
+    constructor() {
+        afterNextRender(() => this.open());
+    }
+
+    open(): void {
+        this.dialogService.open(OrderDetailsComponent, undefined, { heading: 'Order 2026-041', closeButton: true });
+    }
+}
+
 const meta: Meta<DialogComponent> = {
     title: 'UI/Dialog',
     component: DialogComponent,
-    decorators: [moduleMetadata({ imports: [ButtonComponent, DeleteOrderComponent, OrderFailedComponent] })]
+    decorators: [moduleMetadata({ imports: [ButtonComponent, DeleteOrderComponent, OrderFailedComponent, OpenOrderComponent] })]
 };
 export default meta;
 
@@ -104,6 +134,12 @@ export const WithConfirmation: Story = {
 // the MessageDialogComponent: something the user has to notice, with one button.
 export const Message: Story = {
     render: () => ({ template: '<ui-order-failed />' })
+};
+
+// the heading and the close button of the dialog, from the options of the DialogService or the inputs of ui-dialog. The
+// content gets the focus when the dialog opens, the close button is the last stop of the tab key.
+export const HeadingAndCloseButton: Story = {
+    render: () => ({ template: '<ui-open-order />' })
 };
 
 // a question without a default answer: escape doesn't close it, one of its buttons has to.

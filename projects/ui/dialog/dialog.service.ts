@@ -1,6 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { ApplicationRef, ComponentRef, createComponent, EnvironmentInjector, inject, Injector, Service, Type } from '@angular/core';
 
+import { DialogConfig } from './dialog-config.model';
+import { DIALOG_CONFIG } from './dialog-config.provider';
 import { DIALOG_DATA } from './dialog-data.provider';
 import { DialogOptions } from './dialog-options.model';
 import { DialogRef } from './dialog-ref.model';
@@ -15,10 +17,11 @@ export class DialogService {
     private readonly applicationRef: ApplicationRef = inject(ApplicationRef);
     private readonly environmentInjector: EnvironmentInjector = inject(EnvironmentInjector);
     private readonly injector: Injector = inject(Injector);
+    private readonly config: DialogConfig = inject(DIALOG_CONFIG);
 
     /**
      * Opens a component as a modal dialog. The component injects DialogRef to close it with a result, and DIALOG_DATA
-     * for the data. The dialog is labelled by the first heading of the component.
+     * for the data. The dialog is labelled by the heading of the options, or else by the first heading of the component.
      * Import the component with a dynamic import() right before opening it, so its code is only loaded when it is used.
      * @param component - The component to show inside the dialog.
      * @param data - What the component gets as DIALOG_DATA.
@@ -33,16 +36,21 @@ export class DialogService {
             environmentInjector: this.environmentInjector,
             projectableNodes: [[contentElement]]
         });
-        dialog.setInput('closeOnEscape', options.closeOnEscape ?? true);
-        dialog.setInput('size', options.size ?? 'md');
-        dialog.setInput('fullHeight', options.fullHeight ?? false);
+        dialog.setInput('closeOnEscape', options.closeOnEscape ?? this.config.closeOnEscape);
+        dialog.setInput('size', options.size ?? this.config.size);
+        dialog.setInput('fullHeight', options.fullHeight ?? this.config.fullHeight);
+        dialog.setInput('heading', options.heading);
+        dialog.setInput('closeButton', options.closeButton ?? this.config.closeButton);
         const dialogRef: DialogRef<Result> = new DialogRef<Result>(dialog.instance);
+        const injector: Injector = options.injector ?? this.injector;
         const content: ComponentRef<unknown> = createComponent(component, {
-            environmentInjector: this.environmentInjector,
+            // a lookup through the element injector stops at the components of the opener and goes on in this one, so
+            // what a route provides is only found through the environment injector of the opener, the one of its route.
+            environmentInjector: options.injector?.get(EnvironmentInjector) ?? this.environmentInjector,
             hostElement: contentElement,
             elementInjector: Injector.create({
                 providers: [{ provide: DialogRef, useValue: dialogRef }, { provide: DIALOG_DATA, useValue: data }],
-                parent: this.injector
+                parent: injector
             })
         });
         this.applicationRef.attachView(dialog.hostView);
@@ -55,6 +63,21 @@ export class DialogService {
 
         void this.removeWhenClosed(dialogRef, [content, dialog]);
         return dialogRef;
+    }
+
+    /**
+     * Opens a dialog that asks the user to confirm something, like the ConfirmDialogComponent, and waits for the answer.
+     * The component closes its DialogRef with true when the user confirmed. Pass your own to ask differently; it is
+     * only loaded by the apps that pass it.
+     * @param component - The component that asks, like the ConfirmDialogComponent.
+     * @param data - What it gets as DIALOG_DATA, like a ConfirmDialogData.
+     * @param options - How the dialog behaves.
+     * @returns Whether the user confirmed.
+     */
+    // the component is a parameter rather than imported here, so every app that opens dialogs doesn't load the confirm
+    // dialog and its checkbox, like the websites that only show a consent dialog.
+    async confirm(component: Type<unknown>, data?: unknown, options: DialogOptions = {}): Promise<boolean> {
+        return await this.open<boolean>(component, data, options).closed === true;
     }
 
     private async removeWhenClosed(dialogRef: DialogRef<unknown>, components: ComponentRef<unknown>[]): Promise<void> {

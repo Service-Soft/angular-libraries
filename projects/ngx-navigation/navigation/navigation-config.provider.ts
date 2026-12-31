@@ -14,7 +14,8 @@ function getDefaultNavigationConfig(): NavigationConfig {
             anchors: $localize`:@@ngx-navigation.navigation.anchors:On this page`
         },
         routeCondition: () => true,
-        rowWidth: 'full'
+        rowWidth: 'full',
+        linkAppearance: 'nav'
     };
 }
 
@@ -42,7 +43,8 @@ export function provideNavigationConfig(config: NavigationConfigChanges): Provid
                 ...parent,
                 labels: { ...parent.labels, ...config.labels },
                 routeCondition: config.routeCondition ?? parent.routeCondition,
-                rowWidth: config.rowWidth ?? parent.rowWidth
+                rowWidth: config.rowWidth ?? parent.rowWidth,
+                linkAppearance: config.linkAppearance ?? parent.linkAppearance
             };
         }
     };

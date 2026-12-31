@@ -1,5 +1,5 @@
 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-    <ui-heading class="font-heading text-headline wrap-break-word" [level]="headingLevel">{{ project().name }}</ui-heading>
+    <ui-heading class="wrap-break-word" size="headline" [level]="headingLevel">{{ project().name }}</ui-heading>
     @if (project().archivedAt) {
         <ui-badge variant="tinted">{{ commonLabels.archived }}</ui-badge>
     }

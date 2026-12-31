@@ -1,11 +1,8 @@
 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
     <span class="text-label">{{ entry().title }}</span>
     <span class="text-body wrap-break-word">{{ entry().text }}</span>
-    @if (entry().reversal; as reversal) {
-        <ui-badge color="neutral">{{ reversal }}</ui-badge>
-    }
-    @if (entry().reversedBy; as reversedBy) {
-        <ui-badge color="neutral">{{ reversedBy }}</ui-badge>
+    @for (badge of entry().badges; track badge) {
+        <ui-badge color="neutral">{{ badge }}</ui-badge>
     }
     @if (entry().canReverse) {
         <button
@@ -57,3 +54,14 @@
         </tbody>
     </table>
 </div>
+@if (entry().showsReceipts) {
+    <ngx-journal-entry-receipts
+        [entry]="entry()"
+        (addingReceipt)="addingReceipt.emit($event)"
+        (addingDeliveryProof)="addingDeliveryProof.emit($event)"
+        (changingDeliveryProof)="changingDeliveryProof.emit($event)"
+        (downloadingReceipt)="downloadingReceipt.emit($event)"
+        (removingReceipt)="removingReceipt.emit($event)"
+        (downloadingSourceDocument)="downloadingSourceDocument.emit($event)"
+    />
+}

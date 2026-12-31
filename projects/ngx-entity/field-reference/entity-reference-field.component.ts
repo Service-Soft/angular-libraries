@@ -1,9 +1,9 @@
-import { Component, computed, effect, ErrorHandler, inject, Injector, LOCALE_ID, resource, ResourceRef, Signal, signal, untracked, WritableSignal } from '@angular/core';
+import { Component, computed, effect, ErrorHandler, inject, LOCALE_ID, resource, ResourceRef, runInInjectionContext, Signal, signal, untracked, WritableSignal } from '@angular/core';
 import { EntityTextUtilities, EntityUtilities, PropertyMetadata, ToOnePropertyMetadata } from '@service-soft/ngx-entity/entity';
 import { BaseEntityFieldDirective, ENTITY_ARRAY_FIELD_CONFIG, EntityArrayFieldConfig } from '@service-soft/ngx-entity/field-base';
 import { EntityService } from '@service-soft/ngx-entity/service';
 import { InputOption } from '@service-soft/ui/input';
-import { InputAutocompleteComponent } from '@service-soft/ui/input-autocomplete';
+import { InputSelectComponent } from '@service-soft/ui/input-select';
 import { FilterConfig, FilterValue } from 'zibri-contract';
 
 import { EntityReferenceDetail } from './entity-reference-detail.model';
@@ -15,17 +15,16 @@ const SEARCH_DELAY: number = 300;
 const SEARCH_LIMIT: number = 20;
 
 /**
- * The field of a relation to one entity, like the team of a task: an autocomplete that asks the service of the other
+ * The field of a relation to one entity, like the team of a task: a searchable select that asks the service of the other
  * entity for the ones whose label contains the typed text. Its value is the id, which the form keeps in the joinColumn.
  */
 @Component({
     selector: 'ngx-entity-reference-field',
     templateUrl: './entity-reference-field.component.html',
-    imports: [InputAutocompleteComponent],
+    imports: [InputSelectComponent],
     host: { class: 'contents' }
 })
 export class EntityReferenceFieldComponent<T extends object> extends BaseEntityFieldDirective<T, string> {
-    private readonly injector: Injector = inject(Injector);
 
     /**
      * What the relation says about itself.
@@ -65,7 +64,7 @@ export class EntityReferenceFieldComponent<T extends object> extends BaseEntityF
                 return [];
             }
             // the fixed filter of the relation gets the values the form has while the user searches, not on every change.
-            const fixed: object = untracked(() => this.metadata().filter?.(this.entity())) ?? {};
+            const fixed: object = untracked(() => this.resolveFixedFilter()) ?? {};
             const filter: FilterValue<object, FilterConfig<object>> = { ...fixed };
             if (params.query !== '') {
                 Reflect.set(filter, params.label, params.query);
@@ -113,8 +112,8 @@ export class EntityReferenceFieldComponent<T extends object> extends BaseEntityF
         return EntityUtilities.resolveProperties(this.metadata().target())
             .filter(({ key }) => keys.includes(key))
             .map(({ key, metadata }) => ({
-                label: metadata.displayName,
-                text: EntityTextUtilities.resolveText(metadata, Reflect.get(chosen, key), chosen, this.labels, this.locale)
+                label: EntityUtilities.resolveText(metadata.displayName, this.injector),
+                text: EntityTextUtilities.resolveText(metadata, Reflect.get(chosen, key), chosen, this.labels, this.locale, this.injector)
             }));
     });
 
@@ -135,6 +134,12 @@ export class EntityReferenceFieldComponent<T extends object> extends BaseEntityF
     }
 
     // the entity of the relation, when the read of the entity included it and it is still the chosen one.
+    // the fixed filter of the relation, in the injection context of the field.
+    private resolveFixedFilter(): object | undefined {
+        const filter: ((entity: Partial<T>, parent?: object) => object) | undefined = this.metadata().filter;
+        return filter == undefined ? undefined : runInInjectionContext(this.injector, () => filter(this.entity(), this.parent()));
+    }
+
     private findIncluded(): object | undefined {
         const related: unknown = Reflect.get(this.entity(), this.property().key);
         if (typeof related !== 'object' || related == undefined) {

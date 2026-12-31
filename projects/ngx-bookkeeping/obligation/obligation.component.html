@@ -1,0 +1,99 @@
+<div class="flex flex-wrap items-start gap-x-3 gap-y-1">
+    <div class="grid min-w-0 flex-1 gap-1">
+        @if (obligation().title; as title) {
+            <p class="font-heading text-label-lg font-semibold wrap-break-word">{{ title }}</p>
+        }
+        <!-- its title says enough once it is done -->
+        @if (!isDone() || !obligation().title) {
+            <p class="text-body">{{ obligation().description }}</p>
+        }
+    </div>
+    <ui-badge variant="filled" [color]="status().color">{{ status().label }}</ui-badge>
+</div>
+<ui-data-list [items]="items()" />
+<div class="flex flex-wrap gap-2 empty:hidden">
+    <!-- the guide to its forms, while it is open and once it is done, to look the values up again -->
+    @if (canFillIn()) {
+        <button ui-button type="button" variant="outlined" [loading]="fillInLoading()" [attr.aria-label]="fillInLabels.fillInOf(name())" (click)="openFillIn()">
+            {{ fillInLabels.fillIn }}
+        </button>
+    }
+    <!-- its file in each format of the api, to file it with another program -->
+    @for (view of exporters(); track view.exporter.name) {
+        <button
+            ui-button
+            type="button"
+            variant="outlined"
+            [loading]="exporting() === view.exporter.name"
+            [disabled]="exporting() !== undefined"
+            [attr.aria-label]="labels.actionOf(view.label, name())"
+            (click)="export(view.exporter)"
+        >
+            {{ view.label }}
+        </button>
+    }
+    <!-- a notice of the tax office, once it is filed, and a corrected one later -->
+    @if (canAssess()) {
+        <button ui-button type="button" variant="outlined" [attr.aria-label]="assessmentLabels.assessOf(name())" (click)="assessChosen.emit()">
+            {{ assessmentLabels.assess }}
+        </button>
+    }
+    <!-- one with an action is fulfilled in its dialog, which checks what the user may do, so its button shows to everyone.
+         Of the others, only one recorded by hand is marked here, or one that asks for values gets them -->
+    @if (action() !== undefined) {
+        @if (actionLabel(); as label) {
+            <button
+                ui-button
+                type="button"
+                [variant]="isDone() ? 'outlined' : 'filled'"
+                [attr.aria-label]="labels.actionOf(label, name())"
+                (click)="actionChosen.emit()"
+            >
+                {{ label }}
+            </button>
+        }
+    } @else if (!actionMissing()) {
+        @if (asksForValues()) {
+            <button ui-button type="button" [attr.aria-label]="labels.actionOf(obligationLabels.enterValues, name())" (click)="valuesChosen.emit()">
+                {{ obligationLabels.enterValues }}
+            </button>
+        } @else if (canFulfill() && isDone()) {
+            <button ui-button type="button" variant="outlined" [disabled]="sending()" [attr.aria-label]="labels.revokeOf(name())" (click)="revoke()">
+                {{ labels.revoke }}
+            </button>
+        }
+    }
+</div>
+@if (action() === undefined && actionMissing()) {
+    <p class="text-body text-error" role="alert">{{ labels.actionMissing }}</p>
+} @else if (isToMark()) {
+    <!-- no form of its own: it is inside the form of a step of the annual statement -->
+    <div class="flex flex-wrap items-end gap-x-4 gap-y-2">
+        <ui-input-date class="w-56 max-w-full" [label]="labels.fulfilledOn" [required]="false" [(value)]="day" />
+        @if (hasAmount()) {
+            <ui-input-number
+                class="w-56 max-w-full"
+                [step]="0.01"
+                [label]="obligationLabels.filedAmount"
+                [hint]="obligationLabels.filedAmountHint"
+                [required]="false"
+                [(value)]="amount"
+            />
+        }
+        <button
+            ui-button
+            type="button"
+            [disabled]="sending() || !isComplete()"
+            [attr.aria-label]="labels.fulfillOf(name())"
+            (click)="fulfill()"
+        >
+            {{ labels.fulfill }}
+        </button>
+    </div>
+    @if (hasAmount()) {
+        <!-- also while it is empty, screen readers only announce changes of live regions that already exist -->
+        <p class="text-body empty:hidden" role="status">{{ difference() }}</p>
+    }
+}
+<!-- always rendered, screen readers only announce changes of live regions that already exist -->
+<p class="text-body empty:hidden" role="status">{{ announcement() }}</p>

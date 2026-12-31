@@ -1,6 +1,7 @@
-import { Component, computed, Signal } from '@angular/core';
-import { PropertyMetadata, StringPropertyMetadata } from '@service-soft/ngx-entity/entity';
+import { Component, computed, linkedSignal, Signal, WritableSignal } from '@angular/core';
+import { EntityUtilities, PropertyDescription, PropertyMetadata, StringPropertyMetadata } from '@service-soft/ngx-entity/entity';
 import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
+import { InputTextBadge, InputValidation } from '@service-soft/ui/input';
 import { InputStringComponent, InputStringType } from '@service-soft/ui/input-string';
 
 /**
@@ -23,6 +24,12 @@ export class EntityStringFieldComponent<T extends object> extends BaseEntityFiel
         }
         return metadata;
     });
+
+    /**
+     * The placeholders of personal data in the text, which show as badges that are only deleted as a whole. They move
+     * with the text as the user edits it.
+     */
+    protected readonly badges: WritableSignal<InputTextBadge[]> = linkedSignal(() => this.personalDataPlaceholders()[this.name()] ?? []);
 
     /**
      * The native type of the input.
@@ -55,10 +62,27 @@ export class EntityStringFieldComponent<T extends object> extends BaseEntityFiel
     });
 
     /**
+     * What the input says while it is empty, for the values of the form.
+     */
+    protected readonly placeholder: Signal<string | undefined> = computed(() => {
+        const placeholder: PropertyDescription<T> | undefined = this.metadata().placeholder;
+        return placeholder == undefined
+            ? undefined
+            : EntityUtilities.resolveDescription(placeholder, this.entity(), this.injector, this.parent());
+    });
+
+    /**
      * Takes the text of the input, nothing for an empty one.
      * @param text - The text.
      */
     protected changeText(text: string): void {
         this.value.set(text === '' ? undefined : text);
     }
+
+    /**
+     * The rule of the property and the problem of the server, which the input checks the text by.
+     * @param text - The text.
+     * @returns The error, or undefined for a valid text.
+     */
+    protected readonly validation: InputValidation<string> = text => this.resolveTextError(text, this.metadata().validate);
 }

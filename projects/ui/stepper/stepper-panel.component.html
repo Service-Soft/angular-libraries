@@ -1,19 +1,56 @@
-<ui-form class="grid gap-4" [hidden]="step().state !== 'current'" (submit)="next.emit()">
+<!-- the name of the step as the heading where the list doesn't show it, and the content -->
+<ng-template #body>
     @if (showsHeading()) {
         <ui-stepper-heading [level]="headingLevel()" [text]="step().step.label()" [headingId]="step().headingId" [classes]="headingClasses()" />
     }
     <ng-container [ngTemplateOutlet]="step().step.content()" />
-    <div class="flex flex-wrap items-center gap-2 pt-2">
-        @if (!step().isFirst) {
-            <button ui-button type="button" variant="outlined" (click)="back.emit()">{{ backLabel() }}</button>
-        }
-        <!-- at the end also without a button back, where it is on every step. Busy, not disabled, while the check runs:
-             a disabled button would drop the focus, a second submit is ignored instead. -->
-        <button ui-button type="submit" class="ms-auto" [attr.aria-busy]="busy() ? 'true' : null">
-            @if (busy()) {
-                <ui-spinner size="sm" [label]="busyLabel()" />
+</ng-template>
+<!-- the buttons back and on, and why the step didn't go on. Without a form, the one that goes on is no submit button -->
+<ng-template #actions let-submits>
+    <div class="grid gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+            @if (!step().isFirst) {
+                <button ui-button type="button" variant="outlined" (click)="back.emit()">{{ backLabel() }}</button>
             }
-            {{ submitLabel() }}
-        </button>
+            <!-- at the end also without a button back, where it is on every step. Busy, not disabled, while the check runs:
+                 a disabled button would drop the focus, a second submit is ignored instead. -->
+            <button
+                ui-button
+                class="ms-auto"
+                [type]="submits ? 'submit' : 'button'"
+                [attr.aria-busy]="busy() ? 'true' : null"
+                [attr.aria-describedby]="error() ? errorId() : null"
+                (click)="submits ? undefined : next.emit()"
+            >
+                @if (busy()) {
+                    <ui-spinner size="sm" [label]="busyLabel()" />
+                }
+                {{ submitLabel() }}
+            </button>
+        </div>
+        <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+        <p class="text-end text-error empty:hidden" role="alert" [id]="errorId()">{{ error() }}</p>
     </div>
-</ui-form>
+</ng-template>
+@if (!buttons()) {
+    <!-- only the content, which the app moves on from, so the stepper fits inside a form of its own as well -->
+    <div class="grid gap-form-field" [hidden]="step().state !== 'current'">
+        <ng-container [ngTemplateOutlet]="body" />
+    </div>
+} @else if (step().step.form()) {
+    <!-- the content of the step a field apart, its buttons further below, as the spacing tokens of forms say -->
+    <ui-form class="flex flex-col gap-form-actions" [hidden]="step().state !== 'current'" (submit)="next.emit()">
+        <div class="grid gap-form-field">
+            <ng-container [ngTemplateOutlet]="body" />
+        </div>
+        <ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: true }" />
+    </ui-form>
+} @else {
+    <!-- no form, so the step can hold forms of its own -->
+    <div class="flex flex-col gap-form-actions" [hidden]="step().state !== 'current'">
+        <div class="grid gap-form-field">
+            <ng-container [ngTemplateOutlet]="body" />
+        </div>
+        <ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: false }" />
+    </div>
+}

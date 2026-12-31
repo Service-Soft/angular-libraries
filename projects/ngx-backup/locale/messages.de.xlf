@@ -10,10 +10,6 @@
         <source>Add storage</source>
         <target state="translated">Speicher hinzufügen</target>
       </trans-unit>
-      <trans-unit id="ngx-backup.api.tenantTransports.added" datatype="html">
-        <source>The storage <x id="name" equiv-text="name"/> was added.</source>
-        <target state="translated">Der Speicher <x id="name" equiv-text="name"/> wurde hinzugefügt.</target>
-      </trans-unit>
       <trans-unit id="ngx-backup.api.tenantTransports.addressingStyle" datatype="html">
         <source>Bucket named in</source>
         <target state="translated">Bucket benannt im</target>
@@ -29,10 +25,6 @@
       <trans-unit id="ngx-backup.api.tenantTransports.bucket" datatype="html">
         <source>Bucket</source>
         <target state="translated">Bucket</target>
-      </trans-unit>
-      <trans-unit id="ngx-backup.api.tenantTransports.cancel" datatype="html">
-        <source>Cancel</source>
-        <target state="translated">Abbrechen</target>
       </trans-unit>
       <trans-unit id="ngx-backup.api.tenantTransports.chooseConnection" datatype="html">
         <source>Choose the connection</source>
@@ -50,29 +42,13 @@
         <source>One of the WebDAV connections, whose password it logs in with</source>
         <target state="translated">Eine der WebDAV-Verbindungen, mit deren Passwort er sich anmeldet</target>
       </trans-unit>
-      <trans-unit id="ngx-backup.api.tenantTransports.defaultPort" datatype="html">
-        <source>22</source>
-        <target state="translated">22</target>
-      </trans-unit>
-      <trans-unit id="ngx-backup.api.tenantTransports.delete" datatype="html">
-        <source>Remove</source>
-        <target state="translated">Entfernen</target>
-      </trans-unit>
       <trans-unit id="ngx-backup.api.tenantTransports.deleteQuestion" datatype="html">
-        <source>Remove the storage <x id="name" equiv-text="name"/>?</source>
-        <target state="translated">Den Speicher <x id="name" equiv-text="name"/> entfernen?</target>
+        <source>Delete the storage <x id="name" equiv-text="name"/>?</source>
+        <target state="translated">Den Speicher <x id="name" equiv-text="name"/> löschen?</target>
       </trans-unit>
       <trans-unit id="ngx-backup.api.tenantTransports.deleteWarning" datatype="html">
-        <source>The app forgets the storage and its secret, and backs up nothing to it anymore. What is stored on it stays there. While backups are stored on it, it can&apos;t be removed: delete those backups first.</source>
-        <target state="translated">Die App vergisst den Speicher und sein Geheimnis und sichert nichts mehr darauf. Was darauf gespeichert ist, bleibt dort. Solange Backups darauf gespeichert sind, kann er nicht entfernt werden: Löschen Sie diese Backups zuerst.</target>
-      </trans-unit>
-      <trans-unit id="ngx-backup.api.tenantTransports.deleted" datatype="html">
-        <source>The storage <x id="name" equiv-text="name"/> was removed.</source>
-        <target state="translated">Der Speicher <x id="name" equiv-text="name"/> wurde entfernt.</target>
-      </trans-unit>
-      <trans-unit id="ngx-backup.api.tenantTransports.edit" datatype="html">
-        <source>Edit</source>
-        <target state="translated">Bearbeiten</target>
+        <source>The app forgets the storage and its secret, and backs up nothing to it anymore. What is stored on it stays there. While backups are stored on it, it can&apos;t be deleted: delete those backups first.</source>
+        <target state="translated">Die App vergisst den Speicher und sein Geheimnis und sichert nichts mehr darauf. Was darauf gespeichert ist, bleibt dort. Solange Backups darauf gespeichert sind, kann er nicht gelöscht werden: Löschen Sie diese Backups zuerst.</target>
       </trans-unit>
       <trans-unit id="ngx-backup.api.tenantTransports.editHint" datatype="html">
         <source>While backups are stored on it, only its name and its secret can change.</source>
@@ -93,10 +69,6 @@
       <trans-unit id="ngx-backup.api.tenantTransports.folderHint" datatype="html">
         <source>Relative to the URL of the connection, like Backups. Leave it empty for the folder of the connection</source>
         <target state="translated">Relativ zur URL der Verbindung, wie Backups. Leer lassen für den Ordner der Verbindung</target>
-      </trans-unit>
-      <trans-unit id="ngx-backup.api.tenantTransports.folderOfConnection" datatype="html">
-        <source>The folder of the connection</source>
-        <target state="translated">Der Ordner der Verbindung</target>
       </trans-unit>
       <trans-unit id="ngx-backup.api.tenantTransports.host" datatype="html">
         <source>Host</source>
@@ -138,13 +110,9 @@
         <source>Folder of a WebDAV server</source>
         <target state="translated">Ordner eines WebDAV-Servers</target>
       </trans-unit>
-      <trans-unit id="ngx-backup.api.tenantTransports.loading" datatype="html">
-        <source>Loading</source>
-        <target state="translated">Wird geladen</target>
-      </trans-unit>
-      <trans-unit id="ngx-backup.api.tenantTransports.loadingFailed" datatype="html">
-        <source>The storage of the backups couldn&apos;t be loaded.</source>
-        <target state="translated">Der Speicher der Backups konnte nicht geladen werden.</target>
+      <trans-unit id="ngx-backup.api.tenantTransports.location" datatype="html">
+        <source>Location</source>
+        <target state="translated">Ort</target>
       </trans-unit>
       <trans-unit id="ngx-backup.api.tenantTransports.login" datatype="html">
         <source>Log in with</source>
@@ -166,10 +134,6 @@
         <source>What the storage is called, like Office bucket</source>
         <target state="translated">Wie der Speicher heißt, wie Büro-Bucket</target>
       </trans-unit>
-      <trans-unit id="ngx-backup.api.tenantTransports.newSecretAccessKey" datatype="html">
-        <source>New secret access key</source>
-        <target state="translated">Neuer geheimer Zugriffsschlüssel</target>
-      </trans-unit>
       <trans-unit id="ngx-backup.api.tenantTransports.nextcloudConnectionHint" datatype="html">
         <source>One of the Nextcloud connections, logged in as the user who owns the folder</source>
         <target state="translated">Eine der Nextcloud-Verbindungen, angemeldet als der Benutzer, dem der Ordner gehört</target>
@@ -185,10 +149,6 @@
       <trans-unit id="ngx-backup.api.tenantTransports.noTransports" datatype="html">
         <source>There is no storage for the backups yet.</source>
         <target state="translated">Es gibt noch keinen Speicher für die Backups.</target>
-      </trans-unit>
-      <trans-unit id="ngx-backup.api.tenantTransports.nobody" datatype="html">
-        <source>Nobody</source>
-        <target state="translated">Niemandem</target>
       </trans-unit>
       <trans-unit id="ngx-backup.api.tenantTransports.passphrase" datatype="html">
         <source>Passphrase</source>
@@ -238,17 +198,9 @@
         <source>Like eu-central-1</source>
         <target state="translated">Wie eu-central-1</target>
       </trans-unit>
-      <trans-unit id="ngx-backup.api.tenantTransports.requestFailed" datatype="html">
-        <source>The request couldn&apos;t be sent. Please try again.</source>
-        <target state="translated">Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.</target>
-      </trans-unit>
-      <trans-unit id="ngx-backup.api.tenantTransports.save" datatype="html">
-        <source>Save</source>
-        <target state="translated">Speichern</target>
-      </trans-unit>
-      <trans-unit id="ngx-backup.api.tenantTransports.saved" datatype="html">
-        <source>The storage <x id="name" equiv-text="name"/> was saved.</source>
-        <target state="translated">Der Speicher <x id="name" equiv-text="name"/> wurde gespeichert.</target>
+      <trans-unit id="ngx-backup.api.tenantTransports.secret" datatype="html">
+        <source>Login</source>
+        <target state="translated">Anmeldung</target>
       </trans-unit>
       <trans-unit id="ngx-backup.api.tenantTransports.secretAccessKey" datatype="html">
         <source>Secret access key</source>
@@ -257,6 +209,10 @@
       <trans-unit id="ngx-backup.api.tenantTransports.secretHint" datatype="html">
         <source>It is stored and never shown again.</source>
         <target state="translated">Es wird gespeichert und nie wieder angezeigt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-backup.api.tenantTransports.settings" datatype="html">
+        <source>Settings</source>
+        <target state="translated">Einstellungen</target>
       </trans-unit>
       <trans-unit id="ngx-backup.api.tenantTransports.sharedWithGroups" datatype="html">
         <source>Shared with the groups</source>
@@ -269,14 +225,6 @@
       <trans-unit id="ngx-backup.api.tenantTransports.sharedWithUsers" datatype="html">
         <source>Shared with the users</source>
         <target state="translated">Geteilt mit den Benutzern</target>
-      </trans-unit>
-      <trans-unit id="ngx-backup.api.tenantTransports.testing" datatype="html">
-        <source>Testing the storage…</source>
-        <target state="translated">Der Speicher wird getestet…</target>
-      </trans-unit>
-      <trans-unit id="ngx-backup.api.tenantTransports.topOfBucket" datatype="html">
-        <source>The top of the bucket</source>
-        <target state="translated">Die oberste Ebene des Buckets</target>
       </trans-unit>
       <trans-unit id="ngx-backup.api.tenantTransports.transports" datatype="html">
         <source>Storage of the backups</source>

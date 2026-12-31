@@ -50,6 +50,14 @@
         <source>Discard every change?</source>
         <target state="translated">Alle Änderungen verwerfen?</target>
       </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.discardMessage" datatype="html">
+        <source>The change is deleted from this device without being synced. This can&apos;t be undone.</source>
+        <target state="translated">Die Änderung wird ohne Synchronisierung von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.</target>
+      </trans-unit>
+      <trans-unit id="ngx-pwa.sync-dialog.discardTitle" datatype="html">
+        <source>Discard this change?</source>
+        <target state="translated">Diese Änderung verwerfen?</target>
+      </trans-unit>
       <trans-unit id="ngx-pwa.sync-dialog.discarded" datatype="html">
         <source>Discarded.</source>
         <target state="translated">Verworfen.</target>

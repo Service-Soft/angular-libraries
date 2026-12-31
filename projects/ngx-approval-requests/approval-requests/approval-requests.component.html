@@ -42,7 +42,7 @@
 <ui-dialog #reviewDialog size="lg" fullHeight [label]="openSummary()" (closed)="reviewClosed()">
     @if (requestId(); as requestId) {
         <ngx-approval-request [requestId]="requestId">
-            <button ui-button type="button" variant="outlined" (click)="reviewDialog.close()">{{ labels.close }}</button>
+            <button ui-button type="button" iconOnly variant="outlined" [attr.aria-label]="labels.close" (click)="reviewDialog.close()"><ui-icon [icon]="closeIcon" /></button>
         </ngx-approval-request>
     }
 </ui-dialog>

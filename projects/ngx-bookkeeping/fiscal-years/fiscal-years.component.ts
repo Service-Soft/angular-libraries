@@ -1,75 +1,75 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { afterNextRender,
-    booleanAttribute,
+import { booleanAttribute,
     Component,
     computed,
-    ElementRef,
     inject,
     Injector,
     input,
     InputSignalWithTransform,
-    resource,
-    ResourceRef,
+    LOCALE_ID,
     Signal,
-    signal,
-    viewChild,
-    WritableSignal } from '@angular/core';
-import { BookkeepingDayUtilities, BookkeepingFiscalYearsLabels, BookkeepingFiscalYearUtilities, BookkeepingViewDirective } from '@service-soft/ngx-bookkeeping/api';
-import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
+    TemplateRef,
+    viewChild } from '@angular/core';
+import { faPen } from '@fortawesome/free-solid-svg-icons/faPen';
+import { BOOKKEEPING_CONFIG,
+    BookkeepingCommonLabels,
+    BookkeepingConfig,
+    BookkeepingDayUtilities,
+    BookkeepingFiscalYearsLabels } from '@service-soft/ngx-bookkeeping/api';
+import { EntityAction } from '@service-soft/ngx-entity/service';
+import { EntityRowActionsComponent, EntityTableColumnInput, EntityTableComponent } from '@service-soft/ngx-entity/table';
+import { BadgeComponent } from '@service-soft/ui/badge';
 import { ButtonComponent } from '@service-soft/ui/button';
-import { CalloutComponent } from '@service-soft/ui/callout';
-import { FormComponent } from '@service-soft/ui/form';
-import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
-import { InputDateComponent } from '@service-soft/ui/input-date';
-import { LoadingDirective } from '@service-soft/ui/loading';
-import { LocalTableColumn, LocalTableComponent } from '@service-soft/ui/local-table';
-import { BookkeepingAccountModel, FiscalYearClosingResultModel, FiscalYearModel, FiscalYearReopeningResultModel, NewFiscalYearModel } from 'zibri-contract';
+import { ConfirmDialogData, DialogOptions, DialogService } from '@service-soft/ui/dialog';
+import { EmptyStateComponent } from '@service-soft/ui/empty-state';
+import { TableCellContext } from '@service-soft/ui/table';
+import { FiscalYearModel } from 'zibri-contract';
 
-import { FiscalYearClosingComponent } from './fiscal-year-closing.component';
-import { FiscalYearDetailsComponent } from './fiscal-year-details.component';
-import { FiscalYearExportComponent } from './fiscal-year-export.component';
-import { FiscalYearRowView } from './fiscal-year-row-view.model';
-
-// the sections of a fiscal year are headed one level below it, and a heading of level 6 has no level below.
-const SECTION_LEVELS: Record<HeadingLevel, HeadingLevel> = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 6 };
+import { FiscalYearCreationDialogComponent } from './fiscal-year-creation-dialog.component';
+import { FiscalYearEditDialogData } from './fiscal-year-edit-dialog-data.model';
+import { FiscalYearEditDialogComponent } from './fiscal-year-edit-dialog.component';
+import { FiscalYear } from './fiscal-year.entity';
+import { FiscalYearService } from './fiscal-year.service';
 
 /**
- * The fiscal years of the books of provideBookkeepingConfig: `<ngx-fiscal-years />`. A table lists them, and adds
- * one: the first from the day the books start on, every later one from the day after the last. The fiscal year opened
- * from the table, the one of today at first, shows what its statements need beside the books, which the user changes
- * while it is open, its closing with the entries proposed before, and its export for a tax audit.
+ * The fiscal years of the books of provideBookkeepingConfig, the latest first, in an ngx-entity-table:
+ * `<ngx-fiscal-years canManage />`.
  *
- * With `canReopen`, like with `bookkeeping.reopen-fiscal-year`, a closed fiscal year is reopened to correct its books,
- * with a reason, in a dialog. Whether its E-Bilanz is filed, which it then is reopened only to correct, the dialog
- * asks the FiscalYearFilingResolver provided, like `provideFiscalYearFilingResolver(EBilanzService)`. Its default
- * comes from the config.
+ * A row shows what the fiscal year is called, its days and whether it is closed. With `canManage`, like with
+ * `bookkeeping.manage`, a button adds a fiscal year in a dialog, with everything the api requires of it, and each open
+ * fiscal year is changed in a dialog of its own: what it holds for its statements and its posting rules. The latest one
+ * is deleted after a question while nothing is in it. Its default is canManageFiscalYears of provideBookkeepingConfig.
+ * Its annual statement is the one of `ngx-annual-statements`.
  */
 @Component({
     selector: 'ngx-fiscal-years',
     templateUrl: './fiscal-years.component.html',
-    imports: [
-        ButtonComponent,
-        CalloutComponent,
-        FiscalYearClosingComponent,
-        FiscalYearDetailsComponent,
-        FiscalYearExportComponent,
-        FormComponent,
-        HeadingComponent,
-        InputDateComponent,
-        LoadingDirective,
-        LocalTableComponent
-    ],
+    imports: [BadgeComponent, ButtonComponent, EmptyStateComponent, EntityRowActionsComponent, EntityTableComponent],
+    // here rather than in the root, so it reads with the BookkeepingService of the config of where it is used.
+    providers: [FiscalYearService],
     host: { class: 'block' }
 })
-export class FiscalYearsComponent extends BookkeepingViewDirective {
+export class FiscalYearsComponent {
+    private readonly config: BookkeepingConfig = inject(BOOKKEEPING_CONFIG);
+
+    private readonly locale: string = inject(LOCALE_ID);
+
+    private readonly dialogService: DialogService = inject(DialogService);
+
     private readonly injector: Injector = inject(Injector);
 
-    private readonly fiscalYearHeading: Signal<ElementRef<HTMLElement> | undefined> = viewChild('fiscalYearHeading', { read: ElementRef });
+    /**
+     * Reads and deletes the fiscal years.
+     */
+    protected readonly service: FiscalYearService = inject(FiscalYearService);
 
     /**
-     * Whether the user may reopen a closed fiscal year, like with `bookkeeping.reopen-fiscal-year`.
+     * Whether the user may add, change and delete fiscal years, like with `bookkeeping.manage`. The
+     * canManageFiscalYears of provideBookkeepingConfig by default.
      */
-    readonly canReopen: InputSignalWithTransform<boolean, unknown> = input(this.config.canReopen, { transform: booleanAttribute });
+    readonly canManage: InputSignalWithTransform<boolean, unknown> = input(
+        this.config.canManageFiscalYears,
+        { transform: booleanAttribute }
+    );
 
     /**
      * The texts of the fiscal years.
@@ -77,207 +77,81 @@ export class FiscalYearsComponent extends BookkeepingViewDirective {
     protected readonly labels: BookkeepingFiscalYearsLabels = this.config.labels.fiscalYears;
 
     /**
-     * The level of the headings of the sections of the view.
+     * The texts several views show.
      */
-    protected readonly headingLevel: HeadingLevel = this.config.headingLevel;
+    protected readonly commonLabels: BookkeepingCommonLabels = this.config.labels.common;
 
     /**
-     * The level of the headings of the sections of a fiscal year, one below.
+     * The question before a fiscal year is deleted.
      */
-    protected readonly sectionLevel: HeadingLevel = SECTION_LEVELS[this.config.headingLevel];
+    protected readonly deleteQuestion: ConfirmDialogData = this.config.deleteFiscalYearConfirmDialogData;
 
-    private readonly accounts: ResourceRef<BookkeepingAccountModel[] | undefined> = resource({
-        loader: async () => await this.bookkeepingService.resolveAccounts()
+    private readonly table: Signal<EntityTableComponent<FiscalYear>> = viewChild.required<EntityTableComponent<FiscalYear>>(
+        EntityTableComponent
+    );
+
+    private readonly statusCell: Signal<TemplateRef<TableCellContext<FiscalYear>>> = viewChild.required<
+        TemplateRef<TableCellContext<FiscalYear>>
+    >('statusCell');
+
+    /**
+     * The columns of the table: what a fiscal year is called, its days and whether it is closed.
+     */
+    protected readonly columns: Signal<EntityTableColumnInput<FiscalYear>[]> = computed(() => [
+        { key: 'start', label: this.commonLabels.fiscalYear, value: fiscalYear => this.service.getLabel(fiscalYear) },
+        {
+            key: 'end',
+            label: this.commonLabels.period,
+            value: fiscalYear => `${this.formatDay(fiscalYear.start)} – ${this.formatDay(fiscalYear.end)}`
+        },
+        {
+            key: 'closedAt',
+            label: this.labels.status,
+            value: fiscalYear => fiscalYear.closedAt == undefined ? this.labels.open : this.labels.closed,
+            cell: this.statusCell()
+        }
+    ]);
+
+    /**
+     * Whether a fiscal year can be deleted: with canManage, the one the api deletes.
+     */
+    protected readonly canDelete: Signal<(fiscalYear: Partial<FiscalYear>) => boolean> = computed(() => {
+        const canManage: boolean = this.canManage();
+        return fiscalYear => canManage && fiscalYear.deletable === true;
     });
 
     /**
-     * The accounts of the books, which the closing books on.
+     * Changes an open fiscal year in the dialog of its details and its posting rules.
      */
-    protected readonly accountList: Signal<BookkeepingAccountModel[]> = computed(() => {
-        return this.accounts.hasValue() ? this.accounts.value() ?? [] : [];
-    });
-
-    /**
-     * Whether the books are loading.
-     */
-    protected readonly isLoading: Signal<boolean> = computed(() => {
-        return this.fiscalYears.isLoading() || this.settings.isLoading() || this.accounts.isLoading();
-    });
-
-    /**
-     * Whether the books couldn't be loaded.
-     */
-    protected readonly loadingFailed: Signal<boolean> = computed(() => {
-        return [this.fiscalYears, this.settings, this.accounts].some(loaded => loaded.error() != undefined);
-    });
-
-    /**
-     * The columns of the table.
-     */
-    protected readonly columns: LocalTableColumn<FiscalYearRowView>[] = [
-        { key: 'label', label: this.commonLabels.fiscalYear, value: row => row.label },
-        { key: 'start', label: this.labels.start, value: row => row.start },
-        { key: 'end', label: this.labels.end, value: row => row.end },
-        { key: 'status', label: this.labels.status, value: row => row.status }
+    protected readonly editActions: EntityAction<FiscalYear>[] = [
+        {
+            label: this.labels.edit,
+            icon: faPen,
+            run: async fiscalYear => await this.openEdit(fiscalYear),
+            after: 'reload'
+        }
     ];
 
     /**
-     * The fiscal years as the table shows them, the latest first.
+     * Opens the dialog that adds a fiscal year after the last, after which the table shows it.
      */
-    protected readonly rows: Signal<FiscalYearRowView[]> = computed(() => [...this.getFiscalYears()].reverse().map(fiscalYear => ({
-        id: fiscalYear.id,
-        label: this.resolveLabel(fiscalYear),
-        start: this.formatDay(fiscalYear.start),
-        end: this.formatDay(fiscalYear.end),
-        status: fiscalYear.closedAt == undefined ? this.labels.open : this.labels.closedOn(this.formatDay(fiscalYear.closedAt))
-    })));
-
-    /**
-     * The heading of the fiscal year that shows.
-     */
-    protected readonly fiscalYearTitle: Signal<string> = computed(() => {
-        const fiscalYear: FiscalYearModel | undefined = this.fiscalYear();
-        return fiscalYear == undefined ? '' : this.labels.fiscalYear(this.resolveLabel(fiscalYear));
-    });
-
-    /**
-     * Whether the fiscal year that shows is the first of the books.
-     */
-    protected readonly isFirst: Signal<boolean> = computed(() => this.getFiscalYears()[0]?.id === this.fiscalYearId());
-
-    private readonly lastFiscalYear: Signal<FiscalYearModel | undefined> = computed(() => this.getFiscalYears().at(-1));
-
-    /**
-     * What adding says about the first day of a fiscal year after the last, or undefined for the first of the books,
-     * which the user gives.
-     */
-    protected readonly nextStart: Signal<string | undefined> = computed(() => {
-        const last: FiscalYearModel | undefined = this.lastFiscalYear();
-        return last == undefined ? undefined : this.labels.nextStart(this.formatDay(BookkeepingDayUtilities.resolveNextDay(last.end)));
-    });
-
-    /**
-     * The hint below the last day of the fiscal year to add. One after another names the day the api ends it on when
-     * the input stays empty.
-     */
-    protected readonly endHint: Signal<string> = computed(() => {
-        const last: FiscalYearModel | undefined = this.lastFiscalYear();
-        if (last == undefined) {
-            return this.labels.firstEndHint;
-        }
-        const nextYearEnd: Date = BookkeepingDayUtilities.resolveYearEnd(BookkeepingDayUtilities.resolveNextDay(last.end));
-        return this.labels.nextEndHint(this.formatDay(nextYearEnd));
-    });
-
-    /**
-     * The first day of the fiscal year to add, the first of the books.
-     */
-    protected readonly newStart: WritableSignal<Date | undefined> = signal(undefined);
-
-    /**
-     * The last day of the fiscal year to add, undefined for the default of the api.
-     */
-    protected readonly newEnd: WritableSignal<Date | undefined> = signal(undefined);
-
-    /**
-     * Whether a fiscal year is being added.
-     */
-    protected readonly adding: WritableSignal<boolean> = signal(false);
-
-    /**
-     * What the view last said about adding, or an empty string.
-     */
-    protected readonly addedLabel: WritableSignal<string> = signal('');
-
-    /**
-     * Why the api refused to add the fiscal year, or undefined while it refused none.
-     */
-    protected readonly addError: WritableSignal<string | undefined> = signal(undefined);
-
-    /**
-     * What identifies a row of the table, its fiscal year.
-     * @param row - The row.
-     * @returns The id of its fiscal year.
-     */
-    protected readonly getRowKey: (row: FiscalYearRowView) => string = row => row.id;
-
-    /**
-     * Shows a fiscal year of the table, and moves the focus to its heading, where its sections start.
-     * @param row - The fiscal year.
-     */
-    protected open(row: FiscalYearRowView): void {
-        this.fiscalYearId.set(row.id);
-        afterNextRender(() => this.fiscalYearHeading()?.nativeElement.focus(), { injector: this.injector });
-    }
-
-    /**
-     * Adds a fiscal year: the first from the day the user gives, every later one from the day after the last, and
-     * shows it.
-     */
-    protected async add(): Promise<void> {
-        const start: Date | undefined = this.newStart();
-        const end: Date | undefined = this.newEnd();
-        const isFirst: boolean = this.lastFiscalYear() == undefined;
-        const fiscalYear: NewFiscalYearModel = {
-            ...isFirst && start != undefined ? { start: BookkeepingDayUtilities.resolveDay(start) } : {},
-            ...end == undefined ? {} : { end: BookkeepingDayUtilities.resolveDay(end) }
-        };
-        this.adding.set(true);
-        this.addedLabel.set('');
-        this.addError.set(undefined);
-        try {
-            const created: FiscalYearModel = await this.bookkeepingService.createFiscalYear(fiscalYear);
-            this.fiscalYears.update(fiscalYears => [...fiscalYears ?? [], created]);
-            this.fiscalYearId.set(created.id);
-            this.newStart.set(undefined);
-            this.newEnd.set(undefined);
-            this.addedLabel.set(this.labels.added(this.resolveLabel(created)));
-        }
-        catch (error) {
-            // a refusal of the api is the answer, like for a first day that doesn't follow the last fiscal year.
-            if (!(error instanceof HttpErrorResponse)) {
-                throw error;
-            }
-            this.addError.set(ErrorResponseUtilities.findMessage(error) ?? this.commonLabels.requestFailed);
-        }
-        finally {
-            this.adding.set(false);
+    protected async openCreation(): Promise<void> {
+        const created: FiscalYearModel | undefined = await this.dialogService
+            .open<FiscalYearModel>(FiscalYearCreationDialogComponent, undefined, { size: 'lg', injector: this.injector })
+            .closed;
+        if (created != undefined) {
+            this.table().reload();
         }
     }
 
-    /**
-     * Takes a fiscal year whose details were saved into the table.
-     * @param saved - The fiscal year, as the api answered saving it.
-     */
-    protected replace(saved: FiscalYearModel): void {
-        this.fiscalYears.update(fiscalYears => (fiscalYears ?? []).map(fiscalYear => fiscalYear.id === saved.id ? saved : fiscalYear));
+    // the dialog saves the fiscal year itself, which the table then loads again.
+    private async openEdit(fiscalYear: FiscalYear): Promise<void> {
+        const data: FiscalYearEditDialogData = { fiscalYear, isFollowed: fiscalYear.isLatest !== true };
+        const options: DialogOptions = { size: 'lg', injector: this.injector };
+        await this.dialogService.open<FiscalYearModel>(FiscalYearEditDialogComponent, data, options).closed;
     }
 
-    /**
-     * Takes a closed fiscal year, and the next one it opened, into the table.
-     * @param result - What closing answered.
-     */
-    protected takeClosing(result: FiscalYearClosingResultModel): void {
-        this.fiscalYears.update(fiscalYears => {
-            const others: FiscalYearModel[] = (fiscalYears ?? [])
-                .filter(fiscalYear => fiscalYear.id !== result.fiscalYear.id && fiscalYear.id !== result.nextFiscalYear.id);
-            return [...others, result.fiscalYear, result.nextFiscalYear].sort((a, b) => a.start.getTime() - b.start.getTime());
-        });
-    }
-
-    /**
-     * Takes a reopened fiscal year, and the next one whose opening balances were reversed, into the table.
-     * @param result - What reopening answered.
-     */
-    protected takeReopening(result: FiscalYearReopeningResultModel): void {
-        const changed: FiscalYearModel[] = result.nextFiscalYear == undefined
-            ? [result.fiscalYear]
-            : [result.fiscalYear, result.nextFiscalYear];
-        this.fiscalYears.update(fiscalYears => (fiscalYears ?? [])
-            .map(fiscalYear => changed.find(candidate => candidate.id === fiscalYear.id) ?? fiscalYear));
-    }
-
-    private resolveLabel(fiscalYear: FiscalYearModel): string {
-        return BookkeepingFiscalYearUtilities.resolveLabel(fiscalYear, this.config.dateFormat, this.locale);
+    private formatDay(day: Date): string {
+        return BookkeepingDayUtilities.format(day, this.config.dateFormat, this.locale);
     }
 }

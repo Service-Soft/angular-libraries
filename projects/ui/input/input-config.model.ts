@@ -40,6 +40,10 @@ export type InputConfig = {
      */
     clearSearchLabel: string,
     /**
+     * Whether a select and a multi select are typed in to search their options by their labels, like for a long list.
+     */
+    searchable: boolean,
+    /**
      * Whether a password input shows how hard the password is to guess, below it.
      */
     passwordStrength: boolean,
@@ -51,6 +55,10 @@ export type InputConfig = {
      * How many lines of text a textarea shows before the user resizes it.
      */
     textareaRows: number,
+    /**
+     * What screen readers read about the badges of a text input, which are deleted as a whole.
+     */
+    textBadgesDescription: string,
     /**
      * How an input of a boolean looks: a checkbox, or a switch.
      */

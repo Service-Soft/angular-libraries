@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest';
 import { FileReference } from 'zibri-contract';
 
 class Expense {
-    @Property.file({ displayName: 'Receipt', allowedMimeTypes: ['application/pdf'], maxSize: '1kb', required: false })
+    @Property.file({ displayName: 'Receipt', allowedFileTypes: ['application/pdf'], maxSize: '1kb', required: false })
     receipt?: EntityFile | null;
 }
 

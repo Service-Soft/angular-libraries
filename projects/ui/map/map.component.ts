@@ -1,28 +1,25 @@
 import { booleanAttribute, Component, computed, inject, input, InputSignal, InputSignalWithTransform, model, ModelSignal, output, OutputEmitterRef, Signal } from '@angular/core';
-import { faDiamondTurnRight } from '@fortawesome/free-solid-svg-icons/faDiamondTurnRight';
-import { ButtonComponent } from '@service-soft/ui/button';
 import { CONSENT_GATE_CONFIG, ConsentGate, ConsentGateComponent } from '@service-soft/ui/consent-gate';
-import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { IframeComponent } from '@service-soft/ui/iframe';
-import { LINK_CONFIG } from '@service-soft/ui/link';
 
 import { MapConfig } from './map-config.model';
 import { MAP_CONFIG } from './map-config.provider';
 import { MapLocation } from './map-location.model';
 import { MapProvider } from './map-provider.model';
+import { MapRouteComponent } from './map-route.component';
 
 /**
  * A map of a location, like the one of a business, behind a ui-consent-gate: it only loads from its provider once the
  * user allowed it. Below it, a link plans the route there with the provider, which needs no consent, as it is only a
- * link. Google Maps is the default provider, OPEN_STREET_MAP_PROVIDER is built in as well, and any other works through
- * a MapProvider of your own.
+ * link; turn it off with routeLink to put a ui-map-route elsewhere. Google Maps is the default provider,
+ * OPEN_STREET_MAP_PROVIDER is built in as well, and any other works through a MapProvider of your own.
  * Bind consented like the one of a ui-consent-gate. Unset inputs fall back to the values provided with
  * provideMapConfig, alwaysAllow to the one of provideConsentGateConfig.
  */
 @Component({
     selector: 'ui-map',
     templateUrl: './map.component.html',
-    imports: [ButtonComponent, ConsentGateComponent, IconComponent, IframeComponent],
+    imports: [ConsentGateComponent, IframeComponent, MapRouteComponent],
     providers: [{ provide: ConsentGate, useExisting: MapComponent }],
     host: {
         class: 'flex flex-col gap-3'
@@ -65,6 +62,12 @@ export class MapComponent implements ConsentGate {
     });
 
     /**
+     * Whether the link that plans the route shows below the map. Turn it off to put a ui-map-route of your own
+     * elsewhere, like next to the directions. The default comes from provideMapConfig.
+     */
+    readonly routeLink: InputSignalWithTransform<boolean, unknown> = input(this.config.routeLink, { transform: booleanAttribute });
+
+    /**
      * Whether the user allowed the map, which then loads. Bind it with [(consented)].
      */
     readonly consented: ModelSignal<boolean> = model(false);
@@ -75,27 +78,7 @@ export class MapComponent implements ConsentGate {
     readonly alwaysAllowed: OutputEmitterRef<void> = output();
 
     /**
-     * The text of the route link.
-     */
-    protected readonly routeLabel: string = this.config.routeLabel;
-
-    /**
-     * Read after the text of the route link, which opens in a new tab.
-     */
-    protected readonly newTabLabel: string = inject(LINK_CONFIG).newTabLabel;
-
-    /**
-     * The icon of the route link.
-     */
-    protected readonly routeIcon: IconDefinition = faDiamondTurnRight;
-
-    /**
      * The url of the map, which only loads after the consent.
      */
     protected readonly embedUrl: Signal<string> = computed(() => this.provider().resolveEmbedUrl(this.location(), this.zoom()));
-
-    /**
-     * The url of the route to the location.
-     */
-    protected readonly routeUrl: Signal<string> = computed(() => this.provider().resolveRouteUrl(this.location()));
 }

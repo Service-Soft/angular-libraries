@@ -59,13 +59,17 @@ export type BankMatchingLabels = {
      */
     suggested: string,
     /**
-     * The heading of the form that proposes a match of the user.
+     * The button that opens the form proposing a match of the user, and the heading of that form.
      */
     manual: string,
     /**
      * The select of what the transaction is matched with.
      */
     targetType: string,
+    /**
+     * The input of the target, which searches the targets of the type.
+     */
+    target: string,
     /**
      * The hint below the target.
      */
@@ -74,6 +78,34 @@ export type BankMatchingLabels = {
      * The hint below the amount, with what of the transaction is open.
      */
     amountHint: (open: string) => string,
+    /**
+     * The input of what a payment pays of an expense in another currency, with that currency.
+     */
+    targetAmount: (currency: string) => string,
+    /**
+     * The hint below it, with the amount of the match and what it is at the rate the expense was recorded at.
+     */
+    targetAmountHint: (amount: string, converted: string) => string,
+    /**
+     * What the VAT of a payment matched with an account is, whose question the api words.
+     */
+    vatKind: string,
+    /**
+     * What the form says above that answer, while it is the one given last for the same recipient and account.
+     */
+    vatProposed: string,
+    /**
+     * Why the form isn't sent, while the answer needs the invoice recorded as an expense.
+     */
+    vatNeedsExpense: string,
+    /**
+     * What to do instead of the match about a payment for something sold.
+     */
+    vatOfSale: string,
+    /**
+     * Why the form isn't sent, while the answer needs the payment matched with an invoice.
+     */
+    vatNeedsInvoice: string,
     /**
      * The input of why the user proposes the match.
      */

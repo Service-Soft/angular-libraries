@@ -4,6 +4,7 @@ import { ProjectsConfigChanges } from './projects-config-changes.model';
 import { ProjectsConfig } from './projects-config.model';
 import { ProjectsLabelsChanges } from './projects-labels-changes.model';
 import { ProjectsLabels } from './projects-labels.model';
+import { ProjectsService } from './projects.service';
 
 /**
  * The texts of the views when nothing changes them, as $localize, which an app translates like its own.
@@ -14,7 +15,6 @@ function getDefaultProjectsLabels(): ProjectsLabels {
         common: {
             loading: $localize`:@@ngx-projects.api.common.loading:Loading`,
             loadingFailed: $localize`:@@ngx-projects.api.common.loadingFailed:The projects couldn't be loaded.`,
-            requestFailed: $localize`:@@ngx-projects.api.common.requestFailed:The request couldn't be sent. Please try again.`,
             unknownUser: $localize`:@@ngx-projects.api.common.unknownUser:Unknown user`,
             archived: $localize`:@@ngx-projects.api.common.archived:Archived`,
             roles: {
@@ -26,14 +26,31 @@ function getDefaultProjectsLabels(): ProjectsLabels {
             cancel: $localize`:@@ngx-projects.api.common.cancel:Cancel`,
             edit: $localize`:@@ngx-projects.api.common.edit:Edit`,
             delete: $localize`:@@ngx-projects.api.common.delete:Delete`,
-            actionsOf: name => $localize`:@@ngx-projects.api.common.actionsOf:Actions of ${name}:name:`
+            actionsOf: name => $localize`:@@ngx-projects.api.common.actionsOf:Actions of ${name}:name:`,
+            assigneeCalendars: $localize`:@@ngx-projects.api.common.assigneeCalendars:Into the calendars of the assignees`,
+            assigneeCalendarsHint: $localize`:@@ngx-projects.api.common.assigneeCalendarsHint:Writes each due date into the calendar every assignee connected`,
+            assigneeCalendarsChoices: {
+                on: $localize`:@@ngx-projects.api.common.assigneeCalendarsChoices.on:On`,
+                off: $localize`:@@ngx-projects.api.common.assigneeCalendarsChoices.off:Off`
+            },
+            projectAssigneeCalendars: $localize`:@@ngx-projects.api.common.projectAssigneeCalendars:As the calendar of the project says`
         },
         projects: {
             projects: $localize`:@@ngx-projects.api.projects.projects:Projects`,
             search: $localize`:@@ngx-projects.api.projects.search:Search by name`,
-            includeArchived: $localize`:@@ngx-projects.api.projects.includeArchived:Show archived projects`,
+            activeProjects: $localize`:@@ngx-projects.api.projects.activeProjects:Active`,
+            archivedProjects: $localize`:@@ngx-projects.api.projects.archivedProjects:Archived`,
             noProjects: $localize`:@@ngx-projects.api.projects.noProjects:There is no project yet.`,
             noMatches: $localize`:@@ngx-projects.api.projects.noMatches:No project matches the search.`,
+            noArchivedProjects: $localize`:@@ngx-projects.api.projects.noArchivedProjects:No project is archived.`,
+            subProjects: $localize`:@@ngx-projects.api.projects.subProjects:Sub-projects`,
+            noSubProjects: $localize`:@@ngx-projects.api.projects.noSubProjects:There is no sub-project yet.`,
+            openTasks: count => $localize`:@@ngx-projects.api.projects.openTasks:${count}:count: open`,
+            overdueTasks: count => $localize`:@@ngx-projects.api.projects.overdueTasks:${count}:count: overdue`,
+            nextDue: day => $localize`:@@ngx-projects.api.projects.nextDue:Next due ${day}:day:`,
+            nothingDue: $localize`:@@ngx-projects.api.projects.nothingDue:Nothing due`,
+            sharedWith: count => $localize`:@@ngx-projects.api.projects.sharedWith:Shared with ${count}:count:`,
+            createBelow: name => $localize`:@@ngx-projects.api.projects.createBelow:New project in ${name}:name:`,
             create: $localize`:@@ngx-projects.api.projects.create:Create a project`,
             name: $localize`:@@ngx-projects.api.projects.name:Name`,
             parent: $localize`:@@ngx-projects.api.projects.parent:Below`,
@@ -120,6 +137,9 @@ function getDefaultProjectsLabels(): ProjectsLabels {
             unshareQuestion: name => $localize`:@@ngx-projects.api.sharing.unshareQuestion:End the share with ${name}:name:?`,
             unshareWarning: $localize`:@@ngx-projects.api.sharing.unshareWarning:They see nothing of the project from their next request on, unless a project above it is shared with them.`,
             unshareConfirm: $localize`:@@ngx-projects.api.sharing.unshareConfirm:End the share`,
+            changeRoleQuestion: (name, role) => $localize`:@@ngx-projects.api.sharing.changeRoleQuestion:Make ${name}:name: ${role}:role:?`,
+            changeRoleWarning: $localize`:@@ngx-projects.api.sharing.changeRoleWarning:They may do what the new role allows from their next request on, and no more. When the share is your own, you may not be able to change it back.`,
+            changeRoleConfirm: $localize`:@@ngx-projects.api.sharing.changeRoleConfirm:Change the role`,
             shareByEmail: $localize`:@@ngx-projects.api.sharing.shareByEmail:Share by email`,
             email: $localize`:@@ngx-projects.api.sharing.email:Email`,
             name: $localize`:@@ngx-projects.api.sharing.name:Name`,
@@ -164,6 +184,9 @@ function getDefaultProjectsLabels(): ProjectsLabels {
                 previous: $localize`:@@ngx-projects.api.recurringTasks.rules.previous:Moves to the working day before`,
                 next: $localize`:@@ngx-projects.api.recurringTasks.rules.next:Moves to the working day after`
             },
+            recurrence: $localize`:@@ngx-projects.api.recurringTasks.recurrence:Recurrence`,
+            activePeriod: $localize`:@@ngx-projects.api.recurringTasks.activePeriod:Period`,
+            status: $localize`:@@ngx-projects.api.recurringTasks.status:Status`,
             paused: $localize`:@@ngx-projects.api.recurringTasks.paused:Paused`,
             pause: $localize`:@@ngx-projects.api.recurringTasks.pause:Pause`,
             resume: $localize`:@@ngx-projects.api.recurringTasks.resume:Resume`,
@@ -205,7 +228,6 @@ function getDefaultProjectsLabels(): ProjectsLabels {
                 next: $localize`:@@ngx-projects.api.calendar.rules.next:Moves to the working day after`
             },
             calendarSync: $localize`:@@ngx-projects.api.calendar.calendarSync:Calendar of the due dates`,
-            calendarConnection: $localize`:@@ngx-projects.api.calendar.calendarConnection:Connection`,
             calendarPath: $localize`:@@ngx-projects.api.calendar.calendarPath:Path of the calendar`,
             calendarPathHint: $localize`:@@ngx-projects.api.calendar.calendarPathHint:Where the calendar is on the server of the connection, like calendars/ada/projects`,
             noCalendarSync: $localize`:@@ngx-projects.api.calendar.noCalendarSync:None`,
@@ -217,12 +239,12 @@ function getDefaultProjectsLabels(): ProjectsLabels {
         },
         tasks: {
             tasks: $localize`:@@ngx-projects.api.tasks.tasks:Tasks`,
-            search: $localize`:@@ngx-projects.api.tasks.search:Search by title or description`,
-            showDone: $localize`:@@ngx-projects.api.tasks.showDone:Show done tasks`,
             title: $localize`:@@ngx-projects.api.tasks.title:Title`,
             project: $localize`:@@ngx-projects.api.tasks.project:Project`,
             due: $localize`:@@ngx-projects.api.tasks.due:Due`,
             overdue: $localize`:@@ngx-projects.api.tasks.overdue:Overdue`,
+            status: $localize`:@@ngx-projects.api.tasks.status:Status`,
+            open: $localize`:@@ngx-projects.api.tasks.open:Open`,
             done: $localize`:@@ngx-projects.api.tasks.done:Done`,
             noOpenTasks: $localize`:@@ngx-projects.api.tasks.noOpenTasks:There is no open task.`,
             noTasks: $localize`:@@ngx-projects.api.tasks.noTasks:There is no task.`,
@@ -258,6 +280,7 @@ function getDefaultProjectsConfig(): ProjectsConfig {
         taskPath: 'tasks',
         canWrite: false,
         canManage: false,
+        assigneeCalendars: false,
         commentPageSize: 20,
         tasksPageSize: 20,
         // the parts of the date inputs of ui, so a day reads the same in a list as in an input.
@@ -298,22 +321,27 @@ export const PROJECTS_CONFIG: InjectionToken<ProjectsConfig> = new InjectionToke
 /**
  * Sets where the projects are, `{ baseUrl }`, and changes the values their views use, like whether the user may write
  * projects or the labels to translate them. Provide it in the application config for the whole app, or in a component or route for
- * only that part of it. Values you leave out are taken from the parent injector, including single paths and labels.
+ * only that part of it. Values you leave out are taken from the parent injector, including single paths and labels. It
+ * provides the ProjectsService there as well, which reads it.
  * @param config - The values to change.
- * @returns The provider for PROJECTS_CONFIG.
+ * @returns The providers of PROJECTS_CONFIG and of the ProjectsService.
  */
-export function provideProjectsConfig(config: ProjectsConfigChanges): Provider {
-    return {
-        provide: PROJECTS_CONFIG,
-        useFactory: (): ProjectsConfig => {
-            const parent: ProjectsConfig = inject(PROJECTS_CONFIG, { skipSelf: true, optional: true }) ?? getDefaultProjectsConfig();
-            return {
-                ...parent,
-                ...config,
-                baseUrl: config.baseUrl ?? parent.baseUrl,
-                paths: { ...parent.paths, ...config.paths },
-                labels: mergeLabels(parent.labels, config.labels)
-            };
-        }
-    };
+export function provideProjectsConfig(config: ProjectsConfigChanges): Provider[] {
+    return [
+        {
+            provide: PROJECTS_CONFIG,
+            useFactory: (): ProjectsConfig => {
+                const parent: ProjectsConfig = inject(PROJECTS_CONFIG, { skipSelf: true, optional: true }) ?? getDefaultProjectsConfig();
+                return {
+                    ...parent,
+                    ...config,
+                    baseUrl: config.baseUrl ?? parent.baseUrl,
+                    paths: { ...parent.paths, ...config.paths },
+                    labels: mergeLabels(parent.labels, config.labels)
+                };
+            }
+        },
+        // the ProjectsService of the root would only know the config of the root.
+        ProjectsService
+    ];
 }

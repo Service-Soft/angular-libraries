@@ -1,0 +1,15 @@
+@if (blocking()) {
+    <!-- no field holds a problem of the entity as a whole, so this input is what the browser checks: empty and
+         required. It hands the focus the form gives it on to the problems -->
+    <input class="sr-only" tabindex="-1" aria-hidden="true" required data-entity-form-rules (focus)="focusProblems()" (invalid)="$event.preventDefault()" />
+}
+<!-- always rendered, screen readers only announce changes of live regions that already exist -->
+<div class="mt-4 empty:hidden" aria-live="polite">
+    @if (messages().length > 0) {
+        <ui-callout #callout tone="error" tabindex="-1">
+            @for (message of messages(); track $index) {
+                <p>{{ message }}</p>
+            }
+        </ui-callout>
+    }
+</div>

@@ -3,33 +3,13 @@
  */
 export type BookkeepingFiscalYearsLabels = {
     /**
-     * The label of the table of the fiscal years.
-     */
-    fiscalYears: string,
-    /**
-     * The header of the first day of a fiscal year.
+     * The input of the first day of a fiscal year.
      */
     start: string,
     /**
-     * The header of the last day of a fiscal year.
+     * The input of the last day of a fiscal year.
      */
     end: string,
-    /**
-     * The header of whether a fiscal year is closed.
-     */
-    status: string,
-    /**
-     * The status of an open fiscal year.
-     */
-    open: string,
-    /**
-     * The status of a closed fiscal year, with the day it was closed on.
-     */
-    closedOn: (day: string) => string,
-    /**
-     * The heading of a fiscal year, with what it is called.
-     */
-    fiscalYear: (fiscalYear: string) => string,
     /**
      * The heading of adding a fiscal year, and its button.
      */
@@ -47,26 +27,51 @@ export type BookkeepingFiscalYearsLabels = {
      */
     firstEndHint: string,
     /**
-     * The hint below the last day of a fiscal year after another, with the day it ends on when the input is empty, a
-     * year after its start.
+     * The hint below the last day of an open fiscal year in the dialog that changes it.
      */
-    nextEndHint: (day: string) => string,
+    changeEndHint: string,
     /**
-     * What the view says once it added a fiscal year.
+     * The hint below the last day of an open fiscal year another one follows, which keeps its end.
      */
-    added: (fiscalYear: string) => string,
+    followedEndHint: string,
+    /**
+     * What the closing says while the fiscal year hasn't ended yet, with the first day it can be closed on.
+     * @param day - The day after its end, written in the format of the books.
+     * @returns The text.
+     */
+    notEndedYet: (day: string) => string,
+    /**
+     * What the table of the fiscal years is called.
+     */
+    list: string,
+    /**
+     * The column of whether a fiscal year is open or closed.
+     */
+    status: string,
+    /**
+     * The status of a fiscal year that isn't closed.
+     */
+    open: string,
+    /**
+     * The status of a closed fiscal year.
+     */
+    closed: string,
+    /**
+     * The action of a row that changes an open fiscal year in a dialog.
+     */
+    edit: string,
+    /**
+     * The heading of the dialog that changes a fiscal year, with what it is called.
+     */
+    editTitle: (fiscalYear: string) => string,
+    /**
+     * The button that saves the changes of a fiscal year.
+     */
+    save: string,
     /**
      * The heading of what the statements of a fiscal year need beside the books.
      */
     details: string,
-    /**
-     * The input of the average number of employees.
-     */
-    averageEmployees: string,
-    /**
-     * The hint below the average number of employees.
-     */
-    averageEmployeesHint: string,
     /**
      * The input of the note below the balance sheet.
      */
@@ -76,33 +81,17 @@ export type BookkeepingFiscalYearsLabels = {
      */
     balanceSheetNoteHint: string,
     /**
-     * The select of what the company was before the first fiscal year of the books.
+     * The group of the values the conformances applying ask of a fiscal year, with a group per conformance inside.
      */
-    before: string,
+    conformanceValues: string,
     /**
-     * The hint below that select.
+     * The group of the accounts the conformances applying ask of the posting rules, with a group per conformance inside.
      */
-    beforeHint: string,
-    /**
-     * The option of a company founded in the first fiscal year of the books.
-     */
-    founded: string,
-    /**
-     * The button that saves the details.
-     */
-    save: string,
-    /**
-     * What the view says once it saved the details.
-     */
-    saved: string,
+    conformanceAccounts: string,
     /**
      * What the view says about a closed fiscal year, with the day it was closed on.
      */
     closedNote: (day: string) => string,
-    /**
-     * The heading of closing a fiscal year.
-     */
-    closing: string,
     /**
      * What the view says about the entries proposed before closing.
      */
@@ -218,5 +207,214 @@ export type BookkeepingFiscalYearsLabels = {
     /**
      * What screen readers read while the export downloads.
      */
-    exporting: string
+    exporting: string,
+    /**
+     * The checkboxes of the conformances that apply beside those of the legal form.
+     */
+    additionalConformances: string,
+    /**
+     * The hint of those checkboxes.
+     */
+    additionalConformancesHint: string,
+    /**
+     * What screen readers call the steps of adding a fiscal year.
+     */
+    creationSteps: string,
+    /**
+     * The step of the period of the fiscal year.
+     */
+    periodStep: string,
+    /**
+     * The step of the company and the rules of the law the books are held to.
+     */
+    companyStep: string,
+    /**
+     * The heading of the rules that apply by the legal form.
+     */
+    derivedConformances: string,
+    /**
+     * What the view says about those rules.
+     */
+    derivedConformancesHint: string,
+    /**
+     * What the view says about the posting rules proposed for a new fiscal year.
+     */
+    postingRulesProposedText: string,
+    /**
+     * What the view says while what a fiscal year needs couldn't be loaded.
+     */
+    requirementsFailed: string,
+    /**
+     * What the view says while the fiscal year needs a value of one of some fields, with what they are called.
+     */
+    requirementUnmet: (fields: string) => string,
+    /**
+     * The word between the fields of which one needs a value, like "or".
+     */
+    or: string,
+    /**
+     * The heading of the posting rules.
+     */
+    postingRules: string,
+    /**
+     * What the view says about the posting rules.
+     */
+    postingRulesText: string,
+    /**
+     * What the view says while a fiscal year has no posting rules.
+     */
+    noPostingRules: string,
+    /**
+     * The account the receivables of invoices are posted on.
+     */
+    receivablesAccount: string,
+    /**
+     * The account the payables of expenses are posted on.
+     */
+    payablesAccount: string,
+    /**
+     * The revenue accounts by VAT category and rate.
+     */
+    revenueAccounts: string,
+    /**
+     * The purchase accounts of self-billed invoices by VAT category and rate.
+     */
+    purchaseAccounts: string,
+    /**
+     * What the purchase accounts are for in more detail, in the tip of the info button beside them.
+     */
+    purchaseAccountsHint: string,
+    /**
+     * The accounts of the output tax by rate.
+     */
+    outputTaxAccounts: string,
+    /**
+     * The accounts of the input tax by rate.
+     */
+    inputTaxAccounts: string,
+    /**
+     * The accounts of the output tax by rate that isn't owed yet.
+     */
+    outputTaxNotDueAccounts: string,
+    /**
+     * What the info button of the accounts of the output tax that isn't owed yet says.
+     */
+    outputTaxNotDueAccountsHint: string,
+    /**
+     * The accounts of the input tax by rate that isn't deducted yet.
+     */
+    inputTaxNotDueAccounts: string,
+    /**
+     * What the info button of the accounts of the input tax that isn't deducted yet says.
+     */
+    inputTaxNotDueAccountsHint: string,
+    /**
+     * The accounts VAT is settled with the tax office on.
+     */
+    vatSettlementAccounts: string,
+    /**
+     * What the hint of the accounts VAT is settled on says.
+     */
+    vatSettlementAccountsHint: string,
+    /**
+     * The accounts of the payment differences by rate.
+     */
+    paymentDifferenceAccounts: string,
+    /**
+     * The accounts of the bad debts by rate.
+     */
+    badDebtAccounts: string,
+    /**
+     * The account of what is paid of an invoice written off.
+     */
+    badDebtRecoveryAccount: string,
+    /**
+     * The account of what paying something in another currency costs more than it was recorded at.
+     */
+    exchangeLossAccount: string,
+    /**
+     * The account of what paying something in another currency costs less than it was recorded at.
+     */
+    exchangeGainAccount: string,
+    /**
+     * The account the depreciation of the fixed assets is posted on.
+     */
+    depreciationAccount: string,
+    /**
+     * The account the book value of a fixed asset disposed of is posted on.
+     */
+    fixedAssetDisposalAccount: string,
+    /**
+     * The account the write-downs of the fixed assets are posted on.
+     */
+    fixedAssetWriteDownAccount: string,
+    /**
+     * The account the write-ups of the fixed assets are posted on.
+     */
+    fixedAssetWriteUpAccount: string,
+    /**
+     * The accounts of the fixed assets of some asset accounts.
+     */
+    fixedAssetAccounts: string,
+    /**
+     * What the info button of the accounts of the fixed assets of some asset accounts says.
+     */
+    fixedAssetAccountsHint: string,
+    /**
+     * The input of the asset accounts of a rule.
+     */
+    assetAccounts: string,
+    /**
+     * The input of the account of the depreciation of a rule.
+     */
+    depreciation: string,
+    /**
+     * The input of the account of the write-downs of a rule.
+     */
+    writeDowns: string,
+    /**
+     * The input of the account of the write-ups of a rule.
+     */
+    writeUps: string,
+    /**
+     * The accounts of the books of the bank accounts.
+     */
+    bankAccounts: string,
+    /**
+     * The input of the VAT category of a rule.
+     */
+    vatCategory: string,
+    /**
+     * The input of the VAT rate of a rule.
+     */
+    vatRate: string,
+    /**
+     * The input of the bank account of a rule.
+     */
+    bankAccount: string,
+    /**
+     * What the info button of the bank accounts of the posting rules says while the app has none, which no rule can be
+     * added for.
+     */
+    noBankAccounts: string,
+    /**
+     * What a revenue account is the one of only, for something sold without VAT.
+     */
+    saleKind: string,
+    /**
+     * The hint below it, that an account without is the one of everything else.
+     */
+    saleKindHint: string,
+    /**
+     * The VAT categories of EN 16931 by their code, like `S` for the standard rate, with what each is called.
+     */
+    vatCategories: Record<string, string>,
+    /**
+     * The button that adds a rule to a list, with the list.
+     */
+    addRuleTo: (list: string) => string,
+    /**
+     * What a list without rules shows.
+     */
+    noRules: string
 };

@@ -1,6 +1,6 @@
 import { Component, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { InputValidation, provideInputConfig } from '@service-soft/ui/input';
+import { InputTextBadge, InputValidation, provideInputConfig } from '@service-soft/ui/input';
 import { describe, expect, test } from 'vitest';
 
 import { InputTextareaComponent } from './input-textarea.component';
@@ -143,5 +143,40 @@ describe('InputTextareaComponent', () => {
         const [, root] = await render(RequiredHostComponent);
 
         expect(getTextarea(root).rows).toBe(8);
+    });
+});
+
+@Component({
+    selector: 'ui-badges-host',
+    template: '<ui-input-textarea label="Note" [(value)]="note" [(badges)]="badges" />',
+    imports: [InputTextareaComponent]
+})
+class BadgesHostComponent {
+    readonly note: WritableSignal<string> = signal('Called [Ada].\nRing at [home].');
+    readonly badges: WritableSignal<InputTextBadge[]> = signal([{ start: 7, length: 5 }, { start: 22, length: 6 }]);
+}
+
+describe('InputTextareaComponent with badges', () => {
+    test('draws the badges behind the textarea, wrapping like it, and deletes one as a whole', async () => {
+        const fixture: ComponentFixture<BadgesHostComponent> = TestBed.createComponent(BadgesHostComponent);
+        await fixture.whenStable();
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+        const textarea: HTMLTextAreaElement | null = root.querySelector('textarea');
+        const layer: Element | null = root.querySelector('ui-input-text-badges');
+
+        expect(layer?.querySelector('div')?.className).toContain('whitespace-pre-wrap');
+        expect(textarea?.className).toContain('[scrollbar-gutter:stable]');
+        expect([...layer?.querySelectorAll('span') ?? []].filter(span => span.className !== '').map(span => span.textContent))
+            .toEqual(['[Ada]', '[home]']);
+
+        if (textarea != undefined) {
+            textarea.value = 'Called [Ada].\nRing at [home';
+            textarea.setSelectionRange(27, 27);
+            textarea.dispatchEvent(new InputEvent('input', { inputType: 'deleteContentBackward' }));
+        }
+        await fixture.whenStable();
+
+        expect(fixture.componentInstance.note()).toBe('Called [Ada].\nRing at ');
+        expect(fixture.componentInstance.badges()).toEqual([{ start: 7, length: 5 }]);
     });
 });

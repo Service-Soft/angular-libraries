@@ -1,8 +1,6 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, InputSignal, linkedSignal, LOCALE_ID, resource, ResourceRef, Signal, signal, viewChild, WritableSignal } from '@angular/core';
+import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, InputSignal, linkedSignal, LOCALE_ID, resource, ResourceRef, Signal, viewChild, WritableSignal } from '@angular/core';
 import { APPROVAL_REQUESTS_CONFIG, ApprovalRequestsConfig, ApprovalRequestService, ApprovalRequestsLabels } from '@service-soft/ngx-approval-requests/api';
 import { ChangeValueUtilities } from '@service-soft/ngx-change-sets/changes';
-import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
 import { BadgeComponent } from '@service-soft/ui/badge';
 import { ButtonComponent } from '@service-soft/ui/button';
 import { CalloutComponent, CalloutTone } from '@service-soft/ui/callout';
@@ -11,7 +9,7 @@ import { ConfirmDialogComponent, ConfirmDialogData, DialogService } from '@servi
 import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
 import { InputTextareaComponent } from '@service-soft/ui/input-textarea';
 import { LoadingDirective } from '@service-soft/ui/loading';
-import { ApprovalActorKind, ApprovalDecisionInputModel, ApprovalDecisionModel, ApprovalRequestDetailsModel, ApprovalRequestStatus, ErrorResponseBody } from 'zibri-contract';
+import { ApprovalActorKind, ApprovalDecisionInputModel, ApprovalDecisionModel, ApprovalRequestDetailsModel, ApprovalRequestStatus } from 'zibri-contract';
 
 import { ApprovalRequestChangesComponent } from './approval-request-changes.component';
 import { ApprovalRequestView } from './approval-request-view.model';
@@ -45,8 +43,9 @@ type ActorNames = {
 /**
  * The review of an approval request of the api of provideApprovalRequestsConfig: what it does, who or what proposed it
  * and why, and the values it would change, each before and after. While it waits for a decision, the user approves or
- * rejects it with a note, after confirming either, and then sees the outcome, or the message of the api when it
- * refuses the decision, like for a request whose rows changed since it was proposed. The list shows it in a dialog,
+ * rejects it with a note from the question that confirms either, and then sees the outcome. A decision the api
+ * refuses, like for a request whose rows changed since it was proposed, goes to the ErrorHandler of the app, and the
+ * question stays open. The list shows it in a dialog,
  * see `APPROVAL_REQUESTS_ROUTE`, and what is projected into it shows beside its heading, like a button closing it. Or use
  * it as the component of a route
  * with the id as the parameter requestId: `{ path: 'approval-requests/:requestId', loadComponent: … }` with
@@ -101,20 +100,6 @@ export class ApprovalRequestComponent {
      */
     protected readonly note: WritableSignal<string> = linkedSignal({ source: this.requestId, computation: () => '' });
 
-    /**
-     * Whether a decision is being sent.
-     */
-    protected readonly deciding: WritableSignal<boolean> = signal(false);
-
-    /**
-     * Why the api refused the last decision, its paragraphs one per line. Undefined while it refused none, and with
-     * another request.
-     */
-    protected readonly decisionError: WritableSignal<string | undefined> = linkedSignal<string, string | undefined>({
-        source: this.requestId,
-        computation: () => undefined
-    });
-
     private readonly loaded: ResourceRef<ApprovalRequestDetailsModel | undefined> = resource({
         params: () => this.requestId(),
         loader: async ({ params }) => await this.approvalRequestService.resolveRequest(params)
@@ -151,7 +136,7 @@ export class ApprovalRequestComponent {
     });
 
     /**
-     * Approves the request with the note, after the user confirmed it.
+     * Approves the request with the note, from the question that confirms it.
      */
     protected async approve(): Promise<void> {
         await this.decide(this.config.approveConfirmDialogData, async (id, decision) => {
@@ -160,7 +145,7 @@ export class ApprovalRequestComponent {
     }
 
     /**
-     * Rejects the request with the note, after the user confirmed it.
+     * Rejects the request with the note, from the question that confirms it.
      */
     protected async reject(): Promise<void> {
         await this.decide(this.config.rejectConfirmDialogData, async (id, decision) => {
@@ -172,37 +157,21 @@ export class ApprovalRequestComponent {
         question: ConfirmDialogData,
         send: (id: string, decision: ApprovalDecisionInputModel) => Promise<ApprovalRequestDetailsModel>
     ): Promise<void> {
-        const confirmed: boolean | undefined = await this.dialogService.open<boolean>(ConfirmDialogComponent, question).closed;
-        if (confirmed !== true) {
+        let decided: ApprovalRequestDetailsModel | undefined;
+        const confirmed: boolean = await this.dialogService.confirm(ConfirmDialogComponent, {
+            ...question,
+            run: async () => {
+                const note: string = this.note().trim();
+                decided = await send(this.requestId(), note ? { note } : {});
+            }
+        });
+        if (!confirmed || decided == undefined) {
             return;
         }
-        this.deciding.set(true);
-        this.decisionError.set(undefined);
-        try {
-            const note: string = this.note().trim();
-            this.details.set(await send(this.requestId(), note ? { note } : {}));
-            // the buttons are gone with the pending request, which would leave focus nowhere.
-            afterNextRender(() => this.outcome()?.nativeElement.focus(), { injector: this.injector });
-        }
-        catch (error) {
-            // a refusal of the api is the answer to the decision, like a request that changed since it was proposed, or
-            // a second factor the user didn't give. Anything else is a mistake, which goes on to the error handler.
-            if (!(error instanceof HttpErrorResponse)) {
-                throw error;
-            }
-            this.decisionError.set(this.resolveErrorMessage(error));
-        }
-        finally {
-            this.deciding.set(false);
-        }
-    }
-
-    private resolveErrorMessage(error: HttpErrorResponse): string {
-        const body: ErrorResponseBody | undefined = ErrorResponseUtilities.findErrorResponseBody(error);
-        if (body == undefined) {
-            return this.labels.decisionFailed;
-        }
-        return body.paragraphs.length ? body.paragraphs.join('\n') : body.message;
+        // set once the question closed, which returns the focus to the button that opened it: the buttons are gone with
+        // the pending request, which would leave focus nowhere.
+        this.details.set(decided);
+        afterNextRender(() => this.outcome()?.nativeElement.focus(), { injector: this.injector });
     }
 
     private async resolveActorNames(details: ApprovalRequestDetailsModel | undefined): Promise<ActorNames | undefined> {

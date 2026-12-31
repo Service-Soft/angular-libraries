@@ -42,6 +42,21 @@ export abstract class BookkeepingDayUtilities {
     }
 
     /**
+     * Resolves the last day of a period of months from its first day, like the latest end of a fiscal year that lasts
+     * 12 months at most. A period from the 31st ends on the last day of a shorter month, as the api counts it.
+     * @param start - The first day, at midnight UTC.
+     * @param months - How many months the period lasts.
+     * @returns The last day, at midnight UTC, like 2028-06-30 for 2027-01-01 and 18 months.
+     */
+    static resolvePeriodEnd(start: Date, months: number): Date {
+        const after: Date = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + months, start.getUTCDate()));
+        // Date.UTC runs the day over into the next month where the month after has fewer days
+        return after.getUTCDate() === start.getUTCDate()
+            ? new Date(Date.UTC(after.getUTCFullYear(), after.getUTCMonth(), after.getUTCDate() - 1))
+            : new Date(Date.UTC(after.getUTCFullYear(), after.getUTCMonth(), 0));
+    }
+
+    /**
      * Resolves today as a day of the books.
      * @returns Today in the time zone of the browser, at midnight UTC.
      */
@@ -50,7 +65,17 @@ export abstract class BookkeepingDayUtilities {
     }
 
     /**
-     * Gets a day as the api takes it in a query, like `2026-03-31`.
+     * Whether two days are of the same month.
+     * @param a - The one day at midnight UTC.
+     * @param b - The other day at midnight UTC.
+     * @returns True for days of one month of the same year.
+     */
+    static isSameMonth(a: Date, b: Date): boolean {
+        return a.getUTCFullYear() === b.getUTCFullYear() && a.getUTCMonth() === b.getUTCMonth();
+    }
+
+    /**
+     * Gets a day as the api takes it in a query or a path, like `2026-03-31`.
      * @param day - The day, at midnight UTC.
      * @returns The day in ISO format.
      */

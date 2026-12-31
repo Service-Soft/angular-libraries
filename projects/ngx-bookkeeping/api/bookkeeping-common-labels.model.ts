@@ -59,6 +59,42 @@ export type BookkeepingCommonLabels = {
      */
     documentDate: string,
     /**
+     * The first day of what an expense or an entry books.
+     */
+    performanceStart: string,
+    /**
+     * What the first day is, and what it decides.
+     */
+    performanceStartHint: string,
+    /**
+     * The last day of what an expense or an entry books.
+     */
+    performanceEnd: string,
+    /**
+     * When the last day is needed.
+     */
+    performanceEndHint: string,
+    /**
+     * What a last day before the first one, or without one, needs to be.
+     */
+    performanceEndInvalid: string,
+    /**
+     * Whether something that took longer than a day was supplied all the time or finished at the end.
+     */
+    continuity: string,
+    /**
+     * What that decides.
+     */
+    continuityHint: string,
+    /**
+     * That it was supplied all the time.
+     */
+    continuous: string,
+    /**
+     * That it was finished at the end.
+     */
+    finished: string,
+    /**
      * The number of the document an entry is booked from.
      */
     documentReference: string,
@@ -78,10 +114,6 @@ export type BookkeepingCommonLabels = {
      * The button that saves a report as a pdf.
      */
     downloadPdf: string,
-    /**
-     * What a view says when a file couldn't be downloaded.
-     */
-    downloadFailed: string,
     /**
      * What screen readers read while a view loads.
      */

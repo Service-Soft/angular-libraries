@@ -76,13 +76,18 @@ describe('EntityAutocompleteFieldComponent', () => {
         expect(city.checkValidity()).toBe(false);
     });
 
-    test('only takes an option when the property restricts it to them', async () => {
+    test('is a searchable select of the options when the property restricts it to them', async () => {
         const [fixture, root] = await render();
-        const airport: HTMLInputElement = getInput(root, 'Airport');
+        const airport: HTMLSelectElement | undefined = FormTestingUtilities.findLabelledSelect(root, 'Airport');
+        const combobox: HTMLInputElement | undefined = airport?.closest('ui-input-select')
+            ?.querySelector<HTMLInputElement>('input[role="combobox"]') ?? undefined;
+        expect(combobox).toBeDefined();
 
-        await type(fixture, airport, 'MUC');
+        if (combobox != undefined) {
+            await type(fixture, combobox, 'MUC');
+        }
         expect(fixture.componentInstance.value().airport).toBeUndefined();
-        expect(airport.checkValidity()).toBe(false);
+        expect(airport?.checkValidity()).toBe(false);
     });
 
     test('suggests the options its loader loaded once, not again when the values change', async () => {

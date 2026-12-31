@@ -64,6 +64,8 @@
                         [customValidation]="validations()[index]"
                         [showValidationError]="showError()"
                         [value]="row"
+                        [badges]="rowBadges()[index]"
+                        (badgesChange)="changeBadges(index, $event)"
                         (valueChange)="change(index, $event)"
                     />
                     @if (!readonly() && canRemove()) {
@@ -74,10 +76,11 @@
                             variant="text"
                             size="sm"
                             class="shrink-0"
+                            iconOnly
                             [attr.aria-label]="labels.removeLabel + ' ' + resolveItemLabel(index)"
                             (click)="remove(index)"
                         >
-                            {{ labels.removeLabel }}
+                            <ui-icon [icon]="removeIcon" />
                         </button>
                     }
                 </li>
@@ -87,25 +90,26 @@
     <!-- below the fields, like the hint of an input. Hidden without one, which leaves no gap -->
     <p class="text-body-sm text-on-surface-variant empty:hidden">{{ hint() }}</p>
     @if (!readonly()) {
-        <div>
-            <button #addButton ui-button type="button" [attr.aria-describedby]="problem() ? errorId : null" (click)="add()">
+        <!-- hidden while the array has the most items it may have -->
+        <div [hidden]="!canAdd()">
+            <button #addButton ui-button type="button" [attr.aria-describedby]="error() ? errorId : null" (click)="add()">
                 {{ labels.addLabel }}
             </button>
         </div>
-        <!-- the problem of the server is the one of the whole array, which may have no item, so no field shows it. This
-             input is what the browser checks: invalid while there is one, so the form doesn't submit it again. It hands
-             the focus the form gives it on to the button that adds an item -->
+        <!-- the problem of the server is the one of the whole array, which may have no item, so no field shows it, and so
+             are too many items. This input is what the browser checks: invalid while there is one, so the form doesn't
+             submit it again. It hands the focus the form gives it on to the button that adds an item -->
         <input
             class="sr-only"
             tabindex="-1"
             aria-hidden="true"
             value=""
-            [required]="problem() !== undefined"
+            [required]="error() !== undefined"
             (focus)="focusAddButton()"
             (invalid)="$event.preventDefault()"
         />
         <!-- always rendered, screen readers only announce changes of live regions that already exist -->
-        <p class="text-body-sm text-error empty:hidden" aria-live="polite" [id]="errorId">{{ problem() }}</p>
+        <p class="text-body-sm text-error empty:hidden" aria-live="polite" [id]="errorId">{{ error() }}</p>
     }
 </fieldset>
 <p hidden [id]="hintId">{{ labels.moveHint }}</p>

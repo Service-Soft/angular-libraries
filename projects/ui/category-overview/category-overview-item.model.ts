@@ -9,5 +9,10 @@ export type CategoryOverviewItem = {
     /**
      * What it is, below the title.
      */
-    text?: string
+    text?: string,
+    /**
+     * The route of the app the item leads to, like a page of its own: '/anxious-patients'. Its title is then a link,
+     * and the whole card is its target.
+     */
+    routerLink?: string
 };

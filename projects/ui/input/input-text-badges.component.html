@@ -1,0 +1,9 @@
+<!-- no whitespace between the pieces, which would add to the text -->
+<ng-template #text><div [class]="textClasses()" [style.translate]="translate()">@for (segment of segments(); track $index) {<span [class]="segment.badge ? badgeClasses : ''">{{ segment.text }}</span>}</div></ng-template>
+@if (multiline()) {
+    <ng-container [ngTemplateOutlet]="text" />
+} @else {
+    <!-- an input clips its text at its padding, unlike a textarea. Wider by the ring of a badge, so a badge at the start
+         keeps its round end -->
+    <div class="-mx-0.5 min-w-0 grow overflow-hidden px-0.5"><ng-container [ngTemplateOutlet]="text" /></div>
+}

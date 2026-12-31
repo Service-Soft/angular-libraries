@@ -14,6 +14,10 @@
         <source>Your account is ready. Log in with your password.</source>
         <target state="translated">Ihr Konto ist bereit. Melden Sie sich mit Ihrem Passwort an.</target>
       </trans-unit>
+      <trans-unit id="ngx-auth.accept-invitation.cancel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
+      </trans-unit>
       <trans-unit id="ngx-auth.accept-invitation.continue" datatype="html">
         <source>Continue</source>
         <target state="translated">Weiter</target>
@@ -21,6 +25,14 @@
       <trans-unit id="ngx-auth.accept-invitation.decline" datatype="html">
         <source>Decline</source>
         <target state="translated">Ablehnen</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.accept-invitation.declineMessage" datatype="html">
+        <source>The link stops working. To join later, you need a new invitation.</source>
+        <target state="translated">Der Link funktioniert danach nicht mehr. Um später beizutreten, brauchen Sie eine neue Einladung.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.accept-invitation.declineTitle" datatype="html">
+        <source>Decline the invitation?</source>
+        <target state="translated">Einladung ablehnen?</target>
       </trans-unit>
       <trans-unit id="ngx-auth.accept-invitation.declined" datatype="html">
         <source>The invitation was declined.</source>
@@ -269,10 +281,6 @@
       <trans-unit id="ngx-auth.identities.connect" datatype="html">
         <source>Connect <x id="name" equiv-text="name"/></source>
         <target state="translated"><x id="name" equiv-text="name"/> verbinden</target>
-      </trans-unit>
-      <trans-unit id="ngx-auth.identities.failed" datatype="html">
-        <source>Something went wrong. Please try again.</source>
-        <target state="translated">Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.</target>
       </trans-unit>
       <trans-unit id="ngx-auth.identities.notForLogin" datatype="html">
         <source>for its apis only</source>
@@ -614,10 +622,6 @@
         <source>Cancel</source>
         <target state="translated">Abbrechen</target>
       </trans-unit>
-      <trans-unit id="ngx-auth.service-accounts.changeRoles" datatype="html">
-        <source>Change the roles</source>
-        <target state="translated">Rollen ändern</target>
-      </trans-unit>
       <trans-unit id="ngx-auth.service-accounts.copied" datatype="html">
         <source>The key was copied.</source>
         <target state="translated">Der Schlüssel wurde kopiert.</target>
@@ -634,17 +638,9 @@
         <source>Create a service account</source>
         <target state="translated">Dienstkonto erstellen</target>
       </trans-unit>
-      <trans-unit id="ngx-auth.service-accounts.created" datatype="html">
-        <source>The service account <x id="name" equiv-text="name"/> was created.</source>
-        <target state="translated">Das Dienstkonto <x id="name" equiv-text="name"/> wurde erstellt.</target>
-      </trans-unit>
       <trans-unit id="ngx-auth.service-accounts.createdAt" datatype="html">
         <source>Created</source>
         <target state="translated">Erstellt</target>
-      </trans-unit>
-      <trans-unit id="ngx-auth.service-accounts.delete" datatype="html">
-        <source>Delete</source>
-        <target state="translated">Löschen</target>
       </trans-unit>
       <trans-unit id="ngx-auth.service-accounts.deleteQuestion" datatype="html">
         <source>Delete the service account <x id="name" equiv-text="name"/>?</source>
@@ -653,10 +649,6 @@
       <trans-unit id="ngx-auth.service-accounts.deleteWarning" datatype="html">
         <source>Its API keys are revoked, and everything that sends one of them is refused. What it proposed, like approval requests, stays for a person to decide.</source>
         <target state="translated">Seine API-Schlüssel werden widerrufen, und alles, was einen davon sendet, wird abgewiesen. Was es vorgeschlagen hat, etwa Genehmigungsanfragen, bleibt, damit eine Person darüber entscheidet.</target>
-      </trans-unit>
-      <trans-unit id="ngx-auth.service-accounts.deleted" datatype="html">
-        <source>The service account <x id="name" equiv-text="name"/> was deleted.</source>
-        <target state="translated">Das Dienstkonto <x id="name" equiv-text="name"/> wurde gelöscht.</target>
       </trans-unit>
       <trans-unit id="ngx-auth.service-accounts.description" datatype="html">
         <source>Accounts of AI assistants and integrations. They never log in, and call the api with their API keys.</source>
@@ -678,21 +670,9 @@
         <source>The key stops working at the end of the day. Leave it empty for a key that works until it is revoked.</source>
         <target state="translated">Der Schlüssel funktioniert bis zum Ende des Tages. Lassen Sie das Feld leer für einen Schlüssel, der funktioniert, bis er widerrufen wird.</target>
       </trans-unit>
-      <trans-unit id="ngx-auth.service-accounts.failed" datatype="html">
-        <source>Something went wrong. Please try again.</source>
-        <target state="translated">Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.</target>
-      </trans-unit>
       <trans-unit id="ngx-auth.service-accounts.lastUsedAt" datatype="html">
         <source>Last used</source>
         <target state="translated">Zuletzt verwendet</target>
-      </trans-unit>
-      <trans-unit id="ngx-auth.service-accounts.loading" datatype="html">
-        <source>Loading</source>
-        <target state="translated">Wird geladen</target>
-      </trans-unit>
-      <trans-unit id="ngx-auth.service-accounts.loadingFailed" datatype="html">
-        <source>The service accounts couldn&apos;t be loaded.</source>
-        <target state="translated">Die Dienstkonten konnten nicht geladen werden.</target>
       </trans-unit>
       <trans-unit id="ngx-auth.service-accounts.mcpTools" datatype="html">
         <source>MCP tools it can use</source>
@@ -786,14 +766,6 @@
         <source>Its own roles, which apply in every tenant</source>
         <target state="translated">Seine eigenen Rollen, die in jedem Mandanten gelten</target>
       </trans-unit>
-      <trans-unit id="ngx-auth.service-accounts.rolesSaved" datatype="html">
-        <source>The roles of <x id="name" equiv-text="name"/> were saved.</source>
-        <target state="translated">Die Rollen von <x id="name" equiv-text="name"/> wurden gespeichert.</target>
-      </trans-unit>
-      <trans-unit id="ngx-auth.service-accounts.save" datatype="html">
-        <source>Save</source>
-        <target state="translated">Speichern</target>
-      </trans-unit>
       <trans-unit id="ngx-auth.service-accounts.secretTitle" datatype="html">
         <source>The API key <x id="name" equiv-text="name"/></source>
         <target state="translated">Der API-Schlüssel <x id="name" equiv-text="name"/></target>
@@ -826,10 +798,6 @@
         <source>Cancel</source>
         <target state="translated">Abbrechen</target>
       </trans-unit>
-      <trans-unit id="ngx-auth.sessions.failed" datatype="html">
-        <source>Something went wrong. Please try again.</source>
-        <target state="translated">Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.</target>
-      </trans-unit>
       <trans-unit id="ngx-auth.sessions.lastUsedOn" datatype="html">
         <source>last used on <x id="date" equiv-text="date"/></source>
         <target state="translated">zuletzt verwendet am <x id="date" equiv-text="date"/></target>
@@ -842,6 +810,10 @@
         <source>Log out</source>
         <target state="translated">Abmelden</target>
       </trans-unit>
+      <trans-unit id="ngx-auth.sessions.logoutCurrentMessage" datatype="html">
+        <source>This is the device you are using: you are logged out here.</source>
+        <target state="translated">Das ist das Gerät, das Sie gerade nutzen: Sie werden hier abgemeldet.</target>
+      </trans-unit>
       <trans-unit id="ngx-auth.sessions.logoutEverywhere" datatype="html">
         <source>Log out everywhere</source>
         <target state="translated">Überall abmelden</target>
@@ -853,6 +825,14 @@
       <trans-unit id="ngx-auth.sessions.logoutEverywhereTitle" datatype="html">
         <source>Log out everywhere?</source>
         <target state="translated">Überall abmelden?</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.sessions.logoutMessage" datatype="html">
+        <source>The device has to log in again to be used.</source>
+        <target state="translated">Das Gerät muss sich erneut anmelden, um genutzt zu werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-auth.sessions.logoutTitle" datatype="html">
+        <source>Log out of <x id="browser" equiv-text="browser"/>?</source>
+        <target state="translated">Von <x id="browser" equiv-text="browser"/> abmelden?</target>
       </trans-unit>
       <trans-unit id="ngx-auth.sessions.thisDevice" datatype="html">
         <source>this device</source>

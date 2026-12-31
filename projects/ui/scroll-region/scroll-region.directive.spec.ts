@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ResizeObserverTestingUtilities } from 'testing/resize-observer';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { ScrollRegionDirective } from './scroll-region.directive';
@@ -11,40 +12,11 @@ import { ScrollRegionDirective } from './scroll-region.directive';
 })
 class ScrollRegionHostComponent {}
 
-/**
- * The callbacks of the ResizeObservers of the page, which the test calls.
- */
-const resizeCallbacks: ResizeObserverCallback[] = [];
-
 // jsdom has no layout, so the widths of the box and of its content are the boundary a test sets, and it has no
-// ResizeObserver, whose callbacks the test calls when a width changed.
-class FakeResizeObserver implements ResizeObserver {
-    constructor(private readonly callback: ResizeObserverCallback) {
-        resizeCallbacks.push(callback);
-    }
-
-    observe(): void {
-        // the test calls the callback itself
-    }
-
-    unobserve(): void {
-        // nothing is observed
-    }
-
-    disconnect(): void {
-        resizeCallbacks.splice(resizeCallbacks.indexOf(this.callback), 1);
-    }
-}
-
+// ResizeObserver, which the test calls back when a width changed.
 let contentWidth: number;
 
-// like the browser after a width changed. The observer each callback gets is never read.
-function resize(): void {
-    const observer: ResizeObserver = new FakeResizeObserver(() => undefined);
-    for (const notify of resizeCallbacks) {
-        notify([], observer);
-    }
-}
+let removeResizeObservers: () => void;
 
 async function render(): Promise<[ComponentFixture<ScrollRegionHostComponent>, HTMLElement]> {
     const fixture: ComponentFixture<ScrollRegionHostComponent> = TestBed.createComponent(ScrollRegionHostComponent);
@@ -55,13 +27,13 @@ async function render(): Promise<[ComponentFixture<ScrollRegionHostComponent>, H
 describe('ScrollRegionDirective', () => {
     beforeEach(() => {
         contentWidth = 300;
-        vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+        removeResizeObservers = ResizeObserverTestingUtilities.addResizeObservers();
         vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(() => contentWidth);
         vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => 300);
     });
 
     afterEach(() => {
-        vi.unstubAllGlobals();
+        removeResizeObservers();
         vi.restoreAllMocks();
     });
 
@@ -77,15 +49,26 @@ describe('ScrollRegionDirective', () => {
         const [fixture, box] = await render();
 
         contentWidth = 500;
-        resize();
+        ResizeObserverTestingUtilities.resize();
         await fixture.whenStable();
         expect(box.getAttribute('tabindex')).toBe('0');
         expect(box.getAttribute('role')).toBe('region');
         expect(box.getAttribute('aria-label')).toBe('Orders');
 
         contentWidth = 300;
-        resize();
+        ResizeObserverTestingUtilities.resize();
         await fixture.whenStable();
         expect(box.hasAttribute('tabindex')).toBe(false);
+    });
+
+    test('takes the focus once its content is taller, like a panel lower than what is in it', async () => {
+        const [fixture, box] = await render();
+
+        vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => 800);
+        vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => 400);
+        ResizeObserverTestingUtilities.resize();
+        await fixture.whenStable();
+        expect(box.getAttribute('tabindex')).toBe('0');
+        expect(box.getAttribute('role')).toBe('region');
     });
 });

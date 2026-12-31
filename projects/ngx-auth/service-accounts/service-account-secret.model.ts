@@ -3,10 +3,6 @@
  */
 export type ServiceAccountSecret = {
     /**
-     * The service account it belongs to.
-     */
-    serviceAccountId: string,
-    /**
      * The name of the key.
      */
     name: string,

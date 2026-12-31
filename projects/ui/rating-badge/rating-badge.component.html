@@ -1,10 +1,44 @@
 <!-- the logo names the site, the stars say the rating. Their label already holds the value, so screen readers skip the
-     number that shows it again. -->
+     number that shows it again. Without a count, its span is empty and hidden, which keeps it out of the gaps. -->
 <!-- NgOptimizedImage refuses data urls, which the default logo is -->
-<!-- eslint-disable-next-line angular/prefer-ngsrc -->
-<img class="size-[1.25em] shrink-0" [src]="logo().src" [alt]="logo().alt" />
-<ui-rating [value]="value()" [max]="max()" />
-<span aria-hidden="true">{{ formattedValue() }}</span>
+@for (content of contents(); track $index) {
+    <!-- inside the link, which is there only once, so it can be there once for each width compact differs by -->
+    <span [class]="content.classes">
+        @switch (content.layout) {
+            @case ('pill') {
+                <!-- eslint-disable-next-line angular/prefer-ngsrc -->
+                <img class="size-[1.25em] shrink-0" [src]="logo().src" [alt]="logo().alt" />
+                <span aria-hidden="true">{{ formattedValue() }}</span>
+                <ui-rating [value]="value()" [max]="max()" />
+                <!-- only the number in brackets, like on Google, which keeps the pill short. Styled like a link, as it is the
+                     part that says there are reviews to read; screen readers read the whole label instead -->
+                <span class="text-primary underline decoration-1 underline-offset-2 empty:hidden" aria-hidden="true">{{ bracketedCount() }}</span>
+                <span class="sr-only">{{ countLabel() }}</span>
+            }
+            @case ('compact') {
+                <!-- compact, the pill or the card: the number of reviews below the stars, without the value, so the badge is only
+                     as wide as the logo and the stars, and two fit next to each other on a phone. Screen readers read the value
+                     with the stars. The logo fills the height of both lines, the 1.25rem of the stars and the 1rem of the number -->
+                <span class="grid grid-cols-[auto_auto] items-center gap-x-1.5">
+                    <!-- eslint-disable-next-line angular/prefer-ngsrc -->
+                    <img class="row-span-2 size-9 shrink-0" [src]="logo().src" [alt]="logo().alt" />
+                    <ui-rating [value]="value()" [max]="max()" />
+                    <span class="col-start-2 text-label-sm text-primary underline decoration-1 underline-offset-2 empty:hidden">{{ countLabel() }}</span>
+                </span>
+            }
+            @case ('card') {
+                <!-- eslint-disable-next-line angular/prefer-ngsrc -->
+                <img class="size-[1.5em] shrink-0" [src]="logo().src" [alt]="logo().alt" />
+                <span class="font-heading text-title font-extrabold" aria-hidden="true">{{ formattedValue() }}</span>
+                <span class="flex flex-col gap-0.5">
+                    <ui-rating [value]="value()" [max]="max()" />
+                    <!-- styled like a link, like the count of the pill, as it is the part that says there are reviews to read -->
+                    <span class="text-body-sm text-primary underline decoration-1 underline-offset-2 empty:hidden">{{ countLabel() }}</span>
+                </span>
+            }
+        }
+    </span>
+}
 @if (opensNewTab) {
     <span class="sr-only">({{ newTabLabel }})</span>
 }

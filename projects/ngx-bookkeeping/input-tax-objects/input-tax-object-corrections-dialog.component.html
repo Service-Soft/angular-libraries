@@ -1,0 +1,29 @@
+@if (rows.length) {
+    <div class="grid gap-4">
+        <p class="text-body">{{ labels.correctionsText }}</p>
+        <div class="overflow-x-auto rounded-table border border-outline-variant" [uiScrollRegion]="label">
+            <table class="w-full border-collapse text-body-sm" [attr.aria-label]="label">
+                <thead class="bg-table-header">
+                    <tr>
+                        <th class="px-3 py-2 text-start text-label" scope="col">{{ labels.owedOn }}</th>
+                        <th class="px-3 py-2 text-start text-label" scope="col">{{ labels.year }}</th>
+                        <th class="px-3 py-2 text-end text-label" scope="col">{{ labels.corrected }}</th>
+                        <th class="px-3 py-2 text-start text-label" scope="col">{{ labels.status }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant">
+                    @for (row of rows; track $index) {
+                        <tr>
+                            <th class="px-3 py-2 text-start font-normal tabular-nums" scope="row">{{ row.owedOn }}</th>
+                            <td class="px-3 py-2 tabular-nums">{{ row.year }}</td>
+                            <td class="px-3 py-2 text-end tabular-nums">{{ row.tax }}</td>
+                            <td class="px-3 py-2">{{ row.status }}</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+} @else {
+    <p class="text-body">{{ labels.noCorrections }}</p>
+}

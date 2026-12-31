@@ -1,0 +1,35 @@
+@for (section of sections(); track section.id) {
+    @if (section.node; as node) {
+        <section class="grid gap-4">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <ui-heading class="wrap-break-word" size="title" [level]="sectionLevel">
+                    <a ui-link [routerLink]="node.link">{{ node.project.name }}</a>
+                </ui-heading>
+                @if (section.overdueTaskCount) {
+                    <ui-badge size="sm" variant="tinted" color="error">{{ labels.overdueTasks(section.overdueTaskCount) }}</ui-badge>
+                }
+                @if (section.openTaskCount) {
+                    <span class="text-body-sm text-on-surface-variant">{{ labels.openTasks(section.openTaskCount) }}</span>
+                }
+                <ngx-project-menu
+                    [node]="node"
+                    [canWrite]="canWrite()"
+                    [canManage]="canManage()"
+                    (addBelow)="actions.create($event)"
+                    (archive)="actions.archive($event)"
+                    (unarchive)="actions.unarchive($event)"
+                />
+            </div>
+            <ngx-project-cards
+                [cards]="section.cards"
+                [level]="subsectionLevel"
+                [parent]="active() ? node.project : undefined"
+                [canWrite]="canWrite()"
+                [canManage]="canManage()"
+            />
+        </section>
+    } @else {
+        <!-- the projects at the top without any below them need no heading: their cards are a level higher -->
+        <ngx-project-cards [cards]="section.cards" [level]="sectionLevel" [canWrite]="canWrite()" [canManage]="canManage()" />
+    }
+}

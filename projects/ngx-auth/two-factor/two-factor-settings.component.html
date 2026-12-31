@@ -31,11 +31,4 @@
         </li>
     }
 </ul>
-<!-- always rendered, screen readers only announce changes of live regions that already exist. empty:hidden: it takes
-     no space while nothing was refused -->
-<div class="mt-4 text-body text-error empty:hidden" role="alert">
-    @for (paragraph of errorParagraphs(); track $index) {
-        <p>{{ paragraph }}</p>
-    }
-</div>
 <p class="mt-4 text-body text-on-surface" role="status">{{ status() }}</p>

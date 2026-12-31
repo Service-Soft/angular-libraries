@@ -1,5 +1,6 @@
-import { afterNextRender, booleanAttribute, Component, computed, ElementRef, inject, Injector, input, InputSignal, InputSignalWithTransform, model, ModelSignal, output, OutputEmitterRef, Signal, TemplateRef, viewChild } from '@angular/core';
+import { afterNextRender, booleanAttribute, Component, computed, ElementRef, inject, Injector, input, InputSignal, InputSignalWithTransform, LOCALE_ID, model, ModelSignal, output, OutputEmitterRef, Signal, TemplateRef, viewChild } from '@angular/core';
 import { EmptyStateComponent, EmptyStateVariant } from '@service-soft/ui/empty-state';
+import { HeadingLevel } from '@service-soft/ui/heading';
 import { ScrollRegionDirective } from '@service-soft/ui/scroll-region';
 import { SpinnerComponent } from '@service-soft/ui/spinner';
 
@@ -8,6 +9,7 @@ import { TableColumn } from './table-column.model';
 import { TableConfig } from './table-config.model';
 import { TABLE_CONFIG } from './table-config.provider';
 import { TableFilterChange } from './table-filter-change.model';
+import { TableFilterUtilities } from './table-filter.utilities';
 import { TableFilters } from './table-filters.type';
 import { TableFooterComponent } from './table-footer.component';
 import { TableHeaderRowComponent } from './table-header-row.component';
@@ -45,6 +47,13 @@ const BODY_CLASSES: Record<TableVariant, string> = {
     card: 'relative max-sm:flex max-sm:flex-col max-sm:gap-3 max-sm:p-3'
 };
 
+// on a phone the header only holds what orders, filters or selects the rows. Without any of it, it hides: a row
+// without cells is one that screen readers can't make sense of.
+const HEAD_CLASSES: Record<'controls' | 'plain', string> = {
+    controls: 'bg-table-header max-sm:block',
+    plain: 'bg-table-header max-sm:hidden'
+};
+
 // as high as the row it replaces, so the table keeps its height when its last row is removed: a row is as high as its
 // text, or as a small button in its actions.
 const EMPTY_CELL_CLASSES: Record<'actions' | 'plain', string> = {
@@ -55,6 +64,10 @@ const EMPTY_CELL_CLASSES: Record<'actions' | 'plain', string> = {
 // the empty state of the table steps back for one of the consumer, which comes right before it. More specific than the
 // block of its host, so it wins whatever the order of the two in the stylesheet.
 const DEFAULT_EMPTY_STATE_CLASSES: string = '[ui-empty-state+&]:hidden';
+
+// while the rows couldn't be loaded, it is the other way round: the table doesn't know whether there are none, which the
+// one of the consumer says, so that one steps back for the one of the table, which comes last.
+const FAILED_EMPTY_CELL_CLASSES: string = '[&>ui-empty-state:not(:last-child)]:hidden';
 
 // over the rows of the last page, so the table keeps its height while the next one loads, and opaque, as the rows
 // under it are no content then. Without rows, the spinner takes the place of the text that says there are none.
@@ -100,6 +113,9 @@ const LOADING_CELL_CLASSES: Record<'overlay' | 'empty', string> = {
 export class TableComponent<T> {
     private readonly config: TableConfig = inject(TABLE_CONFIG);
 
+    // formats the bounds of a range filter for its badge.
+    private readonly locale: string = inject(LOCALE_ID);
+
     /**
      * The id of the table, which the ids of its values start with.
      */
@@ -119,6 +135,12 @@ export class TableComponent<T> {
      * Whether the label is only read by screen readers, like when a heading above the table says the same already.
      */
     readonly hideLabel: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
+
+    /**
+     * The level of the heading the label is, like the heading of a view the table is all of, or undefined for a label
+     * that is no heading. It looks the same either way.
+     */
+    readonly labelLevel: InputSignal<HeadingLevel | undefined> = input<HeadingLevel>();
 
     /**
      * Whether its label is marked as required, like a table of the items of a form that needs at least one.
@@ -199,6 +221,12 @@ export class TableComponent<T> {
     readonly loading: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
 
     /**
+     * Whether the rows couldn't be loaded, like a page the server refused. While the table has none, it says so with
+     * loadingFailedLabel of provideTableConfig, in place of saying that there are none, which it doesn't know.
+     */
+    readonly loadingFailed: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
+
+    /**
      * The current page, from 1 on. The user changes it, bind it with [(page)].
      */
     readonly page: ModelSignal<number> = model(1);
@@ -234,12 +262,9 @@ export class TableComponent<T> {
     protected readonly activeFilters: Signal<TableActiveFilter[]> = computed(() => {
         const filters: TableFilters = this.filters();
         return this.columns().flatMap(column => {
-            const value: unknown = filters[column.key];
-            // a select shows the label of its option, which says what the value means
-            const text: unknown = column.filter?.type === 'select'
-                ? column.filter.options.find(option => option.value === value)?.label
-                : value;
-            return typeof text === 'string' ? [{ key: column.key, text: `${column.label}: ${text}` }] : [];
+            // a select shows the labels of its options, which say what the values mean
+            const text: string | undefined = TableFilterUtilities.resolveText(column.filter, filters[column.key], this.locale);
+            return text == undefined ? [] : [{ key: column.key, text: `${column.label}: ${text}` }];
         });
     });
 
@@ -266,6 +291,15 @@ export class TableComponent<T> {
     });
 
     /**
+     * The tailwind classes of the header of the columns, which hides on a phone while nothing in it orders, filters or
+     * selects the rows.
+     */
+    protected readonly headClasses: Signal<string> = computed(() => {
+        const hasControls: boolean = this.selectable() || this.columns().some(column => column.sortable === true || column.filter != undefined);
+        return HEAD_CLASSES[hasControls ? 'controls' : 'plain'];
+    });
+
+    /**
      * The tailwind classes of the body of the rows.
      */
     protected readonly bodyClasses: Signal<string> = computed(() => BODY_CLASSES[this.variant()]);
@@ -288,17 +322,33 @@ export class TableComponent<T> {
     /**
      * The tailwind classes of the cell that says there are no rows.
      */
-    protected readonly emptyCellClasses: Signal<string> = computed(() => EMPTY_CELL_CLASSES[this.hasActions() ? 'actions' : 'plain']);
+    protected readonly emptyCellClasses: Signal<string> = computed(() => {
+        const cell: string = EMPTY_CELL_CLASSES[this.hasActions() ? 'actions' : 'plain'];
+        return this.loadingFailed() ? `${cell} ${FAILED_EMPTY_CELL_CLASSES}` : cell;
+    });
 
     /**
-     * The tailwind classes of the empty state of the table, which hides behind one of the consumer.
+     * The tailwind classes of the empty state of the table, which hides behind one of the consumer, unless the rows
+     * couldn't be loaded.
      */
-    protected readonly defaultEmptyStateClasses: string = DEFAULT_EMPTY_STATE_CLASSES;
+    protected readonly defaultEmptyStateClasses: Signal<string> = computed(() => this.loadingFailed() ? '' : DEFAULT_EMPTY_STATE_CLASSES);
 
     /**
-     * Why there are no rows: none at all, or none that match the filters.
+     * Why there are no rows: they couldn't be loaded, there are none at all, or none that match the filters.
      */
-    protected readonly emptyVariant: Signal<EmptyStateVariant> = computed(() => this.activeFilters().length ? 'no-results' : 'empty');
+    protected readonly emptyVariant: Signal<EmptyStateVariant> = computed(() => {
+        if (this.loadingFailed()) {
+            return 'error';
+        }
+        return this.activeFilters().length ? 'no-results' : 'empty';
+    });
+
+    /**
+     * What the empty state of the table says: that the rows couldn't be loaded, or that there are none.
+     */
+    protected readonly emptyTitle: Signal<string> = computed(() => {
+        return this.loadingFailed() ? this.labels.loadingFailedLabel : this.labels.noRowsLabel;
+    });
 
     /**
      * How many columns the table has, with the ones of the checkboxes and the actions.

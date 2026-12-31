@@ -21,6 +21,13 @@ describe('BookkeepingAmountUtilities', () => {
         expect(BookkeepingAmountUtilities.resolveDecimal(119_000, 2)).toBe('1190.00');
     });
 
+    test('adds up decimal strings of the api without the rounding errors of decimals', () => {
+        expect(BookkeepingAmountUtilities.resolveSum(['3000.00', '-600.00'], 2)).toBe('2400.00');
+        expect(BookkeepingAmountUtilities.resolveSum(['0.1', '0.2'], 2)).toBe('0.30');
+        expect(BookkeepingAmountUtilities.resolveSum(['600.00', '-600.00'], 2)).toBe('0.00');
+        expect(BookkeepingAmountUtilities.resolveSum([], 2)).toBe('0.00');
+    });
+
     test('tells the sign of an amount of the api', () => {
         expect(BookkeepingAmountUtilities.isNegative('-190')).toBe(true);
         expect(BookkeepingAmountUtilities.isNegative('190')).toBe(false);

@@ -1,0 +1,19 @@
+<!-- always there, so that screen readers announce the alert once it has a text -->
+<p class="text-body text-error empty:hidden" role="alert">{{ failed() ? commonLabels.loadingFailed : '' }}</p>
+@if (balances.hasValue() && balances.value()?.length === 0) {
+    <ui-empty-state size="compact" [title]="commonLabels.noAccounts" />
+} @else {
+    <div class="grid min-h-16 gap-6 sm:grid-cols-2 lg:grid-cols-4" [uiLoading]="balances.isLoading()" [loadingLabel]="commonLabels.loading">
+        @for (balance of balances.hasValue() ? balances.value() ?? [] : []; track balance.accountId) {
+            @if (balance.amount !== undefined) {
+                <ui-metric [label]="balance.name" [value]="balance.amount" [format]="balance.format" [hint]="labels.asOf(balance.day ?? '')" />
+            } @else {
+                <!-- drawn like a metric, with what is missing where its value would be -->
+                <div class="flex flex-col">
+                    <span class="text-label text-on-surface-variant">{{ balance.name }}</span>
+                    <span class="text-body text-on-surface-variant">{{ labels.noStatement }}</span>
+                </div>
+            }
+        }
+    </div>
+}

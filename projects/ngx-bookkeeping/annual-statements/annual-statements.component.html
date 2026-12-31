@@ -1,0 +1,38 @@
+<ng-template #fiscalYearCell let-row>
+    <a ui-link class="wrap-break-word" [routerLink]="row.link">{{ row.fiscalYear }}</a>
+</ng-template>
+<ng-template #statusCell let-row>
+    <ui-badge size="sm" variant="tinted" [color]="row.statusColor">{{ row.status }}</ui-badge>
+</ng-template>
+<!-- the fiscal years whose annual statement isn't started yet, and the button that starts the one chosen -->
+<ng-template #creation>
+    <div class="flex flex-wrap items-end gap-2">
+        <ui-input-select class="min-w-48" [label]="commonLabels.fiscalYear" [options]="startOptions()" [(value)]="chosenId" />
+        <button ui-button type="button" [disabled]="creating() || chosenId() === undefined" (click)="create()">{{ labels.create }}</button>
+    </div>
+</ng-template>
+
+<div class="grid gap-4">
+    @if (alert(); as alert) {
+        <p class="text-body text-error" role="alert">{{ alert }}</p>
+    }
+    @if (hasFiscalYears() === false) {
+        <ui-empty-state size="compact" [title]="commonLabels.noFiscalYears" />
+    } @else if (fiscalYears.hasValue() && !rows().length) {
+        <ui-empty-state size="compact" [title]="labels.none">
+            @if (canCreate()) {
+                <ui-empty-state-actions>
+                    <ng-container [ngTemplateOutlet]="creation" />
+                </ui-empty-state-actions>
+            }
+        </ui-empty-state>
+    } @else {
+        <ui-local-table [label]="labels.list" [columns]="columns()" [rows]="rows()" [loading]="isLoading()" [rowKey]="getRowKey">
+            @if (canCreate()) {
+                <ui-table-actions>
+                    <ng-container [ngTemplateOutlet]="creation" />
+                </ui-table-actions>
+            }
+        </ui-local-table>
+    }
+</div>

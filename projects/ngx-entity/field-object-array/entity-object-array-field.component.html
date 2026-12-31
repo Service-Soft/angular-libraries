@@ -11,9 +11,9 @@
         [actions]="readonly() ? undefined : rowActions"
     >
         <ui-table-actions>
-            @if (!readonly()) {
+            @if (canAdd()) {
                 <button #addButton ui-button type="button" [attr.aria-describedby]="error() ? errorId : null" (click)="add()">
-                    {{ items().addLabel ?? labels.addLabel }}
+                    {{ addLabel() }}
                 </button>
             }
         </ui-table-actions>
@@ -22,16 +22,19 @@
     @if (hint()) {
         <p class="text-body-sm text-on-surface-variant">{{ hint() }}</p>
     }
+    @if (summary().length > 0) {
+        <ui-data-list [items]="summary()" />
+    }
     @if (!readonly()) {
         <!-- no control holds the items, so this input is what the browser checks: invalid while a required array has
-             none, or while an item is in it twice, whose value misses the pattern. It hands the focus the form gives it
-             on to the button that adds one -->
+             none, or while an item is in it twice or there are too few or too many, whose value misses the pattern. It
+             hands the focus the form gives it on to the button that adds one -->
         <input
             class="sr-only"
             tabindex="-1"
             aria-hidden="true"
             pattern="filled"
-            [value]="rows().length === 0 ? '' : hasDuplicates() ? 'duplicate' : 'filled'"
+            [value]="checkedValue()"
             [required]="required()"
             (focus)="focusAddButton()"
             (invalid)="showInvalid($event)"
@@ -43,11 +46,21 @@
 <ng-template #rowActions let-row>
     <!-- named with the first value of the item, so the buttons of the rows can be told apart -->
     <div class="flex flex-wrap justify-end gap-1 max-sm:justify-start">
-        <button ui-button type="button" variant="text" size="sm" [attr.aria-label]="resolveActionLabel(labels.editLabel, row)" (click)="edit(row)">
-            {{ labels.editLabel }}
+        <button ui-button type="button" variant="text" size="sm" iconOnly [attr.aria-label]="resolveActionLabel(labels.editLabel, row)" (click)="edit(row)">
+            <ui-icon [icon]="editIcon" />
         </button>
-        <button ui-button type="button" variant="text" size="sm" [attr.aria-label]="resolveActionLabel(labels.removeLabel, row)" (click)="remove(row)">
-            {{ labels.removeLabel }}
+        <!-- hidden while only the fewest items the array needs are left -->
+        <button
+            ui-button
+            type="button"
+            variant="text"
+            size="sm"
+            iconOnly
+            [hidden]="!canRemove()"
+            [attr.aria-label]="resolveActionLabel(labels.removeLabel, row)"
+            (click)="remove(row)"
+        >
+            <ui-icon [icon]="removeIcon" />
         </button>
     </div>
 </ng-template>

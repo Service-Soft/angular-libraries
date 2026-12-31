@@ -5,7 +5,7 @@ import { ButtonComponent } from '@service-soft/ui/button';
 import { IS_IN_DRAWER } from '@service-soft/ui/drawer';
 import { IconComponent, IconDefinition } from '@service-soft/ui/icon';
 import { LinkComponent } from '@service-soft/ui/link';
-import { MenuComponent, MenuTriggerDirective } from '@service-soft/ui/menu';
+import { MenuComponent, MenuItemComponent, MenuTriggerDirective } from '@service-soft/ui/menu';
 
 import { LanguageMenuItemsComponent } from './language-menu-items.component';
 import { LanguageSwitcherAppearance } from './language-switcher-appearance.type';
@@ -18,7 +18,8 @@ import { LanguageSwitcherLanguage } from './language-switcher-language.model';
  * Links to the current page in other languages, like in the navbar: `<ngx-language-switcher [languages]="languages" />`.
  * Every link has the hreflang and lang of its language, so search engines and screen readers know it, and the one of
  * the current language is marked. In a menu behind a button with the current language by default, or with only the
- * icon, or as a row of links. Inside of a ui-menu, like a menu of the navbar, the links are items of that menu. Inside
+ * icon, or as a row of links. Inside of a ui-menu, like a menu of the navbar, it is an item of that menu which opens the
+ * links as a submenu, and names the current language beside its icon. Inside
  * of a ui-drawer, the button is a row of it, which names the current language beside its icon.
  * The links are plain hrefs, which load the page in the other language, like the build of the app for it.
  * Unset inputs fall back to the values provided with provideLanguageSwitcherConfig.
@@ -32,6 +33,7 @@ import { LanguageSwitcherLanguage } from './language-switcher-language.model';
         IconComponent,
         LinkComponent,
         MenuComponent,
+        MenuItemComponent,
         MenuTriggerDirective,
         LanguageMenuItemsComponent
     ],
@@ -44,7 +46,7 @@ export class LanguageSwitcherComponent {
     private readonly navigation: NavigationService = inject(NavigationService);
 
     /**
-     * Whether it is inside of a ui-menu, whose items its links then are.
+     * Whether it is inside of a ui-menu, where it is an item that opens the links as a submenu.
      */
     protected readonly isInMenu: boolean = inject(MenuComponent, { optional: true }) != undefined;
 

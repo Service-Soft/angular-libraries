@@ -1,0 +1,26 @@
+<!-- the select only shows once the fiscal years are known, so it doesn't show and hide again while they load -->
+@if (hasFiscalYears()) {
+    <ui-input-select class="max-w-xs min-w-40" [label]="commonLabels.fiscalYear" [options]="fiscalYearOptions()" [(value)]="selectedFiscalYearId" />
+}
+<!-- always there, so that screen readers announce the alert once it has a text -->
+<p class="mt-4 text-body text-error empty:hidden" role="alert">{{ alert() }}</p>
+@if (hasFiscalYears() === false) {
+    <ui-empty-state class="mt-4" size="compact" [title]="commonLabels.noFiscalYears" />
+} @else {
+    <div class="mt-4 grid min-h-24 gap-8" [uiLoading]="isLoading()" [loadingLabel]="commonLabels.loading">
+        @if (view(); as view) {
+            <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                @for (metric of view.metrics; track metric.label) {
+                    <ui-metric [label]="metric.label" [value]="metric.value" [format]="amountFormat() ?? {}" [hint]="metric.hint" />
+                }
+            </div>
+            <ui-bar-chart
+                [label]="view.chartLabel"
+                [categoryLabel]="labels.month"
+                [categories]="view.months"
+                [series]="view.series"
+                [format]="amountFormat() ?? {}"
+            />
+        }
+    </div>
+}

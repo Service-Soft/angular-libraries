@@ -21,5 +21,10 @@ export type EntityPageOptions<T> = {
      * The heading of the page and the title of its tab from the entity, like `task => task.title`, once it is loaded.
      * Undefined for the title of the route.
      */
-    editTitle: ((entity: T) => string) | undefined
+    editTitle: ((entity: T) => string) | undefined,
+    /**
+     * What a new entity is created below, for resolveCollectionUrl of the service, from the params of the route and the
+     * routes above it, like `params => ({ projectId: params['projectId'] })`. Undefined for none.
+     */
+    scope: ((params: Record<string, string>) => unknown) | undefined
 };

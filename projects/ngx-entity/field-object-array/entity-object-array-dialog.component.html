@@ -1,6 +1,8 @@
-<ui-form class="flex flex-col gap-4" (submit)="dialogRef.close(value())">
-    <h2 class="font-heading text-title">{{ data.title }}</h2>
-    <ng-container #outlet />
+<ui-form class="flex flex-col gap-form-actions" (submit)="dialogRef.close(value())">
+    <div class="flex flex-col gap-4">
+        <h2 class="font-heading text-title">{{ data.title }}</h2>
+        <ng-container #outlet />
+    </div>
     <!-- cancel comes first, like in every dialog of ui -->
     <div class="flex flex-wrap justify-end gap-2">
         <button ui-button type="button" variant="text" (click)="dialogRef.close()">{{ data.cancelLabel }}</button>

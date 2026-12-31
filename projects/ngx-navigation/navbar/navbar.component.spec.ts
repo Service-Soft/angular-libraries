@@ -1,16 +1,18 @@
+import { ViewportScroller } from '@angular/common';
 import { Component, inject, InjectionToken, input, InputSignal, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { faPhone } from '@fortawesome/free-solid-svg-icons/faPhone';
 import { NavButtonComponent } from '@service-soft/ngx-navigation/nav-button';
 import { NavElementComponents, NavElementLayout } from '@service-soft/ngx-navigation/nav-element';
 import { NavLinkComponent } from '@service-soft/ngx-navigation/nav-link';
 import { NavMenuComponent } from '@service-soft/ngx-navigation/nav-menu';
 import { NavTitleComponent } from '@service-soft/ngx-navigation/nav-title';
-import { NavbarRow, NavLink, NavRouteCondition, provideNavigationConfig } from '@service-soft/ngx-navigation/navigation';
+import { NavbarRow, NavLink, NavRoute, NavRouteCondition, provideNavigationConfig } from '@service-soft/ngx-navigation/navigation';
 import { MenuComponent, MenuItemComponent } from '@service-soft/ui/menu';
 import { DialogTestingUtilities } from 'testing/dialog';
 import { ErrorHandlerTestingUtilities } from 'testing/error-handler';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, MockInstance, test, vi } from 'vitest';
 
 import { provideNavbarConfig } from './navbar-config.provider';
 import { NavbarComponent } from './navbar.component';
@@ -62,6 +64,20 @@ const COMPONENTS: Partial<NavElementComponents> = {
     imports: [NavbarComponent]
 })
 class NavbarHostComponent {
+    rows: NavbarRow[] = ROWS;
+    components: Partial<NavElementComponents> = COMPONENTS;
+}
+
+// a sticky navbar with a bar of opening hours below its rows, above a page with a part to link to.
+@Component({
+    selector: 'ngx-sticky-navbar-host',
+    template: `
+        <ngx-navbar style="position: sticky" [rows]="rows" [components]="components"><p>Open today until 18:00</p></ngx-navbar>
+        <main><h2 id="prices">Prices</h2></main>
+    `,
+    imports: [NavbarComponent]
+})
+class StickyNavbarHostComponent {
     rows: NavbarRow[] = ROWS;
     components: Partial<NavElementComponents> = COMPONENTS;
 }
@@ -131,6 +147,30 @@ describe('NavbarComponent', () => {
         expect(links[1]?.hasAttribute('aria-current')).toBe(false);
     });
 
+    test('marks the link to a route with pages below it as the current page on each of them, and the start page not', async () => {
+        const bank: NavRoute = {
+            path: 'bank',
+            title: 'Bank',
+            children: [
+                { path: '', pathMatch: 'full', redirectTo: 'transactions' },
+                { path: 'transactions', component: PageComponent },
+                { path: 'accounts', component: PageComponent }
+            ]
+        };
+        const [fixture, root] = await render(
+            [{ elements: [{ type: 'title', title: 'Shop', link: { route: '' } }, { type: 'link', name: 'Bank', route: bank }] }],
+            { title: NavTitleComponent, link: NavLinkComponent }
+        );
+        TestBed.inject(Router).resetConfig([{ path: '', component: PageComponent }, bank]);
+
+        for (const url of ['/bank', '/bank/accounts']) {
+            await TestBed.inject(Router).navigateByUrl(url);
+            await fixture.whenStable();
+            const [title, link] = [...root.querySelectorAll<HTMLAnchorElement>('header > nav a')];
+            expect([title?.hasAttribute('aria-current'), link?.getAttribute('aria-current')]).toEqual([false, 'page']);
+        }
+    });
+
     test('draws the navigation on the surface, or in a theme color while the drawer keeps its own, above the page', async () => {
         TestBed.configureTestingModule({ providers: [provideNavbarConfig({ color: 'primary' })] });
         const [, root] = await render();
@@ -162,6 +202,136 @@ describe('NavbarComponent', () => {
         TestBed.configureTestingModule({ providers: [provideNavigationConfig({ rowWidth: 'content' })] });
         const [, contentRoot] = await render();
         expect(contentRoot.querySelector('ngx-nav-row')?.classList).toContain('max-w-section');
+    });
+
+    test('shows its content below the rows, in the header but outside of the navigation', async () => {
+        TestBed.configureTestingModule({ providers: [provideRouter([])] });
+        const fixture: ComponentFixture<StickyNavbarHostComponent> = TestBed.createComponent(StickyNavbarHostComponent);
+        await fixture.whenStable();
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+
+        const bar: HTMLElement | null = root.querySelector('header > nav + p');
+        expect(bar?.textContent).toBe('Open today until 18:00');
+        expect(bar?.closest('nav')).toBeNull();
+    });
+
+    test('scrolls a part of the page a link leads to below the navbar while it is sticky, rather than behind it', async () => {
+        TestBed.configureTestingModule({ providers: [provideRouter([])] });
+        const fixture: ComponentFixture<StickyNavbarHostComponent> = TestBed.createComponent(StickyNavbarHostComponent);
+        await fixture.whenStable();
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+        document.body.append(root);
+        const navbar: HTMLElement = root.querySelector('ngx-navbar') ?? root;
+        // the height the browser lays it out in, which the test environment doesn't
+        navbar.getBoundingClientRect = () => DOMRect.fromRect({ height: 112 });
+        const scrollTo: MockInstance<typeof window.scrollTo> = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+        try {
+            TestBed.inject(ViewportScroller).scrollToAnchor('prices');
+            expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ top: -112 }));
+
+            // scrolling away with the page, it covers nothing
+            navbar.style.position = 'static';
+            TestBed.inject(ViewportScroller).scrollToAnchor('prices');
+            expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ top: 0 }));
+        }
+        finally {
+            scrollTo.mockRestore();
+            root.remove();
+        }
+    });
+
+    test('keeps the center in the middle, or, without a center, gives the end what the start leaves', async () => {
+        const [, centeredRoot] = await render();
+        const centered: Element[] = [...centeredRoot.querySelector('ngx-nav-row')?.children ?? []];
+        // the start and the end take the same space on both sides of the center
+        expect([centered[0]?.classList.contains('flex-1'), centered[2]?.classList.contains('flex-1')]).toEqual([true, true]);
+
+        TestBed.resetTestingModule();
+        const [, sideRoot] = await render(
+            [{ elements: [{ type: 'title', title: 'Shop' }, { type: 'link', name: 'Orders', route: 'orders', position: 'end' }] }],
+            { title: NavTitleComponent, link: NavLinkComponent }
+        );
+        const side: Element[] = [...sideRoot.querySelector('ngx-nav-row')?.children ?? []];
+        // the title is as wide as itself, so the links at the end only wrap where the row is full
+        expect([side[0]?.classList.contains('flex-1'), side[2]?.classList.contains('flex-1')]).toEqual([false, true]);
+    });
+
+    test('leaves an element that hides out of the navbar up to its width, without moving it into the drawer', async () => {
+        const rows: NavbarRow[] = [
+            {
+                elements: [
+                    // the name below the title, which a phone has no room for, while the link stays
+                    { type: 'title', title: 'Shop', subtitle: 'Since 1990', link: { route: '' }, hide: 'sm', collapse: 'md' },
+                    { type: 'link', name: 'Orders', route: 'orders', position: 'end', collapse: 'never' }
+                ]
+            }
+        ];
+        const [, root] = await render(rows, { title: NavTitleComponent, link: NavLinkComponent });
+        const [title] = [...root.querySelectorAll('header > nav > ngx-nav-row > div > div')];
+
+        expect(title?.className).toBe('hidden items-center md:flex');
+        // never in the drawer, whatever its collapse, so there is no drawer to open
+        expect(root.querySelectorAll('dialog ul > li')).toHaveLength(0);
+        expect(root.querySelector('header button[aria-label="Open the navigation"]')).toBeNull();
+        // the title in two lines, both in its link
+        const link: HTMLAnchorElement | null | undefined = title?.querySelector('a');
+        expect(link?.textContent.replaceAll(/\s+/g, ' ').trim()).toBe('Shop Since 1990');
+        expect(link?.querySelector('.text-body-sm')?.textContent.trim()).toBe('Since 1990');
+    });
+
+    test('shows the logo and the name of a title in one link, the name only for screen readers up to its width', async () => {
+        const rows: NavbarRow[] = [
+            {
+                elements: [
+                    {
+                        type: 'title',
+                        title: 'Shop',
+                        subtitle: 'Since 1990',
+                        logo: { url: '/logo.svg', width: 40, height: 40, priority: true },
+                        hideText: 'sm',
+                        link: { route: '' },
+                        collapse: 'never'
+                    }
+                ]
+            }
+        ];
+        const [, root] = await render(rows, { title: NavTitleComponent });
+        const links: HTMLAnchorElement[] = [...root.querySelectorAll<HTMLAnchorElement>('header > nav a')];
+
+        // one stop of the keyboard for both, named by the text, as the logo is decorative
+        expect(links).toHaveLength(1);
+        expect(links[0]?.querySelector('img')?.getAttribute('alt')).toBe('');
+        // at the top of every page, so it loads right away
+        expect(links[0]?.querySelector('img')?.getAttribute('loading')).toBe('eager');
+        expect(links[0]?.querySelector('img')?.getAttribute('fetchpriority')).toBe('high');
+        expect(links[0]?.textContent.replaceAll(/\s+/g, ' ').trim()).toBe('Shop Since 1990');
+        // on a phone the logo alone, the text still there for screen readers
+        expect(links[0]?.querySelector('img + span')?.classList).toContain('max-md:sr-only');
+    });
+
+    test('shows only the icon of a link in its row up to its width, its name for screen readers, and the name in the drawer', async () => {
+        const rows: NavbarRow[] = [{ elements: [{ type: 'link', name: 'Call us', url: 'tel:+4923112345', icon: faPhone, hideText: 'md', collapse: 'md' }] }];
+        const [, root] = await render(rows, { link: NavLinkComponent });
+        const rowLink: HTMLAnchorElement | null = root.querySelector('header > nav a[href^="tel:"]');
+        const drawerLink: HTMLAnchorElement | null = root.querySelector('dialog a[href^="tel:"]');
+
+        expect(rowLink?.querySelector('svg')).not.toBeNull();
+        expect(rowLink?.querySelector('[data-text]')?.classList).toContain('max-lg:sr-only');
+        expect(rowLink?.textContent.trim()).toBe('Call us');
+        expect(drawerLink?.querySelector('[data-text]')?.className).not.toContain('sr-only');
+    });
+
+    test('marks the current page as a tinted pill, as the config of the navigation says, underlined by default', async () => {
+        const rows: NavbarRow[] = [{ elements: [{ type: 'link', name: 'Home', route: '', collapse: 'never' }] }];
+        const [, underlined] = await render(rows, { link: NavLinkComponent });
+        expect(underlined.querySelector('header > nav a[aria-current="page"]')?.classList).toContain('aria-[current=page]:underline');
+
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({ providers: [provideNavigationConfig({ linkAppearance: 'nav-pill' })] });
+        const [, root] = await render(rows, { link: NavLinkComponent });
+        const current: HTMLAnchorElement | null = root.querySelector('header > nav a[aria-current="page"]');
+        expect(current?.classList).toContain('aria-[current=page]:bg-primary-tint');
+        expect(current?.classList).not.toContain('aria-[current=page]:underline');
     });
 
     test('moves elements into the drawer up to their collapse, with a button that opens it for as long', async () => {

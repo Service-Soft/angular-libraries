@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { authInterceptor, AuthService, loggedInGuard, provideAuth } from '@service-soft/ngx-auth/auth';
 import { provideServiceAccountsConfig } from '@service-soft/ngx-auth/service-accounts';
+import { ErrorHandlerTestingUtilities } from 'testing/error-handler';
 import { FormTestingUtilities } from 'testing/form';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { PendingAuthorizationRequestModel, ServiceAccountModel } from 'zibri-contract';
@@ -18,6 +19,9 @@ const OAUTH: string = `${API}/oauth`;
 const ACCOUNTS: string = `${API}/service-accounts`;
 const TENANT_ID: string = 'tenant-1';
 const HOUR: number = 3_600_000;
+
+// the errors the ErrorHandler of the app got.
+let errors: unknown[];
 
 @Service()
 class AppAuthService extends AuthService {}
@@ -66,8 +70,10 @@ async function open(query: string, actsInTenant: boolean = true): Promise<[HTMLE
         refreshToken: { value: 'refresh-1', expirationDate: inMs(24 * HOUR) },
         activeTenantId: actsInTenant ? TENANT_ID : undefined
     }));
+    errors = [];
     TestBed.configureTestingModule({
         providers: [
+            ErrorHandlerTestingUtilities.provideErrorList(errors),
             provideRouter([{ path: 'connect', component: AuthorizationConsentComponent, canActivate: [loggedInGuard] }]),
             provideHttpClient(withInterceptors([authInterceptor])),
             provideHttpClientTesting(),
@@ -164,7 +170,7 @@ describe('AuthorizationConsentComponent', () => {
         backend.expectNone(ACCOUNTS);
     });
 
-    test('shows what the api answered a refused consent with, and lets the user try again', async () => {
+    test('hands a refused consent to the error handler, and lets the user try again', async () => {
         const [root, backend] = await openRequest();
 
         await vi.waitFor(() => expect(root.querySelector<HTMLSelectElement>('select[name="serviceAccount"]')?.value).not.toBe(''));
@@ -174,7 +180,8 @@ describe('AuthorizationConsentComponent', () => {
             { status: 403, statusText: 'Forbidden' }
         );
 
-        await vi.waitFor(() => expect(FormTestingUtilities.getText(root, 'form [role="alert"] p')).toBe('You may not do this.'));
+        await vi.waitFor(() => expect(errors).toEqual([expect.objectContaining({ status: 403 })]));
+        expect(root.querySelector('form [role="alert"]')).toBeNull();
         expect(root.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(false);
     });
 

@@ -1,6 +1,7 @@
 export * from './table-actions.component';
 export * from './table-cell-context.model';
 export * from './table-column-filter.model';
+export * from './table-filter-range.model';
 export * from './table-column.model';
 export * from './table-config.model';
 export * from './table-config.provider';

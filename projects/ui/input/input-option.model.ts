@@ -7,6 +7,10 @@ export type InputOption<T> = {
      */
     label: string,
     /**
+     * More about the option, below its label in the list, like what it means to choose it. The input shows the label only.
+     */
+    description?: string,
+    /**
      * The value the input takes when the option is chosen. Compared by identity.
      */
     value: T,

@@ -1,0 +1,20 @@
+@if (derivedLabels().length) {
+    <section class="grid gap-2" [attr.aria-labelledby]="derivedId">
+        <h4 class="font-heading text-label-lg font-semibold" [id]="derivedId">{{ labels.derivedConformances }}</h4>
+        <p class="text-body text-on-surface-variant">{{ labels.derivedConformancesHint }}</p>
+        <ul class="list-disc ps-6 text-body">
+            @for (label of derivedLabels(); track label) {
+                <li>{{ label }}</li>
+            }
+        </ul>
+    </section>
+}
+@if (options().length) {
+    <fieldset class="grid gap-2">
+        <legend class="mb-1 font-heading text-label-lg font-semibold">{{ labels.additionalConformances }}</legend>
+        <p class="text-body text-on-surface-variant">{{ labels.additionalConformancesHint }}</p>
+        @for (option of options(); track option.value) {
+            <ui-input-boolean [label]="option.label" [value]="isChosen(option.value)" (valueChange)="choose(option.value, $event)" />
+        }
+    </fieldset>
+}

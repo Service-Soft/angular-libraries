@@ -1,0 +1,77 @@
+<!-- a group of fields like an inline object, named by its label. Screen readers name each object with its position, like
+     "Lines 2" -->
+<fieldset class="flex flex-col gap-form-field rounded-lg border border-outline-variant px-4 pt-2 pb-4">
+    <legend class="flex items-center gap-1 px-1 text-label text-on-surface">
+        <!-- a class instead of an @if keeps the template within the complexity limit -->
+        <span>{{ label() }} <span class="text-error" aria-hidden="true" [class.hidden]="!field().required">*</span></span>
+        <!-- beside the label, like the hint of an input -->
+        @if (iconHint(); as hint) {
+            <ui-input-hint [hint]="hint" [hintId]="hintId" [label]="label()" />
+        }
+    </legend>
+    @for (item of array().items; track $index; let index = $index) {
+        <!-- the fields of an object next to the button that removes it, which goes below them on small screens. The path
+             tells the form which inputs a rule put a problem of the object at -->
+        <div [class]="itemClasses()" [attr.data-entity-form-key]="item.path">
+            <fieldset class="min-w-0">
+                <legend class="sr-only">{{ itemLabels()[index] }}</legend>
+                <ng-container [ngTemplateOutlet]="itemRows()" [ngTemplateOutletContext]="{ $implicit: item, parent: entity() }" />
+            </fieldset>
+            <!-- lined up with the boxes of the inputs: below the space of a stacked label, which has the classes of the
+                 label of ui-input-field, so it is as high as one in every theme. Invisible keeps it out of the
+                 accessibility tree. Hidden while only the fewest objects the array needs are left -->
+            <div class="flex flex-col items-start" [hidden]="!array().canRemove">
+                <span class="invisible mb-1.5 hidden text-label sm:block">&nbsp;</span>
+                <button
+                    ui-button
+                    type="button"
+                    variant="text"
+                    iconOnly
+                    [attr.aria-label]="labels.removeLabel + ' ' + itemLabels()[index]"
+                    (click)="remove(index)"
+                >
+                    <ui-icon [icon]="removeIcon" />
+                </button>
+            </div>
+            <!-- a problem of the object as a whole, which no field shows. The input is what the browser checks, so the
+                 form isn't submitted while it is there -->
+            @if (problems()[item.path]; as problem) {
+                <p class="text-body-sm text-error sm:col-span-2">{{ problem }}</p>
+                <input class="sr-only" tabindex="-1" aria-hidden="true" required (invalid)="$event.preventDefault()" />
+            }
+        </div>
+    }
+    <!-- below the objects, like the hint of an input shown as text. Hidden without one, which leaves no gap -->
+    <p class="text-body-sm text-on-surface-variant empty:hidden">{{ textHint() }}</p>
+    @if (array().canAdd) {
+        <div>
+            <button
+                ui-button
+                type="button"
+                variant="outlined"
+                data-entity-form-add
+                [attr.aria-describedby]="error() ? errorId : null"
+                (click)="add()"
+            >
+                {{ addLabel() }}
+            </button>
+        </div>
+    }
+    @if (!field().readonly) {
+        <!-- no control holds the objects, so this input is what the browser checks: invalid while the array is. It hands
+             the focus the form gives it on to the button that adds an object -->
+        <input
+            class="sr-only"
+            tabindex="-1"
+            aria-hidden="true"
+            value=""
+            [required]="error() !== undefined"
+            (focus)="focusFirst()"
+            (invalid)="showInvalid($event)"
+        />
+        <!-- always rendered, screen readers only announce changes of live regions that already exist -->
+        <p class="text-body-sm text-error empty:hidden" aria-live="polite" [id]="errorId">{{ showError() ? error() : '' }}</p>
+    }
+    <!-- hidden instead of an @if keeps the template within the complexity limit -->
+    <ui-data-list [items]="summary()" [hidden]="summary().length === 0" />
+</fieldset>

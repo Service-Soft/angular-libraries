@@ -4,10 +4,12 @@
     [hint]="hint()"
     [required]="required()"
     [readonly]="readonly()"
+    [rows]="rows()"
     [minLength]="metadata().minLength"
     [maxLength]="metadata().maxLength"
-    [customValidation]="problemValidation()"
+    [customValidation]="validation"
     [value]="value() ?? ''"
+    [(badges)]="badges"
     [(showValidationError)]="showError"
     (valueChange)="changeText($event)"
 />

@@ -1,4 +1,5 @@
 import { Meta, StoryObj } from '@storybook/angular';
+import { DomTestingUtilities } from 'testing/dom';
 
 import { ProjectsStoryUtilities } from '../fixtures/projects-story.utilities';
 import { IDS, PROJECTS_BASE_URL } from '../fixtures/projects.fixtures';
@@ -18,6 +19,27 @@ type Story = StoryObj<RecurringTasksComponent>;
 
 export const Editor: Story = {
     decorators: [ProjectsStoryUtilities.provideBackend()]
+};
+
+/**
+ * The dialog that adds a recurring task, its recurrence yearly at first, with the month and the day of the month.
+ */
+export const Adding: Story = {
+    decorators: [ProjectsStoryUtilities.provideBackend()],
+    play: async ({ canvasElement }) => {
+        const selector: string = 'ui-table-actions button';
+        (await DomTestingUtilities.waitForElement<HTMLButtonElement>(canvasElement, selector)).click();
+    }
+};
+
+/**
+ * The dialog of a weekly recurring task, with its weekdays.
+ */
+export const ChangingWeekly: Story = {
+    decorators: [ProjectsStoryUtilities.provideBackend()],
+    play: async ({ canvasElement }) => {
+        (await DomTestingUtilities.waitForElement<HTMLButtonElement>(canvasElement, 'tbody tr button')).click();
+    }
 };
 
 export const GuestViewer: Story = {

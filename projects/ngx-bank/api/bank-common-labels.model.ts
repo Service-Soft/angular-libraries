@@ -57,6 +57,10 @@ export type BankCommonLabels = {
      */
     amount: string,
     /**
+     * A credit note, before its number.
+     */
+    creditNote: string,
+    /**
      * What of a transaction is not matched yet.
      */
     openAmount: string,

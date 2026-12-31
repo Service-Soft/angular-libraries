@@ -1,0 +1,40 @@
+@if (failed()) {
+    <p class="text-body text-error" role="alert">{{ labels.obligationsFailed }}</p>
+} @else {
+    <div class="grid gap-6">
+        @if (yearly().length) {
+            <div>
+                @if (expected()) {
+                    <p class="mb-4 text-body text-on-surface-variant">{{ labels.expectedObligations }}</p>
+                }
+                <ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: yearly(), expected: expected() }" />
+            </div>
+        }
+        @if (ofPeriods().length) {
+            <ui-details>
+                <ui-summary>{{ periodsLabel() }}</ui-summary>
+                <ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: ofPeriods(), expected: false }" />
+            </ui-details>
+        }
+    </div>
+}
+
+<ng-template #list let-views let-expected="expected">
+    <ul class="grid gap-6">
+        @for (view of views; track view.key) {
+            <li class="rounded-table border border-outline-variant px-4 py-3">
+                <ngx-obligation
+                    [fiscalYearId]="fiscalYearId()"
+                    [obligation]="view.obligation"
+                    [format]="format()"
+                    [action]="expected ? undefined : view.action"
+                    [actionMissing]="view.actionMissing"
+                    [expected]="expected"
+                    (changed)="changed.emit($event)"
+                    (actionChosen)="actionChosen.emit(view)"
+                    (assessChosen)="assessChosen.emit(view)"
+                />
+            </li>
+        }
+    </ul>
+</ng-template>

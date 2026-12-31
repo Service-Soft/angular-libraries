@@ -68,14 +68,14 @@ describe('EntityReferencesFieldComponent', () => {
         TestBed.inject(HttpTestingController).verify();
     });
 
-    test('shows the chosen entities as chips by their label, and adds one the server found for the typed text', async () => {
+    test('shows the chosen entities by their labels, and adds one the server found for the typed text', async () => {
         const [fixture, root, http] = await render([ANGULAR]);
-        expect([...root.querySelectorAll('li span')].map(chip => chip.textContent.trim())).toEqual(['Angular']);
-
-        const input: HTMLInputElement | null = root.querySelector('input');
+        const input: HTMLInputElement | null = root.querySelector('input[role="combobox"]');
         if (input == undefined) {
             throw new Error('The input did not render.');
         }
+        expect(input.value).toBe('Angular');
+
         input.focus();
         input.value = 'Type';
         input.dispatchEvent(new InputEvent('input', { inputType: 'insertText' }));
@@ -83,10 +83,14 @@ describe('EntityReferencesFieldComponent', () => {
         // searched by the label, with the filter of the service of the tags
         expect(search.request.params.get('filter')).toBe(JSON.stringify({ name: 'Type' }));
 
-        root.querySelector<HTMLElement>('[role="option"]')?.click();
-        // the text is emptied, which searches again
-        await answerSearch(fixture, http, [ANGULAR, TYPESCRIPT]);
+        [...root.querySelectorAll<HTMLElement>('[role="option"]')].find(option => option.textContent.trim() === 'TypeScript')
+            ?.click();
+        await fixture.whenStable();
         expect(fixture.componentInstance.value()).toEqual({ tags: [ANGULAR, TYPESCRIPT] });
-        expect([...root.querySelectorAll('li span')].map(chip => chip.textContent.trim())).toEqual(['Angular', 'TypeScript']);
+
+        // leaving it ends the search, which searches again without the text
+        input.dispatchEvent(new Event('blur'));
+        await answerSearch(fixture, http, [ANGULAR, TYPESCRIPT]);
+        expect(input.value).toBe('Angular, TypeScript');
     });
 });

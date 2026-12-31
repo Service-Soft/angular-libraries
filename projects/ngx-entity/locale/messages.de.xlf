@@ -58,6 +58,14 @@
         <source><x id="displayName" equiv-text="displayName"/> <x id="position" equiv-text="position"/></source>
         <target state="translated"><x id="displayName" equiv-text="displayName"/> <x id="position" equiv-text="position"/></target>
       </trans-unit>
+      <trans-unit id="ngx-entity.field-base.maxItemsError" datatype="html">
+        <source>This takes at most <x id="maxItems" equiv-text="maxItems"/> entries.</source>
+        <target state="translated">Hier sind höchstens <x id="maxItems" equiv-text="maxItems"/> Einträge möglich.</target>
+      </trans-unit>
+      <trans-unit id="ngx-entity.field-base.minItemsError" datatype="html">
+        <source>This needs at least <x id="minItems" equiv-text="minItems"/> entries.</source>
+        <target state="translated">Hier sind mindestens <x id="minItems" equiv-text="minItems"/> Einträge nötig.</target>
+      </trans-unit>
       <trans-unit id="ngx-entity.field-base.moveDownLabel" datatype="html">
         <source>Move down</source>
         <target state="translated">Nach unten verschieben</target>
@@ -86,9 +94,17 @@
         <source>Save</source>
         <target state="translated">Speichern</target>
       </trans-unit>
+      <trans-unit id="ngx-entity.field-base.shapeLabel" datatype="html">
+        <source>Kind</source>
+        <target state="translated">Art</target>
+      </trans-unit>
       <trans-unit id="ngx-entity.field-base.startLabel" datatype="html">
         <source>Start</source>
         <target state="translated">Beginn</target>
+      </trans-unit>
+      <trans-unit id="ngx-entity.field-base.valueLabel" datatype="html">
+        <source>Value</source>
+        <target state="translated">Wert</target>
       </trans-unit>
       <trans-unit id="ngx-entity.field-base.yesLabel" datatype="html">
         <source>Yes</source>
@@ -166,13 +182,29 @@
         <source>Save your changes?</source>
         <target state="translated">Ihre Änderungen speichern?</target>
       </trans-unit>
+      <trans-unit id="ngx-entity.form.conflictLabel.empty" datatype="html">
+        <source>Someone else removed this meanwhile.</source>
+        <target state="translated">Jemand anderes hat das inzwischen entfernt.</target>
+      </trans-unit>
+      <trans-unit id="ngx-entity.form.conflictLabel.value" datatype="html">
+        <source>Someone else changed this meanwhile to: <x id="text" equiv-text="text"/></source>
+        <target state="translated">Jemand anderes hat das inzwischen geändert zu: <x id="text" equiv-text="text"/></target>
+      </trans-unit>
       <trans-unit id="ngx-entity.form.createTitle" datatype="html">
         <source>Create</source>
         <target state="translated">Erstellen</target>
       </trans-unit>
+      <trans-unit id="ngx-entity.form.createdMessage" datatype="html">
+        <source>Created.</source>
+        <target state="translated">Erstellt.</target>
+      </trans-unit>
       <trans-unit id="ngx-entity.form.deleteLabel" datatype="html">
         <source>Delete</source>
         <target state="translated">Löschen</target>
+      </trans-unit>
+      <trans-unit id="ngx-entity.form.deletedMessage" datatype="html">
+        <source>Deleted.</source>
+        <target state="translated">Gelöscht.</target>
       </trans-unit>
       <trans-unit id="ngx-entity.form.editTitle" datatype="html">
         <source>Edit</source>
@@ -181,6 +213,14 @@
       <trans-unit id="ngx-entity.form.saveLabel" datatype="html">
         <source>Save</source>
         <target state="translated">Speichern</target>
+      </trans-unit>
+      <trans-unit id="ngx-entity.form.savedMessage" datatype="html">
+        <source>Saved.</source>
+        <target state="translated">Gespeichert.</target>
+      </trans-unit>
+      <trans-unit id="ngx-entity.form.savingLabel" datatype="html">
+        <source>Saving…</source>
+        <target state="translated">Wird gespeichert…</target>
       </trans-unit>
       <trans-unit id="ngx-entity.form.tabLabel.first" datatype="html">
         <source>General</source>
@@ -194,9 +234,21 @@
         <source>Unsaved changes</source>
         <target state="translated">Ungespeicherte Änderungen</target>
       </trans-unit>
+      <trans-unit id="ngx-entity.form.useTheirsLabel" datatype="html">
+        <source>Use theirs</source>
+        <target state="translated">Übernehmen</target>
+      </trans-unit>
       <trans-unit id="ngx-entity.form.viewTitle" datatype="html">
         <source>Details</source>
         <target state="translated">Details</target>
+      </trans-unit>
+      <trans-unit id="ngx-entity.table.bulkActionsLabel" datatype="html">
+        <source>With selected</source>
+        <target state="translated">Mit Auswahl</target>
+      </trans-unit>
+      <trans-unit id="ngx-entity.table.bulkCancelLabel" datatype="html">
+        <source>Cancel</source>
+        <target state="translated">Abbrechen</target>
       </trans-unit>
       <trans-unit id="ngx-entity.table.createFirstLabel" datatype="html">
         <source>These can be added once this is saved.</source>
@@ -213,6 +265,18 @@
       <trans-unit id="ngx-entity.table.deleteRowLabel" datatype="html">
         <source><x id="deleteLabel" equiv-text="this.labels.deleteLabel"/> <x id="value" equiv-text="first.value(row)"/></source>
         <target state="translated"><x id="deleteLabel" equiv-text="this.labels.deleteLabel"/> <x id="value" equiv-text="first.value(row)"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-entity.table.deleteSelectedLabel" datatype="html">
+        <source>Delete</source>
+        <target state="translated">Löschen</target>
+      </trans-unit>
+      <trans-unit id="ngx-entity.table.deleteSelectedParagraph" datatype="html">
+        <source>This can&apos;t be undone.</source>
+        <target state="translated">Das kann nicht rückgängig gemacht werden.</target>
+      </trans-unit>
+      <trans-unit id="ngx-entity.table.deleteSelectedTitle" datatype="html">
+        <source>Delete the selected entries?</source>
+        <target state="translated">Die ausgewählten Einträge löschen?</target>
       </trans-unit>
       <trans-unit id="ngx-entity.table.exportFileName" datatype="html">
         <source>export</source>
@@ -253,6 +317,14 @@
       <trans-unit id="ngx-entity.table.noLabel" datatype="html">
         <source>No</source>
         <target state="translated">Nein</target>
+      </trans-unit>
+      <trans-unit id="ngx-entity.table.rowActionLabel" datatype="html">
+        <source><x id="label" equiv-text="label"/> <x id="value" equiv-text="rowName"/></source>
+        <target state="translated"><x id="label" equiv-text="action.label"/> <x id="value" equiv-text="name"/></target>
+      </trans-unit>
+      <trans-unit id="ngx-entity.table.rowActionsLabel" datatype="html">
+        <source>Actions</source>
+        <target state="translated">Aktionen</target>
       </trans-unit>
       <trans-unit id="ngx-entity.table.yesLabel" datatype="html">
         <source>Yes</source>

@@ -1,5 +1,6 @@
 import { Component, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ResizeObserverTestingUtilities } from 'testing/resize-observer';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { provideExpandableTextConfig } from './expandable-text-config.provider';
@@ -14,30 +15,9 @@ class ExpandableTextHostComponent {
     readonly expanded: WritableSignal<boolean> = signal(false);
 }
 
-/**
- * The callbacks of the ResizeObservers of the page, which the test calls.
- */
-const resizeCallbacks: ResizeObserverCallback[] = [];
-
 // jsdom has no layout, so the heights of the text and of its content are the boundary a test sets, and it has no
-// ResizeObserver, whose callbacks the test calls when the width changed.
-class FakeResizeObserver implements ResizeObserver {
-    constructor(private readonly callback: ResizeObserverCallback) {
-        resizeCallbacks.push(callback);
-    }
-
-    observe(): void {
-        // the test calls the callback itself
-    }
-
-    unobserve(): void {
-        // nothing is observed
-    }
-
-    disconnect(): void {
-        resizeCallbacks.splice(resizeCallbacks.indexOf(this.callback), 1);
-    }
-}
+// ResizeObserver, which the test calls back when the width changed.
+let removeResizeObservers: () => void;
 
 /**
  * How high the content of the text is, while it shows 72px of it.
@@ -53,13 +33,13 @@ async function render(): Promise<[ComponentFixture<ExpandableTextHostComponent>,
 describe('ExpandableTextComponent', () => {
     beforeEach(() => {
         contentHeight = 200;
-        vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+        removeResizeObservers = ResizeObserverTestingUtilities.addResizeObservers();
         vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => contentHeight);
         vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => 72);
     });
 
     afterEach(() => {
-        vi.unstubAllGlobals();
+        removeResizeObservers();
         vi.restoreAllMocks();
     });
 
@@ -88,10 +68,7 @@ describe('ExpandableTextComponent', () => {
         expect(root.querySelector('button')).toBeNull();
 
         contentHeight = 120;
-        const observer: ResizeObserver = new FakeResizeObserver(() => undefined);
-        for (const notify of resizeCallbacks) {
-            notify([], observer);
-        }
+        ResizeObserverTestingUtilities.resize();
         await fixture.whenStable();
         expect(root.querySelector('button')?.textContent.trim()).toBe('Read more');
     });
@@ -102,5 +79,24 @@ describe('ExpandableTextComponent', () => {
 
         expect(root.querySelector('ui-expandable-text > div')?.classList).toContain('line-clamp-5');
         expect(root.querySelector('button')?.textContent.trim()).toBe('Weiterlesen');
+    });
+
+    test('has a chevron beside the text instead, named by the labels, which turns while it is open', async () => {
+        TestBed.configureTestingModule({ providers: [provideExpandableTextConfig({ toggle: 'chevron' })] });
+        const [fixture, root] = await render();
+        const button: HTMLButtonElement | null = root.querySelector('ui-expandable-text > button');
+
+        expect(root.querySelector('ui-expandable-text')?.classList).not.toContain('flex-col');
+        expect(button?.textContent.trim()).toBe('');
+        expect(button?.getAttribute('aria-label')).toBe('Read more');
+        expect(button?.getAttribute('aria-expanded')).toBe('false');
+        expect(button?.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+
+        button?.click();
+        await fixture.whenStable();
+        expect(root.querySelector('ui-expandable-text > div')?.classList).toContain('line-clamp-none');
+        expect(button?.getAttribute('aria-label')).toBe('Show less');
+        expect(button?.getAttribute('aria-expanded')).toBe('true');
+        expect(button?.firstElementChild?.classList).toContain('rotate-180');
     });
 });

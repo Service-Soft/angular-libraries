@@ -59,13 +59,13 @@ export const Playground: Story = {};
 
 export const States: Story = {
     render: () => ({
-        props: { options: TAGS, chosen: ['angular', 'a11y', 'performance'] },
+        props: { options: TAGS, chosen: ['angular', 'a11y', 'performance'], toTag: (text: string) => text.toLowerCase() },
         template: `
             <div class="grid max-w-96 gap-4">
-                <ui-input-chips label="Empty" placeholder="Add a tag" [required]="false" [options]="options" />
-                <ui-input-chips label="Chosen" [options]="options" [value]="chosen" />
-                <ui-input-chips label="Read only" readonly [options]="options" [value]="chosen" />
-                <ui-input-chips label="Disabled" disabled [options]="options" [value]="chosen" />
+                <ui-input-chips label="Empty" placeholder="Add a tag" [required]="false" [options]="options" [customValue]="toTag" />
+                <ui-input-chips label="Chosen" [options]="options" [customValue]="toTag" [value]="chosen" />
+                <ui-input-chips label="Read only" readonly [options]="options" [customValue]="toTag" [value]="chosen" />
+                <ui-input-chips label="Disabled" disabled [options]="options" [customValue]="toTag" [value]="chosen" />
             </div>
         `
     })
@@ -75,13 +75,13 @@ export const States: Story = {
 // the chips in each color.
 export const Colors: Story = {
     render: () => ({
-        props: { options: TAGS, chosen: ['angular', 'a11y', 'performance'] },
+        props: { options: TAGS, chosen: ['angular', 'a11y', 'performance'], toTag: (text: string) => text.toLowerCase() },
         template: `
             <div class="grid max-w-96 gap-4">
-                <ui-input-chips label="Neutral" color="neutral" [options]="options" [value]="chosen" />
-                <ui-input-chips label="Primary" color="primary" [options]="options" [value]="chosen" />
-                <ui-input-chips label="Secondary" color="secondary" [options]="options" [value]="chosen" />
-                <ui-input-chips label="Success" color="success" [options]="options" [value]="chosen" />
+                <ui-input-chips label="Neutral" color="neutral" [options]="options" [customValue]="toTag" [value]="chosen" />
+                <ui-input-chips label="Primary" color="primary" [options]="options" [customValue]="toTag" [value]="chosen" />
+                <ui-input-chips label="Secondary" color="secondary" [options]="options" [customValue]="toTag" [value]="chosen" />
+                <ui-input-chips label="Success" color="success" [options]="options" [customValue]="toTag" [value]="chosen" />
             </div>
         `
     })
@@ -91,15 +91,17 @@ export const Validation: Story = {
     render: () => ({
         props: {
             options: TAGS,
+            toTag: (text: string) => text.toLowerCase(),
             chosen: ['angular', 'design', 'testing'],
             validateAtMostTwo: (values: string[]) => values.length > 2 ? 'Choose at most two tags.' : undefined
         },
         template: `
             <div class="grid max-w-96 gap-4">
-                <ui-input-chips label="Tags" [options]="options" [showValidationError]="true" />
+                <ui-input-chips label="Tags" [options]="options" [customValue]="toTag" [showValidationError]="true" />
                 <ui-input-chips
                     label="Main topics"
                     [options]="options"
+                    [customValue]="toTag"
                     [value]="chosen"
                     [customValidation]="validateAtMostTwo"
                     [showValidationError]="true"

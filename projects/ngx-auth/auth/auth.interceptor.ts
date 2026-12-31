@@ -48,8 +48,12 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     const isApiRequest: boolean = authService.isApiRequest(request.url);
     // every request to zibri proves the key, also the ones of the AuthService itself, which binds the login to it
     const dpop: DpopService | undefined = config.dpop && isApiRequest ? inject(DpopService) : undefined;
-    const baseUrl: string = inject(DOCUMENT).baseURI;
-    const forward: HttpHandlerFn = dpop == undefined ? next : signed => sendWithProof(dpop, baseUrl, signed, next, false);
+    // only read with a proof, which only a request to the api in the browser has: the document of server-side rendering
+    // has no baseURI
+    const baseUrl: string | undefined = dpop == undefined ? undefined : inject(DOCUMENT).baseURI;
+    const forward: HttpHandlerFn = dpop == undefined || baseUrl == undefined
+        ? next
+        : signed => sendWithProof(dpop, baseUrl, signed, next, false);
     if (request.context.get(SKIP_AUTH) || !isApiRequest) {
         return forward(request);
     }

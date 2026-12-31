@@ -4,7 +4,8 @@ import { DetailsConfig } from './details-config.model';
 
 const DEFAULT_DETAILS_CONFIG: DetailsConfig = {
     variant: 'outlined',
-    color: 'neutral'
+    color: 'neutral',
+    overlay: false
 };
 
 /**

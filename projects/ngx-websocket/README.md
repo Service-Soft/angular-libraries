@@ -39,7 +39,7 @@ export const appConfig: ApplicationConfig = {
 It connects once something listens or sends, not when the app starts.
 
 ## With ngx-auth
-The handshake logs the connection in, like a request does, with the headers of `resolveHeaders`. Every message names the tenant it acts in with the headers of `resolveMessageHeaders`. Both run in the injection context of your app, like a functional interceptor, so they `inject()` what they need before their first `await`. With [@service-soft/ngx-auth](https://www.npmjs.com/package/@service-soft/ngx-auth):
+The handshake logs the connection in for what it receives, with the headers of `resolveHeaders`. Every message it sends is checked on its own, like a request, so the headers of `resolveMessageHeaders` carry the credential as well, and the tenant the message acts in. Both run in the injection context of your app, like a functional interceptor, so they `inject()` what they need before their first `await`. With [@service-soft/ngx-auth](https://www.npmjs.com/package/@service-soft/ngx-auth):
 
 ```ts
 import { AuthService } from '@service-soft/ngx-auth/auth';
@@ -52,7 +52,14 @@ provideWebsocketConfig({
         const accessToken: string | undefined = await inject(AuthService).resolveAccessToken();
         return accessToken == undefined ? {} : { Authorization: `Bearer ${accessToken}` };
     },
-    resolveMessageHeaders: () => ({ 'x-tenant-id': inject(AuthService).activeTenantId() }),
+    resolveMessageHeaders: async () => {
+        const authService: AuthService = inject(AuthService);
+        const accessToken: string | undefined = await authService.resolveAccessToken();
+        return {
+            Authorization: accessToken == undefined ? undefined : `Bearer ${accessToken}`,
+            'x-tenant-id': authService.activeTenantId()
+        };
+    },
     // a login with cookies sends them with the handshake instead
     withCredentials: true
 })

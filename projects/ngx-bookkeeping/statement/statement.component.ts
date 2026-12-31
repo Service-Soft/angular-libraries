@@ -1,32 +1,23 @@
 import { Component, computed, input, InputSignal, linkedSignal, resource, ResourceRef, Signal, WritableSignal } from '@angular/core';
-import { BookkeepingFiscalYearUtilities, BookkeepingStatementLabels, BookkeepingViewDirective } from '@service-soft/ngx-bookkeeping/api';
-import { BadgeComponent } from '@service-soft/ui/badge';
+import { BookkeepingAccountUtilities, BookkeepingFiscalYearUtilities, BookkeepingStatementLabels, BookkeepingViewDirective } from '@service-soft/ngx-bookkeeping/api';
 import { ButtonComponent } from '@service-soft/ui/button';
-import { CalloutComponent } from '@service-soft/ui/callout';
-import { DataListComponent, DataListItem } from '@service-soft/ui/data-list';
 import { EmptyStateComponent } from '@service-soft/ui/empty-state';
 import { InputOption } from '@service-soft/ui/input';
 import { InputSelectComponent } from '@service-soft/ui/input-select';
 import { LoadingDirective } from '@service-soft/ui/loading';
 import { BookkeepingStatementFormChoiceModel, BookkeepingStatementFormChoicesModel, BookkeepingStatementModel, BookkeepingStatementPositionModel, BookkeepingStatementType, FiscalYearModel } from 'zibri-contract';
 
+import { StatementContentComponent } from './statement-content.component';
 import { StatementPositionView } from './statement-position-view.model';
-import { StatementTableComponent } from './statement-table.component';
 import { StatementView } from './statement-view.model';
 
-// the label of a position, indented by its depth below the top. Deeper positions keep the deepest indent.
-const DEPTH_CLASSES: string[] = [
-    'py-2 pe-3 ps-3 text-start wrap-break-word',
-    'py-2 pe-3 ps-7 text-start wrap-break-word',
-    'py-2 pe-3 ps-11 text-start wrap-break-word',
-    'py-2 pe-3 ps-15 text-start wrap-break-word',
-    'py-2 pe-3 ps-19 text-start wrap-break-word',
-    'py-2 pe-3 ps-23 text-start wrap-break-word'
-];
-
-// a position with positions below it adds them up, which reads best set apart from them. A header cell is bold
-// otherwise.
-const WEIGHT_CLASSES: Record<'sum' | 'position', string> = { sum: 'font-semibold', position: 'font-normal' };
+// a position with positions below it adds them up, which reads best set apart from them. An account reads as a detail
+// of its position.
+const WEIGHT_CLASSES: Record<'sum' | 'position' | 'account', string> = {
+    sum: 'font-semibold',
+    position: 'font-normal',
+    account: 'font-normal text-on-surface-variant'
+};
 
 /**
  * The statement, the fiscal year and the form it shows.
@@ -53,19 +44,17 @@ type StatementParams = {
  * year. It says whether the statement is final, as its year is closed, and shows every account with a balance in none
  * of its positions. It shows the form that applies to the fiscal year, and the user chooses another of the forms the
  * api has. The statement downloads as a pdf. The balance sheet and the income statement are this, with their type.
+ * With `fixedFiscalYearId`, it shows that fiscal year, without the choice of another.
  */
 @Component({
     selector: 'ngx-statement',
     templateUrl: './statement.component.html',
     imports: [
-        BadgeComponent,
         ButtonComponent,
-        CalloutComponent,
-        DataListComponent,
         EmptyStateComponent,
         InputSelectComponent,
         LoadingDirective,
-        StatementTableComponent
+        StatementContentComponent
     ],
     host: { class: 'block' }
 })
@@ -76,12 +65,24 @@ export class StatementComponent extends BookkeepingViewDirective {
     readonly type: InputSignal<BookkeepingStatementType> = input.required<BookkeepingStatementType>();
 
     /**
+     * The id of the fiscal year it shows, which the user can't choose another of then, like in the annual statement of
+     * that year. Undefined to let the user choose, starting with the one of today.
+     */
+    readonly fixedFiscalYearId: InputSignal<string | undefined> = input<string>();
+
+    /**
      * The texts of the statements.
      */
     protected readonly labels: BookkeepingStatementLabels = this.config.labels.statements;
 
+    // the fixed fiscal year, or the one the user chose.
+    private readonly shownFiscalYearId: Signal<string | undefined> = computed(() => {
+        const fixed: string | undefined = this.fixedFiscalYearId();
+        return fixed == undefined ? this.fiscalYear()?.id : this.getFiscalYears().find(fiscalYear => fiscalYear.id === fixed)?.id;
+    });
+
     private readonly formChoices: ResourceRef<BookkeepingStatementFormChoicesModel | undefined> = resource({
-        params: () => this.fiscalYear()?.id,
+        params: () => this.shownFiscalYearId(),
         loader: async ({ params }) => await this.bookkeepingService.resolveStatementFormChoices(params)
     });
 
@@ -90,7 +91,7 @@ export class StatementComponent extends BookkeepingViewDirective {
         const choices: BookkeepingStatementFormChoicesModel | undefined = this.formChoices.hasValue()
             ? this.formChoices.value()
             : undefined;
-        if (choices == undefined || choices.fiscalYearId !== this.fiscalYear()?.id) {
+        if (choices == undefined || choices.fiscalYearId !== this.shownFiscalYearId()) {
             return undefined;
         }
         return this.type() === BookkeepingStatementType.BALANCE_SHEET ? choices.balanceSheet : choices.incomeStatement;
@@ -119,7 +120,7 @@ export class StatementComponent extends BookkeepingViewDirective {
     protected readonly form: WritableSignal<string | undefined> = linkedSignal(() => this.formChoice()?.applies);
 
     private readonly params: Signal<StatementParams | undefined> = computed(() => {
-        const fiscalYearId: string | undefined = this.fiscalYear()?.id;
+        const fiscalYearId: string | undefined = this.shownFiscalYearId();
         const form: string | undefined = this.form();
         return fiscalYearId == undefined || form == undefined ? undefined : { type: this.type(), fiscalYearId, form };
     });
@@ -148,6 +149,11 @@ export class StatementComponent extends BookkeepingViewDirective {
         return [this.statement, this.formChoices, this.settings, this.fiscalYears].some(loaded => loaded.error() != undefined);
     });
 
+    // what the api refused the forms or the statement with, like a fiscal year missing what its size class needs
+    protected override readonly loadingConflict: Signal<string | undefined> = computed(() => {
+        return this.findConflictMessage([this.formChoices, this.statement]);
+    });
+
     /**
      * The statement as it shows, undefined until it is loaded.
      */
@@ -165,21 +171,13 @@ export class StatementComponent extends BookkeepingViewDirective {
             previousLabel: statement.previousFiscalYearId == undefined || statement.previousEnd == undefined
                 ? undefined
                 : this.resolveColumnLabel(statement.previousFiscalYearId, statement.previousEnd, statement.type),
-            positions: statement.positions.map(position => this.toPositionView(position, parentIds.has(position.id), format)),
+            positions: statement.positions.flatMap(position => this.toPositionViews(position, parentIds.has(position.id), format)),
             unmapped: statement.unmapped.map(account => ({
-                label: `${account.number} ${account.name}`,
+                label: BookkeepingAccountUtilities.getLabel(account),
                 value: this.formatAmount(account.amount, format)
             })),
             result: this.formatAmount(statement.result, format)
         };
-    });
-
-    /**
-     * The result of the fiscal year, below the statement.
-     */
-    protected readonly resultItems: Signal<DataListItem[]> = computed(() => {
-        const view: StatementView | undefined = this.view();
-        return view == undefined ? [] : [{ label: this.labels.result, value: view.result }];
     });
 
     /**
@@ -193,15 +191,32 @@ export class StatementComponent extends BookkeepingViewDirective {
         }
     }
 
-    private toPositionView(position: BookkeepingStatementPositionModel, isSum: boolean, format: Intl.NumberFormat): StatementPositionView {
-        const depthClasses: string = DEPTH_CLASSES[Math.min(position.depth, DEPTH_CLASSES.length - 1)] ?? '';
-        return {
-            id: position.id,
-            label: position.label,
-            labelClasses: `${depthClasses} ${WEIGHT_CLASSES[isSum ? 'sum' : 'position']}`,
-            amount: this.formatAmount(position.amount, format),
-            previousAmount: position.previousAmount == undefined ? '' : this.formatAmount(position.previousAmount, format)
-        };
+    // a position followed by the accounts reported in it, which show below it while its amount isn't 0
+    private toPositionViews(
+        position: BookkeepingStatementPositionModel,
+        isSum: boolean,
+        format: Intl.NumberFormat
+    ): StatementPositionView[] {
+        return [
+            {
+                id: position.id,
+                parentId: position.parentId,
+                label: position.label,
+                labelClasses: WEIGHT_CLASSES[isSum ? 'sum' : 'position'],
+                amount: this.formatAmount(position.amount, format),
+                previousAmount: position.previousAmount == undefined ? '' : this.formatAmount(position.previousAmount, format),
+                expanded: Number(position.amount) !== 0
+            },
+            ...position.accounts.map((account): StatementPositionView => ({
+                id: `${position.id}#${account.accountId}`,
+                parentId: position.id,
+                label: BookkeepingAccountUtilities.getLabel(account),
+                labelClasses: WEIGHT_CLASSES.account,
+                amount: this.formatAmount(account.amount, format),
+                previousAmount: '',
+                expanded: false
+            }))
+        ];
     }
 
     // a balance sheet states the day it is drawn up on, an income statement the fiscal year it covers.

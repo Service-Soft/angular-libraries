@@ -17,13 +17,15 @@ const BADGE_CLASSES: Record<'filled' | 'unfilled', Record<ButtonColor, string>> 
         primary: 'bg-on-primary text-primary',
         secondary: 'bg-on-secondary text-secondary',
         error: 'bg-on-error text-error',
-        success: 'bg-on-success text-success'
+        success: 'bg-on-success text-success',
+        inverse: 'bg-inverse text-on-inverse'
     },
     unfilled: {
         primary: 'bg-primary text-on-primary',
         secondary: 'bg-secondary text-on-secondary',
         error: 'bg-error text-on-error',
-        success: 'bg-success text-on-success'
+        success: 'bg-success text-on-success',
+        inverse: 'bg-on-inverse text-inverse'
     }
 };
 

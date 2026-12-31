@@ -1,4 +1,5 @@
 import { Meta, StoryObj } from '@storybook/angular';
+import { DomTestingUtilities } from 'testing/dom';
 
 import { ProjectsStoryUtilities } from '../fixtures/projects-story.utilities';
 import { BOARD, IDS, PHOTOS, PROJECTS_BASE_URL, TEXTS, WEBSITE } from '../fixtures/projects.fixtures';
@@ -18,6 +19,28 @@ type Story = StoryObj<ProjectBoardComponent>;
 
 export const Editor: Story = {
     decorators: [ProjectsStoryUtilities.provideBackend()]
+};
+
+/**
+ * The dialog that adds a column, the form of ngx-entity: its name, and whether its tasks are done.
+ */
+export const AddColumn: Story = {
+    decorators: [ProjectsStoryUtilities.provideBackend()],
+    play: async ({ canvasElement }) => {
+        (await DomTestingUtilities.waitForElement<HTMLButtonElement>(canvasElement, 'button', 'Add a column')).click();
+        await DomTestingUtilities.waitForElement(document, 'dialog[open] input[name="name"]');
+    }
+};
+
+/**
+ * The dialog that renames a column, which its menu opens: only its name, as the menu marks it as done.
+ */
+export const RenameColumn: Story = {
+    decorators: [ProjectsStoryUtilities.provideBackend()],
+    play: async ({ canvasElement }) => {
+        (await DomTestingUtilities.waitForElement<HTMLButtonElement>(canvasElement, 'button', 'Rename the column')).click();
+        await DomTestingUtilities.waitForElement(document, 'dialog[open] input[name="name"]');
+    }
 };
 
 /**

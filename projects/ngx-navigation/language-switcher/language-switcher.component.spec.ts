@@ -84,7 +84,7 @@ describe('LanguageSwitcherComponent', () => {
         ]);
     });
 
-    test('is a navigation of links as a list, and only the links inside of a menu of its own', async () => {
+    test('is a navigation of links as a list, and an item that opens the links as a submenu inside of a menu', async () => {
         TestBed.configureTestingModule({
             providers: [
                 provideRouter([{ path: '**', component: PageComponent }]),
@@ -98,8 +98,12 @@ describe('LanguageSwitcherComponent', () => {
             ['Deutsch', '/de/app/orders?page=2', 'de', 'de', 'page'],
             ['English', '/en/app/orders?page=2', 'en', 'en', undefined]
         ]);
-        expect(menu?.querySelector('button')).toBeNull();
-        expect(menu?.querySelectorAll('a[ui-menu-link]').length).toBe(4);
+        // an item of the menu, which opens the links as a submenu
+        const item: HTMLButtonElement | null | undefined = menu?.querySelector('ui-menu-item button');
+        const submenu: HTMLElement | null | undefined = menu?.querySelector('ui-menu ui-menu');
+        expect(item?.getAttribute('popovertarget')).toBe(submenu?.id);
+        expect(item?.textContent.replaceAll(/\s+/g, ' ').trim()).toBe('Sprache: English');
+        expect(submenu?.querySelectorAll('a[ui-menu-link]').length).toBe(4);
     });
 
     test('links to the path a language is served below, and names it by its code', async () => {

@@ -1,0 +1,104 @@
+<ui-input-field [field]="this">
+    <!-- like the native select of ui-input-select: what the browser validates, submits and autofills, and what the label
+         and a form focus, which hands focus on to the combobox. Hidden from everyone else. -->
+    <select
+        #nativeInput
+        class="sr-only"
+        tabindex="-1"
+        aria-hidden="true"
+        multiple
+        [id]="inputId()"
+        [attr.autofocus]="autofocus() ? '' : null"
+        [required]="required()"
+        [disabled]="disabled()"
+        [attr.name]="name() ?? null"
+        [attr.autocomplete]="autocomplete() ?? null"
+        (change)="updateValue(nativeInput)"
+        (focus)="combobox()?.element?.focus()"
+        (invalid)="showInsteadOfPopup($event)"
+    >
+        @for (nativeOption of nativeOptions(); track $index) {
+            <option [value]="$index" [selected]="nativeOption.chosen" [disabled]="isOptionDisabled(nativeOption)">
+                {{ nativeOption.option.label }}
+            </option>
+        }
+    </select>
+    @if (searchable()) {
+        <!-- an input, like the one of a searchable ui-input-select: it shows the chosen options, what the user types
+             filters the list, and Enter or a click chooses an option or takes it back, while the text stays for the next
+             one. The chosen options show again once they leave it. -->
+        <div class="relative flex">
+            <input
+                #searchInput
+                ngCombobox
+                type="text"
+                autocomplete="off"
+                [class]="inputClasses()"
+                [style.anchor-name]="anchorName()"
+                [disabled]="disabled()"
+                [softDisabled]="false"
+                [readonly]="readonly()"
+                [value]="searchText()"
+                [attr.placeholder]="placeholder() ?? null"
+                [attr.aria-labelledby]="labelId()"
+                [attr.aria-required]="required()"
+                [attr.aria-invalid]="errorMessage() ? 'true' : null"
+                [attr.aria-describedby]="describedBy() ?? null"
+                (valueChange)="search($event)"
+                (click)="open(searchInput)"
+                (blur)="leave()"
+            />
+            <span aria-hidden="true" [class]="chevronClasses()" [class.rotate-180]="combobox()?.expanded()"><ui-icon [icon]="chevronIcon" /></span>
+        </div>
+    } @else {
+        <!-- not an input, so the combobox is one to choose from, not to type in: a click, Enter, Space or the arrow down
+             open the list. Read only, it can be focused but not opened. -->
+        <div
+            ngCombobox
+            [class]="inputClasses()"
+            [style.anchor-name]="anchorName()"
+            [disabled]="disabled()"
+            [softDisabled]="false"
+            [readonly]="readonly()"
+            [attr.aria-labelledby]="labelId()"
+            [attr.aria-required]="required()"
+            [attr.aria-invalid]="errorMessage() ? 'true' : null"
+            [attr.aria-describedby]="describedBy() ?? null"
+            (blur)="showValidationError.set(true)"
+        >
+            <span [class]="chosenLabelClasses()">{{ chosenLabel() ?? placeholder() ?? '' }}</span>
+            <span aria-hidden="true" [class]="chevronClasses()"><ui-icon [icon]="chevronIcon" /></span>
+        </div>
+    }
+    @if (combobox(); as combobox) {
+        <ng-template ngComboboxPopup [combobox]="combobox">
+            <!-- chosen and taken back with Enter, Space or a click, not by moving through it, and open until the user
+                 leaves: several are chosen one after the other. Focus stays on the combobox, like in ui-input-select. -->
+            <div
+                #listbox="ngListbox"
+                ngComboboxWidget
+                ngListbox
+                multi
+                focusMode="activedescendant"
+                selectionMode="explicit"
+                tabindex="-1"
+                [wrap]="false"
+                [softDisabled]="false"
+                [uiInputPopup]="anchorName()"
+                [class]="popupClasses"
+                [value]="shownValue()"
+                [activeDescendant]="listbox.activeDescendant()"
+                (mousedown)="$event.preventDefault()"
+                (valueChange)="choose($event)"
+            >
+                @for (option of shownOptions(); track $index) {
+                    <div ngOption [class]="optionClasses" [value]="option.value" [label]="option.label" [disabled]="option.disabled ?? false">
+                        <!-- aria-selected says it to screen readers, the mark and the weight to everyone else -->
+                        <span class="invisible group-aria-selected:visible" aria-hidden="true"><ui-icon [icon]="checkIcon" /></span>
+                        <ui-input-option-text [option]="option" />
+                    </div>
+                }
+            </div>
+        </ng-template>
+    }
+</ui-input-field>

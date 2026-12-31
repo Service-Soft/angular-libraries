@@ -9,10 +9,6 @@ export type ServiceAccountApiKeyRow = {
      */
     apiKey: ServiceAccountApiKeyModel,
     /**
-     * The id of its name, which describes its button.
-     */
-    nameId: string,
-    /**
      * Its permissions, in words.
      */
     permissions: string,

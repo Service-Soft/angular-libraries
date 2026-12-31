@@ -73,13 +73,26 @@ describe('EntityReferenceFieldComponent', () => {
             TestBed.tick();
             return http.expectOne(candidate => candidate.url === '/api/teams');
         }, { timeout: 2000 });
-        // the text of the input is the label of the chosen team, which it searches for as well
-        expect(search.request.params.get('filter')).toBe(JSON.stringify({ archived: false, name: 'Core' }));
+        // the first entities, until the user types
+        expect(search.request.params.get('filter')).toBe(JSON.stringify({ archived: false }));
         search.flush({ items: [CORE], totalAmount: 1 });
         await fixture.whenStable();
 
         const root: HTMLElement = fixture.nativeElement as HTMLElement;
         expect([...root.querySelectorAll('dt')].map(term => term.textContent.trim())).toEqual(['Email']);
         expect(root.querySelector('dd')?.textContent.trim()).toBe('core@example.com');
+
+        // the select shows the chosen team, and searches for what the user types
+        const combobox: HTMLInputElement | undefined = root.querySelector<HTMLInputElement>('input[role="combobox"]') ?? undefined;
+        expect(combobox?.value).toBe('Core');
+        if (combobox != undefined) {
+            combobox.value = 'Pla';
+            combobox.dispatchEvent(new Event('input'));
+        }
+        const typed: TestRequest = await vi.waitFor(() => {
+            TestBed.tick();
+            return http.expectOne(candidate => candidate.url === '/api/teams');
+        }, { timeout: 2000 });
+        expect(typed.request.params.get('filter')).toBe(JSON.stringify({ archived: false, name: 'Pla' }));
     });
 });

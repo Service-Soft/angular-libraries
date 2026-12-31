@@ -1,4 +1,4 @@
-import { Component, computed, input, InputSignal, model, ModelSignal, Signal, signal, WritableSignal } from '@angular/core';
+import { Component, computed, inject, Injector, input, InputSignal, model, ModelSignal, Signal, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EntityProperty, EntityUtilities, Property, PropertyMetadata } from '@service-soft/ngx-entity/entity';
 import { BaseEntityFieldDirective } from '@service-soft/ngx-entity/field-base';
@@ -82,11 +82,13 @@ class ColorFieldComponent extends BaseEntityFieldDirective<Task, string> {
 })
 class HostComponent {
     readonly properties: EntityProperty<Task>[] = EntityUtilities.resolveProperties(Task);
-    readonly values: WritableSignal<Partial<Task>> = signal(EntityUtilities.resolveDefaults(Task));
+    private readonly injector: Injector = inject(Injector);
+
+    readonly values: WritableSignal<Partial<Task>> = signal(EntityUtilities.resolveDefaults(Task, this.injector));
     readonly problems: WritableSignal<Record<string, string | undefined>> = signal({});
 
     isRequired(property: EntityProperty<Task>): boolean {
-        return EntityUtilities.resolveCondition(property.metadata.required, this.values());
+        return EntityUtilities.resolveCondition(property.metadata.required, this.values(), this.injector);
     }
 
     getValue(key: string): unknown {

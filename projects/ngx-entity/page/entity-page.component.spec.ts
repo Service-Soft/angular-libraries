@@ -14,6 +14,7 @@ import { DialogTestingUtilities } from 'testing/dialog';
 import { FormTestingUtilities } from 'testing/form';
 import { HttpTestingUtilities } from 'testing/http';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { FilterConfig, OrderConfig } from 'zibri-contract';
 
 // like a field that loads the task again, after somebody else changed it.
 @Component({
@@ -37,6 +38,17 @@ class Task {
 class TaskService extends EntityService<Task> {
     readonly entity: EntityClass<Task> = Task;
     readonly baseUrl: string = '/api/tasks';
+}
+
+// the tasks of a project are created below it.
+@Injectable({ providedIn: 'root' })
+class ProjectTaskService extends EntityService<Task, FilterConfig<Task>, OrderConfig<Task>, { projectId: string }> {
+    readonly entity: EntityClass<Task> = Task;
+    readonly baseUrl: string = '/api/tasks';
+
+    protected override resolveCollectionUrl(scope: { projectId: string } | undefined): string {
+        return scope == undefined ? this.baseUrl : `/api/projects/${scope.projectId}/tasks`;
+    }
 }
 
 // what the user may do, like the auth service of an app.
@@ -121,6 +133,33 @@ describe('EntityPageComponent', () => {
         request.flush({ ...TASK, title: 'Ship the release' });
 
         await waitForUrl('/tasks');
+    });
+
+    test('creates an entity below the scope its options make of the params of the routes above it', async () => {
+        TestBed.configureTestingModule({
+            providers: [
+                provideHttpClient(),
+                provideHttpClientTesting(),
+                provideRouter([
+                    {
+                        path: 'projects/:projectId/tasks',
+                        children: [
+                            { path: '', component: TasksComponent },
+                            ...EntityRouteUtilities.resolveRoutes(ProjectTaskService, { scope: params => ({ projectId: params['projectId'] }) })
+                        ]
+                    }
+                ])
+            ]
+        });
+        const harness: RouterTestingHarness = await RouterTestingHarness.create();
+        void harness.navigateByUrl('/projects/p1/tasks/new');
+        await type(harness.routeNativeElement ?? document.body, 'Title', 'Ship the release');
+
+        FormTestingUtilities.click(harness.routeNativeElement ?? document.body, 'Save');
+        const http: HttpTestingController = TestBed.inject(HttpTestingController);
+        await vi.waitFor(() => http.expectOne({ method: 'POST', url: '/api/projects/p1/tasks' })).then(request => request.flush(TASK));
+
+        await waitForUrl('/projects/p1/tasks');
     });
 
     test('edits the entity of its id, with the title of its route, and asks before the changes are lost', async () => {

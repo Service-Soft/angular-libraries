@@ -42,6 +42,13 @@ export class LinkComponent {
     readonly block: InputSignalWithTransform<boolean, unknown> = input(false, { transform: booleanAttribute });
 
     /**
+     * Whether a link to another site or one that opens in a new tab shows a small icon after its text, like off where
+     * the link already ends with an arrow of its own. Screen readers hear that it opens in a new tab either way. The
+     * default comes from provideLinkConfig.
+     */
+    readonly externalIcon: InputSignalWithTransform<boolean, unknown> = input(this.config.externalIcon, { transform: booleanAttribute });
+
+    /**
      * The tailwind classes for the appearance and the layout.
      */
     protected readonly classes: Signal<string> = computed(() => LinkUtilities.getClasses(this.appearance(), this.block()));
@@ -54,7 +61,7 @@ export class LinkComponent {
     /**
      * The icon of a link to another site or a new tab.
      */
-    protected readonly externalIcon: IconDefinition = faArrowUpRightFromSquare;
+    protected readonly externalIconDefinition: IconDefinition = faArrowUpRightFromSquare;
 
     // href and target are attributes of the consumer's own element, not inputs: an input would take a bound [href] away
     // from the element, and routerLink sets the href itself. Static ones are there from the start, which also works
@@ -72,7 +79,7 @@ export class LinkComponent {
      * Whether the link shows the icon of a link to another site or a new tab. A button drawn as a link has no href.
      */
     protected readonly showsExternalIcon: Signal<boolean> = computed(() => {
-        return this.opensNewTab() || LinkUtilities.isExternal(this.href(), this.origin);
+        return this.externalIcon() && (this.opensNewTab() || LinkUtilities.isExternal(this.href(), this.origin));
     });
 
     constructor() {

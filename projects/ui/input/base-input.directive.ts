@@ -1,9 +1,10 @@
-import { afterEveryRender, afterRenderEffect, booleanAttribute, computed, Directive, ElementRef, inject, input, InputSignal, InputSignalWithTransform, linkedSignal, model, ModelSignal, signal, Signal, viewChild, WritableSignal } from '@angular/core';
+import { afterEveryRender, afterRenderEffect, booleanAttribute, computed, Directive, ElementRef, inject, input, InputSignal, InputSignalWithTransform, model, ModelSignal, signal, Signal, viewChild, WritableSignal } from '@angular/core';
 
 import { InputConfig } from './input-config.model';
 import { INPUT_CONFIG } from './input-config.provider';
 import { InputFieldState } from './input-field-state.model';
 import { InputHintDisplay } from './input-hint-display.type';
+import { INPUT_SIZE_CLASSES } from './input-size-classes';
 import { InputSize } from './input-size.type';
 import { InputValidation } from './input-validation.type';
 import { InputValidityError } from './input-validity-error.type';
@@ -27,27 +28,6 @@ const INPUT_CLASSES: string = `
 const BACKGROUND_CLASSES: Record<'editable' | 'readonly', string> = {
     editable: 'bg-surface',
     readonly: 'bg-surface-container'
-};
-
-// a min-h like buttons, so an input and a button of the same size line up.
-const SIZE_CLASSES: Record<InputSize, string> = {
-    sm: 'min-h-8 px-2.5 py-0.5',
-    md: 'min-h-10 px-3 py-1.5',
-    lg: 'min-h-12 px-4 py-2.5'
-};
-
-/**
- * What decides which error keeps its space below the input.
- */
-type ReservedErrorSource = {
-    /**
-     * Whether the validation error shows.
-     */
-    show: boolean,
-    /**
-     * The message of the error that shows now.
-     */
-    error: string | undefined
 };
 
 // one counter for every control, so no two of them get the same id.
@@ -75,6 +55,10 @@ export abstract class BaseInputDirective<T, E extends NativeInputElement = HTMLI
 
     // ValidityState isn't a signal, so the input reads it again after every render.
     private readonly validityError: WritableSignal<InputValidityError | undefined> = signal(undefined);
+
+    // set once the validity is read rather than computed from it: a value that is chosen and shows its errors at once would
+    // count the error of the value before it.
+    private readonly lastError: WritableSignal<string | undefined> = signal(undefined);
 
     /**
      * The value of the input.
@@ -200,10 +184,7 @@ export abstract class BaseInputDirective<T, E extends NativeInputElement = HTMLI
      */
     // without it the fields below would move up and down with every keystroke that fixes or breaks the value. The one
     // move left happens when the user leaves the input or submits, where they expect the page to react.
-    readonly reservedError: Signal<string | undefined> = linkedSignal<ReservedErrorSource, string | undefined>({
-        source: () => ({ show: this.showValidationError(), error: this.errorMessage() }),
-        computation: (source, previous) => source.show ? source.error ?? previous?.value : undefined
-    });
+    readonly reservedError: Signal<string | undefined> = computed(() => this.showValidationError() ? this.lastError() : undefined);
 
     /**
      * The message of the rules the native input doesn't check, shown when the native rules pass.
@@ -224,8 +205,7 @@ export abstract class BaseInputDirective<T, E extends NativeInputElement = HTMLI
      * The tailwind classes of the native input for the current size.
      */
     protected readonly inputClasses: Signal<string> = computed(() => {
-        const background: string = BACKGROUND_CLASSES[this.readonly() ? 'readonly' : 'editable'];
-        return [INPUT_CLASSES, background, SIZE_CLASSES[this.size()], this.resolveExtraClasses()].join(' ');
+        return [INPUT_CLASSES, this.resolveBackgroundClasses(), INPUT_SIZE_CLASSES[this.size()], this.resolveExtraClasses()].join(' ');
     });
 
     /**
@@ -244,6 +224,7 @@ export abstract class BaseInputDirective<T, E extends NativeInputElement = HTMLI
         afterEveryRender(() => {
             const validity: ValidityState = this.nativeInput().nativeElement.validity;
             this.validityError.set(this.validityErrors.find(error => validity[error]));
+            this.lastError.set(this.showValidationError() ? this.errorMessage() ?? this.lastError() : undefined);
         });
     }
 
@@ -280,5 +261,14 @@ export abstract class BaseInputDirective<T, E extends NativeInputElement = HTMLI
      */
     protected resolveExtraClasses(): string {
         return '';
+    }
+
+    /**
+     * Resolves the classes of the background of the native input: the surface, or the container of it while it is read
+     * only. A control that draws something behind its native input, like badges, draws the background there instead.
+     * @returns The tailwind classes.
+     */
+    protected resolveBackgroundClasses(): string {
+        return BACKGROUND_CLASSES[this.readonly() ? 'readonly' : 'editable'];
     }
 }

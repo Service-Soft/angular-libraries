@@ -1,0 +1,14 @@
+<ui-tree-table
+    #table
+    label="Balance sheet"
+    [columns]="columns()"
+    [rows]="rows()"
+    [rowKey]="rowKey"
+    [parentKey]="parentKey"
+    [expanded]="expanded"
+    [rowColor]="rowColor"
+    [rowId]="rowId"
+/>
+<ng-template #flagged let-row let-depth="depth">
+    <span data-flagged>{{ row.label }} ({{ depth }})</span>
+</ng-template>

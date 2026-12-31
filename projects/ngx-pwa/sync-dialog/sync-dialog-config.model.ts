@@ -33,6 +33,14 @@ export type SyncDialogLabels = {
      */
     discardAll: string,
     /**
+     * The question before one change is discarded.
+     */
+    discardTitle: string,
+    /**
+     * Says what discarding one change does.
+     */
+    discardMessage: string,
+    /**
      * The question before every change is discarded.
      */
     discardAllTitle: string,

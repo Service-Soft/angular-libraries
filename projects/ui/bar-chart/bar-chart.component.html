@@ -1,0 +1,98 @@
+@if (series().length > 1) {
+    <!-- the legend names every series with a square of its color, so no series is told by its color alone -->
+    <ul class="flex flex-wrap gap-x-4 gap-y-1 text-label text-on-surface-variant">
+        @for (s of series(); track $index) {
+            <li class="flex items-center gap-2">
+                <span class="size-3 shrink-0 rounded-sm" [style.background-color]="colors()[$index]"></span>
+                {{ s.name }}
+            </li>
+        }
+    </ul>
+}
+<div #plot class="relative w-full">
+    <svg class="block w-full overflow-visible" [attr.viewBox]="viewBox()" [attr.height]="svgHeight()" role="group" [attr.aria-label]="label()">
+        @for (group of groups(); track $index) {
+            @if (activeIndex() === $index) {
+                <rect class="fill-surface-container" [attr.x]="group.x" [attr.y]="plotTop" [attr.width]="group.width" [attr.height]="height()" />
+            }
+        }
+        @for (tick of tickMarks(); track tick.y) {
+            <line
+                [class]="tick.zero ? zeroLineClasses : gridLineClasses"
+                [attr.x1]="left()"
+                [attr.x2]="plotRight()"
+                [attr.y1]="tick.y"
+                [attr.y2]="tick.y"
+            />
+            <text
+                class="fill-on-surface-variant text-label-sm tabular-nums"
+                text-anchor="end"
+                dominant-baseline="middle"
+                [attr.x]="left() - tickLabelGap"
+                [attr.y]="tick.y"
+            >{{ tick.label }}</text>
+        }
+        @for (group of groups(); track $index) {
+            @for (bar of group.bars; track $index) {
+                <path [attr.d]="bar.path" [style.fill]="bar.color" />
+            }
+            @if (group.labeled) {
+                <text class="fill-on-surface-variant text-label-sm" text-anchor="middle" [attr.x]="group.center" [attr.y]="labelY()">{{ group.category }}</text>
+            }
+        }
+        <!-- the area of a category, larger than its bars, shows its tooltip under the pointer and the keyboard focus -->
+        @for (group of groups(); track $index) {
+            <rect
+                class="fill-transparent outline-none focus-visible:stroke-primary focus-visible:stroke-2"
+                tabindex="0"
+                role="img"
+                [attr.aria-label]="group.description"
+                [attr.x]="group.x"
+                [attr.y]="plotTop"
+                [attr.width]="group.width"
+                [attr.height]="height()"
+                (pointerenter)="show($index)"
+                (pointerleave)="hide($index)"
+                (focus)="show($index)"
+                (blur)="hide($index)"
+            />
+        }
+    </svg>
+    @if (activeGroup(); as group) {
+        <!-- screen readers read the values from the area of the category already -->
+        <div aria-hidden="true" [class]="tooltipClasses" [style.left.px]="tooltipLeft()">
+            <span class="text-label">{{ group.category }}</span>
+            @for (s of series(); track $index) {
+                <span class="flex items-center gap-2">
+                    <span class="h-0.5 w-3 shrink-0" [style.background-color]="colors()[$index]"></span>
+                    <span class="font-semibold tabular-nums">{{ group.values[$index] }}</span>
+                    <span class="text-on-surface-variant">{{ s.name }}</span>
+                </span>
+            }
+        </div>
+    }
+</div>
+<ui-details>
+    <ui-summary>{{ tableLabel() }}</ui-summary>
+    <table class="w-full text-body-sm text-on-surface">
+        <caption class="sr-only">{{ label() }}</caption>
+        <thead>
+            <tr class="border-b border-outline-variant">
+                <th class="py-1 pe-4 text-start text-label" scope="col">{{ categoryLabel() }}</th>
+                @for (s of series(); track $index) {
+                    <th class="py-1 ps-4 text-end text-label" scope="col">{{ s.name }}</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @for (group of groups(); track $index) {
+                <tr class="border-b border-outline-variant last:border-b-0">
+                    <th class="py-1 pe-4 text-start font-normal" scope="row">{{ group.category }}</th>
+                    @for (value of group.values; track $index) {
+                        <td class="py-1 ps-4 text-end tabular-nums">{{ value }}</td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</ui-details>

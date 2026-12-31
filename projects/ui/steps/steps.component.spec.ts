@@ -90,4 +90,27 @@ describe('StepsComponent', () => {
         expect(marker?.classList).toContain('@3xl:row-2');
         expect(step?.textContent).toContain('Online or in the office.');
     });
+
+    test('is a card for each step with variant cards, its number tinted at the top, without a line', async () => {
+        TestBed.configureTestingModule({ providers: [provideStepsConfig({ orientation: 'horizontal', variant: 'cards' })] });
+        const fixture: ComponentFixture<MediaStepsHostComponent> = TestBed.createComponent(MediaStepsHostComponent);
+        await fixture.whenStable();
+        const root: HTMLElement = fixture.nativeElement as HTMLElement;
+        const step: HTMLElement | null = root.querySelector('ui-step');
+        const marker: Element | null | undefined = step?.firstElementChild;
+
+        // still an ordered list, the cards next to each other from the breakpoint of the list on, apart from each other
+        expect(root.querySelector('ol')?.classList).toContain('@3xl:grid-flow-col');
+        expect(root.querySelector('ol')?.classList).toContain('gap-4');
+        expect(step?.getAttribute('role')).toBe('listitem');
+        expect(step?.classList).toContain('border-outline-variant');
+        expect(step?.classList).toContain('rounded-card');
+        // one column at every width: the media, the number, the heading and the text
+        expect(step?.querySelector('ui-step-media')?.classList).toContain('row-1');
+        expect(marker?.classList).toContain('row-2');
+        expect(step?.querySelector('p')?.classList).toContain('row-3');
+        expect(marker?.firstElementChild?.classList).toContain('bg-primary-tint');
+        expect(marker?.firstElementChild?.textContent).toBe('1');
+        expect(marker?.lastElementChild?.classList).toContain('hidden');
+    });
 });

@@ -13,6 +13,11 @@ export type CategoryOverviewGroup = {
      */
     id?: string,
     /**
+     * A sentence below the name, which says what the category is about, like 'Keeping your own teeth healthy for as
+     * long as possible'.
+     */
+    intro?: string,
+    /**
      * The items of the category.
      */
     items: CategoryOverviewItem[]

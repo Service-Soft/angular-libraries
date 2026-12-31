@@ -1,3 +1,4 @@
+import { ResponsiveValue } from '@service-soft/ui/breakpoint';
 import { InputWeekday } from '@service-soft/ui/input';
 
 import { OpeningHoursDayFormat } from './opening-hours-day-format.type';
@@ -27,9 +28,14 @@ export type OpeningHoursConfig = {
      */
     timeZone: string | undefined,
     /**
-     * How the names of the days are written.
+     * How the names of the days are written, also by the width of the screen.
      */
-    dayFormat: OpeningHoursDayFormat,
+    dayFormat: ResponsiveValue<OpeningHoursDayFormat>,
+    /**
+     * Whether closed days without a note are left out, the times of a day share a line and the days have no lines
+     * between them, like in a footer. Also by the width of the screen.
+     */
+    compact: ResponsiveValue<boolean>,
     /**
      * What screen readers call the table of the days.
      */

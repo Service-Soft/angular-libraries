@@ -1,30 +1,43 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, InputSignal, LOCALE_ID, output, OutputEmitterRef, Signal, signal, viewChild, WritableSignal } from '@angular/core';
+import { Component,
+    computed,
+    ErrorHandler,
+    inject,
+    input,
+    InputSignal,
+    linkedSignal,
+    output,
+    OutputEmitterRef,
+    Signal,
+    signal,
+    WritableSignal } from '@angular/core';
 import { BOOKKEEPING_CONFIG,
-    BookkeepingCommonLabels,
     BookkeepingConfig,
-    BookkeepingDayUtilities,
     E_BILANZ_CONFIG,
     EBilanzCertificateLabels,
     EBilanzService } from '@service-soft/ngx-bookkeeping/api';
+import { EntityClass, EntityFile } from '@service-soft/ngx-entity/entity';
+import { EntityFormComponent } from '@service-soft/ngx-entity/form';
 import { ErrorResponseUtilities } from '@service-soft/ngx-error-handling/error-response';
 import { ButtonComponent } from '@service-soft/ui/button';
-import { CalloutComponent } from '@service-soft/ui/callout';
+import { ConfirmDialogComponent, DialogService } from '@service-soft/ui/dialog';
 import { FormComponent } from '@service-soft/ui/form';
-import { HeadingComponent, HeadingLevel } from '@service-soft/ui/heading';
-import { InputFileComponent, InputFileValue } from '@service-soft/ui/input-file';
-import { InputStringComponent } from '@service-soft/ui/input-string';
-import { EBilanzCertificateSettingsModel } from 'zibri-contract';
+import { EBilanzCertificateSettingsModel, ErrorResponseBody, ValidationProblem } from 'zibri-contract';
+
+import { EBilanzCertificateUpload } from './e-bilanz-certificate-upload.entity';
 
 /**
- * The ELSTER certificate the transmitter signs the E-Bilanz with: whether one is uploaded and since when, and with
- * `canManage` uploading a new one with its PIN. The PIN is sent once and never shown again, and the input forgets it
- * once the certificate is uploaded. Only used by the E-Bilanz, which loads whether one is uploaded.
+ * The ELSTER certificate the transmitter signs the E-Bilanz with, as the first step of sending it, which is named like
+ * it: what it is for, and with `canManage` a form of ngx-entity with the certificate uploaded, by its name and size,
+ * and its PIN, which uploads another one with its PIN, or saves only a PIN, like to correct a mistyped one. Replacing
+ * a certificate asks first, as the old one can't be restored. The PIN is sent and never shown again; a PIN that
+ * doesn't open the certificate shows the problem of the api at its field. A user who may not manage it reads whether
+ * one is uploaded, and who uploads it. Only used by the E-Bilanz, which loads whether one is uploaded for a user who
+ * may manage it.
  */
 @Component({
     selector: 'ngx-e-bilanz-certificate',
     templateUrl: './e-bilanz-certificate.component.html',
-    imports: [ButtonComponent, CalloutComponent, FormComponent, HeadingComponent, InputFileComponent, InputStringComponent],
+    imports: [ButtonComponent, EntityFormComponent, FormComponent],
     host: { class: 'grid gap-3' }
 })
 export class EBilanzCertificateComponent {
@@ -32,11 +45,9 @@ export class EBilanzCertificateComponent {
 
     private readonly eBilanzService: EBilanzService = inject(EBilanzService);
 
-    private readonly locale: string = inject(LOCALE_ID);
+    private readonly dialogService: DialogService = inject(DialogService);
 
-    private readonly injector: Injector = inject(Injector);
-
-    private readonly message: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>('message');
+    private readonly errorHandler: ErrorHandler = inject(ErrorHandler);
 
     /**
      * Whether a certificate is uploaded, undefined while it loads.
@@ -55,13 +66,14 @@ export class EBilanzCertificateComponent {
     readonly canManage: InputSignal<boolean> = input.required<boolean>();
 
     /**
-     * The level of its heading.
+     * Whether the transmitter has the certificate, which the view says to a user who may not manage it, for whom
+     * whether it is uploaded and since when isn't loaded.
      */
-    readonly headingLevel: InputSignal<HeadingLevel> = input.required<HeadingLevel>();
+    readonly configured: InputSignal<boolean> = input.required<boolean>();
 
     /**
-     * Emits whether a certificate is uploaded once one was, after which the E-Bilanz is loaded again, which can be
-     * sent then.
+     * Emits whether a certificate is uploaded once one was, or its PIN was saved, after which the E-Bilanz is loaded
+     * again, which can be sent then.
      */
     readonly uploaded: OutputEmitterRef<EBilanzCertificateSettingsModel> = output<EBilanzCertificateSettingsModel>();
 
@@ -71,80 +83,95 @@ export class EBilanzCertificateComponent {
     protected readonly labels: EBilanzCertificateLabels = inject(E_BILANZ_CONFIG).labels.certificate;
 
     /**
-     * The texts several views show.
+     * The form of the certificate and its PIN.
      */
-    protected readonly commonLabels: BookkeepingCommonLabels = this.config.labels.common;
+    protected readonly entity: EntityClass<EBilanzCertificateUpload> = EBilanzCertificateUpload;
 
     /**
-     * Whether a certificate is uploaded and since when, or an empty string while that loads.
+     * What the form holds: the certificate uploaded, until the user chooses another one, and a PIN the user enters.
      */
-    protected readonly status: Signal<string> = computed(() => {
-        const settings: EBilanzCertificateSettingsModel | undefined = this.settings();
-        if (settings == undefined) {
-            return '';
-        }
-        return settings.certificateUploadedAt == undefined
-            ? this.labels.noCertificate
-            : this.labels.uploadedAt(
-                BookkeepingDayUtilities.formatMoment(new Date(settings.certificateUploadedAt), this.config.dateFormat, this.locale)
-            );
+    protected readonly value: WritableSignal<Partial<EBilanzCertificateUpload>> = linkedSignal(() => ({
+        certificate: this.settings()?.certificateFile ?? undefined
+    }));
+
+    /**
+     * The certificate the user chose to upload, or undefined while the field shows the one uploaded.
+     */
+    private readonly chosen: Signal<File | undefined> = computed(() => {
+        const certificate: EntityFile | undefined = this.value().certificate;
+        return certificate instanceof File ? certificate : undefined;
     });
 
     /**
-     * The certificate the user chose.
+     * The name of the button that saves what the user changed: uploading a chosen certificate, or a PIN alone for
+     * the one uploaded. Undefined while nothing changed, which hides it.
      */
-    protected readonly files: WritableSignal<InputFileValue[]> = signal([]);
+    protected readonly submitLabel: Signal<string | undefined> = computed(() => {
+        if (this.chosen() != undefined) {
+            return this.labels.upload;
+        }
+        const enteredPin: boolean = (this.value().pin ?? '') !== '';
+        return enteredPin && this.settings()?.certificateFile != undefined ? this.labels.savePin : undefined;
+    });
 
     /**
-     * Its PIN, which is only held until it is sent.
+     * Whether a certificate is uploaded, to a user who may not manage it, with who uploads it while none is.
      */
-    protected readonly pin: WritableSignal<string> = signal('');
+    protected readonly status: Signal<string> = computed(() => {
+        return this.configured() ? this.labels.isUploaded : `${this.labels.noCertificate} ${this.labels.uploadedByManager}`;
+    });
+
+    /**
+     * The problems of the values the api refused, like a PIN that doesn't open the certificate.
+     */
+    protected readonly problems: WritableSignal<ValidationProblem[]> = signal([]);
 
     /**
      * Whether the certificate is being uploaded.
      */
-    protected readonly uploading: WritableSignal<boolean> = signal(false);
+    protected readonly saving: WritableSignal<boolean> = signal(false);
 
     /**
-     * What the view last said about an upload, or an empty string.
+     * Uploads the certificate the user chose with its PIN, once the user confirmed replacing the one uploaded before,
+     * which can't be restored, or saves a PIN alone for the one uploaded. The problems of values the api refused show
+     * at their fields; any other refusal goes to the ErrorHandler of the app, while the form keeps what the user entered.
      */
-    protected readonly announcement: WritableSignal<string> = signal('');
-
-    /**
-     * Why the api refused the certificate, or undefined while it refused none.
-     */
-    protected readonly error: WritableSignal<string | undefined> = signal(undefined);
-
-    /**
-     * Uploads the certificate with its PIN, which the form only submits with both.
-     */
-    protected async upload(): Promise<void> {
-        const certificate: File | undefined = this.files().find(file => file instanceof File);
-        if (certificate == undefined) {
+    protected async save(): Promise<void> {
+        const certificate: File | undefined = this.chosen();
+        const pin: string = this.value().pin ?? '';
+        if (pin === '' || (certificate != undefined && !await this.confirmReplacing())) {
             return;
         }
-        this.uploading.set(true);
-        this.announcement.set('');
-        this.error.set(undefined);
+        this.problems.set([]);
+        this.saving.set(true);
         try {
-            const settings: EBilanzCertificateSettingsModel = await this.eBilanzService.updateCertificate(certificate, this.pin());
-            this.files.set([]);
-            this.pin.set('');
-            this.announcement.set(this.labels.uploaded);
-            this.uploaded.emit(settings);
-            // the form starts over empty, and the message says what happened.
-            afterNextRender(() => this.message()?.nativeElement.focus(), { injector: this.injector });
+            // sending goes on to the step to do then, which says that it worked
+            this.uploaded.emit(await this.eBilanzService.updateCertificate(certificate, pin));
         }
         catch (error) {
-            // a refusal of the api is the answer, like for a PIN that is too short. Anything else is a mistake, which
-            // goes on to the error handler.
-            if (!(error instanceof HttpErrorResponse)) {
-                throw error;
+            const body: ErrorResponseBody | undefined = ErrorResponseUtilities.findErrorResponseBody(error);
+            if (body?.problems == undefined || body.problems.length === 0) {
+                this.errorHandler.handleError(error);
+                return;
             }
-            this.error.set(ErrorResponseUtilities.findMessage(error) ?? this.commonLabels.requestFailed);
+            this.problems.set(body.problems);
         }
         finally {
-            this.uploading.set(false);
+            this.saving.set(false);
         }
+    }
+
+    // a first certificate needs no question
+    private async confirmReplacing(): Promise<boolean> {
+        if (this.settings()?.certificateFile == undefined) {
+            return true;
+        }
+        return await this.dialogService.confirm(ConfirmDialogComponent, {
+            title: this.labels.replaceTitle,
+            paragraphs: [this.labels.replaceText],
+            confirmButtonLabel: this.labels.replace,
+            cancelButtonLabel: this.config.labels.common.cancel,
+            confirmButtonColor: 'error'
+        });
     }
 }

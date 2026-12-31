@@ -1,3 +1,6 @@
+export * from './entity-bulk-action.model';
+export * from './entity-row-actions.component';
+export * from './entity-table-column-filter.model';
 export * from './entity-table-column.model';
 export * from './entity-table-config.model';
 export * from './entity-table-config.provider';

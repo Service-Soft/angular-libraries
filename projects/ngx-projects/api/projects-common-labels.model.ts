@@ -1,5 +1,7 @@
 import { ProjectRole } from 'zibri-contract';
 
+import { AssigneeCalendarsChoice } from './assignee-calendars-choice.type';
+
 /**
  * The texts several views of the projects show, to translate them.
  */
@@ -12,10 +14,6 @@ export type ProjectsCommonLabels = {
      * What a view says when what it shows couldn't be loaded.
      */
     loadingFailed: string,
-    /**
-     * What a view says when a request was refused without a message of the server, like without a connection.
-     */
-    requestFailed: string,
     /**
      * A user whose name the api didn't give.
      */
@@ -47,5 +45,21 @@ export type ProjectsCommonLabels = {
     /**
      * The name of a menu of actions, from what it is of.
      */
-    actionsOf: (name: string) => string
+    actionsOf: (name: string) => string,
+    /**
+     * Whether the due dates are written into the calendars of the assignees, in a form.
+     */
+    assigneeCalendars: string,
+    /**
+     * The hint of whether the due dates are written into the calendars of the assignees.
+     */
+    assigneeCalendarsHint: string,
+    /**
+     * Each choice of whether the due dates are written into the calendars of the assignees in words.
+     */
+    assigneeCalendarsChoices: Record<AssigneeCalendarsChoice, string>,
+    /**
+     * What a task or a recurring task that chooses nothing writes into the calendars of its assignees.
+     */
+    projectAssigneeCalendars: string
 };

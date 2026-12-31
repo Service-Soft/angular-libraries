@@ -18,7 +18,7 @@
         (enrolled)="finishEnrollment($event)"
     />
 } @else if (passwordChangeStep(); as passwordChange) {
-    <ui-form class="mt-6 grid gap-4" (submit)="changePassword(passwordChange)">
+    <ui-form class="mt-6 flex flex-col gap-form-actions" (submit)="changePassword(passwordChange)">
         <ui-input-string
             #firstInput
             name="new-password"
@@ -31,18 +31,20 @@
         <div><button ui-button type="submit">{{ labels.changePassword }}</button></div>
     </ui-form>
 } @else {
-    <ui-form class="mt-6 grid gap-4" (submit)="submitCredentials()">
-        <!-- webauthn: the browser offers the passkeys of the site in its autofill, which logs in once one is picked -->
-        <ui-input-string #firstInput name="email" type="email" [autocomplete]="emailAutocomplete" [label]="labels.email" [(value)]="email" />
-        @if (offersPassword()) {
-            <ui-input-string
-                name="password"
-                type="password"
-                autocomplete="current-password"
-                [label]="labels.password"
-                [(value)]="password"
-            />
-        }
+    <ui-form class="mt-6 flex flex-col gap-form-actions" (submit)="submitCredentials()">
+        <div class="grid gap-form-field">
+            <!-- webauthn: the browser offers the passkeys of the site in its autofill, which logs in once one is picked -->
+            <ui-input-string #firstInput name="email" type="email" [autocomplete]="emailAutocomplete" [label]="labels.email" [(value)]="email" />
+            @if (offersPassword()) {
+                <ui-input-string
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    [label]="labels.password"
+                    [(value)]="password"
+                />
+            }
+        </div>
         <ngx-login-credentials-actions
             [offersPassword]="offersPassword()"
             [offersLoginLink]="offersLoginLink()"

@@ -11,6 +11,7 @@ import { LinkConfig } from './link-config.model';
 function getDefaultLinkConfig(): LinkConfig {
     return {
         appearance: 'inline',
+        externalIcon: true,
         newTabLabel: $localize`:@@ui.link.newTabLabel:opens in a new tab`
     };
 }

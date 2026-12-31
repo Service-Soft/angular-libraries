@@ -93,6 +93,18 @@ export type RecurringTasksLabels = {
      */
     rules: Record<NonWorkingDayRule, string>,
     /**
+     * The fields of when a recurring task is due, and the header of the column that says it in words.
+     */
+    recurrence: string,
+    /**
+     * The header of the column that says from and until when a recurring task creates its occurrences.
+     */
+    activePeriod: string,
+    /**
+     * The header of the column that says whether a recurring task is paused.
+     */
+    status: string,
+    /**
      * The badge of a paused recurring task.
      */
     paused: string,

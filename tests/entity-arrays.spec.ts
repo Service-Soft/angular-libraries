@@ -44,8 +44,10 @@ describe('entity arrays in the browser', () => {
         const page: Page = await browser.newPage();
         await StorybookUtilities.renderStory(page, 'entity-arrays--empty');
         // the required days come first
-        await page.getByLabel('Days').fill('Mon');
+        await page.getByRole('combobox', { name: 'Days' }).click();
         await page.getByRole('option', { name: 'Monday' }).click();
+        // a multi-select stays open for more days
+        await page.keyboard.press('Escape');
 
         await page.getByRole('button', { name: 'Save' }).click();
         const add: Locator = page.getByRole('group', { name: 'Speakers' }).getByRole('button', { name: 'Add' });

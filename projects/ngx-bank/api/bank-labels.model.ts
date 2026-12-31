@@ -1,4 +1,5 @@
 import { BankAccountsLabels } from './bank-accounts-labels.model';
+import { BankBalancesLabels } from './bank-balances-labels.model';
 import { BankCommonLabels } from './bank-common-labels.model';
 import { BankMatchingLabels } from './bank-matching-labels.model';
 import { BankStatementUploadLabels } from './bank-statement-upload-labels.model';
@@ -32,5 +33,9 @@ export type BankLabels = {
     /**
      * The texts of matching a transaction.
      */
-    matching: BankMatchingLabels
+    matching: BankMatchingLabels,
+    /**
+     * The texts of the balances of the accounts.
+     */
+    balances: BankBalancesLabels
 };

@@ -57,8 +57,8 @@ describe('BalanceSheetComponent', () => {
             'Current assets €14,640.00 €13,450.00'
         ]);
         // a position below another is indented, and one with positions below it set apart
-        expect(rows[0]?.querySelector('th')?.className).toContain('font-semibold');
-        expect(rows[1]?.querySelector('th')?.className).toContain('ps-7');
+        expect(rows[0]?.querySelector('th span.wrap-break-word')?.className).toContain('font-semibold');
+        expect(rows[1]?.querySelector('th')?.style.paddingInlineStart).toBe('2rem');
         expect(BookkeepingTestingUtilities.getText(root.querySelector('ui-badge'))).toBe('Preliminary');
         expect(BookkeepingTestingUtilities.getText(root.querySelector('ui-data-list'))).toBe('Result of the fiscal year €1,000.00');
         expect(root.querySelector('ui-callout')).toBeNull();

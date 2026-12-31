@@ -18,6 +18,12 @@ export type WebDavConfig = {
      */
     fileMirrorBaseUrl: string | undefined,
     /**
+     * The url of the routes of the calendar connection of the current user of your api, like
+     * 'https://api.example.com/me/calendar-connection'. Undefined until provideWebDavConfig sets it, which every request
+     * of the calendar connection needs.
+     */
+    calendarConnectionUrl: string | undefined,
+    /**
      * Whether the user may add, change and delete connections, like with `web-dav-connections.manage`, which the
      * connections show their forms by while their `canManage` isn't set. False by default.
      */
